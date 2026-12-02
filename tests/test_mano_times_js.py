@@ -18,7 +18,7 @@ def test_lista_de_times_da_pagina_e_a_da_regra():
 
 
 def test_cada_time_tem_uniforme_e_cor_de_goleiro():
-    cena = (ESTATICO / "mano-cena.js").read_text(encoding="utf-8")
+    cena = (ESTATICO / "boneco-3d.js").read_text(encoding="utf-8")
     uniformes = cena[cena.index("const UNIFORMES = {") : cena.index("const GOLEIROS = {")]
     goleiros = cena[cena.index("const GOLEIROS = {") : cena.index("const texturas")]
     for slug in TIMES:
