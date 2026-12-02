@@ -82,3 +82,33 @@ def test_pressa_nao_depende_do_lado():
         "console.log(JSON.stringify([0, 250, 500, 1000].map((x) => pressaBarra([x, 800]))));"
     )
     assert len(set(pressa)) == 1
+
+
+def test_celula_acesa_e_chute_bom_e_apagada_nunca_e():
+    """What the bar shows is what the rules judge (dev, 2026-12-02: a chip stopped on a lit cell
+    flew over the bar). The page lights a cell when its centre is in the band, so the value sent
+    is the centre of the cell the bar stopped on, wherever in the cell it was."""
+    from geral.games.mano.regras import Chute, _erro
+
+    valores = list(range(0, 1001, 3))
+    miras = [(500, 500), (100, 200), (950, 900), (500, 990), (20, 20)]
+    celulas, por_mira, cavadinha = _rodar(
+        f"import {{ CELULAS, celulaDaBarra, celulaBoa, faixaBoa, faixaCavadinha }}"
+        f" from {json.dumps(MODULO.as_uri())};"
+        f"const valores = {json.dumps(valores)}; const miras = {json.dumps(miras)};"
+        "const ver = (faixa) => valores.map((v) => { const c = celulaDaBarra(v);"
+        " return [c.valor, celulaBoa(c.indice, faixa)]; });"
+        "console.log(JSON.stringify([CELULAS, miras.map((m) => ver(faixaBoa(m))),"
+        " ver(faixaCavadinha())]));"
+    )
+    assert celulas == 25
+
+    def julgar(linha, chute_de):
+        for v, (enviado, acesa) in zip(valores, linha, strict=True):
+            assert abs(enviado - v) <= 1000 / celulas / 2 + 0.5, v  # the cell it stopped on
+            bom = _erro(chute_de(enviado), falta=False) == 0
+            assert bom == acesa, (v, enviado, acesa)
+
+    for mira, linha in zip(miras, por_mira, strict=True):
+        julgar(linha, lambda b, mira=mira: Chute(alvo=mira, barra=b))
+    julgar(cavadinha, lambda b: Chute(alvo=(500, 500), barra=b, cavadinha=True))

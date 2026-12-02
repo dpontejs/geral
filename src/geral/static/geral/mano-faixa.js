@@ -40,6 +40,23 @@ export function faixaCavadinha() {
   return [500 - FAIXA_CAVADINHA / 2, 500 + FAIXA_CAVADINHA / 2];
 }
 
+// The bar is drawn as CELULAS cells; a cell lights up when its centre is in the band. The value
+// sent is the centre of the cell the bar stopped on, so a lit cell is always a good kick and an
+// unlit one never is (dev, 2026-12-02: a chip stopped on a lit cell edge flew over the bar).
+export const CELULAS = 25;
+
+/** The cell the bar is on at `valor` (0-1000) and the value it stands for: its centre. */
+export function celulaDaBarra(valor) {
+  const indice = Math.min(CELULAS - 1, Math.max(0, Math.floor((valor / 1000) * CELULAS)));
+  return { indice, valor: ((indice + 0.5) / CELULAS) * 1000 };
+}
+
+/** Whether cell `indice` is lit for the band [lo, hi]. */
+export const celulaBoa = (indice, [lo, hi]) => {
+  const v = ((indice + 0.5) / CELULAS) * 1000;
+  return v >= lo && v <= hi;
+};
+
 // Aiming high costs (dev, 2026-11-26): above y=600 the bar sweeps faster, up to +45% at the
 // crossbar. Client-side timing only: the server's band rule does not change.
 export const PERIODO_BARRA = 1000; // one sweep, up and back down (ms)
