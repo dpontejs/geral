@@ -187,6 +187,18 @@ Como as fatias 3 e 4 ficaram (02/12):
   outros ganham "Entrar no novo".
 - A súmula do torneio desenha a chave com o mesmo `mano-torneio.js` e lista os jogos em HTML.
 
+## Também do Garrincha (02/12)
+
+O mesmo `Torneio` serve o Garrincha: ele recebe um `Jogo` (a sala de cada confronto, o jogo entre
+dois bots médios simulado na hora e a série de gols lida da súmula). O do Mano é o padrão
+(`MANO`, em `geral.games.mano.torneio`); o do Garrincha é `geral.games.garrincha.torneio.JOGO`,
+que joga posse a posse com as regras e os bots do Garrincha e grava a súmula no formato da sala
+(`posses`). O hub é `geral.web.garrincha_torneio` em `/api/jogos/garrincha/torneios`, atrás de
+`GARRINCHA_TORNEIO` (padrão `False`, laço `GARRINCHA_TORNEIO_LACO`), súmulas em
+`garrincha_sumulas`, na lista de salas abertas como "Torneio do Garrincha" com link
+`/jogos/garrincha/t/{id}`. As telas (página do torneio, `garrincha.js` no confronto) são a fatia
+seguinte; até lá o link dá 404 e a flag fica desligada.
+
 ## Riscos e dúvidas abertas
 
 - **Link da lista sem página:** com a flag ligada antes da fatia 3, o item da lista aponta para
