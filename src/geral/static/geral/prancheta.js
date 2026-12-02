@@ -8,6 +8,7 @@
   const raiz = document.getElementById("pr");
   if (!raiz) return;
   const SALA = raiz.dataset.sala;
+  const PUBLICA = !!raiz.dataset.publica; // a public room: joining needs no approval
   const API = "/api/jogos/prancheta";
   const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
   const LINK = `${PUBLICO}/jogos/prancheta/s/${SALA}`;
@@ -463,6 +464,9 @@
         <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
         <fieldset class="campo-f"><legend>Rodadas · cada um desenha uma vez por rodada</legend><div class="chips" id="pr-rodadas">
           ${[1, 2, 3].map((n) => `<button class="chip" type="button" data-rodadas="${n}" aria-pressed="${n === 2}">${n}</button>`).join("")}</div></fieldset>
+        <fieldset class="campo-f"><legend>Quem entra</legend><div class="chips" id="pr-tipo">
+          <button class="chip" type="button" data-tipo="privada" aria-pressed="true">Só com o link</button><button class="chip" type="button" data-tipo="publica" aria-pressed="false">Sala pública</button></div>
+          <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
         <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
         <button class="btn lamp-btn" type="submit">Criar sala</button>
         <p class="fine">Quem cria é o anfitrião: começa a partida e pode tirar quem atrapalhar.</p>
@@ -471,16 +475,20 @@
       ${formCodigo("prancheta")}
     </div>`;
     const chips = $("#pr-rodadas");
-    chips.addEventListener("click", (e) => {
-      const b = e.target.closest(".chip");
-      if (b) chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", c === b));
-    });
+    const tipo = $("#pr-tipo");
+    for (const grupo of [chips, tipo]) {
+      grupo.addEventListener("click", (e) => {
+        const b = e.target.closest(".chip");
+        if (b) grupo.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", c === b));
+      });
+    }
     $("#pr-criar").addEventListener("submit", async (e) => {
       e.preventDefault();
       const botao = e.target.querySelector("[type=submit]");
       botao.disabled = true;
       const rodadas = +$("[aria-pressed=true]", chips).dataset.rodadas;
-      const { status, dados } = await postar("/salas", { apelido: $("#pr-apelido").value.trim(), rodadas });
+      const publica = $("[aria-pressed=true]", tipo).dataset.tipo === "publica";
+      const { status, dados } = await postar("/salas", { apelido: $("#pr-apelido").value.trim(), rodadas, publica });
       if (status === 200 || status === 201) {
         gravar(dados.id, { jogador: dados.jogador, token: dados.token });
         location.href = `/jogos/prancheta/s/${dados.id}`;
@@ -497,10 +505,10 @@
       ${placar({ meta: `Sala ${esc(SALA)}`, aviso: "Entre com um apelido" })}
       <form class="ticket" id="pr-entrar">
         <h2>Entrar na sala</h2>
-        <p>${esc(nota || "Te chamaram para desenhar e adivinhar. Escolha um apelido e peça para entrar: o anfitrião aceita.")}</p>
+        <p>${esc(nota || (PUBLICA ? "Sala pública: escolha um apelido e entre." : "Te chamaram para desenhar e adivinhar. Escolha um apelido e peça para entrar: o anfitrião aceita."))}</p>
         <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
         <p class="pr-erro" role="alert" hidden></p>
-        <button class="btn lamp-btn" type="submit">Pedir para entrar</button>
+        <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
       </form>
     </div>`;
     $("#pr-entrar").addEventListener("submit", async (e) => {
@@ -509,13 +517,14 @@
       botao.disabled = true;
       const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#pr-apelido").value.trim() });
       if (status === 200 || status === 201) {
-        eu = { jogador: dados.jogador, token: dados.token, pendente: true };
+        eu = dados.pendente ? { jogador: dados.jogador, token: dados.token, pendente: true } : { jogador: dados.jogador, token: dados.token };
         gravar(SALA, eu);
         conectar();
         return;
       }
       botao.disabled = false;
       if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
+      if (status === 409 && PUBLICA) return mostrarErro(e.target, "A sala está cheia, ou já fechou. Procure outra nas salas abertas.");
       if (status === 409) return mostrarErro(e.target, "Muita gente pedindo para entrar agora, ou a partida já acabou. Tente daqui a pouco.");
       mostrarErro(e.target, erroApelido(status));
     });
@@ -604,7 +613,7 @@
         <div id="pr-placar-box" class="placar-box"></div>
         <div class="ticket">
           <h2>Chame a turma</h2>
-          <p>Mande o link no grupo, ou passe o código da sala. Quem entrar escolhe um apelido e pede para entrar; o anfitrião aceita.</p>
+          <p>Mande o link no grupo, ou passe o código da sala. ${est.publica ? "Sala pública: também aparece nas salas abertas, e quem chega entra direto." : "Quem entrar escolhe um apelido e pede para entrar; o anfitrião aceita."}</p>
           <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
           <div class="link"><code>${esc(LINK)}</code><button class="btn" type="button" id="pr-copiar">Copiar</button></div>
           <div class="acoes"><a class="btn secondary" href="${ZAP}" target="_blank" rel="noopener">Mandar no Zap</a></div>

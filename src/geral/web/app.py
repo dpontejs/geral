@@ -83,6 +83,7 @@ from geral.web.notes import NoteStore
 from geral.web.palette import club_palette
 from geral.web.prancheta import criar_prancheta
 from geral.web.prancheta_paginas import paginas_prancheta
+from geral.web.salas import rota_abertas
 from geral.web.scoreboard import animation_svg
 from geral.web.setea0_guardado import GuardadoStore as Setea0Store
 from geral.web.setea0_guardado import codigo as setea0_codigo
@@ -715,6 +716,8 @@ def create_app(
     app.include_router(mano.router)
     if garrincha:
         app.include_router(garrincha.router)
+    # The open rooms list (/jogos and each game's page): any hub with `abertas()` joins it.
+    app.include_router(rota_abertas([h for h in (prancheta, mano, garrincha) if h], now))
     app.include_router(
         paginas_prancheta(
             prancheta,

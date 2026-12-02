@@ -12,12 +12,12 @@ import json
 import logging
 import random
 import sqlite3
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Protocol
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
@@ -62,6 +62,18 @@ class Entrada(BaseModel):
     time: str = Field(max_length=16)
 
 
+class AcaoAceitar(BaseModel):
+    """The host of a private room lets the request waiting in (`SalaDeDois`)."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["aceitar"]
+
+
+class AcaoRecusar(BaseModel):
+    token: str = Field(max_length=64)
+    tipo: Literal["recusar"]
+
+
 class SalaDeJogo(Protocol):
     """What a game's room offers the hub (the Mano a Mano's `Sala` is the reference)."""
 
@@ -69,8 +81,11 @@ class SalaDeJogo(Protocol):
     criada_em: datetime
     partida_desde: datetime  # the current match's start, for its súmula
     encerrada: bool
+    publica: bool  # joined at once (`entrar`); a private room's link asks the host (`pedir`)
 
     def entrar(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
+    def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
+    def na_lista(self) -> dict | None: ...  # {"anfitriao", "time"} while open to anyone
     def jogador(self, token: str) -> int: ...  # ErroSala for a bad token
     def cheia(self) -> bool: ...
     def esta(self, jogador: int) -> bool: ...
@@ -124,8 +139,11 @@ class Hub:
         tabela: str,
         nova: type[BaseModel],
         acao: Any,
+        titulo: str = "",
     ) -> None:
         self.nome = nome  # in the logs
+        self.titulo = titulo or nome  # in the open rooms list
+        self.jogo = prefixo.rstrip("/").rsplit("/", 1)[-1]  # the game's slug: /jogos/<jogo>
         self.db_path = Path(db_path)
         self._tabela = tabela
         self._nova = nova
@@ -148,10 +166,19 @@ class Hub:
         viva = self._salas.get(sala_id)
         return viva is not None and not viva.sala.encerrada
 
+    def publica(self, sala_id: str) -> bool:
+        """A live room listed among the open rooms (its page says so)."""
+        viva = self._salas.get(sala_id)
+        return viva is not None and viva.sala.publica
+
     def cheia(self, sala_id: str) -> bool:
         """A live room with no seat left (two players, or one and the bot)."""
         viva = self._salas.get(sala_id)
         return viva is not None and viva.sala.cheia()
+
+    def abertas(self, agora: datetime) -> list[dict]:
+        """The public rooms waiting for someone, newest first (`listar`)."""
+        return listar(self.jogo, self.titulo, (v.sala for v in self._salas.values()), agora)
 
     def sumula(self, id_: str) -> dict | None:
         """A match's súmula by its own id, or a room's last one by the room's id; else None."""
@@ -323,12 +350,14 @@ class Hub:
             viva = self._salas.get(sala_id)
             if viva is None:
                 return _erro(404, "room not found")
+            sala = viva.sala
+            chegar = sala.entrar if sala.publica else sala.pedir  # private: the host approves
             try:
-                jogador, token, eventos = viva.sala.entrar(corpo.apelido, self._now(), corpo.time)
+                jogador, token, eventos = chegar(corpo.apelido, self._now(), corpo.time)
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
             self._entregar(viva, eventos)
-            return {"jogador": jogador, "token": token}
+            return {"jogador": jogador, "token": token, "pendente": not sala.publica}
 
         @router.post("/salas/{sala_id}/acao", status_code=204)
         async def agir(sala_id: str, corpo: Annotated[Acao, Body()]):  # type: ignore[valid-type]
@@ -359,3 +388,54 @@ class Hub:
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
             )
+
+
+# --- salas abertas ---
+
+ABERTAS_MAX = 30  # per game: the list is a doorway, not a directory
+
+
+class TemSalasAbertas(Protocol):
+    """Any hub whose public rooms show in the open rooms list (Prancheta, Mano, Garrincha...)."""
+
+    def abertas(self, agora: datetime) -> list[dict]: ...
+
+
+def listar(jogo: str, titulo: str, salas: Iterable[Any], agora: datetime) -> list[dict]:
+    """The open rooms list's items for one game's rooms (each one's `na_lista()`)."""
+    itens = []
+    for sala in salas:
+        mostra = sala.na_lista()
+        if mostra is not None:
+            itens.append(
+                {
+                    "jogo": jogo,
+                    "titulo": titulo,
+                    "id": sala.id,
+                    "link": f"/jogos/{jogo}/s/{sala.id}",
+                    "anfitriao": mostra["anfitriao"],
+                    "time": mostra.get("time"),
+                    "aberta_ha": int((agora - sala.criada_em).total_seconds()),
+                }
+            )
+    return sorted(itens, key=lambda i: i["aberta_ha"])[:ABERTAS_MAX]
+
+
+def rota_abertas(hubs: Iterable[TemSalasAbertas], now: Callable[[], datetime]) -> APIRouter:
+    """`GET /api/jogos/salas-abertas[?jogo=]`: every game's public rooms waiting for someone.
+
+    The pages poll it (no SSE): a new game, or the Mano's tournament, shows by joining `hubs`.
+    """
+    router = APIRouter()
+    hubs = list(hubs)
+
+    @router.get("/api/jogos/salas-abertas")
+    async def salas_abertas(jogo: str = ""):
+        agora = now()
+        salas = [s for h in hubs for s in h.abertas(agora) if not jogo or s["jogo"] == jogo]
+        return JSONResponse(
+            {"salas": sorted(salas, key=lambda s: s["aberta_ha"])},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return router

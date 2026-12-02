@@ -60,8 +60,13 @@ class Mesa:
         async with self.cliente(ip) as c:
             return await c.post(f"{API}{caminho}", json=corpo)
 
-    async def criar(self, modo: str = "penaltis", bot: str | None = None, ip="10.0.0.1") -> dict:
-        resposta = await self.post("/salas", ip, apelido="Ana", time="flamengo", modo=modo, bot=bot)
+    async def criar(
+        self, modo: str = "penaltis", bot: str | None = None, ip="10.0.0.1", publica: bool = True
+    ) -> dict:
+        """Public by default: Bia joins at once (the approval has its own tests)."""
+        resposta = await self.post(
+            "/salas", ip, apelido="Ana", time="flamengo", modo=modo, bot=bot, publica=publica
+        )
         assert resposta.status_code == 201, resposta.text
         return resposta.json()
 
@@ -522,3 +527,66 @@ async def test_time_na_criacao_e_na_entrada(tmp_path):
             ("flamengo", "casa"),
             ("flamengo", "fora"),
         ]
+
+
+# --- sala privada (o anfitrião aprova) e pública (lista de salas abertas) ---
+
+
+@assincrono
+async def test_privada_pede_e_o_anfitriao_aceita(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = await m.criar(publica=False)
+        sala = criada["id"]
+        pediu = await m.post(f"/salas/{sala}/entrar", apelido="Bia", time="abc")
+        assert pediu.status_code == 200
+        assert pediu.json()["pendente"] is True and pediu.json()["jogador"] == 1
+        ouvinte = await m.ouvir(sala, pediu.json()["token"])
+        assert (await ouvinte.proximo())[1]["fase"] == "pedido"
+        assert (await m.agir(sala, pediu.json()["token"], "aceitar")).status_code == 409
+        assert (await m.agir(sala, criada["token"], "aceitar")).status_code == 204
+        lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["fase"] == "escolha")
+        assert lidos[-1][1]["voce"] == 1
+        assert m.mano.abertas(m.relogio()) == []  # private: never listed
+
+
+@assincrono
+async def test_privada_recusa_e_o_fluxo_do_pedido_acaba(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = await m.criar(publica=False)
+        sala = criada["id"]
+        pediu = (await m.post(f"/salas/{sala}/entrar", apelido="Bia", time="abc")).json()
+        ouvinte = await m.ouvir(sala, pediu["token"])
+        assert (await m.agir(sala, criada["token"], "recusar")).status_code == 204
+        lidos = await ouvinte.ate(lambda tipo, _: tipo == "recusado")
+        assert lidos[-1][0] == "recusado"
+        assert (await m.agir(sala, pediu["token"], "sair")).status_code == 403
+
+
+@assincrono
+async def test_publica_entra_direto_e_aparece_nas_abertas(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = await m.criar(publica=True)
+        sala = criada["id"]
+        m.relogio.andar(90)
+        assert m.mano.abertas(m.relogio()) == [
+            {
+                "jogo": "mano",
+                "titulo": "Mano a Mano",
+                "id": sala,
+                "link": f"/jogos/mano/s/{sala}",
+                "anfitriao": "Ana",
+                "time": "Flamengo",
+                "aberta_ha": 90,
+            }
+        ]
+        entrou = await m.post(f"/salas/{sala}/entrar", apelido="Bia", time="abc")
+        assert entrou.status_code == 200 and entrou.json()["pendente"] is False
+        assert m.mano.abertas(m.relogio()) == []  # full: the match is on
+
+
+@assincrono
+async def test_criar_sem_dizer_e_privada(tmp_path):
+    async with mesa(tmp_path) as m:
+        r = await m.post("/salas", apelido="Ana", time="flamengo", modo="penaltis")
+        foto = await m.foto(r.json()["id"], r.json()["token"])
+        assert foto["publica"] is False

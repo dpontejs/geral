@@ -11,11 +11,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.garrincha.sala import Sala
 from geral.games.mano.tipos import Nivel
-from geral.web.salas import Entrada, Hub
+from geral.web.salas import AcaoAceitar, AcaoRecusar, Entrada, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 class NovaSala(Entrada):
     bot: Nivel | None = None
+    publica: StrictBool = False  # listed among the open rooms; private: the host approves
 
 
 class _ComToken(BaseModel):
@@ -59,7 +60,14 @@ class AcaoSair(_ComToken):
 
 
 Acao = Annotated[
-    AcaoDrible | AcaoBote | AcaoChute | AcaoDefesa | AcaoRevanche | AcaoSair,
+    AcaoDrible
+    | AcaoBote
+    | AcaoChute
+    | AcaoDefesa
+    | AcaoRevanche
+    | AcaoSair
+    | AcaoAceitar
+    | AcaoRecusar,
     Field(discriminator="tipo"),
 ]
 
@@ -88,7 +96,9 @@ class Garrincha(Hub):
 
     def _nova_sala(self, sala_id: str, corpo: BaseModel, agora: datetime) -> Sala:
         assert isinstance(corpo, NovaSala)
-        return Sala(sala_id, corpo.bot, agora, self._rng)
+        sala = Sala(sala_id, corpo.bot, agora, self._rng)
+        sala.publica = corpo.publica
+        return sala
 
 
 def criar_garrincha(

@@ -55,6 +55,20 @@ class _Jogador:
         return self.token is None
 
 
+@dataclass
+class _Pedido:
+    """Who opened a private room's link and asked to join: waits for the host's answer."""
+
+    apelido: str
+    token: str
+    time: str
+    desde: datetime  # last time the request had no events connection (or was made)
+    conexoes: int = 0
+
+
+PEDIDO = 1  # a request's id is the seat it gets if accepted: its events tab carries on
+
+
 class SalaDeDois:
     EM_JOGO: tuple[str, ...] = ()  # the game's phases where a match is on (W.O. counts)
 
@@ -66,6 +80,9 @@ class SalaDeDois:
         self.criada_em = agora
         self.partida_desde = agora  # when the current match began (the súmula's `criada_em`)
         self.encerrada = False  # closed for good: the hub drops it
+        # public: listed among the open rooms and joined at once; private: the host approves
+        self.publica = False
+        self._pedido: _Pedido | None = None  # one request at a time: there is one seat
         self._rng_sala = rng  # seeds one `Random` per match (the bot's habit lives in it)
         self._rng = random.Random(rng.getrandbits(64))
         # the room's player who is the Disputa's player 0 (has the first turn), drawn per match
@@ -117,17 +134,37 @@ class SalaDeDois:
 
         Each picks a ``time``; the bot draws another one. Two on the same team: the one who
         joined second wears the away kit."""
+        self._pode_entrar(apelido, time)
+        return self._admitir(apelido.strip(), secrets.token_urlsafe(16), time, agora)
+
+    def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]:
+        """Asks a private room's host to join; the request's id is the seat it gets (`PEDIDO`).
+
+        Its token opens the events stream (to learn the answer) but acts on nothing."""
+        self._pode_entrar(apelido, time)
+        if not self._jogadores:
+            raise ErroSala(409, "nobody to ask")
+        if self._pedido is not None:
+            raise ErroSala(409, "someone is already asking")
+        self._pedido = _Pedido(apelido.strip(), secrets.token_urlsafe(16), time, desde=agora)
+        return PEDIDO, self._pedido.token, self._estados(agora)
+
+    def _pode_entrar(self, apelido: str, time: str) -> None:
         if self.encerrada:
             raise ErroSala(409, "room is over")
         if len(self._jogadores) >= 2:
             raise ErroSala(409, "room is full")
-        apelido = self._validar_apelido(apelido)
+        self._validar_apelido(apelido)
         if time not in TIMES:
             raise ErroSala(422, "unknown team")
+
+    def _admitir(
+        self, apelido: str, token: str, time: str, agora: datetime, de: _Pedido | None = None
+    ) -> tuple[int, str, list[Evento]]:
+        """Takes a seat; an accepted request keeps its events connection (and since when)."""
         fora = any(j.time == time for j in self._jogadores)
-        jogador = _Jogador(
-            len(self._jogadores), apelido, secrets.token_urlsafe(16), time, fora, desde=agora
-        )
+        desde, conexoes = (de.desde, de.conexoes) if de else (agora, 0)
+        jogador = _Jogador(len(self._jogadores), apelido, token, time, fora, desde, conexoes)
         self._jogadores.append(jogador)
         assert jogador.token is not None
         self._tokens[jogador.token] = jogador.id
@@ -145,11 +182,15 @@ class SalaDeDois:
             raise ErroSala(422, "nickname must have 2 to 16 characters")
         if tem_palavrao(apelido):
             raise ErroSala(422, "nickname not allowed")
-        if normalizar(apelido) in {normalizar(j.apelido) for j in self._jogadores}:
+        em_uso = [*self._jogadores, *([self._pedido] if self._pedido else [])]
+        if normalizar(apelido) in {normalizar(j.apelido) for j in em_uso}:
             raise ErroSala(422, "nickname already in the room")
         return apelido
 
     def jogador(self, token: str) -> int:
+        """Who acts or listens with this token; a request waiting listens as `PEDIDO`."""
+        if self._pedido is not None and token == self._pedido.token:
+            return PEDIDO
         if token not in self._tokens:
             raise ErroSala(403, "invalid token")
         return self._tokens[token]
@@ -159,8 +200,17 @@ class SalaDeDois:
         return len(self._jogadores) >= 2
 
     def esta(self, jogador: int) -> bool:
-        """Still in the room: has not left."""
+        """Still in the room: has not left (or a request still waiting)."""
+        if self._pedido is not None and jogador == PEDIDO:
+            return True
         return any(j.token in self._tokens for j in self._jogadores if j.id == jogador)
+
+    def na_lista(self) -> dict | None:
+        """What the open rooms list shows: a public room waiting for its second player."""
+        if not self.publica or self.encerrada or len(self._jogadores) != 1:
+            return None
+        anfitriao = self._jogadores[0]
+        return {"anfitriao": anfitriao.apelido, "time": TIMES[anfitriao.time]}
 
     # --- ações ---
 
@@ -169,7 +219,15 @@ class SalaDeDois:
             raise ErroSala(403, "player is not in the room")
         if self.encerrada:
             raise ErroSala(409, "room is over")
-        acoes = {**self._acoes(), "revanche": self._revanche, "sair": self._sair}
+        if jogador >= len(self._jogadores):
+            raise ErroSala(409, "waiting for the host")
+        acoes = {
+            **self._acoes(),
+            "revanche": self._revanche,
+            "sair": self._sair,
+            "aceitar": self._aceitar,
+            "recusar": self._recusar,
+        }
         tratar = acoes.get(acao.get("tipo"))
         if tratar is None:
             raise ErroSala(422, "unknown action")
@@ -205,6 +263,21 @@ class SalaDeDois:
             j.revanche = False
         return self._comecar_jogada(agora)
 
+    def _responder(self, jogador: int) -> _Pedido:
+        if jogador != 0 or self._pedido is None:
+            raise ErroSala(409, "no request to answer")
+        pedido, self._pedido = self._pedido, None
+        return pedido
+
+    def _aceitar(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        p = self._responder(jogador)
+        return self._admitir(p.apelido, p.token, p.time, agora, de=p)[2]
+
+    def _recusar(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        self._responder(jogador)
+        self._seq += 1
+        return [Evento("recusado", {"seq": self._seq}, para=PEDIDO), *self._estados(agora)]
+
     def _sair(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
         """Leaves for good: losing by W.O. mid-match; at the end or alone, the room closes."""
         j = self._jogadores[jogador]
@@ -218,14 +291,18 @@ class SalaDeDois:
 
     # --- conexão e relógio ---
 
-    def conectou(self, jogador: int, agora: datetime) -> list[Evento]:
+    def _quem(self, jogador: int) -> _Jogador | _Pedido | None:
         if 0 <= jogador < len(self._jogadores):
-            self._jogadores[jogador].conexoes += 1
+            return self._jogadores[jogador]
+        return self._pedido if jogador == PEDIDO else None
+
+    def conectou(self, jogador: int, agora: datetime) -> list[Evento]:
+        if (j := self._quem(jogador)) is not None:
+            j.conexoes += 1
         return []
 
     def desconectou(self, jogador: int, agora: datetime) -> list[Evento]:
-        if 0 <= jogador < len(self._jogadores):
-            j = self._jogadores[jogador]
+        if (j := self._quem(jogador)) is not None:
             j.conexoes = max(j.conexoes - 1, 0)
             if j.conexoes == 0:
                 j.desde = agora
@@ -235,6 +312,10 @@ class SalaDeDois:
         eventos: list[Evento] = []
         if self.encerrada:
             return eventos
+        p = self._pedido
+        if p is not None and p.conexoes == 0 and agora - p.desde >= AUSENCIA:
+            self._pedido = None  # gave up waiting: the request falls with its token
+            eventos += self._estados(agora)
         if self._fase in self.EM_JOGO:
             ausentes = [
                 j
@@ -310,6 +391,17 @@ class SalaDeDois:
         return self._sumula() if self._fase == "fim" else None
 
     def foto(self, jogador: int, agora: datetime) -> dict:
+        if jogador >= len(self._jogadores):  # a request waiting: nothing but who decides
+            assert self._pedido is not None
+            return {
+                "seq": self._seq,
+                "voce": jogador,
+                "fase": "pedido",
+                "agora": agora.isoformat(),
+                "apelido": self._pedido.apelido,
+                "anfitriao": self._jogadores[0].apelido,
+                "publica": self.publica,
+            }
         papel = self._papel(jogador)
         outro = 1 - jogador
         serie: list[list[bool]] = [[], []]
@@ -332,6 +424,13 @@ class SalaDeDois:
                 and (self._jogadores[outro].revanche or self._jogadores[outro].bot),
             },
             "sumula": f"{self.id}-{self._partida}" if self._fase == "fim" else None,
+            "publica": self.publica,
+            # only the host: who asked to join
+            "pedido": (
+                {"apelido": p.apelido, "time": p.time, "time_nome": TIMES[p.time]}
+                if jogador == 0 and (p := self._pedido) is not None
+                else None
+            ),
             # the room's winner at the end (a W.O. wins even when behind on the score)
             "vencedor": self._vencedor() if self._fase == "fim" else None,
             "jogadores": [
@@ -351,11 +450,10 @@ class SalaDeDois:
     def _estados(self, agora: datetime) -> list[Evento]:
         """One `estado` per player still in the room (each sees their own view), one seq."""
         self._seq += 1
-        return [
-            Evento("estado", self.foto(j.id, agora), para=j.id)
-            for j in self._jogadores
-            if not j.bot and j.token in self._tokens
-        ]
+        quem = [j.id for j in self._jogadores if not j.bot and j.token in self._tokens]
+        if self._pedido is not None:
+            quem.append(PEDIDO)
+        return [Evento("estado", self.foto(j, agora), para=j) for j in quem]
 
     def _evento(self, tipo: str, dados: dict) -> Evento:
         self._seq += 1

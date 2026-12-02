@@ -13,8 +13,9 @@ from fastapi.responses import HTMLResponse, Response
 from geral.web import codigo_sala
 
 REGRAS = [
-    "Crie a sala, escolha quantas rodadas e mande o link no grupo. De 2 a 10 jogadores. Quem "
-    "abre o link pede para entrar e o anfitrião aceita.",
+    "Crie a sala, escolha quantas rodadas e mande o link no grupo. De 2 a 10 jogadores. Na "
+    "sala privada, quem abre o link pede para entrar e o anfitrião aceita; a pública aparece "
+    "nas salas abertas e quem chega entra direto.",
     "Na sua vez, escolha uma de 3 palavras e desenhe na prancheta. Nada de escrever a palavra. "
     "Não quer desenhar essa? Pule a vez.",
     "Os outros chutam. Quanto mais cedo e mais difícil a palavra, mais pontos; quem desenha "
@@ -28,6 +29,7 @@ REGRAS = [
 
 class Salas(Protocol):
     def viva(self, sala_id: str) -> bool: ...
+    def publica(self, sala_id: str) -> bool: ...
     def sumula(self, sala_id: str) -> dict | None: ...
 
 
@@ -35,7 +37,8 @@ def paginas_prancheta(prancheta: Salas, render: Callable[..., Response]) -> APIR
     router = APIRouter()
 
     def jogo(request: Request, sala_id: str = "") -> Response:
-        return render(request, "prancheta.html.j2", sala_id=sala_id, rules=REGRAS)
+        publica = bool(sala_id) and prancheta.publica(sala_id)
+        return render(request, "prancheta.html.j2", sala_id=sala_id, publica=publica, rules=REGRAS)
 
     @router.get("/jogos/prancheta", response_class=HTMLResponse)
     def criar(request: Request):

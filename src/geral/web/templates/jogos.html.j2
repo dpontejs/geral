@@ -6,6 +6,7 @@
   <div class="wrap">
     <h1>Joguinhos</h1>
     <p class="lead">Um jogo novo por dia, com a edição da sua torcida, e outros para jogar quando quiser.</p>
+    {% set vazia = "Nenhuma sala pública esperando gente agora. Crie uma na Prancheta ou no Mano a Mano e marque \"Sala pública\": ela aparece aqui." %}{% include "_salas_abertas.html.j2" %}
     {# two kinds: the daily ritual first, then the games with no game of the day #}
     {% for titulo, grupo in [("Do dia", games | selectattr("number", "ne", none) | list), ("Quando quiser", games | selectattr("number", "none") | list)] %}
     <h2 class="hub-grupo">{{ titulo }}</h2>

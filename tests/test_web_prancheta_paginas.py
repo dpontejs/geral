@@ -23,12 +23,16 @@ SUMULA = {
 class PranchetaFalsa:
     """Only what the pages ask of slice D's `Prancheta`."""
 
-    def __init__(self, vivas=(), sumulas=None) -> None:
+    def __init__(self, vivas=(), sumulas=None, publicas=()) -> None:
         self.vivas = set(vivas)
         self.sumulas = sumulas or {}
+        self.publicas = set(publicas)
 
     def viva(self, sala_id: str) -> bool:
         return sala_id in self.vivas
+
+    def publica(self, sala_id: str) -> bool:
+        return sala_id in self.publicas
 
     def sumula(self, sala_id: str) -> dict | None:
         return self.sumulas.get(sala_id)
@@ -179,3 +183,16 @@ def test_link_com_codigo_em_maiusculas_funciona(cliente):
     )
     assert resposta.status_code == 301
     assert resposta.headers["location"] == "/jogos/prancheta/s/k7m2qx"
+
+
+def test_texto_da_sala_segue_o_tipo_e_a_lista_so_na_de_criar(cliente):
+    prancheta = PranchetaFalsa(vivas={"k7m2qx", "abc234"}, publicas={"abc234"})
+    criar = cliente(prancheta).get("/jogos/prancheta").text
+    assert "Sala privada por padrão" in criar
+    assert 'data-salas-abertas data-jogo="prancheta"' in criar and "salas-abertas.js" in criar
+    privada = cliente(prancheta).get("/jogos/prancheta/s/k7m2qx").text
+    assert "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova." in privada
+    assert "data-salas-abertas" not in privada
+    publica = cliente(prancheta).get("/jogos/prancheta/s/abc234").text
+    assert "Sala pública: aparece nas salas abertas e qualquer um entra." in publica
+    assert 'data-publica="1"' in publica

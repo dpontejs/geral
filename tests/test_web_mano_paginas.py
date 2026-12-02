@@ -31,14 +31,18 @@ SUMULA = {
 class ManoFalso:
     """Only what the pages ask of the server's `Mano`."""
 
-    def __init__(self, vivas=(), sumulas=None, cheias=(), faltas=True) -> None:
+    def __init__(self, vivas=(), sumulas=None, cheias=(), faltas=True, publicas=()) -> None:
         self.faltas = faltas
+        self.publicas = set(publicas)
         self.vivas = set(vivas)
         self.sumulas = sumulas or {}
         self.cheias = set(cheias)
 
     def cheia(self, sala_id: str) -> bool:
         return sala_id in self.cheias
+
+    def publica(self, sala_id: str) -> bool:
+        return sala_id in self.publicas
 
     def viva(self, sala_id: str) -> bool:
         return sala_id in self.vivas
@@ -290,3 +294,23 @@ def test_mano_ensina_jogando_e_nao_abre_as_regras_sozinho(cliente):
     assert 'data-game="mano" data-sozinho="nao"' in html
     assert 'class="rules-open"' in html  # the "?" still opens them
     assert "servidor" not in html
+
+
+def test_texto_da_sala_segue_o_tipo_e_a_lista_so_na_de_criar(cliente):
+    mano = ManoFalso(vivas={"k7m2qx", "abc234"}, publicas={"abc234"})
+    criar = cliente(mano).get("/jogos/mano").text
+    assert "Sala privada por padrão" in criar and 'data-salas-abertas data-jogo="mano"' in criar
+    privada = cliente(mano).get("/jogos/mano/s/k7m2qx").text
+    assert "e o anfitrião aprova." in privada and "data-salas-abertas" not in privada
+    assert 'data-publica=""' in privada
+    publica = cliente(mano).get("/jogos/mano/s/abc234").text
+    assert "Sala pública: aparece nas salas abertas" in publica and 'data-publica="1"' in publica
+
+
+def test_jogos_tem_as_salas_abertas(store, mailer, clock):
+    from webkit import make_client
+
+    app = make_client(store, mailer, clock)
+    jogos = app.get("/jogos").text
+    assert 'data-salas-abertas data-jogo=""' in jogos and "Nenhuma sala pública" in jogos
+    assert app.get("/api/jogos/salas-abertas").json() == {"salas": []}
