@@ -298,3 +298,31 @@ def test_na_falta_o_goleiro_e_o_do_penalti():
             penalti = resolver(chute, defesa, Random(s))
             na_falta = _falta(falta, s, barreira=longe, defesa=defesa)
             assert na_falta.resultado == penalti.resultado
+
+
+def test_faixa_extra_alarga_o_penalti():
+    """The Garrincha's bonus (faixa_extra) widens the penalty's band; the Mano never passes it."""
+    from geral.games.mano.regras import RUIDO, _erro
+
+    mira = (90, 300)
+    barra = 500 + faixa_boa(mira, False) // 2 + 20
+    chute = Chute(alvo=mira, barra=barra)
+    assert _erro(chute, False) > 0
+    assert _erro(chute, False, faixa_extra=60) == 0
+    defesa = Defesa(lado="direita", saida=False)
+    lance = resolver(chute, defesa, Random(1), faixa_extra=60)
+    assert abs(lance.onde[1] - mira[1]) <= RUIDO + 1  # in the band: it does not rise
+
+
+def test_sem_faixa_extra_os_lances_de_sempre():
+    rng = Random(5)
+    chutes = [
+        (
+            Chute(alvo=(rng.randint(0, 1000), rng.randint(0, 1000)), barra=rng.randint(0, 1000)),
+            Defesa(lado=rng.choice(("esquerda", "fica", "direita")), saida=rng.random() < 0.5),
+        )
+        for _ in range(2000)
+    ]
+    sem = [resolver(c, d, Random(i)) for i, (c, d) in enumerate(chutes)]
+    com_zero = [resolver(c, d, Random(i), faixa_extra=0) for i, (c, d) in enumerate(chutes)]
+    assert sem == com_zero

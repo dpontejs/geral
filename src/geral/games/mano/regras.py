@@ -58,16 +58,21 @@ def faixa_boa(alvo: tuple[int, int], falta: bool) -> int:
     return round(faixa * FATOR_FALTA)
 
 
-def _erro(chute: Chute, falta: bool) -> float:
-    """How far the bar stopped outside the good band (0 inside it)."""
+def _erro(chute: Chute, falta: bool, faixa_extra: int = 0) -> float:
+    """How far the bar stopped outside the good band (0 inside it).
+
+    ``faixa_extra`` widens an aimed penalty's band (the Garrincha's clean run), never a free
+    kick's nor the cavadinha's."""
     largura = FAIXA_CAVADINHA if chute.cavadinha else faixa_boa(chute.alvo, falta)
+    if not falta and not chute.cavadinha:
+        largura += faixa_extra
     return max(0.0, abs(chute.barra - 500) - largura / 2)
 
 
-def _onde_no_penalti(chute: Chute) -> tuple[float, float, float]:
+def _onde_no_penalti(chute: Chute, faixa_extra: int = 0) -> tuple[float, float, float]:
     """Where a penalty goes before noise, and the keeper's extra reach of a weak shot."""
     x, y = chute.alvo
-    erro = _erro(chute, falta=False)
+    erro = _erro(chute, falta=False, faixa_extra=faixa_extra)
     if not erro:
         return x, y, 0.0
     if chute.barra > 500:
@@ -178,11 +183,12 @@ def resolver(
     *,
     barreira: Barreira | None = None,
     posicao: Posicao | None = None,
+    faixa_extra: int = 0,
 ) -> Lance:
     """Resolve a free kick when a ``barreira`` is given, else a penalty.
 
     A penalty ignores ``trajetoria``, ``curva`` and ``posicao``; a free kick refuses a
-    ``cavadinha``.
+    ``cavadinha``. ``faixa_extra`` widens an aimed penalty's band (the Garrincha).
     """
     extra = 0.0
     if barreira is None:
@@ -196,7 +202,7 @@ def resolver(
                 onde=onde,
                 resultado=resultado,
             )
-        x, y, extra = _onde_no_penalti(chute)
+        x, y, extra = _onde_no_penalti(chute, faixa_extra)
         posicao = None
     else:
         if chute.trajetoria is None:
