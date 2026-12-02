@@ -1,0 +1,168 @@
+"""The Mano a Mano tournament's server: its rooms on the shared hub, behind `MANO_TORNEIO`.
+
+Nothing waits on the real clock: `now` is a fake clock and the loop is driven by `passo()`.
+"""
+
+import asyncio
+import random
+import sqlite3
+from contextlib import asynccontextmanager, closing
+from datetime import UTC, datetime, timedelta
+
+import httpx
+from fastapi import FastAPI
+from sse_kit import Ouvinte, Relogio, assincrono
+from webkit import make_client
+
+from geral.games.mano.torneio import PROXIMA_FASE
+from geral.games.sala_de_dois import AUSENCIA
+from geral.web.app import RateLimiter
+from geral.web.mano_torneio import criar_torneio_mano
+from geral.web.salas import rota_abertas
+
+API = "/api/jogos/mano/torneios"
+T0 = datetime(2026, 12, 2, 20, 0, tzinfo=UTC)
+
+
+class Mesa:
+    def __init__(self, tmp_path) -> None:
+        self.relogio = Relogio(T0)
+        self.hub = criar_torneio_mano(
+            tmp_path / "geral.db",
+            self.relogio,
+            RateLimiter(20, timedelta(hours=1)),
+            rng=random.Random(3),
+        )
+        self.app = FastAPI()
+        self.app.include_router(self.hub.router)
+        self.app.include_router(rota_abertas([self.hub], self.relogio))
+        self.ouvintes: list[Ouvinte] = []
+
+    async def post(self, caminho: str, **corpo) -> httpx.Response:
+        transporte = httpx.ASGITransport(self.app, client=("10.0.0.1", 1234))
+        async with httpx.AsyncClient(transport=transporte, base_url="http://geral.test") as c:
+            return await c.post(f"{API}{caminho}", json=corpo)
+
+    async def criar(self, publica: bool = True) -> dict:
+        criado = await self.post("/salas", apelido="Ana", time="flamengo", publica=publica)
+        assert criado.status_code == 201, criado.text
+        return criado.json()
+
+    async def ouvir(self, sala: str, token: str) -> Ouvinte:
+        ouvinte = Ouvinte(self.app, f"{API}/salas/{sala}/eventos", token)
+        self.ouvintes.append(ouvinte)
+        return await ouvinte.abrir()
+
+    def andar(self, segundos: float) -> None:
+        self.relogio.andar(segundos)
+        self.hub.passo()
+
+
+@asynccontextmanager
+async def mesa(tmp_path):
+    m = Mesa(tmp_path)
+    try:
+        yield m
+    finally:
+        for ouvinte in m.ouvintes:
+            ouvinte._fechou.set()
+        await asyncio.gather(*(o._tarefa for o in m.ouvintes), return_exceptions=True)
+
+
+async def tres(m: Mesa) -> tuple[str, list[str]]:
+    criado = await m.criar()
+    tokens = [criado["token"]]
+    for apelido in ("Bia", "Cris"):
+        entrou = await m.post(f"/salas/{criado['id']}/entrar", apelido=apelido, time="abc")
+        assert entrou.status_code == 200 and entrou.json()["pendente"] is False
+        tokens.append(entrou.json()["token"])
+    return criado["id"], tokens
+
+
+@assincrono
+async def test_criar_entrar_comecar_e_ver_a_chave(tmp_path):
+    async with mesa(tmp_path) as m:
+        torneio, tokens = await tres(m)
+        bia = await m.ouvir(torneio, tokens[1])
+        tipo, foto = await bia.proximo()
+        assert tipo == "estado" and foto["fase"] == "torneio" and foto["dono"] is False
+        assert [i["apelido"] for i in foto["torneio"]["inscritos"]] == ["Ana", "Bia", "Cris"]
+        so_o_dono = await m.post(f"/salas/{torneio}/acao", token=tokens[1], tipo="comecar")
+        assert so_o_dono.status_code == 403
+        comecou = await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="comecar")
+        assert comecou.status_code == 204
+        eventos = await bia.ate(lambda t, d: t == "chave")
+        assert eventos[-1][1]["fase"] == "semi"
+        atrasada = await m.post(f"/salas/{torneio}/entrar", apelido="Dani", time="abc")
+        assert atrasada.status_code == 409
+        revanche = await m.post(f"/salas/{torneio}/acao", token=tokens[1], tipo="revanche")
+        assert revanche.status_code == 409
+
+
+@assincrono
+async def test_final_grava_sumula_do_torneio_e_dos_confrontos(tmp_path):
+    async with mesa(tmp_path) as m:
+        torneio, tokens = await tres(m)
+        await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="comecar")
+        # nobody has a tab open: every match ends by W.O.
+        m.andar(AUSENCIA.total_seconds())
+        m.andar(PROXIMA_FASE.total_seconds())
+        m.andar(AUSENCIA.total_seconds())
+        sumula = m.hub.sumula(f"{torneio}-t")
+        assert sumula["tipo"] == "torneio" and sumula["campeao"] is not None
+        with closing(sqlite3.connect(tmp_path / "geral.db")) as db:
+            ids = {
+                i for (i,) in db.execute("SELECT id FROM mano_sumulas WHERE sala = ?", (torneio,))
+            }
+        assert ids == {f"{torneio}-t", f"{torneio}-s1-1", f"{torneio}-s2-1", f"{torneio}-f1-1"}
+        assert m.hub.sumula(torneio)["id"] == f"{torneio}-t"
+
+
+@assincrono
+async def test_privado_pede_ao_dono(tmp_path):
+    async with mesa(tmp_path) as m:
+        criado = await m.criar(publica=False)
+        torneio = criado["id"]
+        pediu = (await m.post(f"/salas/{torneio}/entrar", apelido="Bia", time="abc")).json()
+        assert pediu["pendente"] is True
+        aceitou = await m.post(
+            f"/salas/{torneio}/acao",
+            token=criado["token"],
+            tipo="aceitar",
+            jogador=pediu["jogador"],
+        )
+        assert aceitou.status_code == 204
+        assert m.hub.abertas(m.relogio()) == []
+
+
+@assincrono
+async def test_torneio_publico_na_lista_de_salas_abertas(tmp_path):
+    async with mesa(tmp_path) as m:
+        criado = await m.criar()
+        transporte = httpx.ASGITransport(m.app)
+        async with httpx.AsyncClient(transport=transporte, base_url="http://geral.test") as c:
+            salas = (await c.get("/api/jogos/salas-abertas?jogo=mano")).json()["salas"]
+        assert salas == [
+            {
+                "jogo": "mano",
+                "titulo": "Torneio do Mano a Mano",
+                "id": criado["id"],
+                "link": f"/jogos/mano/t/{criado['id']}",
+                "anfitriao": "Ana",
+                "time": "Flamengo",
+                "tipo": "torneio",
+                "inscritos": 1,
+                "times": ["flamengo"],
+                "aberta_ha": 0,
+            }
+        ]
+
+
+def test_flag_desligada_404(store, mailer, clock):
+    corpo = {"apelido": "Ana", "time": "flamengo"}
+    desligada = make_client(store, mailer, clock)
+    assert desligada.post(f"{API}/salas", json=corpo).status_code == 404
+    ligada = make_client(store, mailer, clock, MANO_TORNEIO=True)
+    criado = ligada.post(f"{API}/salas", json=corpo)
+    assert criado.status_code == 201
+    assert ligada.get("/api/jogos/salas-abertas").json()["salas"] == []  # private by default
