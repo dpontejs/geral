@@ -196,8 +196,12 @@ que joga posse a posse com as regras e os bots do Garrincha e grava a súmula no
 (`posses`). O hub é `geral.web.garrincha_torneio` em `/api/jogos/garrincha/torneios`, atrás de
 `GARRINCHA_TORNEIO` (padrão `False`, laço `GARRINCHA_TORNEIO_LACO`), súmulas em
 `garrincha_sumulas`, na lista de salas abertas como "Torneio do Garrincha" com link
-`/jogos/garrincha/t/{id}`. As telas (página do torneio, `garrincha.js` no confronto) são a fatia
-seguinte; até lá o link dá 404 e a flag fica desligada.
+`/jogos/garrincha/t/{id}`. As telas são as do Mano: `/jogos/garrincha/t/{id}` (404 sem a flag)
+abre `garrincha.html.j2` com a API do torneio, `garrincha.js` cria ("Torneio" em "Contra quem"),
+entra (time antes do formulário) e joga o confronto como `mano.js`, e `mano-torneio.js` desenha
+inscrições, chave, campeão e "Novo torneio" com `jogo: "garrincha"` (nomes, convite e links das
+súmulas por jogo, em `JOGOS`). Acabado, o link mostra `mano_torneio_sumula.html.j2` com
+`jogo="garrincha"`.
 
 ## Riscos e dúvidas abertas
 

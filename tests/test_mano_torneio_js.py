@@ -135,3 +135,22 @@ def test_campeao_com_o_nome_do_time():
     )
     assert "VASCO CAMPEÃO" in html
     assert "Bia levou o Torneio do Mano · final 4 × 5 nas alternadas contra Ana (Flamengo)" in html
+
+
+def test_garrincha_com_seus_nomes_e_links():
+    """The same screens serve the Garrincha's tournament: its name, its súmulas' links."""
+    final = _jogo("k-f1", "final", ANA, BIA, [3, 1], vencedor=0, situacao="fim")
+    chave = QUARTAS | {"fase": "fim", "jogos": [final], "campeao": ANA}
+    est = {"torneio": QUARTAS | {"fase": "inscricoes", "jogos": []}, "dono": True,
+           "publica": False, "pedidos": []}  # fmt: skip
+    chave_html, campeao, cab, insc = _rodar(
+        f"const c = {json.dumps(chave)}, o = {{jogo: 'garrincha'}};"
+        "console.log(JSON.stringify([T.htmlChave(c, o), T.htmlCampeao(c, o),"
+        " T.htmlCabecalho(c, o),"
+        f" T.htmlInscricoes({json.dumps(est)}, {{eu: 0, sala: 'k3x9q2', link: 'l', times: [],"
+        " jogo: 'garrincha'})]))"
+    )
+    assert 'href="/jogos/garrincha/s/k-f1-1"' in chave_html
+    assert "Ana levou o Torneio do Garrincha" in campeao
+    assert "Torneio do Garrincha" in cab
+    assert "Torneio do Garrincha" in insc and "Mano" not in insc

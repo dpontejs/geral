@@ -261,3 +261,92 @@ def test_selecao_vem_com_os_escudos_e_importa_so_o_boneco(cliente):
         "vestirJogador",
     }
     assert not re.search(r'from "\./(animacao-3d|campo-3d)\.js"', texto)
+
+
+# ---- the tournament (docs/features/mano-torneio.md, "Também do Garrincha") ---------------------
+
+LADO = {"apelido": "Mané", "bot": False, "time": "flamengo", "time_nome": "Flamengo"}
+CHAVE_FIM = {
+    "fase": "fim",
+    "proxima_em": None,
+    "dono": 0,
+    "inscritos": [],
+    "jogos": [
+        {
+            "id": "k3x9q2-f1",
+            "fase": "final",
+            "a": LADO | {"jogador": 0},
+            "b": LADO | {"jogador": 3, "apelido": "Bot 1", "bot": True, "time": "csa"},
+            "placar": [3, 1],
+            "serie": [[True, True, False, True], [False, True, False]],
+            "situacao": "fim",
+            "vencedor": 0,
+            "sumula": "k3x9q2-f1-1",
+        },
+    ],
+    "campeao": LADO | {"jogador": 0},
+}
+SUMULA_TORNEIO = {"id": "k3x9q2-t", "sala": "k3x9q2", "tipo": "torneio", "chave": CHAVE_FIM,
+                  "campeao": CHAVE_FIM["campeao"]}  # fmt: skip
+
+
+def _com_torneio(torneio: GarrinchaFalso | None) -> TestClient:
+    app = FastAPI()
+    app.include_router(paginas_garrincha(GarrinchaFalso(), render, torneio))
+    return TestClient(app, base_url="https://geral.test")
+
+
+def test_torneio_sem_a_flag_nao_existe():
+    assert _com_torneio(None).get("/jogos/garrincha/t/k3x9q2").status_code == 404
+    assert 'data-torneio=""' in _com_torneio(None).get("/jogos/garrincha").text
+
+
+def test_torneio_vivo_abre_o_jogo_lendo_a_api_do_torneio():
+    cliente = _com_torneio(GarrinchaFalso(vivas={"k3x9q2"}))
+    html = cliente.get("/jogos/garrincha/t/k3x9q2").text
+    assert 'data-sala="k3x9q2"' in html and "garrincha.js" in html
+    assert 'data-api="/api/jogos/garrincha/torneios"' in html and 'data-pagina="t"' in html
+    assert 'id="mn-torneio"' in html
+    criar = cliente.get("/jogos/garrincha").text
+    assert 'data-torneio="1"' in criar and 'data-api="/api/jogos/garrincha"' in criar
+
+
+def test_codigo_de_torneio_vai_para_a_pagina_do_torneio():
+    cliente = _com_torneio(GarrinchaFalso(vivas={"k3x9q2"}))
+    resposta = cliente.get("/jogos/garrincha/s/k3x9q2", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/jogos/garrincha/t/k3x9q2"
+
+
+def test_torneio_encerrado_mostra_a_sumula_com_a_chave_e_os_jogos():
+    cliente = _com_torneio(GarrinchaFalso(sumulas={"k3x9q2-t": SUMULA_TORNEIO}))
+    resposta = cliente.get("/jogos/garrincha/t/k3x9q2")
+    assert resposta.status_code == 200
+    html = resposta.text
+    assert "Torneio do Garrincha" in html and "Flamengo campeão" in html
+    assert 'href="/jogos/garrincha/s/k3x9q2-f1-1"' in html  # each match's own súmula
+    assert "mano-torneio.js" in html and "garrincha.js" not in html
+    assert "/jogos/mano" not in html
+
+
+def test_torneio_que_nao_existe_404():
+    assert _com_torneio(GarrinchaFalso()).get("/jogos/garrincha/t/zzzzzz").status_code == 404
+
+
+def test_flag_do_torneio_liga_a_pagina(store, mailer, clock):
+    app = make_client(store, mailer, clock, GARRINCHA=True, GARRINCHA_TORNEIO=True)
+    criado = app.post(
+        "/api/jogos/garrincha/torneios/salas", json={"apelido": "Mané", "time": "flamengo"}
+    ).json()
+    pagina = app.get(f"/jogos/garrincha/t/{criado['id']}")
+    assert pagina.status_code == 200 and 'data-pagina="t"' in pagina.text
+    desligada = make_client(store, mailer, clock, GARRINCHA=True)
+    assert desligada.get(f"/jogos/garrincha/t/{criado['id']}").status_code == 404
+
+
+def test_pagina_joga_o_torneio_com_as_telas_do_mano():
+    js = (ESTATICO / "garrincha.js").read_text()
+    assert "mano-torneio.js" in _modulos_de("garrincha.js")
+    for trecho in ('jogo: "garrincha"', '"chave"', '"novo_torneio"', 'torneio: "Torneio"',
+                   '"/torneios/salas"', 'est.fase === "torneio"'):  # fmt: skip
+        assert trecho in js, trecho
