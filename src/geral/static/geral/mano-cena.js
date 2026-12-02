@@ -10,6 +10,7 @@ import * as THREE from "../vendor/three/three.module.js";
 import { cameraReplay, planoReplay, relogioReplay, zoomDoChute } from "./mano-camera.js";
 import { periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
+import { alturaNoVoo, chegaAoChao, planoMergulho, relogio } from "./mano-mergulho.js";
 import { visual } from "./mano-visual.js";
 
 const COR = {
@@ -1681,8 +1682,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const suave = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
   const saiRapido = (k) => 1 - (1 - k) ** 3; // ease-out
   const emEntra = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2); // ease-in-out
-  // ease-out-back: past the mark by about a tenth, then back to it
-  const voltaAtras = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2);
   const entre = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
   function planejarVoo(lance) {
@@ -1745,7 +1744,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     // Rebounds: off the keeper, the frame or the wall, back towards the pitch.
     const lado = Math.sign(c.x || 0.5);
     const rebote = {
-      defesa: [lado * 2.6, 2.2, 6.5],
+      defesa: [lado * 4.2, 3.2, 9], // off the glove at once: a save is a hit, not a drop
       trave: [c.y > GOL.altura - 0.1 ? lado * 0.6 : -lado * 2.4, c.y > GOL.altura - 0.1 ? 3.2 : 0.8, 8.5],
       barreira: [(Math.random() - 0.5) * 2, 2.6, 0],
     }[resultado];
@@ -2083,20 +2082,19 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       goleiroPronto(g, t, tl, H0);
       return;
     }
-    // Start from the stance as it was when the dive began.
-    const agacha = goleiroPronto(g, tG - 40 * lento, tl, H0);
+    const m = tl.mergulho;
+    t = relogio(t, m); // held still for a save's beat
+    // The stance keeps going (sway and all) until he leaves the ground, then the dive starts from it.
+    const agacha = goleiroPronto(g, Math.min(t, m.decola), tl, H0);
     const H = g.grupo.position.clone();
     const T = tl.alvoGoleiro;
     const lado = tl.lance.defesa.lado;
     const sx = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
-    // The load (a dip and a lean to the side), the flight to full stretch, the fall, the landing.
-    const kc = suave(entre(t, tG - 40 * lento, tG + 70 * lento));
-    // Full stretch as the ball gets there (never slower than a real dive), then the fall.
-    const voa = prender(msDeVoo(tl.lance) * tl.voo.fim - 60, 380, 560) * lento;
-    const kd = entre(t, tG + 40 * lento, tG + voa);
+    // The load (a dip and a lean to the side) until takeoff, the flight to full stretch as the
+    // ball arrives (mano-mergulho.js), the fall, the landing.
+    const kc = suave(entre(t, tG - 40 * lento, m.decola));
+    const kd = entre(t, m.decola, m.toque);
     const k = suave(kd);
-    // Cartoon: a touch past the mark, then back; pushing off (kd^1.5), not shot from a cannon.
-    const kb = ef ? voltaAtras(kd ** 1.5) : k;
     if (estado.papel === "goleiro") {
       estado.seguir = { k, T };
       posicionarCamera();
@@ -2113,29 +2111,33 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     QA.y = Math.max(0.42, QA.y);
     QA.z = T.z;
     const theta = Math.atan2(-dir.x, dir.y);
-    // Then down to the grass (not when he just jumped in the middle), and the landing.
-    const q = fica ? 0 : suave(entre(t, tG + voa + 100 * lento, tG + voa + 430 * lento));
-    const pouso = entre(t, tG + voa + 410 * lento, tG + voa + 680 * lento);
     const virado = Math.atan2(estado.bolaEm.x, estado.bolaEm.z) * 0.6; // stance facing the ball
     const H1 = H.clone();
-    H1.y -= 0.05 * kc;
-    H1.x += lider * 0.08 * kc;
-    // Up early for a high ball (the peak as the ball comes), sideways and down for a low one.
-    const sobe = alto > 0.3 ? lerp(k, saiRapido(kd), 0.35) : k;
+    H1.y -= 0.13 * kc; // the load, deep enough to read: down and onto the side he'll go
+    H1.x += lider * 0.2 * kc;
+    // A gravity arc: the peak is the touch, then straight down, onto his side (or his feet,
+    // jumping in the middle), and the landing.
+    const yChao = fica ? H1.y : 0.3;
+    const chao = chegaAoChao(m, H1.y, QA.y, yChao);
+    const q = fica ? 0 : suave(entre(t, m.toque, chao));
+    const pouso = entre(t, chao, chao + 270 * lento);
     const queda = -lider * 1.42; // lying on his side, facing the pitch
-    g.grupo.rotation.set(0, virado * (1 - k), lerp(lerp(0, 0.15 * -lider, kc), theta, kb) * (1 - q) + q * queda);
+    g.grupo.rotation.set(0, virado * (1 - k), lerp(lerp(0, 0.15 * -lider, kc), theta, k) * (1 - q) + q * queda);
+    // Sideways at a steady speed, as thrown, and carried past the touch, dying out.
+    const v = (QA.x - H1.x) / ((m.toque - m.decola) / lento); // m/ms
+    const tau = 120;
+    const deriva = Math.sign(v) * Math.min(Math.abs(v) * tau, 0.45) * (1 - Math.exp(-Math.max(0, t - m.toque) / lento / tau));
     g.grupo.position.set(
-      lerp(H1.x, QA.x, kb) + lider * 0.22 * q,
-      lerp(H1.y, QA.y, sobe) * (1 - q) + 0.3 * q + ef * 0.035 * Math.sin(Math.PI * pouso) * (1 - fica),
+      lerp(H1.x, QA.x, kd) + deriva,
+      alturaNoVoo(t, m, H1.y, QA.y, yChao) + ef * 0.035 * Math.sin(Math.PI * pouso) * (1 - fica),
       lerp(H1.z, QA.z, k),
     );
-    if (fica) g.grupo.position.y -= suave(entre(t, tG + voa - 20 * lento, tG + voa + 330 * lento)) * (QA.y - H1.y);
     descansar(g);
     // Squash and stretch: long in the air, squashed against the grass as he lands (his body's
     // x is the vertical when lying on his side); a jump in the middle lands on his feet.
     let estica = 1 + ef * (fica ? 0.08 : 0.14) * Math.sin(Math.PI * kd);
     let achata = 1;
-    if (fica) estica -= ef * 0.08 * Math.sin(Math.PI * entre(t, tG + voa + 290 * lento, tG + voa + 480 * lento));
+    if (fica) estica -= ef * 0.08 * Math.sin(Math.PI * Math.min(1, pouso * 1.4));
     else achata = 1 - ef * 0.13 * Math.sin(Math.PI * Math.min(1, pouso * 2.2));
     p.corpo.scale.set(achata / Math.sqrt(estica), estica * (2 - achata) ** 0.5, 1 / Math.sqrt(estica));
     // Jumping in the middle, the stretched legs must not sink into the grass.
@@ -2143,7 +2145,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
 
     // Arms: reaching for the ball from the first moment (they lead the body). The near arm goes
     // up the side, the far one across the face, both ending past the head towards the ball.
-    const a = suave(entre(t, tG - 30 * lento, tG + 230 * lento));
+    const a = suave(entre(t, m.decola - 150 * lento, m.toque - 100 * lento));
     for (const [ombro, cot, fora] of [[p.bracoE, p.cotoveloE, -1], [p.bracoD, p.cotoveloD, 1]]) {
       let alvo;
       if (fica) alvo = alto > 0.35 ? { x: -0.25, z: fora * 2.75, c: -0.1 } : { x: -1.35, z: fora * 0.35, c: -0.3 };
@@ -2167,13 +2169,24 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     }
     p.corpo.rotation.set((0.15 + 0.12 * agacha) * (1 - k), 0, 0);
     // The head keeps his eyes nearer level, a beat behind the dive (and the hair a beat more).
-    const atras = (ef ? voltaAtras(entre(t - 60 * lento, tG + 40 * lento, tG + voa) ** 1.5) : k) - kb;
+    const atras = ef ? suave(entre(t - 60 * lento, m.decola, m.toque)) - k : 0;
     p.cabeca.rotation.z = -0.3 * (theta * k * (1 - q) + q * queda) - (fica ? 0 : 0.5 * theta * atras);
     if (ef) {
       const { calota, extra } = g.cabelo;
       calota.rotation.z = -theta * atras * 0.5;
       extra.rotation.z = -theta * atras * 1.2;
     }
+  }
+
+  /** Where the glove nearer the ball is at the touch, for the ball to meet it on a save. */
+  function luvaNoToque(tl) {
+    // The stance keeps the facing it was given, so put it back; the next frame poses the rest.
+    const facing = goleiro.grupo.rotation.clone();
+    animarGoleiro(tl.mergulho.toque, tl);
+    goleiro.grupo.updateMatrixWorld(true);
+    const [e, d] = [goleiro.partes.cotoveloE, goleiro.partes.cotoveloD].map((c) => c.children[1].getWorldPosition(new THREE.Vector3()));
+    goleiro.grupo.rotation.copy(facing);
+    return e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada) ? e : d;
   }
 
   function animarBola(t, tl) {
@@ -2209,17 +2222,20 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       const k = entre(t, tSai, fimVoo);
       const u = k * voo.fim;
       bola.position.copy(voo.curva.getPoint(u));
+      // A save: the last stretch bends into the glove (a hand's breadth, not a swerve).
+      if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, 0.55, 1)));
       bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
       const e = 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
       bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
       bolaMalha.rotation.x -= 0.5;
       bolaMalha.rotation.y += (lance_curva(tl.lance) || 0.1) * 0.4;
     } else {
-      const dt = (t - fimVoo) / 1000 / tl.lento;
+      // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off.
+      const dt = Math.max(0, relogio(t, tl.mergulho) - fimVoo) / 1000 / tl.lento;
       bola.quaternion.identity();
       bola.scale.set(1, 1, 1);
-      bola.position.copy(bolaDepois(voo, tl.lance.resultado, dt));
-      bolaMalha.rotation.x -= 0.2 * Math.exp(-dt);
+      bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt));
+      if (dt > 0) bolaMalha.rotation.x -= 0.2 * Math.exp(-dt);
       sacudirRede(voo, tl.lance.resultado, dt);
       if (tl.lance.resultado === "gol") {
         // The goal: lamp lines burst where the ball hits the net, and the picture shakes.
@@ -2349,6 +2365,15 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       tl.lance = l;
       // A result that comes late still gets the whole swing (50 ms) before the ball goes.
       tl.tGolpe = Math.max(chute_em + JANELA * lento, tl.tChute, performance.now() + 50 * lento);
+      const lado = l.defesa?.lado ?? "fica";
+      tl.mergulho = planoMergulho({
+        tGolpe: tl.tGolpe,
+        chegada: tl.tGolpe + msDeVoo(l) * voo.fim * lento,
+        lento,
+        cedo: Boolean(l.chute?.cavadinha) && lado !== "fica" && l.resultado !== "defesa",
+        defesa: l.resultado === "defesa",
+      });
+      tl.contato = l.resultado === "defesa" ? luvaNoToque(tl) : null;
       // A late result never brings the wind-up into the run, at most its last steps.
       tl.tArma = Math.max(tl.t0 + tl.antecipa, tl.tChute - 120 * lento, Math.min(tl.tArma, tl.tGolpe - 230 * lento));
       tl.fim = tl.tGolpe + (msDeVoo(l) * tl.voo.fim + DEPOIS) * lento;
