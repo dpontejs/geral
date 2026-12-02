@@ -1,8 +1,9 @@
 # Seleção de times estilo PES (Mano a Mano e Garrincha)
 
 - **Data:** 2026-12-02
-- **Status:** proposta. Mockup em `docs/features/mano-selecao-rascunho.html` (fotos em
-  `~/geral-selecao-fotos/mockup/`), esperando o dev aprovar a estética antes do código.
+- **Status:** fatias 1–3 feitas (branch `feat/mano-selecao`); estética aprovada pelo dev em
+  2026-12-02. Mockup em `docs/features/mano-selecao-rascunho.html`; fotos do fluxo em
+  `~/geral-selecao-fotos/fluxo/`. Falta a fatia 4 (torneio).
 - **ADRs:** —
 - **Depende de:** `SalaDeDois` (`src/geral/games/sala_de_dois.py`), o hub `src/geral/web/salas.py`
   e o pedido de entrada da sala privada (`docs/features/salas-abertas.md`).
@@ -35,8 +36,10 @@ Mano e o Garrincha (está tudo na `SalaDeDois`) e para a inscrição do torneio.
    outro vê o cursor ao vivo. "Confirmar" trava o time (selo OK); dá para destravar enquanto o
    outro não terminou.
 3. **Uniforme** (`etapa: "uniforme"`), quando os dois travaram o time: titular ou reserva, com a
-   prévia do boneco de cada lado. Mesmo time nos dois lados: quem confirmar o uniforme primeiro
-   fica com ele e o outro só pode o outro (o botão apaga). "◄ Time" volta à etapa anterior.
+   prévia do boneco de cada lado. Ao abrir a etapa os dois vestem o titular; mesmo time nos dois
+   lados: a casa veste o titular, o de fora a reserva, e cada um fica bloqueado no seu (o botão
+   do outro apaga). "◄ Time" destrava o time de quem apertou e volta os dois à grade (uniformes e
+   "Pronto" zerados).
 4. Os dois "Pronto": a partida começa (`_comecar_jogada`, como hoje).
 5. **Prazo**: a seleção inteira tem `PRAZO_SELECAO` (60 s; relógio na faixa). Venceu: o servidor
    trava o que estiver no cursor (time) e o titular (ou o que sobrar). Não é W.O.
@@ -45,10 +48,14 @@ Mano e o Garrincha (está tudo na `SalaDeDois`) e para a inscrição do torneio.
 7. **Bot**: escolhe na hora, time sorteado entre os outros cinco e o uniforme que não colide. A
    pessoa vê a grade do bot já travada.
 8. **Revanche**: volta à seleção com as escolhas anteriores no cursor; dois "Confirmar" e dois
-   "Pronto" repetem o confronto (ou cada um troca).
-9. **Torneio**: a inscrição usa a mesma grade (sem VS, sem o outro lado) e a etapa de uniforme;
-   o par time/uniforme fica no inscrito e cada confronto entra direto na partida, sem nova
-   seleção (colisão de camisa: o segundo da chave veste a outra, como hoje).
+   "Pronto" repetem o confronto (ou cada um troca). Decidido assim (e não "repete direto") para
+   a revanche servir de troca de time sem sair da sala; o bot continua travado no time dele.
+9. **Torneio** (fatia 4, ainda não feita): as salas do torneio são `Sala(..., selecao=False)`,
+   como hoje: o time vem da inscrição e cada confronto entra direto na partida, sem nova seleção
+   (colisão de camisa: o segundo da chave veste a reserva). A inscrição vai trocar o chip de time
+   e a ação `trocar_time` pela grade de `selecao.js` sozinha (sem VS, sem o outro lado), mandando
+   `trocar_time` ao travar; o uniforme continua decidido na hora do confronto. Até lá o torneio
+   segue com o chip e `NovoTorneio.time` obrigatório.
 
 ## Contratos
 
@@ -107,36 +114,42 @@ class AcaoPronto(BaseModel):
 - Front: `src/geral/static/geral/selecao.js` + `selecao.css` (módulo comum, usado por `mano.js`,
   `garrincha.js` e a inscrição do torneio). Escudo por `data-escudo` vindo do template
   (`Team.logo`), nunca URL montada no JS.
-- Banco: nada (tudo em memória). Flag `SELECAO_PES` até as duas telas estarem no ar.
+- Banco: nada (tudo em memória). Sem flag de ambiente: as duas telas entram juntas, no mesmo PR.
+  `SalaDeDois(selecao=...)` liga a seleção por sala (os hubs do Mano e do Garrincha ligam; o
+  torneio não); `criar_mano`/`criar_garrincha(selecao=False)` só nos testes do turno.
+- O uniforme não tem "cursor" próprio: `uniforme` já é a escolha, vista ao vivo pelo outro, e
+  `pronto` confirma. Depois de "Pronto", `uniforme` dá 409.
+- A grade vem do template (`<script id="mn-times">`, de `GRADE` em `games/mano/times.py`, com
+  `Team.logo`); `mano.js` e `garrincha.js` não têm mais a lista de times.
 
 ## Critérios de aceite (como testes)
 
-- [ ] `test_selecao_abre_so_com_os_dois_dentro`: sala com o anfitrião sozinho fica em `espera`;
+- [x] `test_selecao_abre_so_com_os_dois_dentro`: sala com o anfitrião sozinho fica em `espera`;
   quando o segundo entra, `fase == "selecao"`, `etapa == "time"`.
-- [ ] `test_sala_privada_aprova_antes_da_selecao`: com um pedido pendente a fase segue `espera`
+- [x] `test_sala_privada_aprova_antes_da_selecao`: com um pedido pendente a fase segue `espera`
   para o anfitrião e `pedido` para quem pediu; `aceitar` abre a seleção para os dois.
-- [ ] `test_cursor_aparece_para_o_outro`: `cursor` de um gera `estado` para os dois com o novo
+- [x] `test_cursor_aparece_para_o_outro`: `cursor` de um gera `estado` para os dois com o novo
   cursor; cursor repetido não gera evento.
-- [ ] `test_entram_time_uniforme_confirmam_partida`: time → time → uniforme → uniforme → pronto →
+- [x] `test_entram_time_uniforme_confirmam_partida`: time → time → uniforme → uniforme → pronto →
   pronto: a primeira jogada começa com os times e uniformes escolhidos na foto dos jogadores.
-- [ ] `test_mesmo_time_bloqueia_o_uniforme_ja_escolhido`: Fla × Fla, o primeiro pega titular; o
+- [x] `test_mesmo_time_bloqueia_o_uniforme_ja_escolhido`: Fla × Fla, o primeiro pega titular; o
   segundo recebe `bloqueado == "casa"` e `uniforme: "casa"` dá 409.
-- [ ] `test_prazo_trava_o_cursor`: vencido `PRAZO_SELECAO`, quem não confirmou fica com o time do
+- [x] `test_prazo_trava_o_cursor`: vencido `PRAZO_SELECAO`, quem não confirmou fica com o time do
   cursor e o uniforme livre, e a partida começa.
-- [ ] `test_wo_na_selecao`: um lado 30 s sem conexão durante a seleção: `fim` com W.O. para ele.
-- [ ] `test_bot_escolhe_sozinho`: sala com bot entra na seleção com o lado do bot travado e pronto;
+- [x] `test_wo_na_selecao`: um lado 30 s sem conexão durante a seleção: `fim` com W.O. para ele.
+- [x] `test_bot_escolhe_sozinho`: sala com bot entra na seleção com o lado do bot travado e pronto;
   a pessoa confirma e a partida começa.
-- [ ] `test_revanche_volta_a_selecao_com_as_escolhas`: depois do `fim`, dois `revanche`: fase
+- [x] `test_revanche_volta_a_selecao_com_as_escolhas`: depois do `fim`, dois `revanche`: fase
   `selecao` com cursores nos times anteriores.
-- [ ] `test_acao_fora_da_fase_da_409`: `cursor` em jogo, `pronto` na etapa `time`.
+- [x] `test_acao_fora_da_fase_da_409`: `cursor` em jogo, `pronto` na etapa `time`.
 - [ ] `test_torneio_inscricao_guarda_time_e_uniforme` (fatia 4).
-- [ ] Página: `selecao.js` importa de `boneco-3d.js` só `montarJogador`, `vestirJogador`,
-  `uniforme`, `aplicarVisual` (teste de módulos como em `tests/test_web_garrincha_paginas.py`).
+- [x] Página: `selecao.js` importa de `boneco-3d.js` só `montarJogador`, `vestirJogador`,
+  `uniforme`, `aplicarVisual`, `descansar` (`test_selecao_vem_com_os_escudos_e_importa_so_o_boneco`).
 
 ## Verificação ponta a ponta
 
 ```bash
-uv run pytest && SUBSCRIBE_SECRET=x SELECAO_PES=1 uv run uvicorn geral.web.app:create_app --factory --port 8461
+uv run pytest && SUBSCRIBE_SECRET=x uv run uvicorn geral.web.app:create_app --factory --port 8461
 ```
 
 Duas janelas (celular 390 px e desktop): criar sala privada, pedir, aceitar, escolher times vendo
@@ -145,13 +158,14 @@ revanche. Contra o bot: só um lado escolhe. Fotos em `~/geral-selecao-fotos/`.
 
 ## Fatias
 
-0. Mockup estático (este) e esta página. **Feito**; esperando a aprovação da estética.
-1. Regra pura em `SalaDeDois`: fase `selecao`, ações, prazo, bot, W.O., revanche, testes acima.
-2. Hub e API: modelos em `salas.py`, `INTERVALO_CURSOR`, `time` opcional na entrada, flag.
+0. Mockup estático e esta página. **Feito**; estética aprovada.
+1. Regra pura em `SalaDeDois`: fase `selecao`, ações, prazo, bot, W.O., revanche. **Feito**
+   (`tests/test_sala_selecao.py`, nos dois jogos).
+2. Hub e API: modelos em `salas.py`, `time` opcional na entrada. **Feito**
+   (`tests/test_web_selecao.py`).
 3. Tela: `selecao.js`/`selecao.css`, ligada no `mano.js` e no `garrincha.js`; formulários sem o
-   chip de time; fotos.
-4. Torneio: a inscrição usa a grade e o uniforme (`docs/features/mano-torneio.md`, telas 3 e 4).
-5. Tira a flag.
+   chip de time; fotos. **Feito**.
+4. Torneio: a inscrição usa a grade (`docs/features/mano-torneio.md`, telas 3 e 4).
 
 ## Riscos e dúvidas abertas
 
