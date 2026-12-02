@@ -265,3 +265,13 @@ def test_pagina_do_jogo_tem_a_barra_dos_clubes(game) -> None:
     for slug in publicados:
         assert f'href="/jogos/7a0/{slug}"' in barra.group(1)
     assert re.search(r'href="/jogos/7a0/abc" aria-current="page"', barra.group(1))
+
+
+def test_link_compartilhado_mostra_o_resultado_na_previa(game) -> None:
+    # the group chat sees the campaign, not the site's generic preview
+    codigo = game.post(f"{API}/jogo", json=_terminada()).json()["codigo"]
+
+    html = game.get(f"/jogos/7a0/c/{codigo}").text
+
+    assert '<meta property="og:title" content="7a0 do ABC: campeão invicto">' in html
+    assert '<meta property="og:title" content="Geral">' not in html

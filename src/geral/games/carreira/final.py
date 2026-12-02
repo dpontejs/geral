@@ -7,6 +7,7 @@ from functools import cache
 from pydantic import BaseModel
 
 from geral.games.carreira.dados import Dados
+from geral.games.carreira.jogadores import apelidos
 from geral.games.velha.base import Base, load
 
 EUROPA = 80
@@ -109,7 +110,10 @@ def parecido(dados: Dados, base: Base, temporadas: list, posicao: str) -> str:
         return (-valor, p.nome)
 
     candidatos = [p for p in base.players.values() if familia in p.posicoes]
-    return min(candidatos, key=pontos).nome if candidatos else ""
+    if not candidatos:
+        return ""
+    escolhido = min(candidatos, key=pontos)
+    return apelidos().get(escolhido.id, escolhido.nome)  # "Brenner", not his registered name
 
 
 class Veredito(BaseModel):

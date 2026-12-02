@@ -1,6 +1,9 @@
 {% extends "base.html.j2" %}
 {% set label = "Geral" if jogo.escolha else jogo.nome %}
 {% block title %}7a0 · {{ label }} · Geral{% endblock %}
+{# a shared campaign: the group chat's preview tells how it went #}
+{% block og_title %}{% if jogo.compartilhada %}{% set c = jogo.compartilhada.campanha %}7a0 {{ jogo.do_nome }}: {% if c.campeao %}campeão invicto{% else %}caiu no jogo {{ c.partidas | length }}{% endif %}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_description %}{% if jogo.compartilhada %}Monte o seu: um time dos sonhos, uma época por rodada, 7 jogos para 7 vitórias.{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/setea0.css?v={{ asset_version }}">{% endblock %}
 {% block content %}

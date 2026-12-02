@@ -68,3 +68,14 @@ def test_velha_categories_are_readable_letters(client) -> None:
     css = (Path(__file__).parents[1] / "src/geral/static/geral/jogos.css").read_text()
     rule = re.search(r"\.velha-head \{([^}]*)\}", css).group(1)
     assert "var(--display)" in rule and "clamp(13px" in rule
+
+
+def test_carreira_starts_with_no_club_picked_and_names_its_scales(client) -> None:
+    page = client.get("/jogos/carreira").text
+
+    assert '<option value="" selected disabled>Escolha o clube</option>' in page
+    assert " selected>" not in page.split('id="cr-clube"')[1].split("</select>")[0].replace(
+        'value="" selected disabled>', ""
+    )
+    assert "<small>média</small>" in page  # not "geral": that's the site's name
+    assert 'id="cr-desfazer" hidden' in page and 'id="cr-comecar" hidden' in page

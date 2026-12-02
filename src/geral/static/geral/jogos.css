@@ -344,6 +344,9 @@ select.chip { appearance: auto; }
 .cr-end { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 28px; align-items: start; }
 .cr-card { width: 100%; height: auto; border: 3px solid var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, .35); }
 .cr-end-info { display: flex; flex-direction: column; gap: 14px; }
+.cr-legend-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+/* a phone: share right under the label, not 2,500 px down past the verdicts */
+@media (max-width: 760px) { .cr-end-info > * { order: 2; } .cr-end-info > .cr-kicker, .cr-end-info > h2 { order: 0; } .cr-end-info > .cr-end-actions { order: 1; } }
 .cr-end-info h2 { margin: 0; font-size: clamp(36px, 5vw, 60px); line-height: 1; }
 .cr-end-desc { margin: 0; font-size: 18px; line-height: 1.45; }
 .cr-end-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }

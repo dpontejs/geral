@@ -37,7 +37,8 @@
           {% for p, nome in [("direito", "Direito"), ("esquerdo", "Esquerdo"), ("ambos", "Os dois")] %}<button type="button" class="chip" data-pe="{{ p }}" aria-pressed="{{ 'true' if p == 'direito' else 'false' }}">{{ nome }}</button>{% endfor %}
         </fieldset>
         <label class="cr-field"><span>Começa na base do</span>
-          <select id="cr-clube" required>{% for c in jogo.clubes %}<option value="{{ c.id }}"{% if c.id == "abc" %} selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select>
+          {# no club picked for him: every fan picks his own (the Fábrica counts what was picked) #}
+          <select id="cr-clube" required><option value="" selected disabled>Escolha o clube</option>{% for c in jogo.clubes %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select>
         </label>
         <fieldset class="cr-minis"><legend>Lances decisivos</legend>
           <button type="button" class="cr-mini" data-minijogos="true" aria-pressed="true"><b>Com minijogos</b><span>Saiu pênalti no campeonato, no clássico ou na final? Você bate.</span></button>
@@ -49,15 +50,16 @@
       {# 2. The draft: one attribute from each legend. #}
       <div class="cr-step cr-draft" id="cr-draft" hidden>
         <div class="board match cr-placar">
-          <div class="cr-placar-top"><span class="lamp meta" id="cr-quem"></span><span class="lamp cr-overall"><small>geral</small> <b id="cr-overall">–</b></span></div>
+          <div class="cr-placar-top"><span class="lamp meta" id="cr-quem"></span><span class="lamp cr-overall"><small>média</small> <b id="cr-overall">–</b></span></div>
           <ol class="cr-attrs" id="cr-attrs"></ol>
         </div>
         <div class="cr-legend" id="cr-legend">
-          <div class="cr-legend-top"><span class="cr-count" id="cr-count"></span><button class="btn secondary cr-reroll" type="button" id="cr-reroll">Sortear outro (2)</button></div>
+          <div class="cr-legend-top"><span class="cr-count" id="cr-count"></span><span class="cr-legend-acoes"><button class="btn secondary" type="button" id="cr-desfazer" hidden>Desfazer o último</button><button class="btn secondary cr-reroll" type="button" id="cr-reroll">Sortear outro (2)</button></span></div>
           <h2 id="cr-legend-name"></h2>
           <span class="cr-legend-tag" id="cr-legend-tag" hidden>Ídolo do Nordeste</span>
-          <p class="cr-hint">Roube um atributo:</p>
+          <p class="cr-hint" id="cr-hint">Roube um atributo:</p>
           <div class="cr-steal" id="cr-steal"></div>
+          <button class="btn cr-go" type="button" id="cr-comecar" hidden>Começar a carreira</button>
         </div>
       </div>
 

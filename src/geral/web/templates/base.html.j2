@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Geral · todas as torcidas numa Geral só{% endblock %}</title>
 <meta name="description" content="Newsletters de futebol, uma por torcida: notícias do seu time antes e depois de cada jogo, resumidas por IA, com placar, estatísticas e tabela.">
-<meta property="og:title" content="Geral">
-<meta property="og:description" content="Todas as torcidas numa Geral só: a newsletter do seu time antes e depois de cada jogo.">
+<meta property="og:title" content="{% block og_title %}Geral{% endblock %}">
+<meta property="og:description" content="{% block og_description %}Todas as torcidas numa Geral só: a newsletter do seu time antes e depois de cada jogo.{% endblock %}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ public_url }}/">
 <meta property="og:site_name" content="Geral">

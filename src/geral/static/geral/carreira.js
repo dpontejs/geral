@@ -41,6 +41,7 @@
     reservas: [8, 9], // two re-rolls: each swaps the current name for the next spare
     vez: 0,
     roubos: {}, // atributo -> {lenda, nota}
+    ultimo: null, // the last steal, which can still be undone
     semente: null,
     escolhas: [],
     mostradas: 0,
@@ -129,7 +130,17 @@
       li.append(el("span", "cr-attr-from", roubo ? roubo.lenda : ""));
       lista.append(li);
     }
-    if (estado.vez >= 8) return;
+    $("cr-desfazer").hidden = !estado.ultimo;
+    const pronto = estado.vez >= 8; // the 8 stolen: he starts when the fan says so
+    $("cr-comecar").hidden = !pronto;
+    $("cr-steal").hidden = $("cr-hint").hidden = pronto;
+    if (pronto) {
+      $("cr-count").textContent = "Os 8 atributos roubados";
+      $("cr-legend-name").textContent = "Pronto para a carreira";
+      $("cr-legend-tag").hidden = $("cr-reroll").hidden = true;
+      return;
+    }
+    $("cr-hint").textContent = `Roube um atributo (sublinhados: os que mais pesam para ${craque.posicao}):`;
     const lenda = estado.oferta.lendas[estado.vagas[estado.vez]];
     $("cr-count").textContent = `Escolha ${estado.vez + 1} de 8`;
     $("cr-legend-name").textContent = lenda.nome;
@@ -159,11 +170,22 @@
 
   function roubar(lenda, atributo) {
     estado.roubos[atributo] = { lenda: lenda.nome, nota: lenda.notas[atributo] };
+    estado.ultimo = atributo;
     estado.vez += 1;
     guardar();
     desenharDraft();
-    if (estado.vez === 8) comecarCarreira();
   }
+
+  // A slipped thumb: the last steal goes back, and its legend comes back on screen.
+  $("cr-desfazer").addEventListener("click", () => {
+    if (!estado.ultimo) return;
+    delete estado.roubos[estado.ultimo];
+    estado.ultimo = null;
+    estado.vez -= 1;
+    guardar();
+    desenharDraft();
+  });
+  $("cr-comecar").addEventListener("click", () => comecarCarreira());
 
   $("cr-reroll").addEventListener("click", () => {
     if (!estado.reservas.length) return;
@@ -237,7 +259,7 @@
   function comecarCarreira() {
     show("cr-carreira");
     $("cr-bar-who").textContent = quem(estado.craque);
-    $("cr-bar-nota").textContent = `geral ${geral()}`;
+    $("cr-bar-nota").textContent = `média ${geral()}`; // the draft's: not a season's rating
     $("cr-now").replaceChildren();
     delete $("cr-now").dataset.temporada;
     $("cr-timeline").replaceChildren();
@@ -355,7 +377,7 @@
       linha.append(document.createTextNode(` · ${r.escolha}${r.efeito ? `: ${r.efeito}` : ""}`));
       atual.append(linha);
     }
-    $("cr-bar-nota").textContent = `${t.idade} anos · ${t.clube} · nota ${t.nota}`;
+    $("cr-bar-nota").textContent = `${t.idade} anos · ${t.clube} · temporada ${t.nota}`;
     const vistas = estado ? estado.temporadas.slice(0, estado.mostradas + 1) : [];
     const ate = estado ? vistas : (jogo.compartilhada?.carreira?.temporadas || []);
     $("cr-cabinet").hidden = salaDeTrofeus($("cr-shelf"), ate) === 0;
@@ -476,6 +498,7 @@
 
   async function fim(final, codigo) {
     if (estado) localStorage.removeItem(GUARDA);
+    $("cr-bar").hidden = true; // a season's rating above the career's would read as a fall
     const craque = estado ? estado.craque : jogo.compartilhada.craque;
     const titulos = Object.values(final.titulos).reduce((a, b) => a + b, 0);
     const posicao = final.posicao || craque.posicao; // "virou meia" along the way
@@ -597,6 +620,7 @@
     }
     $("cr-end").hidden = true;
     $("cr-question").hidden = true;
+    $("cr-bar").hidden = false;
     show("cr-craque");
     rolar(form, "start");
   });
@@ -826,6 +850,7 @@
       continuar.addEventListener("click", () => {
         estado = guardado;
         $("cr-nome").value = estado.craque.nome; // "Nova carreira com o mesmo craque" reuses the form
+        $("cr-clube").value = estado.craque.clube;
         if (estado.vez < 8) {
           show("cr-draft");
           desenharDraft();

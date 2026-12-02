@@ -186,3 +186,13 @@ def test_mexer_nas_manchetes_nao_muda_a_carreira() -> None:
         depois = simular(outra, "geral", respostas)
         assert depois.final is not None
         assert numeros(depois) == numeros(antes), i
+
+
+def test_parecido_usa_o_nome_que_a_torcida_conhece() -> None:
+    # the base has the registered name; the fan name comes from conhecidos.toml (by Wikidata id)
+    vasco = "Q5014111"
+    b = base(
+        player("Q1027415", "Rômulo Registrado da Silva", clubes=(vasco,), posicoes=("atacante",))
+    )
+
+    assert parecido(carregar(), b, [_temporada(20, "Vasco", "vasco")], "atacante") == "Rômulo"

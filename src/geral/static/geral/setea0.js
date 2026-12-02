@@ -49,6 +49,7 @@
     ["s7-inicio", "s7-escalar", "s7-jogos", "s7-fim"].forEach((t) => ($(t).hidden = t !== id));
 
   let estado;
+  let foraDePosicao = null; // the slot tapped once for a player who doesn't fit it
   // The team being built (or the campaign under way), kept in the browser: a reload, a switch of
   // app or a tap on another club does not lose it. Back in the campaign, the games replay the
   // same (same picks, same seed, same kicks taken).
@@ -267,6 +268,7 @@
     const op = e.target.closest(".s7-op");
     if (!op || op.disabled || estado.ocupado) return;
     estado.escolhido = estado.oferta.jogadores.find((j) => j.id === op.dataset.id);
+    foraDePosicao = null;
     desenharEscalar();
     if (innerWidth <= 760) rolar($("s7-campo"));
   });
@@ -275,6 +277,16 @@
     const vaga = e.target.closest(".s7-vaga.livre:not(.ocupada)");
     if (!vaga || !estado.escolhido || estado.ocupado) return;
     const i = Number(vaga.dataset.vaga);
+    // Out of position the player plays far below himself (a field player in goal, almost
+    // nothing): the slot asks once more before taking him.
+    if (!vaga.classList.contains("encaixa") && foraDePosicao !== i) {
+      foraDePosicao = i;
+      const dica = $("s7-dica");
+      dica.textContent = `${partes(estado.escolhido.nome).curto} (${estado.escolhido.posicoes[0]}) fora de posição rende bem menos. Toque de novo nessa vaga para confirmar.`;
+      dica.hidden = false;
+      return;
+    }
+    foraDePosicao = null;
     estado.escolhas.push({
       rodada: estado.rodada,
       troca: estado.troca,
