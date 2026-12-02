@@ -3,6 +3,9 @@
 What every such game shares: two players (or one and the bot) on clubs, nicknames, tokens,
 actions with a rate limit, the shootout-style score (`Disputa`: five each, alternating, then
 sudden death), W.O. after 30 s away, leaving, the rematch, the `estado` photo and the súmula.
+With `selecao`, the two get in without a team and pick it (and the kit) in the `selecao` phase,
+PES style, before each match (docs/features/mano-selecao.md); without it (the tournament's
+rooms) the team comes with `entrar` and the match starts at once.
 A game subclasses it and fills in its turn: `_comecar_jogada`, `_acoes`, `_prazo_venceu`,
 `_nova_partida`, `_papel`, `_foto_jogo`, `_sumula_jogo` and `EM_JOGO`. Every method receives
 `agora` and returns the events the hub must deliver (`geral.web.salas`).
@@ -25,6 +28,9 @@ PRAZO_ESCOLHA = timedelta(seconds=10)  # to lock each choice
 AUSENCIA = timedelta(seconds=30)  # with no events connection for this long: loses by W.O.
 ESPERA_FIM = timedelta(minutes=10)  # a finished match waits this long for a rematch
 INTERVALO_ACAO = timedelta(seconds=0.3)  # one action per player every this long
+INTERVALO_CURSOR = timedelta(seconds=0.1)  # the selection's cursor has its own, shorter, limit
+PRAZO_SELECAO = timedelta(seconds=60)  # to pick team and kit: then what is on the cursor goes
+UNIFORMES = ("casa", "fora")
 APELIDO_MIN, APELIDO_MAX = 2, 16
 APELIDO_BOT: dict[Nivel, str] = {
     "facil": "Bot fácil",
@@ -55,12 +61,15 @@ class _Jogador:
     id: int
     apelido: str
     token: str | None  # the bot has none
-    time: str  # a slug of TIMES
-    fora: bool  # the away kit: same team as the one who joined first
+    time: str  # a slug of TIMES (in the selection: the cursor)
+    uniforme: str | None  # "casa" | "fora"; None while the team is being picked
     desde: datetime  # last time the player had no events connection (or joined)
     conexoes: int = 0
     ultima_acao: datetime | None = None
+    ultimo_cursor: datetime | None = None
     revanche: bool = False
+    escolheu: bool = True  # the selection: the team is locked
+    pronto: bool = True  # the selection: the kit too, ready to play
 
     @property
     def bot(self) -> bool:
@@ -73,7 +82,7 @@ class _Pedido:
 
     apelido: str
     token: str
-    time: str
+    time: str | None
     desde: datetime  # last time the request had no events connection (or was made)
     conexoes: int = 0
 
@@ -92,10 +101,12 @@ class SalaDeDois:
         rng: random.Random,
         apelido_bot: str | None = None,
         time_bot: str | None = None,
+        selecao: bool = False,
     ) -> None:
         if bot not in (None, "facil", "medio", "dificil"):
             raise ErroSala(422, "unknown bot level")
         self.id = id
+        self._selecao = selecao  # each match starts with the team selection
         self.nivel: Nivel | None = bot
         self._apelido_bot = apelido_bot  # the tournament's "Bot 3", on the team it drew
         self._time_bot = time_bot
@@ -151,15 +162,20 @@ class SalaDeDois:
 
     # --- entrada e identidade ---
 
-    def entrar(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]:
+    def entrar(
+        self, apelido: str, agora: datetime, time: str | None = None
+    ) -> tuple[int, str, list[Evento]]:
         """Player 0 creates the room, player 1 joins (with a bot, the bot is player 1).
 
-        Each picks a ``time``; the bot draws another one. Two on the same team: the one who
-        joined second wears the away kit."""
+        With the selection, ``time`` is only where the cursor starts; without it, each brings
+        its team, the bot draws another one, and two on the same team: the one who joined
+        second wears the away kit."""
         self._pode_entrar(apelido, time)
         return self._admitir(apelido.strip(), secrets.token_urlsafe(16), time, agora)
 
-    def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]:
+    def pedir(
+        self, apelido: str, agora: datetime, time: str | None = None
+    ) -> tuple[int, str, list[Evento]]:
         """Asks a private room's host to join; the request's id is the seat it gets (`PEDIDO`).
 
         Its token opens the events stream (to learn the answer) but acts on nothing."""
@@ -171,32 +187,40 @@ class SalaDeDois:
         self._pedido = _Pedido(apelido.strip(), secrets.token_urlsafe(16), time, desde=agora)
         return PEDIDO, self._pedido.token, self._estados(agora)
 
-    def _pode_entrar(self, apelido: str, time: str) -> None:
+    def _pode_entrar(self, apelido: str, time: str | None) -> None:
         if self.encerrada:
             raise ErroSala(409, "room is over")
         if len(self._jogadores) >= 2:
             raise ErroSala(409, "room is full")
         self._validar_apelido(apelido)
-        if time not in TIMES:
+        if time not in TIMES and not (self._selecao and time is None):
             raise ErroSala(422, "unknown team")
 
     def _admitir(
-        self, apelido: str, token: str, time: str, agora: datetime, de: _Pedido | None = None
+        self,
+        apelido: str,
+        token: str,
+        time: str | None,
+        agora: datetime,
+        de: _Pedido | None = None,
     ) -> tuple[int, str, list[Evento]]:
         """Takes a seat; an accepted request keeps its events connection (and since when)."""
+        time = time or next(iter(TIMES))  # the selection's cursor starts somewhere
         fora = any(j.time == time for j in self._jogadores)
         desde, conexoes = (de.desde, de.conexoes) if de else (agora, 0)
-        jogador = _Jogador(len(self._jogadores), apelido, token, time, fora, desde, conexoes)
+        uniforme = "fora" if fora else "casa"
+        jogador = _Jogador(len(self._jogadores), apelido, token, time, uniforme, desde, conexoes)
         self._jogadores.append(jogador)
         assert jogador.token is not None
         self._tokens[jogador.token] = jogador.id
         if self.nivel is not None:
             outro = self._time_bot or self._rng_sala.choice([t for t in TIMES if t != time])
             apelido_bot = self._apelido_bot or APELIDO_BOT[self.nivel]
-            bot = _Jogador(1, apelido_bot, None, outro, outro == time, desde=agora)
-            self._jogadores.append(bot)
+            uniforme = "fora" if outro == time else "casa"
+            self._jogadores.append(_Jogador(1, apelido_bot, None, outro, uniforme, desde=agora))
         if len(self._jogadores) == 2:
-            return jogador.id, jogador.token, self._comecar_jogada(agora)
+            comecar = self._abrir_selecao if self._selecao else self._comecar_jogada
+            return jogador.id, jogador.token, comecar(agora)
         return jogador.id, jogador.token, self._estados(agora)
 
     def _validar_apelido(self, apelido: str) -> str:
@@ -226,7 +250,8 @@ class SalaDeDois:
         if not self.publica or self.encerrada or len(self._jogadores) != 1:
             return None
         anfitriao = self._jogadores[0]
-        return {"anfitriao": anfitriao.apelido, "time": TIMES[anfitriao.time]}
+        time = None if self._selecao else TIMES[anfitriao.time]  # picked later, with the other
+        return {"anfitriao": anfitriao.apelido, "time": time}
 
     # --- ações ---
 
@@ -243,16 +268,27 @@ class SalaDeDois:
             "sair": self._sair,
             "aceitar": self._aceitar,
             "recusar": self._recusar,
+            "cursor": self._cursor,
+            "time": self._time,
+            "uniforme": self._uniforme,
+            "pronto": self._pronto,
         }
         tratar = acoes.get(acao.get("tipo"))
         if tratar is None:
             raise ErroSala(422, "unknown action")
         j = self._jogadores[jogador]
-        if j.ultima_acao is not None and agora - j.ultima_acao < INTERVALO_ACAO:
+        cursor = acao.get("tipo") == "cursor"
+        ultima, intervalo = (
+            (j.ultimo_cursor, INTERVALO_CURSOR) if cursor else (j.ultima_acao, INTERVALO_ACAO)
+        )
+        if ultima is not None and agora - ultima < intervalo:
             raise ErroSala(429, "too many actions")
         dados = {k: v for k, v in acao.items() if k != "tipo"}
         eventos = tratar(jogador, dados, agora)
-        j.ultima_acao = agora  # only an accepted action uses the slot
+        if cursor:  # only an accepted action uses the slot
+            j.ultimo_cursor = agora
+        else:
+            j.ultima_acao = agora
         return eventos
 
     def _exigir(self, jogador: int, fase: str, papel: str) -> None:
@@ -277,7 +313,7 @@ class SalaDeDois:
         self._nova_partida()
         for j in self._jogadores:
             j.revanche = False
-        return self._comecar_jogada(agora)
+        return self._abrir_selecao(agora) if self._selecao else self._comecar_jogada(agora)
 
     def _responder(self, jogador: int) -> _Pedido:
         if jogador != 0 or self._pedido is None:
@@ -299,7 +335,7 @@ class SalaDeDois:
         j = self._jogadores[jogador]
         assert j.token is not None
         del self._tokens[j.token]
-        if self._fase in self.EM_JOGO:
+        if self._disputando():
             return self._wo(jogador, agora)
         self.encerrada = True
         self._prazo = None
@@ -332,7 +368,7 @@ class SalaDeDois:
         if p is not None and p.conexoes == 0 and agora - p.desde >= AUSENCIA:
             self._pedido = None  # gave up waiting: the request falls with its token
             eventos += self._estados(agora)
-        if self._fase in self.EM_JOGO:
+        if self._disputando():
             ausentes = [
                 j
                 for j in self._jogadores
@@ -344,6 +380,8 @@ class SalaDeDois:
             if self._fase == "fim":  # nobody asked for a rematch: the room closes
                 self.encerrada = True
                 self._prazo = None
+            elif self._fase == "selecao":
+                eventos += self._selecao_venceu(agora)
             else:
                 eventos += self._prazo_venceu(agora)
         return eventos
@@ -356,6 +394,126 @@ class SalaDeDois:
         self.encerrada = True
         self._prazo = None
         return eventos
+
+    # --- seleção de times ---
+
+    def _disputando(self) -> bool:
+        """A match is on (or its selection): leaving or being away is a W.O."""
+        return self._fase in self.EM_JOGO or self._fase == "selecao"
+
+    def _abrir_selecao(self, agora: datetime) -> list[Evento]:
+        """Both in: each picks a team, then a kit; the bot has picked already."""
+        self._fase = "selecao"
+        self._prazo = agora + PRAZO_SELECAO
+        for j in self._jogadores:
+            j.uniforme = None
+            j.escolheu = j.pronto = j.bot
+        return self._estados(agora)
+
+    def _etapa(self) -> str:
+        return "uniforme" if all(j.escolheu for j in self._jogadores) else "time"
+
+    def _vestir(self) -> None:
+        """Both teams locked: the host wears the first kit, the other too unless same team."""
+        casa, fora = self._jogadores
+        casa.uniforme = "casa"
+        fora.uniforme = "fora" if fora.time == casa.time else "casa"
+
+    def _bloqueado(self, jogador: int) -> str | None:
+        """The kit this player cannot wear: the other's, on the same team."""
+        j, o = self._jogadores[jogador], self._jogadores[1 - jogador]
+        return o.uniforme if o.time == j.time and o.escolheu and j.escolheu else None
+
+    def _na_selecao(self, etapa: str | None = None) -> None:
+        if self._fase != "selecao" or (etapa is not None and self._etapa() != etapa):
+            raise ErroSala(409, f"not the time for this ({self._fase})")
+
+    def _time_valido(self, time: object) -> str:
+        if time not in TIMES:
+            raise ErroSala(422, "unknown team")
+        assert isinstance(time, str)
+        return time
+
+    def _cursor(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        self._na_selecao("time")
+        j = self._jogadores[jogador]
+        if j.escolheu:
+            raise ErroSala(409, "team already locked")
+        time = self._time_valido(dados.get("time"))
+        if time == j.time:
+            return []
+        j.time = time
+        return self._estados(agora)
+
+    def _time(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        """Locks a team; `time: None` unlocks it (also from the kit step, back to the grid)."""
+        self._na_selecao()
+        j = self._jogadores[jogador]
+        if dados.get("time") is None:
+            j.escolheu = False
+            for k in self._jogadores:
+                k.uniforme = None
+                k.pronto = k.bot
+            return self._estados(agora)
+        if j.escolheu:
+            raise ErroSala(409, "team already locked")
+        j.time = self._time_valido(dados["time"])
+        j.escolheu = True
+        if self._etapa() == "uniforme":
+            self._vestir()
+        return self._estados(agora)
+
+    def _uniforme(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        self._na_selecao("uniforme")
+        j = self._jogadores[jogador]
+        if j.pronto:
+            raise ErroSala(409, "already ready")
+        uniforme = dados.get("uniforme")
+        if uniforme not in UNIFORMES:
+            raise ErroSala(422, "unknown kit")
+        if uniforme == self._bloqueado(jogador):
+            raise ErroSala(409, "the other wears that kit")
+        if uniforme == j.uniforme:
+            return []
+        j.uniforme = uniforme
+        return self._estados(agora)
+
+    def _pronto(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        self._na_selecao("uniforme")
+        self._jogadores[jogador].pronto = True
+        if all(j.pronto for j in self._jogadores):
+            return self._comecar_partida(agora)
+        return self._estados(agora)
+
+    def _selecao_venceu(self, agora: datetime) -> list[Evento]:
+        """Out of time: the team on the cursor, the kit on screen (not a W.O.)."""
+        if self._etapa() == "time":
+            for j in self._jogadores:
+                j.escolheu = True
+            self._vestir()
+        return self._comecar_partida(agora)
+
+    def _comecar_partida(self, agora: datetime) -> list[Evento]:
+        for j in self._jogadores:
+            j.pronto = True
+        self.partida_desde = agora
+        return self._comecar_jogada(agora)
+
+    def _foto_selecao(self, jogador: int) -> dict:
+        return {
+            "etapa": self._etapa(),
+            "lados": [
+                {
+                    "cursor": j.time,
+                    "time": j.time if j.escolheu else None,
+                    "uniforme": j.uniforme,
+                    "pronto": j.pronto,
+                    "bot": j.bot,
+                }
+                for j in self._jogadores
+            ],
+            "bloqueado": self._bloqueado(jogador),
+        }
 
     # --- vez, placar e fim ---
 
@@ -418,7 +576,8 @@ class SalaDeDois:
                 "anfitriao": self._jogadores[0].apelido,
                 "publica": self.publica,
             }
-        papel = self._papel(jogador)
+        selecao = self._fase == "selecao"
+        papel = None if selecao else self._papel(jogador)
         outro = 1 - jogador
         serie: list[list[bool]] = [[], []]
         for quem, gol in self._disputa.cobrancas:
@@ -434,6 +593,7 @@ class SalaDeDois:
             "placar": self._placar(),
             "serie": serie,
             **self._foto_jogo(jogador, papel),
+            "selecao": self._foto_selecao(jogador) if selecao else None,
             "revanche": {
                 "voce": self._jogadores[jogador].revanche,
                 "outro": len(self._jogadores) > 1
@@ -443,7 +603,11 @@ class SalaDeDois:
             "publica": self.publica,
             # only the host: who asked to join
             "pedido": (
-                {"apelido": p.apelido, "time": p.time, "time_nome": TIMES[p.time]}
+                {
+                    "apelido": p.apelido,
+                    "time": p.time,
+                    "time_nome": TIMES[p.time] if p.time else None,
+                }
                 if jogador == 0 and (p := self._pedido) is not None
                 else None
             ),
@@ -455,7 +619,7 @@ class SalaDeDois:
                     "bot": j.bot,
                     "time": j.time,
                     "time_nome": TIMES[j.time],
-                    "uniforme": "fora" if j.fora else "casa",
+                    "uniforme": j.uniforme,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and j.token not in self._tokens,
                 }

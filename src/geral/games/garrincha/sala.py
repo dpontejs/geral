@@ -37,7 +37,14 @@ __all__ = ["CORRIDA", "DRIBLE", "PRAZO_ESCOLHA", "RESULTADO", "VOO", "Sala"]
 class Sala(SalaDeDois):
     EM_JOGO = EM_JOGO
 
-    def __init__(self, id: str, bot: Nivel | None, agora: datetime, rng: random.Random) -> None:
+    def __init__(
+        self,
+        id: str,
+        bot: Nivel | None,
+        agora: datetime,
+        rng: random.Random,
+        selecao: bool = False,
+    ) -> None:
         self._posses: list[Posse] = []  # the match's finished possessions, in order
         self._atacante = 0  # the room's player attacking in the current possession
         self._duelos: list[Duelo] = []  # the current possession's resolved duels
@@ -47,7 +54,7 @@ class Sala(SalaDeDois):
         self._lado: Lado | None = None
         self._lance: Lance | None = None  # the current possession's finish
         self._chute_em: datetime | None = None
-        super().__init__(id, bot, agora, rng)
+        super().__init__(id, bot, agora, rng, selecao=selecao)
 
     def _acoes(self) -> dict[str, Callable[[int, dict, datetime], list[Evento]]]:
         return {
