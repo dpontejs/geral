@@ -755,7 +755,9 @@ def create_app(
     )
     app.include_router(
         paginas_mano(
-            mano, lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("mano", "geral"), **c)
+            mano,
+            lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("mano", "geral"), **c),
+            torneio,
         )
     )
     if garrincha:

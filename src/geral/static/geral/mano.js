@@ -8,13 +8,17 @@ import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { visual } from "/static/geral/mano-visual.js";
+import { criarTorneio, htmlGrade } from "/static/geral/mano-torneio.js";
 import { criarSelecao, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("mano");
-const API = "/api/jogos/mano";
+// The room's API and page: a match (/s/) or a tournament (/t/, docs/features/mano-torneio.md).
+const API = raiz.dataset.api || "/api/jogos/mano";
+const PAG = raiz.dataset.pagina || "s";
+const TORNEIO = PAG === "t";
 let SALA = raiz.dataset.sala;
 const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
-const linkDa = (id) => `${PUBLICO}/jogos/mano/s/${id}`;
+const linkDa = (id, pag = PAG) => `${PUBLICO}/jogos/mano/${pag}/${id}`;
 const palco = document.getElementById("palco");
 const palcoCena = document.getElementById("mn-palco");
 const cenaEl = document.getElementById("mn-cena");
@@ -37,6 +41,8 @@ const ERROS = {
   "nickname already in the room": "Esse apelido já está na sala. Escolha outro.",
   "too many rooms, try later": "Muitas salas criadas daqui agora. Tente de novo daqui a pouco.",
   "unknown team": "Escolha o seu time.",
+  "the tournament has begun": "O torneio já começou. Crie o seu e chame a turma.",
+  "the tournament is full": "O torneio já tem 16 pessoas.",
 };
 
 // ---- my seat in the room -------------------------------------------------------------------
@@ -156,7 +162,9 @@ function telaCriar(erro = "") {
       <p>Batedor contra goleiro. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"${raiz.dataset.faltas ? "" : " hidden"}><legend>Modo</legend><div class="chips" id="mn-modo">${chips("modo", MODOS_OFERTA, "penaltis")}</div></fieldset>
-      <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS, ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f sl tn-time" id="mn-time-campo" hidden><legend>Seu time no torneio</legend>${htmlGrade(TIMES, timeGuardado(TIMES) || TIMES[0].slug)}
+        <p class="tn-nota">Torneio de 3 a 16 pessoas, mata-mata nos pênaltis. Vagas que sobram viram bots.</p></fieldset>
       <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
         <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
@@ -169,14 +177,24 @@ function telaCriar(erro = "") {
   const contra = $("#mn-contra");
   escolherChip(modo);
   const tipo = $("#mn-tipo");
-  escolherChip(contra, () => ($("#mn-tipo-campo").hidden = marcado(contra, "contra") !== "amigo"));
+  escolherChip(contra, () => {
+    const c = marcado(contra, "contra");
+    $("#mn-tipo-campo").hidden = c !== "amigo" && c !== "torneio";
+    $("#mn-time-campo").hidden = c !== "torneio";
+  });
+  escolherTime($("#mn-time-campo"));
   escolherChip(tipo);
   $("#mn-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
-    const publica = c === "amigo" && marcado(tipo, "tipo") === "publica";
+    const publica = (c === "amigo" || c === "torneio") && marcado(tipo, "tipo") === "publica";
+    if (c === "torneio") {
+      const id = await criarTorneioNovo(botao, { apelido: $("#mn-apelido").value.trim(), time: timeEscolhido(), publica });
+      if (id) location.href = `/jogos/mano/t/${id}`;
+      return;
+    }
     const { status, dados } = await postar("/salas", {
       apelido: $("#mn-apelido").value.trim(),
       time: timeGuardado(TIMES),
@@ -208,18 +226,20 @@ function telaEntrar(erro = "") {
   palcoCena.hidden = true;
   palco.innerHTML = `<div class="espera so">
     <form class="ticket" id="mn-entrar">
-      <h2>Entrar na sala</h2>
-      <p>${PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Mano a Mano. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
+      <h2>${TORNEIO ? "Entrar no torneio" : "Entrar na sala"}</h2>
+      <p>${TORNEIO ? (PUBLICA ? "Torneio público do Mano a Mano: escolha apelido e time e entre." : "Te chamaram para um torneio do Mano a Mano. Escolha apelido e time e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Mano a Mano. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+      ${TORNEIO ? `<fieldset class="campo-f sl tn-time" id="mn-time-campo"><legend>Seu time (pode repetir)</legend>${htmlGrade(TIMES, timeGuardado(TIMES) || TIMES[0].slug)}</fieldset>` : ""}
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
       <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
     </form>
   </div>`;
+  if (TORNEIO) escolherTime($("#mn-time-campo"));
   $("#mn-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
-    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: timeGuardado(TIMES) });
+    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: TORNEIO ? timeEscolhido() : timeGuardado(TIMES) });
     if (status === 200) {
       eu = { jogador: dados.jogador, token: dados.token };
       gravar(SALA, eu);
@@ -232,7 +252,7 @@ function telaEntrar(erro = "") {
       p.hidden = false;
       return;
     }
-    if (status === 409) return aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
+    if (status === 409) return TORNEIO ? aviso("O torneio já começou", ERROS[dados?.erro] || "Não dá mais para entrar neste torneio.") : aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
     if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
     botao.disabled = false;
     const p = $(".pr-erro");
@@ -250,6 +270,7 @@ function aviso(titulo, texto) {
   }
   palcoCena.hidden = true;
   sairBox.hidden = true;
+  torneio?.esconder();
   palco.innerHTML = `<div class="espera so"><div class="ticket" role="alert"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>
     <div class="acoes"><a class="btn lamp-btn" href="/jogos/mano">Nova sala</a></div></div></div>`;
 }
@@ -302,7 +323,7 @@ function telaPedido() {
   palcoCena.hidden = true;
   const html = `<div class="espera so"><div class="ticket mn-espera" role="status">
     <h2>Pedido enviado</h2>
-    <p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: quando aceitar, vocês escolhem os times aqui.</p>
+    <p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: ${TORNEIO ? "quando aceitar, você entra na lista do torneio." : "quando aceitar, vocês escolhem os times aqui."}</p>
     <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
     <p class="fine">Deixe esta página aberta.</p>
   </div></div>`;
@@ -420,7 +441,7 @@ function rodarCobranca(k, chuteEmIso, agoraIso, base) {
 }
 
 function telaJogo() {
-  const deRevanche = tela === "fim" || tela === "selecao"; // the rematch began: back up to the scene
+  const deRevanche = tela === "fim" || tela === "selecao" || tela === "torneio"; // the rematch began: back up to the scene
   if (tela !== "jogo") {
     tela = "jogo";
     palco.innerHTML = palco.__html = "";
@@ -489,7 +510,8 @@ async function telaFim() {
       // behind on the score.
       const venceu = est.vencedor;
       const campeao = venceu === null ? null : est.jogadores[venceu];
-      if (campeao)
+      if (TORNEIO && !naFinal()) cena.letreiro(venceu === est.voce ? "CLASSIFICADO" : "ELIMINADO");
+      else if (campeao)
         cena.festejar({
           time: campeao.time,
           uniforme: campeao.uniforme,
@@ -501,6 +523,11 @@ async function telaFim() {
       festejando = Boolean(campeao);
     }
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  if (TORNEIO) {
+    // no rematch in a tournament: the bracket (with this match's súmula) under the scene
+    palco.innerHTML = palco.__html = "";
+    return;
   }
   if (sumulaCarregada !== est.sumula) {
     sumulaCarregada = est.sumula;
@@ -568,9 +595,79 @@ function telaSelecao() {
   if (primeira) palco.scrollIntoView({ block: "start", behavior: suave() });
 }
 
+// ---- the tournament (mano-torneio.js): sign-ups, the bracket, the champion -------------------
+const torneio = TORNEIO
+  ? criarTorneio({ el: document.getElementById("mn-torneio"), sala: SALA, eu: () => eu?.jogador, link: linkDa(SALA), times: TIMES, acao, aoNovo: novoTorneio })
+  : null;
+/** My match in the bracket is the final. */
+function naFinal() {
+  const meus = (est.torneio?.jogos || []).filter((j) => j.a?.jogador === eu?.jogador || j.b?.jogador === eu?.jogador);
+  return meus[meus.length - 1]?.fase === "final";
+}
+function telaTorneio() {
+  if (tela !== "torneio" && cena) {
+    cena.destruir(); // out of the matches for now: the next one builds its own
+    cena = null;
+  }
+  tela = "torneio";
+  palcoCena.hidden = true;
+  sairBox.hidden = false;
+  if (palco.__html !== "") palco.innerHTML = palco.__html = "";
+}
+function mostrarTorneio() {
+  if (!torneio || !est?.torneio) return;
+  const modo = est.fase === "torneio" ? "cheio" : est.fase === "fim" ? "fim" : "dobra";
+  torneio.mostrar(est, modo);
+}
+const ERROS_TORNEIO = { 422: "Confira o apelido.", 429: "Muitos torneios criados daqui agora. Tente de novo daqui a pouco." };
+async function criarTorneioNovo(botao, corpo) {
+  const caminho = TORNEIO ? "/salas" : "/torneios/salas"; // from /jogos/mano: the tournament's API
+  const { status, dados } = await postar(caminho, corpo);
+  if (status !== 201) {
+    botao.disabled = false;
+    const p = $(".pr-erro");
+    if (p) {
+      p.textContent = ERROS[dados?.erro] || ERROS_TORNEIO[status] || "Não deu para criar o torneio. Tente de novo.";
+      p.hidden = false;
+    }
+    return null;
+  }
+  gravar(dados.id, { jogador: dados.jogador, token: dados.token });
+  return dados.id;
+}
+// The team picked on a form's grid (create or join a tournament).
+let timeMarcado = timeGuardado(TIMES) || TIMES[0].slug;
+const timeEscolhido = () => timeMarcado;
+function escolherTime(campo) {
+  campo?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-valor]");
+    if (!b) return;
+    timeMarcado = b.dataset.valor;
+    for (const x of campo.querySelectorAll("[data-valor]")) {
+      const sim = x === b;
+      x.setAttribute("aria-pressed", String(sim));
+      x.classList.toggle("foco", sim);
+      x.classList.toggle("travado", sim);
+    }
+  });
+}
+// The owner's "Novo torneio": another one, with the same nickname and team; the others get a
+// button to it (`novo_torneio`).
+async function novoTorneio(botao) {
+  const eu_ = [...est.torneio.inscritos, ...est.torneio.jogos.flatMap((j) => [j.a, j.b])].find((l) => l?.jogador === eu.jogador);
+  if (!eu_) return;
+  botao.disabled = true;
+  const id = await criarTorneioNovo(botao, { apelido: eu_.apelido, time: eu_.time, publica: !!est.publica });
+  if (!id) return;
+  await acao("novo", { id });
+  location.href = `/jogos/mano/t/${id}`;
+}
+
 // ---- events --------------------------------------------------------------------------------
 function render() {
   if (!est) return;
+  mostrarTorneio();
+  if (est.fase === "torneio") return telaTorneio();
   if (est.fase !== "selecao") selecao.esconder();
   if (est.fase === "selecao") return telaSelecao();
   if (est.fase === "pedido") return telaPedido();
@@ -591,6 +688,13 @@ function receber(tipo, d) {
     esquecer();
     return aviso("Pedido recusado", "Quem criou a sala não aceitou desta vez. Sem problema: crie a sua sala e chame alguém.");
   }
+  if (tipo === "chave") {
+    if (!est) return;
+    est.torneio = d;
+    document.dispatchEvent(new CustomEvent("mano:chave", { detail: d }));
+    return mostrarTorneio();
+  }
+  if (tipo === "novo_torneio") return torneio?.novo(d.id);
   if (!est || !cena) return;
   if (tipo === "cobranca_inicio") {
     const k = lanceDe(est);
@@ -602,7 +706,7 @@ function receber(tipo, d) {
   }
 }
 
-const EVENTOS = ["estado", "cobranca_inicio", "cobranca", "fim", "recusado"];
+const EVENTOS = ["estado", "cobranca_inicio", "cobranca", "fim", "recusado", "chave", "novo_torneio"];
 function conectar() {
   pararFonte();
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
@@ -650,7 +754,7 @@ async function caiu() {
   checando = true;
   pararFonte();
   try {
-    const r = await fetch(`/jogos/mano/s/${SALA}`, { cache: "no-store" });
+    const r = await fetch(`/jogos/mano/${PAG}/${SALA}`, { cache: "no-store" });
     const html = await r.text();
     if (r.status === 404) {
       esquecer();
@@ -671,14 +775,19 @@ async function caiu() {
 }
 
 document.getElementById("mn-sair").addEventListener("click", async (e) => {
-  const emJogo = est && !["espera", "fim"].includes(est.fase);
+  const emJogo = est && !["espera", "fim", "torneio"].includes(est.fase);
   if (emJogo && !geral.confirmado(e.currentTarget, "Sair é W.O. Toque de novo")) return;
   await acao("sair");
   esquecer();
   location.href = "/jogos/mano";
 });
 
+if (TORNEIO) {
+  $("#mn-tipo-sala").textContent = PUBLICA ? "Torneio público: aparece nas salas abertas e qualquer um entra." : "Torneio privado: só entra quem tem o link ou o código, e o dono aprova.";
+  $("#mn-sair").textContent = "Sair do torneio";
+}
 if (!SALA) telaCriar();
+else if (!eu && raiz.dataset.cheia && TORNEIO) aviso("O torneio já começou", "Não dá mais para entrar neste torneio. Crie o seu e chame a turma.");
 else if (!eu && raiz.dataset.cheia) aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
 else if (!eu) telaEntrar();
 else conectar();
