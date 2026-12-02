@@ -38,6 +38,8 @@ class Team(BaseModel):
     newsletter: str  # "Timbu News"
     fans: str  # "alvirrubros"
     espn_id: int = Field(gt=0)
+    # Crest URL when ESPN's is outdated (ABC, CSA); None: ESPN's, by `espn_id`.
+    crest_url: str | None = None
     ge_url: str
     news_query: str  # Google News search
     keywords: tuple[str, ...]  # words that make a title or text about the team
@@ -112,7 +114,7 @@ class Team(BaseModel):
 
     @property
     def logo(self) -> str:
-        return ESPN_LOGO_URL.format(id=self.espn_id)
+        return self.crest_url or ESPN_LOGO_URL.format(id=self.espn_id)
 
     @cached_property
     def pattern(self) -> re.Pattern[str]:

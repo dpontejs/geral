@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
-from geral.__main__ import app
+from geral.__main__ import STATIC, app
 from geral.models import NextMatch
 from geral.summarizer.pipeline import render_prompt
 from geral.teams import Team, UnknownTeam, get_team, load_teams
@@ -79,6 +79,14 @@ def test_team_short_word_keyword_needs_word_boundary():
 
 def test_team_logo_comes_from_espn():
     assert get_team("vasco").logo == "https://a.espncdn.com/i/teamlogos/soccer/500/3454.png"
+
+
+def test_outdated_espn_crests_are_served_by_geral():
+    """ESPN still has ABC's and CSA's old crests: the current ones are served by the site."""
+    for slug in ("abc", "csa"):
+        logo = get_team(slug).logo
+        assert logo == f"https://geral.diegoponte.dev/static/{slug}/escudo.png"
+        assert (STATIC / slug / "escudo.png").exists()
 
 
 def test_team_is_frozen():

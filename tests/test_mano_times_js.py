@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from geral.games.mano.times import GRADE, TIMES
+from geral.teams import get_team
 
 ESTATICO = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
 
@@ -11,7 +12,7 @@ ESTATICO = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
 def test_grade_da_selecao_e_a_da_regra():
     """The pages get the selection's grid from GRADE (in the template): the rules' TIMES."""
     assert [(t["slug"], t["nome"]) for t in GRADE] == list(TIMES.items())
-    assert all(t["escudo"].startswith("https://a.espncdn.com/") for t in GRADE)
+    assert all(t["escudo"] == get_team(t["slug"]).logo for t in GRADE)  # the real crests
 
 
 def test_cada_time_tem_uniforme_e_cor_de_goleiro():
