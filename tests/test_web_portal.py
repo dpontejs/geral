@@ -81,14 +81,15 @@ def test_team_page_shows_latest_edition_without_personal_links(client) -> None:
 
     assert page.status_code == 200
     assert UNSUBSCRIBE_PLACEHOLDER not in page.text
-    assert 'href="https://geral.test/"' in page.text
+    assert 'href="https://geral.test/unsubscribe"' in page.text
 
 
 @pytest.mark.parametrize("slug", ["vasco", "xyz"])
 def test_team_page_unknown_or_empty_is_404(client, slug) -> None:
     page = client.get(f"/t/{slug}")
 
-    assert page.status_code == 404 and "Voltar para a Geral" in page.text
+    # The way out is the page's own button ("Receber a primeira" or "Ver as torcidas").
+    assert page.status_code == 404 and 'class="btn" href="/' in page.text
 
 
 @pytest.mark.parametrize(

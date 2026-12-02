@@ -155,3 +155,58 @@ def test_raw_edition_puts_the_base_inside_the_head(client, head) -> None:
 
     assert raw.startswith("<!doctype html>")
     assert f'{head}<base target="_top">' in raw
+
+
+def test_raw_edition_fits_a_phone_wide_frame(client) -> None:
+    # The e-mail is 600 px wide; inside a phone's frame it shrinks instead of being cut off.
+    publish(client, "abc")
+
+    raw = client.get("/t/abc/edicao").text
+
+    assert 'table[width="600"] { width: 100% !important; }' in raw
+    assert "img { max-width: 100%; height: auto; }" in raw
+
+
+def test_public_edition_unsubscribe_explains_instead_of_going_home(client) -> None:
+    publish(client, "abc")
+
+    raw = client.get("/t/abc/edicao").text
+
+    # No token on a public page: the link leads to the page that says to use one's own e-mail.
+    assert '/unsubscribe">s</a>' in raw
+
+
+def test_edition_page_signs_up_to_its_own_team(client) -> None:
+    publish(client, "abc")
+
+    page = client.get("/t/abc").text
+
+    assert 'href="/?time=abc#signup">Receber no e-mail</a>' in page
+
+
+def test_portal_ticks_the_team_it_was_sent_from(client) -> None:
+    page = client.get("/?time=abc").text
+
+    assert 'id="p-abc" name="team" value="abc" checked' in page
+    assert "checked" not in page.split('id="p-vasco"')[1].split(">")[0]
+
+
+def test_portal_ignores_an_unknown_team(client) -> None:
+    assert client.get("/?time=xyz").status_code == 200
+
+
+def test_team_without_edition_keeps_its_colours_and_offers_the_first(client) -> None:
+    page = client.get("/t/vasco")
+
+    assert page.status_code == 404
+    assert 'id="club-colours"' in page.text
+    assert "Almirante News" in page.text
+    assert 'href="/?time=vasco#signup"' in page.text
+
+
+def test_unknown_team_is_not_promised_an_edition(client) -> None:
+    page = client.get("/t/xyz")
+
+    assert page.status_code == 404
+    assert "Torcida não encontrada" in page.text
+    assert "ainda não tem edição" not in page.text

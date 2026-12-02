@@ -216,6 +216,17 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
   .ranking li { gap: 10px; padding: 6px 14px; }
   .why img { width: 140px; height: 140px; }
   .brand b { font-size: 32px; }
+  /* one row of nav on a phone: the brand already leads home, and the hub has its own way to
+     ask for a team */
+  header .wrap { padding-block: 8px; gap: 4px; }
+  .brand img { width: 40px; height: 40px; }
+  nav { gap: 0; font-size: 16px; }
+  nav a { padding: 12px 8px; }
+  nav a[href="/"], nav a[href="/pedir"] { display: none; }
+  .edition-head .wrap { gap: 12px; padding-block: 12px 24px; }
+  .edition-head h1 { font-size: 40px; }
+  .edition-head .lead { font-size: 16px; padding: 10px 12px; }
+  .edition-body .wrap { padding-block: 16px 40px; }
 }
 
 /* página da edição */
