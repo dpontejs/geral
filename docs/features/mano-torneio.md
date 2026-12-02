@@ -2,7 +2,8 @@
 
 - **Data:** 2026-12-02
 - **Status:** fatias 1 (regra pura) e 2 (servidor, atrás de `MANO_TORNEIO`) feitas na branch
-  `feat/mano-torneio-regras`; telas (3 e 4) esperam a seleção de times estilo PES. Mockups da
+  `feat/mano-torneio-regras`; telas (3 e 4) na branch `feat/mano-torneio-telas` (sobre
+  `feat/mano-selecao`), fotos em `~/geral-torneio-fotos/telas/`. Falta ligar a flag na VPS. Mockups da
   fatia 0 em `docs/features/mano-torneio-rascunho.html` (branch `feat/mano-torneio`), fotos em
   `~/geral-torneio-fotos/`.
 - **ADRs:** —
@@ -149,8 +150,10 @@ Regra pura em `tests/test_mano_torneio.py`, servidor em `tests/test_web_mano_tor
 - [x] `test_revanche_no_torneio_409`.
 - [x] `test_flag_desligada_404`: sem `MANO_TORNEIO`, as rotas do torneio não existem.
 - [x] `test_torneio_publico_na_lista_de_salas_abertas`.
-- [ ] `test_escudo_real_na_chave` (fatia 3): a chave e as inscrições usam `Team.logo`.
-- [ ] `test_pagina_do_torneio_no_import_map` (fatia 3: o teste do import map que já existe cobre `mano-torneio.js`).
+- [x] `test_escudo_real_na_chave` e `test_escudo_real_nas_inscricoes` (`tests/test_mano_torneio_js.py`, node): a chave e as inscrições usam `Team.logo`, com a sigla por baixo se a imagem falhar; a lista de salas recebe `escudos` (URLs) do `na_lista()`.
+- [x] Import map: `mano.js` importa `mano-torneio.js`, então o teste do import map que já existe o cobre.
+- [x] Páginas (`tests/test_web_mano_paginas.py`): `/jogos/mano/t/{id}` 404 sem a flag; vivo abre o jogo com `data-api`/`data-pagina="t"`; encerrado mostra a súmula do torneio com link para cada jogo; o código de um torneio digitado em `/jogos/mano/entrar` vai de `/s/` para `/t/`.
+- [x] `test_campeao_com_id_zero_aparece_na_chave`: o dono (id 0) campeão aparecia como `campeao: null` (achado nas fotos da fatia 3).
 
 ## Verificação ponta a ponta
 
@@ -171,6 +174,18 @@ quartas ao mesmo tempo, um deles fecha a aba (W.O. em 30 s), e assim até a fina
    depois); `mano.js` lê `data-api`/`data-sala` e repassa `chave`. Fotos ao dev.
 4. **Cola:** entrada "Torneio" em `/jogos/mano`, festa da final, "Novo torneio", ligar a flag na
    VPS depois de jogar com a turma.
+
+Como as fatias 3 e 4 ficaram (02/12):
+- Durante o próprio jogo a chave fica dobrada sob a cena (`<details>` "Chave do torneio"); fora
+  do jogo ela ocupa a tela e a cena some (a proposta dos riscos).
+- Fim de um jogo que não é a final: a cena mostra "CLASSIFICADO" ou "ELIMINADO", sem a festa (o
+  letreiro da festa diz "CAMPEÃO"); só a final tem a festa. Sem revanche: no lugar dela, a linha
+  "Você passou/caiu" com o link da súmula do jogo.
+- Inscrição: a grade de escudos da seleção (`sl-grade` de `selecao.css`) sozinha, que manda
+  `trocar_time`; criar e entrar no torneio pedem apelido + time na mesma grade.
+- "Novo torneio" do dono cria o outro com o mesmo apelido e time, manda `novo` e vai para ele; os
+  outros ganham "Entrar no novo".
+- A súmula do torneio desenha a chave com o mesmo `mano-torneio.js` e lista os jogos em HTML.
 
 ## Riscos e dúvidas abertas
 
