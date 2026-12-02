@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     CENTRAL_SNAPSHOT: str | None = None
     PRANCHETA_LACO: bool = True  # the Prancheta's rooms loop in the web app (off in the tests)
     MANO_LACO: bool = True  # the Mano a Mano's rooms loop in the web app (off in the tests)
-    GARRINCHA: bool = False  # the Garrincha (docs/features/garrincha.md), off until it is playable
+    GARRINCHA: bool = True  # the Garrincha (docs/features/garrincha.md); False hides it
     GARRINCHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_TORNEIO: bool = False  # the Mano's tournament (docs/features/mano-torneio.md)
     MANO_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)

@@ -1,0 +1,92 @@
+"""The Garrincha's pages: create a room, the live room and the súmula left at its link.
+
+The API and the live events are `geral.web.garrincha`'s; these pages only ask it whether a room
+is alive and for a finished match's súmula. Wired in the app only with the `GARRINCHA` flag.
+"""
+
+from collections.abc import Callable
+from typing import Protocol
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, Response
+
+from geral.web import codigo_sala
+
+REGRAS = [
+    "Atacante contra a defesa, uma posse de cada vez: crie a sala e mande o link para um amigo, "
+    "ou jogue contra o bot.",
+    "Quem ataca sai do meio-campo e encara dois zagueiros. Em cada duelo os dois escolhem às "
+    "escondidas: o atacante leva a bola pela esquerda, pela direita ou tenta a caneta; o "
+    "zagueiro dá o bote num lado ou fica de pé.",
+    "Bote no lado do drible rouba a bola; no outro lado, o atacante passa limpo. De pé, o "
+    "zagueiro aperta quem vai pro lado, mas rouba a caneta. Contra qualquer bote, a caneta passa.",
+    "Passou pelos dois, é o chute: mire no gol e pare a barra na faixa acesa, enquanto quem "
+    "defende escolhe o lado do goleiro. Chegou limpo nos dois duelos, a faixa fica maior.",
+    "Cinco posses para cada um, alternando; empatou, alternadas até um marcar e o outro não. "
+    "Cada partida tem a sua súmula, no seu link.",
+]
+
+
+class Salas(Protocol):
+    def viva(self, sala_id: str) -> bool: ...
+    def cheia(self, sala_id: str) -> bool: ...
+    def sumula(self, id_: str) -> dict | None: ...
+
+
+def resenha(sumula: dict) -> list[dict]:
+    """Each player's possessions in numbers: shots reached, goals, dribbles won, nutmegs."""
+    linhas = [{"posses": 0, "chutes": 0, "gols": 0, "dribles": 0, "canetas": 0} for _ in range(2)]
+    for posse in sumula.get("posses", []):
+        linha = linhas[posse["atacante"]]
+        linha["posses"] += 1
+        passou = [d for d in posse["duelos"] if d["passagem"] != "rouba"]
+        linha["dribles"] += len(passou)
+        linha["canetas"] += sum(d["passagem"] == "estilo" for d in passou)
+        linha["chutes"] += posse["resultado"] != "roubada"
+        linha["gols"] += posse["resultado"] == "gol"
+    return linhas
+
+
+def paginas_garrincha(garrincha: Salas, render: Callable[..., Response]) -> APIRouter:
+    router = APIRouter()
+
+    def jogo(request: Request, sala_id: str = "") -> Response:
+        cheia = bool(sala_id) and garrincha.cheia(sala_id)
+        return render(request, "garrincha.html.j2", sala_id=sala_id, cheia=cheia, rules=REGRAS)
+
+    @router.get("/jogos/garrincha", response_class=HTMLResponse)
+    def criar(request: Request):
+        return jogo(request)
+
+    @router.get("/jogos/garrincha/entrar", response_class=HTMLResponse)
+    def entrar(request: Request, codigo: str = ""):
+        return codigo_sala.entrar(request, "garrincha", codigo, render)
+
+    @router.get("/jogos/garrincha/s/{sala_id}", response_class=HTMLResponse)
+    def sala(request: Request, sala_id: str):
+        if (minusculas := codigo_sala.em_minusculas("garrincha", sala_id)) is not None:
+            return minusculas
+        # A live room (also at the end, waiting for the rematch) is the game; else the súmula.
+        if garrincha.viva(sala_id):
+            return jogo(request, sala_id)
+        sumula = garrincha.sumula(sala_id)
+        if sumula is not None:
+            return render(
+                request,
+                "garrincha_sumula.html.j2",
+                sala_id=sala_id,
+                sumula=sumula,
+                resenha=resenha(sumula),
+                rules=REGRAS,
+            )
+        return render(
+            request,
+            "message.html.j2",
+            404,
+            title="Sala não encontrada",
+            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
+            link_url="/jogos/garrincha",
+            link_label="Nova sala",
+        )
+
+    return router

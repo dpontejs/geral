@@ -76,6 +76,7 @@ from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
 from geral.web.garrincha import criar_garrincha
+from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -679,6 +680,21 @@ def create_app(
                 "editions": {"geral": True},  # no team edition
                 "number": None,  # live rooms: no game of the day
             },
+            *(
+                [
+                    {
+                        "path": "garrincha",
+                        "name": "Garrincha",
+                        "desc": "Arranque do meio-campo, passe por dois zagueiros e bata no "
+                        "gol: contra o bot ou contra um amigo, numa sala que você manda pelo "
+                        "link.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if garrincha
+                else []  # behind its flag until it is playable
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -742,6 +758,13 @@ def create_app(
             mano, lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("mano", "geral"), **c)
         )
     )
+    if garrincha:
+        app.include_router(
+            paginas_garrincha(
+                garrincha,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("garrincha", "geral"), **c),
+            )
+        )
     if legacy_team:
         # Old e-mails load the moved-in app's brand from the root of /static.
         for name in ("logo-email.png", "icon-512.png", "og-image.png"):

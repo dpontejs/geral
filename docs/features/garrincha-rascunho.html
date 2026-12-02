@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garrincha · Geral (rascunho)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Doto:wght@900&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../src/geral/static/geral/mano.css">
+<link rel="stylesheet" href="../../src/geral/static/geral/garrincha.css">
+<style>
+/* Rascunho da cena do Garrincha sem servidor: uma posse inteira com escolhas falsas, para ver e
+   fotografar (window.__garrincha.cena). Servir da raiz do repo: python -m http.server. */
+:root { --paper: #EFE4CC; --ink: #14231A; --board: #0B0B0A; --lamp: #FFC21A; --lamp-off: #1D1C18;
+  --display: "Big Shoulders Display", Impact, sans-serif; --dots: "Doto", monospace; --body: "Barlow", Arial, sans-serif; }
+body { margin: 0; background: var(--board); color: var(--paper); font: 17px/1.5 var(--body); }
+main { max-width: 1180px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.painel { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 700 14px/1 var(--body); padding: 9px 12px; border: 2px solid var(--paper); background: transparent; color: var(--paper); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--lamp); color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <div class="painel">
+    <button class="chip" data-papel="atacante" aria-pressed="true">Atacante</button>
+    <button class="chip" data-papel="defensor" aria-pressed="false">Defensor</button>
+    <button class="chip" id="posse">Jogar uma posse</button>
+  </div>
+  <div id="cena"></div>
+</main>
+<script type="module">
+import { criarCena } from "../../src/geral/static/geral/garrincha-cena.js";
+import { visual } from "../../src/geral/static/geral/mano-visual.js";
+
+const el = document.getElementById("cena");
+const cena = criarCena(el, { papel: "atacante" });
+cena.vestir({
+  atacante: { time: "flamengo", uniforme: "casa", visual: visual("rascunho:1", 0) },
+  zagueiros: [0, 1].map((i) => ({ time: "vasco", uniforme: "casa", visual: visual("rascunho:zag", i), numero: 3 + i })),
+  goleiro: { time: "vasco", uniforme: "casa", visual: visual("rascunho:goleiro", 0, "goleiro") },
+});
+cena.placar({ nomes: [{ time: "Flamengo", apelido: "Mané" }, { time: "Vasco", apelido: "Nilton" }], series: [[true, false], [false]] });
+let papel = "atacante";
+for (const b of document.querySelectorAll("[data-papel]")) {
+  b.addEventListener("click", () => {
+    papel = b.dataset.papel;
+    for (const o of document.querySelectorAll("[data-papel]")) o.setAttribute("aria-pressed", String(o === b));
+  });
+}
+const duelar = (d, b) => (d === "caneta" ? (b === "de_pe" ? "rouba" : "estilo") : b === "de_pe" ? "apertado" : b === d ? "rouba" : "limpo");
+const sortear = (l) => l[Math.floor(Math.random() * l.length)];
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let n = 0;
+document.getElementById("posse").addEventListener("click", async () => {
+  const chave = `1:${++n}`;
+  const duelos = [];
+  for (let i = 0; i < 2; i++) {
+    cena.mostrar({ chave, papel, duelos: [...duelos], fase: "duelo", inicio: performance.now() });
+    await espera(1800);
+    const drible = sortear(["esquerda", "direita", "caneta"]);
+    const bote = sortear(["esquerda", "direita", "de_pe"]);
+    duelos.push({ drible, bote, passagem: duelar(drible, bote) });
+    cena.mostrar({ chave, papel, duelos: [...duelos], fase: "drible", inicio: performance.now() });
+    await espera(2500);
+    if (duelos.at(-1).passagem === "rouba") return;
+  }
+  cena.mostrar({ chave, papel, duelos, fase: "chute", inicio: performance.now() });
+  await espera(1800);
+  const agora = performance.now();
+  const gol = Math.random() < 0.5;
+  const lance = { chute: { alvo: [150, 300], barra: 500 }, defesa: { lado: gol ? "direita" : "esquerda", saida: false }, onde: [150, 300], resultado: gol ? "gol" : "defesa" };
+  cena.mostrar({ chave, papel, duelos, fase: "resultado", inicio: agora, chute_em: agora + 1500, lance, ate: agora + 1500 + 600 + 3000 });
+});
+window.__garrincha = { cena };
+</script>
+</body>
+</html>
