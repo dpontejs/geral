@@ -955,6 +955,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       tl.voo = voo;
       tl.alvoGoleiro = alvoGoleiro;
       tl.lance = l;
+      tl.tTipo = performance.now(); // the kicker's strike (by the shot) blends in from here
       // A result that comes late still gets the whole swing (50 ms) before the ball goes.
       tl.tGolpe = Math.max(chute_em + JANELA * lento, tl.tChute, performance.now() + 50 * lento);
       const lado = l.defesa?.lado ?? "fica";

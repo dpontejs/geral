@@ -76,11 +76,35 @@ function acimaDoChao(j) {
 
 // The run-up (dev, 2026-11-27): four steps whose feet stay where they land (the hip carries
 // the body over them, no skating), a longer last stride into the plant foot beside the ball.
-const PASSOS = [0.8, 1, 1, 1.15]; // relative lengths: right, left, right, left (the plant)
+const PASSOS = [0.8, 1, 1, 1.3]; // relative lengths: right, left, right, left (the plant)
 const APOIO = 0.2; // m of the hip's travel each side of a planted foot while it bears weight
-// The run's distance over its time: a softer ease-in-out than emEntra, so the first stride is
-// not slow motion; still from 0 to 1.
-const corrida = (k) => lerp(k, emEntra(k), 0.5);
+
+/**
+ * The run's distance (0-1) over its time `k` (0-1): speeding up over the first `sobe`, a steady
+ * pace, braking over the last `desce` to a stop on the plant foot. Speed has no jumps (it used to
+ * arrive at half pace and stop dead).
+ */
+export function perfilCorrida(k, sobe = 0.2, desce = 0.3) {
+  k = prender(k, 0, 1);
+  const v = 1 / (1 - sobe / 2 - desce / 2); // the steady pace, the time's average being 1
+  if (k < sobe) return (v * k * k) / (2 * sobe);
+  if (k > 1 - desce) return 1 - (v * (1 - k) ** 2) / (2 * desce);
+  return v * (sobe / 2 + k - sobe);
+}
+const corrida = (k) => perfilCorrida(k);
+
+/**
+ * How the shot is struck (dev, 2026-12-02), from the chute the server sends: the chip has its
+ * own scoop; a strong one (bar over the band's middle) or one aimed high goes with the laces
+ * (peito do pé); a placed one with the inside of the foot (chapa), as a curler round a wall.
+ */
+export function tipoDeBatida(chute) {
+  if (!chute) return "peito";
+  if (chute.cavadinha) return "cavadinha";
+  if (chute.trajetoria === "pelo_lado") return "chapa";
+  const y = chute.alvo?.[1] ?? 0;
+  return (chute.barra ?? 500) >= 560 || y >= 600 ? "peito" : "chapa";
+}
 
 /** The run's footprints, from where he stands to the plant (once per kick). */
 function planoCorrida(tl, j) {
@@ -167,18 +191,51 @@ function corridaEm(pl, h) {
       escala: 1,
       avanca: 0,
       baixa: 0,
+      torce: 0,
     },
   };
 }
 
 // The kicker's body over the kick (ease: each pose blended into the next, never a snap).
-const PARADINHA = { inclina: 0.06, rola: 0, bEx: 0.15, bDx: 0.15, bEz: -0.15, bDz: 0.15, cot: -0.45, escala: 1, avanca: 0, baixa: 0.03 };
+// `torce`: the hips' turn (+ brings the kicking hip forward).
+const PARADINHA = { inclina: 0.06, rola: 0, bEx: 0.15, bDx: 0.15, bEz: -0.15, bDz: 0.15, cot: -0.45, escala: 1, avanca: 0, baixa: 0.03, torce: 0 };
 // The wind-up: leaning back and over the plant foot, the free arm wide, the kicking leg cocked.
-const ARMADO = { inclina: -0.28, rola: -0.13, bEx: 0.75, bDx: -0.45, bEz: -0.6, bDz: 1.3, cot: -0.35, escala: 0.95, avanca: -0.06, baixa: 0.07, coxa: 1.0, joelho: 1.95 };
+const ARMADO = { inclina: -0.28, rola: -0.13, bEx: 0.75, bDx: -0.45, bEz: -0.6, bDz: 1.3, cot: -0.35, escala: 0.95, avanca: -0.06, baixa: 0.07, torce: -0.12, coxa: 1.0, joelho: 1.95 };
 // The strike, through the ball: over it, the arms swapped, stretched long.
-const GOLPE = { inclina: 0.16, rola: -0.06, bEx: -0.65, bDx: 0.1, bEz: -0.35, bDz: 1.0, cot: -0.4, escala: 1.07, avanca: 0.12, baixa: 0.04, coxa: -1.35, joelho: 0.05 };
+const GOLPE = { inclina: 0.16, rola: -0.06, bEx: -0.65, bDx: 0.1, bEz: -0.35, bDz: 1.0, cot: -0.4, escala: 1.07, avanca: 0.12, baixa: 0.04, torce: 0.18, coxa: -1.35, joelho: 0.05 };
 // After: the follow-through lands a step ahead, upright, arms down.
-const DEPOIS_CHUTE = { inclina: 0.06, rola: 0, bEx: 0.1, bDx: 0.1, bEz: -0.18, bDz: 0.18, cot: -0.4, escala: 1, avanca: 0.42, baixa: 0.02 };
+const DEPOIS_CHUTE = { inclina: 0.06, rola: 0, bEx: 0.1, bDx: 0.1, bEz: -0.18, bDz: 0.18, cot: -0.4, escala: 1, avanca: 0.42, baixa: 0.02, torce: 0 };
+
+/**
+ * Each strike (tipoDeBatida): its wind-up, the pose through the ball, the follow-through (the
+ * thigh's peak `alto` and where it comes down, `solta`), the step and skip after, the leg turned
+ * out (`gira`, the inside of the foot to the ball) and the toes (`ponta`, + pointed down).
+ */
+const BATIDAS = {
+  // the laces: the big swing, over the ball, the leg high after it and a skip
+  peito: {
+    armado: ARMADO,
+    golpe: { ...GOLPE, inclina: 0.22 },
+    depois: DEPOIS_CHUTE,
+    alto: -1.85, solta: -0.5, joelho: 0.35, passo: 0.55, pulo: 0.075, gira: 0, ponta: 0.55, olha: 0.28, fimCoxa: 50, fimJoelho: 12,
+  },
+  // the side-foot: shorter swing, hips open and staying open through it, the leg turned out, a
+  // low follow-through towards the target, the free arm out for balance
+  chapa: {
+    armado: { ...ARMADO, inclina: -0.16, rola: -0.1, bDz: 1.25, escala: 0.97, torce: -0.35, coxa: 0.75, joelho: 1.55 },
+    golpe: { ...GOLPE, inclina: 0.08, rola: -0.12, bEx: -0.4, bDz: 1.35, escala: 1.03, avanca: 0.08, torce: -0.2, coxa: -1.0, joelho: 0.15 },
+    depois: { ...DEPOIS_CHUTE, avanca: 0.3, bDz: 0.4, torce: -0.1 },
+    alto: -1.1, solta: -0.45, joelho: 0.25, passo: 0.36, pulo: 0.02, gira: 1.05, ponta: 0.1, olha: 0.32, fimCoxa: 50, fimJoelho: 12,
+  },
+  // the chip: a short, soft swing, leaning back, the toes under the ball, the leg lifted after it
+  // as a scoop and held a beat, arms out wide and light, eyes following the ball up
+  cavadinha: {
+    armado: { ...ARMADO, inclina: -0.1, rola: -0.08, bEz: -0.8, bDz: 1.05, escala: 0.98, torce: -0.06, coxa: 0.55, joelho: 1.45 },
+    golpe: { ...GOLPE, inclina: -0.2, rola: -0.03, bEx: -0.2, bDx: -0.2, bEz: -1.15, bDz: 1.15, cot: -0.2, escala: 1.0, avanca: 0.03, baixa: 0.08, torce: 0.04, coxa: -0.75, joelho: 0.5 },
+    depois: { ...DEPOIS_CHUTE, inclina: -0.06, avanca: 0.16, bEz: -0.7, bDz: 0.7 },
+    alto: -1.3, solta: -0.45, joelho: 0.4, passo: 0.2, pulo: 0, gira: 0, ponta: -0.45, olha: -0.32, macio: true, fimCoxa: 40, fimJoelho: 0,
+  },
+};
 
 /** The kicker `b` at `t` (ms) of the kick's timeline `tl`. */
 export function animarBatedor(b, t, tl, { calmo = false } = {}) {
@@ -210,6 +267,12 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
     const parado = { ...PARADINHA, rola: 0.04 * Math.sin((t - tl.tChute) / lento / 110) };
     c = mistura(c, parado, suave(entre(t, tl.tChute, tl.tChute + 260 * lento)));
   }
+  // Landing on the plant foot: the knee gives and springs back (the run's weight, not a stop).
+  c.baixa += ef * 0.035 * Math.sin(Math.PI * entre(t, tl.tChute - 80 * lento, tl.tChute + 320 * lento));
+  // The strike, once the shot is known (live, only a moment before it: its wind-up blends in).
+  const B = BATIDAS[tipoDeBatida(tl.lance?.chute)];
+  const wTipo = !tl.lance ? 0 : tl.tTipo == null ? 1 : suave(entre(t, tl.tTipo, tl.tTipo + 120 * lento));
+  const armado0 = mistura(ARMADO, B.armado, wTipo);
   // Facing the goal the whole way (dev, 2026-11-27: no turn on the last stride); the run comes
   // in on the slight diagonal from where he stands.
   const yaw = Math.atan2(d.x, d.z);
@@ -219,36 +282,44 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   const wArma = Number.isFinite(tArma) ? suave(entre(Math.min(t, golpe0), tArma, tArma + 200 * lento)) : 0;
   let perna = null; // the kicking leg's own pose, over the IK one: {coxa, joelho, w}
   if (wArma > 0) {
-    const armado = { ...ARMADO, inclina: ARMADO.inclina + Math.sin(fixo / 35) * 0.012 };
+    const armado = { ...armado0, inclina: armado0.inclina + Math.sin(fixo / 35) * 0.012 };
     c = mistura(c, armado, wArma);
-    perna = { coxa: ARMADO.coxa, joelho: ARMADO.joelho, w: wArma };
+    perna = { coxa: armado0.coxa, joelho: armado0.joelho, w: wArma };
   }
+  // The leg turned out for the inside of the foot, only on the way down to the ball: turned
+  // with the knee still bent, the shin would swing across behind the standing leg.
+  let gira = 0;
   let pulo = null;
   if (t >= golpe0) {
     // The strike, at full speed through the ball; the knee snaps straight a beat after the
     // thigh (the whip), just before the contact at tGolpe.
-    const s = entre(t, golpe0, tGolpe + 70 * lento);
-    const sj = suave(entre(t, golpe0 + 10 * lento, tGolpe + 25 * lento));
-    c = mistura(c, GOLPE, s);
-    perna = { coxa: lerp(ARMADO.coxa * wArma, GOLPE.coxa, s), joelho: lerp(ARMADO.joelho * wArma, GOLPE.joelho, sj), w: 1 };
+    // (windows tuned so the boot passes through the ball's centre at tGolpe: test_mano_batidas_js)
+    const s = entre(t, golpe0, tGolpe + B.fimCoxa * lento);
+    const sj = suave(entre(t, golpe0 + 10 * lento, tGolpe + B.fimJoelho * lento));
+    const G = B.golpe;
+    gira = B.gira * suave(s);
+    c = mistura(c, G, s);
+    perna = { coxa: lerp(armado0.coxa * wArma, G.coxa, s), joelho: lerp(armado0.joelho * wArma, G.joelho, sj), w: 1 };
     const f = entre(t, tGolpe + 70 * lento, tGolpe + 650 * lento);
     if (f > 0) {
-      // Follow-through: the leg rises on past the ball, comes down a step ahead; the body
-      // carries on with a skip on the standing foot.
-      c = mistura(c, DEPOIS_CHUTE, saiRapido(f));
-      c.escala = lerp(GOLPE.escala, 1, saiRapido(entre(f, 0, 0.35)));
-      perna.coxa = f < 0.15 ? lerp(GOLPE.coxa, -1.6, saiRapido(f / 0.15)) : lerp(-1.6, -0.5, suave((f - 0.15) / 0.35));
-      perna.joelho = lerp(GOLPE.joelho, 0.35, suave(entre(f, 0.1, 0.4)));
+      // Follow-through: the leg rises on past the ball (the chip slower, a scoop), comes down a
+      // step ahead; the body carries on with a skip on the standing foot.
+      c = mistura(c, B.depois, saiRapido(f));
+      c.escala = lerp(G.escala, 1, saiRapido(entre(f, 0, 0.35)));
+      const sobe = B.macio ? suave(f / 0.3) : saiRapido(f / 0.15);
+      perna.coxa = f < (B.macio ? 0.3 : 0.15) ? lerp(G.coxa, B.alto, sobe) : lerp(B.alto, B.solta, suave((f - (B.macio ? 0.3 : 0.15)) / 0.35));
+      perna.joelho = lerp(G.joelho, B.joelho, suave(entre(f, 0.1, 0.4)));
       perna.w = 1 - suave(entre(f, 0.3, 0.62));
-      const ahead = pes.D.clone().addScaledVector(d, 0.55 * esc).addScaledVector(new THREE.Vector3(-d.z, 0, d.x), 0.2 * esc);
+      gira *= perna.w;
+      const ahead = pes.D.clone().addScaledVector(d, B.passo * esc).addScaledVector(new THREE.Vector3(-d.z, 0, d.x), 0.2 * esc);
       ahead.y = 0.08 * esc * (1 - suave(entre(f, 0.3, 0.6)));
       pes.E = ahead;
       const hf = entre(f, 0.08, 0.42);
-      pulo = ef * 0.06 * esc * Math.sin(Math.PI * hf);
-      pes.D.addScaledVector(d, 0.22 * esc * suave(hf));
+      pulo = ef * B.pulo * esc * Math.sin(Math.PI * hf);
+      pes.D.addScaledVector(d, (B.pulo ? 0.22 : 0.08) * esc * suave(hf));
       pes.D.y = pulo;
       // landing the skip: a small squash
-      c.escala -= ef * 0.03 * Math.sin(Math.PI * entre(f, 0.38, 0.6));
+      c.escala -= ef * (B.pulo ? 0.03 : 0.01) * Math.sin(Math.PI * entre(f, 0.38, 0.6));
     }
   }
   if (calmo) c.escala = 1;
@@ -258,7 +329,7 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   if (pulo) pos.y += pulo;
   b.grupo.position.copy(pos);
   b.grupo.rotation.set(0, yaw, 0);
-  p.corpo.rotation.set(c.inclina, 0, c.rola);
+  p.corpo.rotation.set(c.inclina, c.torce, c.rola);
   p.corpo.scale.set(1 / Math.sqrt(c.escala), c.escala, 1 / Math.sqrt(c.escala));
   b.grupo.updateMatrixWorld(true);
   for (const lado of ["E", "D"]) {
@@ -269,9 +340,12 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   if (perna) {
     p.pernaE.rotation.x = lerp(p.pernaE.rotation.x, perna.coxa, perna.w);
     p.joelhoE.rotation.x = lerp(p.joelhoE.rotation.x, perna.joelho, perna.w);
+    p.pernaE.rotation.y = -gira; // toes out to his right (-x)
   }
-  // Boots flat on the grass; the kicking one follows the shin as the leg swings.
+  // Boots flat on the grass; the kicking one follows the shin as the leg swings, its toes
+  // pointed for the laces or up under a chip.
   nivelarPe(b, "E", 1 - (perna?.w ?? 0));
+  if (perna) p.tornozeloE.rotation.x += B.ponta * perna.w * wTipo;
   nivelarPe(b, "D");
   // The swinging boot brushes the grass, never through it (the stretch makes the leg longer
   // than the hip is high): the knee gives, the boot slides along the top.
@@ -293,8 +367,10 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   p.bracoD.rotation.set(c.bDx, 0, c.bDz);
   p.cotoveloE.rotation.x = p.cotoveloD.rotation.x = c.cot;
   // The head stays on the ball through the strike; the hair bobs a beat behind the body.
-  const olhaBola = t >= tGolpe ? 1 - suave(entre(t, tGolpe + 200 * lento, tGolpe + 600 * lento)) : 1;
-  p.cabeca.rotation.x = 0.28 * wArma * olhaBola;
+  const olhar = (B.macio ? 1100 : 600) * lento; // the chip flies longer
+  const olhaBola = t >= tGolpe ? 1 - suave(entre(t, tGolpe + olhar - 400 * lento, tGolpe + olhar)) : 1;
+  // (the chip's eyes go up with the ball)
+  p.cabeca.rotation.x = lerp(0.28 * wArma, B.olha, t >= tGolpe ? suave(entre(t, tGolpe, tGolpe + 250 * lento)) : 0) * olhaBola;
   if (ef) {
     const atras = corridaEm(pl, Math.max(0, L * corrida(entre(t - 45 * lento, tAnt, tl.tChute))));
     balancarCabelo(b, (atras.quadril.y - r.quadril.y) / esc);
