@@ -82,7 +82,7 @@ def test_rodadas_de_chave_de_16():
 
 
 def test_escudo_real_na_chave():
-    """The bracket uses the clubs' real crests (Team.logo, ESPN), with the initials under them."""
+    """The bracket uses the clubs' 16-bit crests (times.GRADE), with the initials under them."""
     html = _rodar(
         f"console.log(JSON.stringify(T.htmlChave({json.dumps(QUARTAS)},"
         f" {{eu: 0, escudos: {json.dumps(ESCUDOS)}}})))"

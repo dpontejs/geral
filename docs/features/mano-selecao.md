@@ -156,6 +156,33 @@ Duas janelas (celular 390 px e desktop): criar sala privada, pedir, aceitar, esc
 o cursor do outro, Fla × Fla para ver o uniforme bloqueado, Pronto nos dois, jogar até o fim,
 revanche. Contra o bot: só um lado escolhe. Fotos em `~/geral-selecao-fotos/`.
 
+## Identidade da Geral e seleção antes da sala (2026-12-02)
+
+O dev trocou o azul do PES pela cara da Geral, com um toque 16-bit (rascunho aprovado:
+`docs/features/selecao-geral-rascunho.html`; fotos em `~/geral-selecao-geral-fotos/`):
+
+- Folha de papel com faixa de lâmpadas (título e relógio em Doto), o confronto como o placar do
+  Maracanã (nomes em lâmpada, "X" no meio, escudo real sobre uma placa de papel), cartões de papel
+  todos do mesmo tamanho. Amarelo é "meu": meu cursor acende o cartão; o do outro é só a moldura
+  tracejada. Cor de clube só no escudo e no uniforme de verdade.
+- 16-bit: bordas e sombras em degrau (cantos sem o pixel da quina), seta de pixel e aba 1P/2P em
+  Doto ao lado do cartão, `steps()` em tudo (o cartão pula em 2 quadros ao mover, pisca 3 vezes ao
+  travar, a ► do "Confirmar" pisca), nada com `prefers-reduced-motion`.
+- **Escudos 16-bit** (pedido do dev): 32×32, até 16 cores, sem pontilhado, com contorno de 1 px
+  cor de papel embutido (some no cartão de papel, segura ABC e Vasco no preto do placar; nada de
+  placa atrás do escudo). Feitos uma vez por `scripts/escudos_16bit.py` e guardados em
+  `static/geral/escudos-16bit/{slug}.png`; `times.GRADE` aponta para eles (seleção e telas do
+  torneio). Sempre em múltiplo inteiro com `image-rendering: pixelated`. ABC vem do site do clube
+  e CSA do escudo de 2026 (Wikimedia Commons), mais novos que os da ESPN; `Team.logo` (newsletter)
+  não mudou. Nome do time sempre embaixo: a 32 px nenhuma letra do escudo sobrevive.
+- **Seleção antes, formulário depois, nunca juntos**: criar sala (Mano e Garrincha, todo modo:
+  amigo, bot, torneio) abre na escolha do time sozinha (`criarEscolha`); confirmar leva ao
+  formulário, que mostra "Seu time" com "◄ Trocar time" e não tem grade. Entrar num torneio
+  também escolhe antes. A grade que ficava dentro do formulário do torneio saiu.
+- **Quem cria chega com o time travado** na primeira seleção da sala (já confirmou na escolha),
+  com "Trocar" dentro dos 60 s; contra o bot isso pula direto para o uniforme. Na revanche o time
+  volta só ao cursor, como antes; quem entra escolhe ao vivo.
+
 ## Fatias
 
 0. Mockup estático e esta página. **Feito**; estética aprovada.

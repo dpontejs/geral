@@ -1,8 +1,11 @@
-// The team selection, PES / Winning Eleven style (docs/features/mano-selecao.md), shared by the
-// Mano a Mano and the Garrincha. The room's `estado` in phase `selecao` says where each cursor is,
-// what each locked and who is ready; this draws it and sends my moves. Home (the host) on the
-// left, away on the right; my cursor is yellow, the other's paper. Then the kit, with the match's
-// own player turning in it (boneco-3d.js, only imported).
+// The team selection (docs/features/mano-selecao.md), in the Geral's own 16-bit look
+// (docs/features/selecao-geral-rascunho.html), shared by the Mano a Mano and the Garrincha.
+// Two screens: the create step (`criarEscolha`: my club alone, before the room; the room's form
+// comes after, with `htmlMeuTime`) and the room's live one (`criarSelecao`): the room's `estado`
+// in phase `selecao` says where each cursor is, what each locked and who is ready; this draws it
+// and sends my moves. Home (the host) on the left, away on the right; my cursor lights the card
+// yellow, the other's is a dashed frame. Then the kit, with the match's own player turning in it
+// (boneco-3d.js, only imported).
 import * as THREE from "../vendor/three/three.module.js";
 import { aplicarVisual, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { visual } from "./mano-visual.js";
@@ -27,6 +30,113 @@ function guardar(t) {
   } catch {
     /* private mode */
   }
+}
+
+const PASSOS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUNAS, ArrowDown: COLUNAS };
+/** Where an arrow key takes the cursor on the grid (wrapping around); null for other keys. */
+export function passo(slugs, atual, tecla) {
+  const d = PASSOS[tecla];
+  if (d === undefined) return null;
+  const i = slugs.indexOf(atual);
+  return slugs[(i + d + slugs.length) % slugs.length];
+}
+
+/** One club's card: real crest, name; `cursor` is "1P" (mine: lit) or "2P" (the other's). */
+function cartao(t, { cursor = null, travado = false, botao = false, anima = "" } = {}) {
+  const foco = cursor === "1P";
+  const classe = `sl-time${foco ? " foco" : ""}${travado ? " travado" : ""}${anima ? ` ${anima}` : ""}`;
+  const dentro = `<img src="${esc(t.escudo)}" alt=""><span>${esc(t.nome)}</span>${cursor ? `<i class="sl-cursor${foco ? "" : " p2"}" data-p="${cursor}"></i>` : ""}`;
+  return botao
+    ? `<li><button type="button" class="${classe}" data-sl="time" data-valor="${esc(t.slug)}" aria-pressed="${!!cursor}">${dentro}</button></li>`
+    : `<li class="${classe}" aria-current="${!!cursor}">${dentro}</li>`;
+}
+const escudoGrande = (t) => `<div class="sl-escudo-g"><img src="${esc(t.escudo)}" alt=""></div>`;
+const START = `<span class="sl-start" aria-hidden="true">►</span>`;
+const TECLAS = `<div class="sl-teclas"><span><kbd>◄</kbd><kbd>►</kbd><kbd>▲</kbd><kbd>▼</kbd> mover</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> trocar</span></div>`;
+
+/** The create step: my club alone, before there is a room (no clock, no rival). */
+export function htmlEscolha({ jogo, times, cursor }) {
+  const t = times.find((x) => x.slug === cursor) ?? times[0];
+  return `<div class="sl" role="region" aria-label="Escolha seu time">
+    <header class="sl-faixa"><h2>Escolha seu time</h2><div class="sl-modo">${esc(jogo)}</div><div class="sl-passo">Passo <b>1</b> de 2</div></header>
+    <section class="sl-criar">
+      <div class="sl-confronto so"><div class="sl-escolhido meu">${escudoGrande(t)}<div><div class="sl-lado">Seu time</div><div class="sl-nome">${esc(t.nome)}</div></div></div></div>
+      <div class="sl-painel"><header>Clubes da Geral<span class="sl-estado">Toque duas vezes para confirmar</span></header>
+        <ul class="sl-grade">${times.map((x) => cartao(x, { cursor: x.slug === t.slug ? "1P" : null, botao: true, anima: x.slug === t.slug ? "salta" : "" })).join("")}</ul></div>
+    </section>
+    <footer class="sl-rodape">
+      <button type="button" class="sl-btn" data-sl="aleatorio"><span class="sl-dado">?</span> Aleatório</button>${TECLAS}
+      <button type="button" class="sl-btn cheio" data-sl="confirmar">${START} Confirmar</button>
+    </footer></div>`;
+}
+
+/** The room's form, step 2: the club picked, with the way back to the selection. */
+export function htmlMeuTime(t) {
+  return `<div class="sl-meu"><span class="sl-escudo-p"><img src="${esc(t.escudo)}" alt=""></span><div><small>Seu time</small><b>${esc(t.nome)}</b></div>
+    <button type="button" class="sl-btn" data-sl="trocar-time">◄ Trocar time</button></div>`;
+}
+
+/**
+ * The create step in a container given to `mostrar(el, cursor)`: arrows, a tap or Enter move and
+ * confirm; `aoConfirmar(slug)` gets the club (also kept for the next visit, `timeGuardado`).
+ */
+export function criarEscolha({ jogo, times, aoConfirmar }) {
+  let el = null;
+  let cursor = null;
+  const desenhar = () => {
+    el.innerHTML = htmlEscolha({ jogo, times, cursor });
+    el.querySelector(`[data-valor="${cursor}"]`)?.focus({ preventScroll: true });
+  };
+  const confirmar = () => {
+    const slug = cursor;
+    esconder();
+    guardar(slug);
+    aoConfirmar(slug);
+  };
+  function clique(e) {
+    const b = e.target.closest("[data-sl]");
+    if (!b) return;
+    const { sl, valor } = b.dataset;
+    if (sl === "time") {
+      if (valor === cursor) return confirmar(); // a second tap on the same club confirms it
+      cursor = valor;
+      desenhar();
+    } else if (sl === "confirmar") confirmar();
+    else if (sl === "aleatorio") {
+      const outros = times.map((t) => t.slug).filter((s) => s !== cursor);
+      cursor = outros[Math.floor(Math.random() * outros.length)];
+      desenhar();
+    }
+  }
+  function tecla(e) {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
+    const proximo = passo(times.map((t) => t.slug), cursor, e.key);
+    if (proximo) {
+      e.preventDefault();
+      cursor = proximo;
+      desenhar();
+    } else if (e.key === "Enter" && !e.target.closest("button")) {
+      e.preventDefault();
+      confirmar();
+    }
+  }
+  function esconder() {
+    if (!el) return;
+    el.removeEventListener("click", clique);
+    document.removeEventListener("keydown", tecla);
+    el = null;
+  }
+  return {
+    mostrar(onde, inicial) {
+      esconder();
+      el = onde;
+      cursor = times.some((t) => t.slug === inicial) ? inicial : times[0].slug;
+      el.addEventListener("click", clique);
+      document.addEventListener("keydown", tecla);
+      desenhar();
+    },
+    esconder,
+  };
 }
 
 /** A shirt swatch (CSS background) of a kit, from boneco-3d.js's own patterns. */
@@ -58,6 +168,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   let relogio = null;
   const previas = [null, null];
   let girando = 0;
+  let antes = { cursor: null, travado: null }; // my cursor and lock on the last render
 
   const eu = () => est.voce;
   const lados = () => est.selecao.lados;
@@ -117,12 +228,10 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     if (!ativo || e.target.closest("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
     const meu = lados()[eu()];
     if (est.selecao.etapa === "time") {
-      const slugs = times.map((t) => t.slug);
-      const i = slugs.indexOf(cursorDe(eu()));
-      const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUNAS, ArrowDown: COLUNAS }[e.key];
-      if (passo !== undefined) {
+      const proximo = passo(times.map((t) => t.slug), cursorDe(eu()), e.key);
+      if (proximo) {
         e.preventDefault();
-        if (!meu.time) mover(slugs[(i + passo + slugs.length) % slugs.length]);
+        if (!meu.time) mover(proximo);
       } else if (e.key === "Enter" && !e.target.closest("button")) {
         e.preventDefault();
         if (!meu.time) confirmar();
@@ -166,26 +275,22 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   function escolhido(i) {
     const slug = lados()[i].time || cursorDe(i);
     return `<div class="sl-escolhido ${i === 0 ? "casa" : "fora"}">
-      <div class="sl-escudo-g"><img src="${esc(ESCUDO[slug])}" alt=""></div>
+      ${escudoGrande({ escudo: ESCUDO[slug] })}
       <div><div class="sl-lado">${ladoNome(i)}</div><div class="sl-nome">${esc(NOME[slug])}</div>
         <div class="sl-quem">${tag(i)}${esc(quem(i))}</div></div></div>`;
   }
   const confronto = (compacto) =>
-    `<section class="sl-confronto${compacto ? " compacto" : ""}" aria-label="Confronto">${escolhido(0)}<div class="sl-vs" aria-hidden="true">VS</div>${escolhido(1)}</section>`;
+    `<section class="sl-confronto${compacto ? " compacto" : ""}" aria-label="Confronto">${escolhido(0)}<div class="sl-vs" aria-hidden="true">X</div>${escolhido(1)}</section>`;
 
   function grade(i) {
     const lado = lados()[i];
     const meu = i === eu() && !lado.time;
     const cursor = cursorDe(i);
+    const marca = i === eu() ? "1P" : "2P";
+    // my card jumps when my cursor moved, and flashes when the team was just locked: once each
+    const anima = (t) => (i !== eu() ? "" : lado.time === t.slug ? (antes.travado !== lado.time ? "trava" : "") : t.slug === cursor && antes.cursor !== cursor ? "salta" : "");
     return `<ul class="sl-grade${lado.time ? " sl-travado" : ""}">${times
-      .map((t) => {
-        const foco = t.slug === cursor;
-        const classe = `sl-time${foco ? " foco" : ""}${lado.time === t.slug ? " travado" : ""}`;
-        const dentro = `<img src="${esc(t.escudo)}" alt=""><span>${esc(t.nome)}</span>${foco ? `<i class="sl-cursor${i === eu() ? "" : " p2"}" data-p="${i + 1}P"></i>` : ""}`;
-        return meu
-          ? `<li><button type="button" class="${classe}" data-sl="time" data-valor="${t.slug}" aria-pressed="${foco}">${dentro}</button></li>`
-          : `<li class="${classe}" aria-current="${foco}">${dentro}</li>`;
-      })
+      .map((t) => cartao(t, { cursor: t.slug === cursor ? marca : null, travado: lado.time === t.slug, botao: meu, anima: anima(t) }))
       .join("")}</ul>`;
   }
 
@@ -208,8 +313,8 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       <section class="sl-rival sl-painel"><header>${tag(o)} ${esc(quem(o))} · ${texto}</header>${grade(o)}</section>
       <footer class="sl-rodape">
         <button type="button" class="sl-btn" data-sl="aleatorio"${meu.time ? " disabled" : ""}><span class="sl-dado">?</span> Aleatório</button>
-        <div class="sl-teclas"><span><kbd>◄</kbd><kbd>►</kbd><kbd>▲</kbd><kbd>▼</kbd> mover</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> trocar</span></div>
-        ${meu.time ? `<button type="button" class="sl-btn" data-sl="trocar">Trocar</button>` : `<button type="button" class="sl-btn cheio" data-sl="confirmar">Confirmar</button>`}
+        ${TECLAS}
+        ${meu.time ? `<button type="button" class="sl-btn" data-sl="trocar">Trocar</button>` : `<button type="button" class="sl-btn cheio" data-sl="confirmar">${START} Confirmar</button>`}
       </footer>`;
   }
 
@@ -220,9 +325,10 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     return `<div class="sl-kits" role="group" aria-label="Uniforme">${["casa", "fora"]
       .map((u) => {
         const foco = u === lado.uniforme;
+        const aceso = foco && i === eu(); // the other's pick is only the dashed frame
         const [nome, camisa] = KITS[u];
         const dentro = `<i class="sl-amostra" style="background:${amostra(lado.time, u)}"></i><div>${nome}<small>${camisa}</small></div>${foco ? `<i class="sl-cursor${i === eu() ? "" : " p2"}"></i>` : ""}`;
-        const classe = `sl-kit${foco ? " foco" : ""}`;
+        const classe = `sl-kit${aceso ? " foco" : ""}`;
         const travado = u === bloqueado ? ' aria-disabled="true" title="O outro já veste essa"' : "";
         return meu
           ? `<button type="button" class="${classe}" data-sl="kit" data-valor="${u}" aria-pressed="${foco}"${travado}>${dentro}</button>`
@@ -239,7 +345,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       return `<div class="sl-painel"><header>${tag(i)} ${esc(quem(i))} · ${esc(NOME[lado.time])}<span class="sl-estado${pronto ? " ok" : ""}">${pronto ? "Pronto" : "Escolhendo…"}</span></header>
         <div class="sl-boneco" data-lado="${i}"><span class="sl-qual">${KITS[lado.uniforme]?.[0] ?? ""}</span></div>
         ${kits(i)}
-        <div class="sl-pronto"><i class="sl-lampada${pronto ? " acesa" : ""}"></i> ${pronto ? "Pronto" : "Escolhendo"}</div></div>`;
+        <div class="sl-pronto${pronto ? " aceso" : ""}"><i class="sl-lampada${pronto ? " acesa" : ""}"></i> ${pronto ? "Pronto" : "Escolhendo"}</div></div>`;
     };
     return `${faixa("Uniforme")}${confronto(true)}
       <section class="sl-vestiario">${painel(0)}${painel(1)}</section>
@@ -253,6 +359,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   function desenhar() {
     const uniformes = est.selecao.etapa === "uniforme";
     const html = `<div class="sl" role="region" aria-label="Seleção de times">${uniformes ? telaUniforme() : telaTime()}</div>`;
+    antes = { cursor: cursorDe(eu()), travado: lados()[eu()].time };
     if (el.__html === html) return;
     const foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
     el.innerHTML = el.__html = html;
@@ -268,7 +375,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     const cena = new THREE.Scene();
-    cena.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2a55, 1.6));
+    cena.add(new THREE.HemisphereLight(0xfff6e0, 0x0e3320, 1.6)); // sky over the grass he stands on
     const sol = new THREE.DirectionalLight(0xffffff, 2.2);
     sol.position.set(2, 4, 3);
     cena.add(sol);

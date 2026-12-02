@@ -70,6 +70,7 @@ class _Jogador:
     revanche: bool = False
     escolheu: bool = True  # the selection: the team is locked
     pronto: bool = True  # the selection: the kit too, ready to play
+    trouxe_time: bool = False  # the creator picked it before the room: locked in match 1
 
     @property
     def bot(self) -> bool:
@@ -167,7 +168,8 @@ class SalaDeDois:
     ) -> tuple[int, str, list[Evento]]:
         """Player 0 creates the room, player 1 joins (with a bot, the bot is player 1).
 
-        With the selection, ``time`` is only where the cursor starts; without it, each brings
+        With the selection, ``time`` is where the cursor starts, and the creator's arrives locked
+        in the first match (picked on the create screen, before the room); without it, each brings
         its team, the bot draws another one, and two on the same team: the one who joined
         second wears the away kit."""
         self._pode_entrar(apelido, time)
@@ -205,11 +207,13 @@ class SalaDeDois:
         de: _Pedido | None = None,
     ) -> tuple[int, str, list[Evento]]:
         """Takes a seat; an accepted request keeps its events connection (and since when)."""
+        trouxe = time is not None and not self._jogadores
         time = time or next(iter(TIMES))  # the selection's cursor starts somewhere
         fora = any(j.time == time for j in self._jogadores)
         desde, conexoes = (de.desde, de.conexoes) if de else (agora, 0)
         uniforme = "fora" if fora else "casa"
         jogador = _Jogador(len(self._jogadores), apelido, token, time, uniforme, desde, conexoes)
+        jogador.trouxe_time = trouxe
         self._jogadores.append(jogador)
         assert jogador.token is not None
         self._tokens[jogador.token] = jogador.id
@@ -402,12 +406,16 @@ class SalaDeDois:
         return self._fase in self.EM_JOGO or self._fase == "selecao"
 
     def _abrir_selecao(self, agora: datetime) -> list[Evento]:
-        """Both in: each picks a team, then a kit; the bot has picked already."""
+        """Both in: each picks a team, then a kit; the bot has picked already, and so has the
+        creator who came with a team (first match only: a rematch picks again)."""
         self._fase = "selecao"
         self._prazo = agora + PRAZO_SELECAO
         for j in self._jogadores:
             j.uniforme = None
             j.escolheu = j.pronto = j.bot
+            j.escolheu |= j.trouxe_time and self._partida == 1
+        if self._etapa() == "uniforme":
+            self._vestir()
         return self._estados(agora)
 
     def _etapa(self) -> str:
