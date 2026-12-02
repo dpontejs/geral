@@ -247,7 +247,7 @@ async def test_rota_das_salas_abertas_junta_os_jogos(tmp_path):
                 "id": criada.json()["id"],
                 "link": f"/jogos/mano/s/{criada.json()['id']}",
                 "anfitriao": "Ana",
-                "time": "Vasco",
+                "time": None,  # picked later, in the selection
                 "aberta_ha": 5,
             }
         ]

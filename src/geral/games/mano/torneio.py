@@ -18,7 +18,7 @@ from geral.games.mano import bot
 from geral.games.mano.disputa import SERIE, Disputa
 from geral.games.mano.regras import resolver
 from geral.games.mano.sala import Sala
-from geral.games.mano.times import TIMES
+from geral.games.mano.times import ESCUDOS, TIMES
 from geral.games.prancheta.tipos import normalizar
 from geral.games.sala_de_dois import (
     AUSENCIA,
@@ -129,6 +129,7 @@ class Torneio:
             "tipo": "torneio",
             "inscritos": len(inscritos),
             "times": [j.time for j in inscritos],
+            "escudos": [ESCUDOS[j.time] for j in inscritos],  # the real crests, Team.logo
         }
 
     # --- entrada ---
@@ -495,15 +496,14 @@ class Torneio:
 
     def _chave(self, agora: datetime) -> dict:
         final = self._confrontos[-1] if self._fase == "fim" else None
+        campeao = self._vencedor(final) if final else None  # 0 is the first one in, not nobody
         return {
             "fase": self._fase,
             "proxima_em": self._proxima_em.isoformat() if self._proxima_em else None,
             "dono": self._dono(),
             "inscritos": [self._lado(j.id) for j in self._inscritos()],
             "jogos": [self._jogo(c, agora) for c in self._confrontos],
-            "campeao": self._lado(campeao)
-            if final and (campeao := self._vencedor(final))
-            else None,
+            "campeao": self._lado(campeao) if campeao is not None else None,
         }
 
     def foto(self, jogador: int, agora: datetime) -> dict:

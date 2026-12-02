@@ -314,3 +314,91 @@ def test_jogos_tem_as_salas_abertas(store, mailer, clock):
     jogos = app.get("/jogos").text
     assert 'data-salas-abertas data-jogo=""' in jogos and "Nenhuma sala pública" in jogos
     assert app.get("/api/jogos/salas-abertas").json() == {"salas": []}
+
+
+def test_selecao_vem_com_os_escudos(cliente):
+    html = cliente(ManoFalso(vivas={"k7m2qx"})).get("/jogos/mano/s/k7m2qx").text
+    assert 'id="mn-times"' in html and "a.espncdn.com/i/teamlogos/soccer/500/" in html
+    assert "/static/geral/selecao.css" in html and "selecao.js" in _modulos_de("mano.js")
+
+
+# ---- the tournament (docs/features/mano-torneio.md, slices 3 and 4) ---------------------------
+
+LADO = {"apelido": "Ana", "bot": False, "time": "flamengo", "time_nome": "Flamengo"}
+CHAVE_FIM = {
+    "fase": "fim",
+    "proxima_em": None,
+    "dono": 0,
+    "inscritos": [],
+    "jogos": [
+        {
+            "id": "k3x9q2-s1",
+            "fase": "semi",
+            "a": LADO | {"jogador": 0},
+            "b": LADO | {"jogador": 3, "apelido": "Bot 1", "bot": True, "time": "csa"},
+            "placar": [4, 2],
+            "serie": [[True, True, False, True, True], [False, True, False, True]],
+            "situacao": "fim",
+            "vencedor": 0,
+            "sumula": "k3x9q2-s1-1",
+        },
+    ],
+    "campeao": LADO | {"jogador": 0},
+}
+SUMULA_TORNEIO = {
+    "id": "k3x9q2-t",
+    "sala": "k3x9q2",
+    "tipo": "torneio",
+    "chave": CHAVE_FIM,
+    "campeao": CHAVE_FIM["campeao"],
+}
+
+
+def _com_torneio(mano: ManoFalso, torneio: ManoFalso | None) -> TestClient:
+    app = FastAPI()
+    app.include_router(paginas_mano(mano, render, torneio))
+    return TestClient(app, base_url="https://geral.test")
+
+
+def test_torneio_sem_a_flag_nao_existe():
+    resposta = _com_torneio(ManoFalso(), None).get("/jogos/mano/t/k3x9q2")
+    assert resposta.status_code == 404
+    criar = _com_torneio(ManoFalso(), None).get("/jogos/mano").text
+    assert 'data-torneio=""' in criar  # no "Torneio" choice on the form
+
+
+def test_torneio_vivo_abre_o_jogo_lendo_a_api_do_torneio():
+    cliente = _com_torneio(ManoFalso(), ManoFalso(vivas={"k3x9q2"}))
+    resposta = cliente.get("/jogos/mano/t/k3x9q2")
+    assert resposta.status_code == 200
+    html = resposta.text
+    assert 'data-sala="k3x9q2"' in html
+    assert 'data-api="/api/jogos/mano/torneios"' in html and 'data-pagina="t"' in html
+    assert "mano.js" in html
+    assert 'data-torneio="1"' in cliente.get("/jogos/mano").text  # the form offers it
+    assert 'data-api="/api/jogos/mano"' in cliente.get("/jogos/mano").text
+
+
+def test_codigo_de_torneio_vai_para_a_pagina_do_torneio():
+    """The code typed on /jogos/mano/entrar lands on /s/: a live tournament is at /t/."""
+    cliente = _com_torneio(ManoFalso(), ManoFalso(vivas={"k3x9q2"}))
+    resposta = cliente.get("/jogos/mano/s/k3x9q2", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/jogos/mano/t/k3x9q2"
+
+
+def test_torneio_encerrado_mostra_a_sumula_com_a_chave_e_os_jogos():
+    torneio = ManoFalso(sumulas={"k3x9q2-t": SUMULA_TORNEIO})
+    resposta = _com_torneio(ManoFalso(), torneio).get("/jogos/mano/t/k3x9q2")
+    assert resposta.status_code == 200
+    html = resposta.text
+    assert 'id="mn-sumula"' in html
+    assert "Ana" in html and "Flamengo campeão" in html
+    assert 'href="/jogos/mano/s/k3x9q2-s1-1"' in html  # each match's own súmula
+    assert "mano-torneio.js" in html  # the bracket, drawn by the live page's own module
+    assert "mano.js" not in html
+
+
+def test_torneio_que_nao_existe_404():
+    resposta = _com_torneio(ManoFalso(), ManoFalso()).get("/jogos/mano/t/zzzzzz")
+    assert resposta.status_code == 404

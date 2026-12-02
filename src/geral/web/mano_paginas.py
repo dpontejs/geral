@@ -8,8 +8,9 @@ from collections.abc import Callable
 from typing import Protocol
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from geral.games.mano.times import GRADE
 from geral.web import codigo_sala
 
 REGRAS = [
@@ -47,19 +48,44 @@ class Salas(Protocol):
     def sumula(self, id_: str) -> dict | None: ...
 
 
-def paginas_mano(mano: Salas, render: Callable[..., Response]) -> APIRouter:
+class Torneios(Protocol):
+    def cheia(self, sala_id: str) -> bool: ...  # begun, or 16 in
+    def publica(self, sala_id: str) -> bool: ...
+    def viva(self, sala_id: str) -> bool: ...
+    def sumula(self, id_: str) -> dict | None: ...
+
+
+def paginas_mano(
+    mano: Salas, render: Callable[..., Response], torneio: Torneios | None = None
+) -> APIRouter:
+    """`torneio`: the tournament's hub, only with `MANO_TORNEIO` (else /jogos/mano/t/ is 404)."""
     router = APIRouter()
 
-    def jogo(request: Request, sala_id: str = "") -> Response:
-        cheia = bool(sala_id) and mano.cheia(sala_id)
+    def jogo(request: Request, sala_id: str = "", em: Salas | Torneios | None = None) -> Response:
+        em = em or mano
         return render(
             request,
             "mano.html.j2",
             sala_id=sala_id,
-            cheia=cheia,
-            publica=bool(sala_id) and mano.publica(sala_id),
+            cheia=bool(sala_id) and em.cheia(sala_id),
+            publica=bool(sala_id) and em.publica(sala_id),
+            api="/api/jogos/mano/torneios" if em is torneio else "/api/jogos/mano",
+            pagina="t" if em is torneio else "s",
+            torneio=torneio is not None,
+            times=GRADE,  # the team selection's grid, with the real crests
             faltas=mano.faltas,
             rules=regras(),
+        )
+
+    def fechou(request: Request) -> Response:
+        return render(
+            request,
+            "message.html.j2",
+            404,
+            title="Sala não encontrada",
+            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
+            link_url="/jogos/mano",
+            link_label="Nova sala",
         )
 
     def regras() -> list[str]:
@@ -81,19 +107,32 @@ def paginas_mano(mano: Salas, render: Callable[..., Response]) -> APIRouter:
         # the súmula of that match (`{sala}-{n}`), or the room's last one.
         if mano.viva(sala_id):
             return jogo(request, sala_id)
+        if torneio is not None and torneio.viva(sala_id):  # a tournament's code, typed
+            return RedirectResponse(f"/jogos/mano/t/{sala_id}", status_code=303)
         sumula = mano.sumula(sala_id)
         if sumula is not None:
             return render(
                 request, "mano_sumula.html.j2", sala_id=sala_id, sumula=sumula, rules=regras()
             )
-        return render(
-            request,
-            "message.html.j2",
-            404,
-            title="Sala não encontrada",
-            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
-            link_url="/jogos/mano",
-            link_label="Nova sala",
-        )
+        return fechou(request)
+
+    @router.get("/jogos/mano/t/{sala_id}", response_class=HTMLResponse)
+    def torneio_(request: Request, sala_id: str):
+        if torneio is None:
+            return fechou(request)
+        if torneio.viva(sala_id):
+            return jogo(request, sala_id, torneio)
+        # over: the tournament's súmula (the bracket, with a link to each match's)
+        sumula = torneio.sumula(f"{sala_id}-t")
+        if sumula is not None and sumula.get("tipo") == "torneio":
+            return render(
+                request,
+                "mano_torneio_sumula.html.j2",
+                sala_id=sala_id,
+                sumula=sumula,
+                times=GRADE,
+                rules=regras(),
+            )
+        return fechou(request)
 
     return router

@@ -537,4 +537,7 @@ select.chip { appearance: auto; }
 .salas-abertas .anf { font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
 .salas-abertas .info { font-size: 14px; opacity: .85; }
 .salas-abertas .go { margin-left: auto; font: 800 16px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--lamp); }
+.salas-abertas .selo { font: 800 13px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px; background: var(--lamp); color: var(--ink); align-self: center; }
+.salas-abertas .escudos { display: inline-flex; gap: 4px; align-self: center; }
+.salas-abertas .escudos img { width: 22px; height: 22px; object-fit: contain; }
 .salas-abertas .vazia { font-size: 15px; opacity: .85; padding: 4px 0; }

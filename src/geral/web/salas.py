@@ -56,10 +56,11 @@ CREATE INDEX IF NOT EXISTS {tabela}_sala ON {tabela} (sala);
 
 
 class Entrada(BaseModel):
-    """Joining a room, in any game: a nickname and a club."""
+    """Joining a room, in any game: a nickname and a club (with the team selection, only where
+    its cursor starts: optional)."""
 
     apelido: str = Field(max_length=64)
-    time: str = Field(max_length=16)
+    time: str | None = Field(default=None, max_length=16)
 
 
 class AcaoAceitar(BaseModel):
@@ -74,6 +75,31 @@ class AcaoRecusar(BaseModel):
     tipo: Literal["recusar"]
 
 
+class AcaoCursor(BaseModel):
+    """The team selection (`SalaDeDois`): the cursor moves, live for the other."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["cursor"]
+    time: str = Field(max_length=16)
+
+
+class AcaoTime(BaseModel):
+    token: str = Field(max_length=64)
+    tipo: Literal["time"]
+    time: str | None = Field(max_length=16)  # None unlocks
+
+
+class AcaoUniforme(BaseModel):
+    token: str = Field(max_length=64)
+    tipo: Literal["uniforme"]
+    uniforme: Literal["casa", "fora"]
+
+
+class AcaoPronto(BaseModel):
+    token: str = Field(max_length=64)
+    tipo: Literal["pronto"]
+
+
 class SalaDeJogo(Protocol):
     """What a game's room offers the hub (the Mano a Mano's `Sala` is the reference)."""
 
@@ -83,8 +109,12 @@ class SalaDeJogo(Protocol):
     encerrada: bool
     publica: bool  # joined at once (`entrar`); a private room's link asks the host (`pedir`)
 
-    def entrar(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
-    def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
+    def entrar(
+        self, apelido: str, agora: datetime, time: str | None
+    ) -> tuple[int, str, list[Evento]]: ...
+    def pedir(
+        self, apelido: str, agora: datetime, time: str | None
+    ) -> tuple[int, str, list[Evento]]: ...
     def na_lista(self) -> dict | None: ...  # {"anfitriao", "time", ...} while open to anyone
     def jogador(self, token: str) -> int: ...  # ErroSala for a bad token
     def cheia(self) -> bool: ...

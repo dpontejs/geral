@@ -10,6 +10,7 @@ from typing import Protocol
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
+from geral.games.mano.times import GRADE
 from geral.web import codigo_sala
 
 REGRAS = [
@@ -30,6 +31,7 @@ REGRAS = [
 class Salas(Protocol):
     def viva(self, sala_id: str) -> bool: ...
     def cheia(self, sala_id: str) -> bool: ...
+    def publica(self, sala_id: str) -> bool: ...
     def sumula(self, id_: str) -> dict | None: ...
 
 
@@ -52,7 +54,15 @@ def paginas_garrincha(garrincha: Salas, render: Callable[..., Response]) -> APIR
 
     def jogo(request: Request, sala_id: str = "") -> Response:
         cheia = bool(sala_id) and garrincha.cheia(sala_id)
-        return render(request, "garrincha.html.j2", sala_id=sala_id, cheia=cheia, rules=REGRAS)
+        return render(
+            request,
+            "garrincha.html.j2",
+            sala_id=sala_id,
+            cheia=cheia,
+            publica=bool(sala_id) and garrincha.publica(sala_id),
+            times=GRADE,  # the team selection's grid, with the real crests
+            rules=REGRAS,
+        )
 
     @router.get("/jogos/garrincha", response_class=HTMLResponse)
     def criar(request: Request):

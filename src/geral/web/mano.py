@@ -16,7 +16,15 @@ from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.mano.sala import ErroSala, Sala
 from geral.games.mano.tipos import Modo, Nivel
-from geral.web.salas import AcaoAceitar, AcaoRecusar, Hub
+from geral.web.salas import (
+    AcaoAceitar,
+    AcaoCursor,
+    AcaoPronto,
+    AcaoRecusar,
+    AcaoTime,
+    AcaoUniforme,
+    Hub,
+)
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -26,7 +34,7 @@ if TYPE_CHECKING:
 
 class NovaSala(BaseModel):
     apelido: str = Field(max_length=64)
-    time: str = Field(max_length=16)
+    time: str | None = Field(default=None, max_length=16)  # where the selection's cursor starts
     modo: Modo
     bot: Nivel | None = None
     publica: StrictBool = False  # listed among the open rooms; private: the host approves
@@ -76,7 +84,11 @@ Acao = Annotated[
     | AcaoRevanche
     | AcaoSair
     | AcaoAceitar
-    | AcaoRecusar,
+    | AcaoRecusar
+    | AcaoCursor
+    | AcaoTime
+    | AcaoUniforme
+    | AcaoPronto,
     Field(discriminator="tipo"),
 ]
 
@@ -95,8 +107,10 @@ class Mano(Hub):
         sleep: Callable[[float], Awaitable[None]],
         rng: random.Random,
         faltas: bool = True,
+        selecao: bool = True,
     ) -> None:
         self.faltas = faltas  # the free-kick mode is offered (MANO_FALTAS)
+        self.selecao = selecao  # each match starts with the team selection (off: tests of the turn)
         super().__init__(
             db_path,
             now,
@@ -114,7 +128,7 @@ class Mano(Hub):
     def _nova_sala(self, sala_id: str, corpo: NovaSala, agora: datetime) -> Sala:
         if corpo.modo == "faltas" and not self.faltas:
             raise ErroSala(422, "free kicks are off")
-        sala = Sala(sala_id, corpo.modo, corpo.bot, agora, self._rng)
+        sala = Sala(sala_id, corpo.modo, corpo.bot, agora, self._rng, selecao=self.selecao)
         sala.publica = corpo.publica
         return sala
 
@@ -126,6 +140,7 @@ def criar_mano(
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     rng: random.Random | None = None,
     faltas: bool = True,
+    selecao: bool = True,
 ) -> Mano:
     """The hub with its router; `rodar()` is the loop the app's lifespan runs."""
-    return Mano(db_path, now, limite_salas, sleep, rng or random.SystemRandom(), faltas)
+    return Mano(db_path, now, limite_salas, sleep, rng or random.SystemRandom(), faltas, selecao)

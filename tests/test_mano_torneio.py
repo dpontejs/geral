@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from geral.games.mano.sala import Sala
-from geral.games.mano.times import TIMES
+from geral.games.mano.times import ESCUDOS, TIMES
 from geral.games.mano.torneio import PROXIMA_FASE, Torneio, sortear, tamanho_da_chave
 from geral.games.sala_de_dois import AUSENCIA, validar_apelido
 from geral.games.salas import ErroSala, Evento
@@ -195,6 +195,7 @@ def test_na_lista_so_publico_nas_inscricoes():
         "tipo": "torneio",
         "inscritos": 3,
         "times": SLUGS[:3],
+        "escudos": [ESCUDOS[t] for t in SLUGS[:3]],
     }
     copa.agir(0, "comecar")
     assert copa.torneio.na_lista() is None
@@ -490,3 +491,16 @@ def test_validar_apelido():
     for ruim in ("A", "x" * 17, "bia"):
         with pytest.raises(ErroSala):
             validar_apelido(ruim, ["Bia"])
+
+
+def test_campeao_com_id_zero_aparece_na_chave():
+    """The first one in (id 0) winning is a champion too, not a falsy nobody."""
+    for seed in range(1, 30):
+        copa = comecada(3, seed=seed)
+        while copa.chave()["fase"] != "fim" and copa.t < 2000:
+            copa.andar(1)
+        if copa.jogos("final")[0]["vencedor"] == 0:
+            break
+    else:
+        raise AssertionError("no seed where 0 wins")
+    assert copa.chave()["campeao"]["jogador"] == 0

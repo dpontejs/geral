@@ -68,6 +68,7 @@ class Sala(SalaDeDois):
         rng: random.Random,
         apelido_bot: str | None = None,
         time_bot: str | None = None,
+        selecao: bool = False,
     ) -> None:
         if modo not in ("penaltis", "faltas"):
             raise ErroSala(422, "unknown mode")
@@ -79,7 +80,7 @@ class Sala(SalaDeDois):
         self._defesa: Defesa | None = None  # the bot's carries its exit; a human's is decided later
         self._chute_em: datetime | None = None
         self._saida: bool | None = None  # the human keeper's first press: None = not yet
-        super().__init__(id, bot, agora, rng, apelido_bot, time_bot)
+        super().__init__(id, bot, agora, rng, apelido_bot, time_bot, selecao)
 
     def _sortear_primeiro(self) -> int:
         return sortear_primeiro(self._rng)  # this module's, so a test can fix it

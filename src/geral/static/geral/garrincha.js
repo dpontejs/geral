@@ -8,6 +8,7 @@ import { criarCena } from "/static/geral/garrincha-cena.js";
 import { larguraFaixa } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { visual } from "/static/geral/mano-visual.js";
+import { criarSelecao, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("garrincha");
 const API = "/api/jogos/garrincha";
@@ -25,8 +26,13 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const FAIXA_LIMPO = 60;
 const DUELO_MS = 10000; // the choice's seconds (sala_de_dois.py PRAZO_ESCOLHA)
 const DRIBLE_MS = 2500; // a duel on screen (garrincha/sala.py DRIBLE)
+const TIPOS = { privada: "Só com o link", publica: "Sala pública" };
+const PUBLICA = !!raiz.dataset.publica; // this room is public: joining needs no approval
+const PRIVADA_TXT = "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
+const PUBLICA_TXT = "Sala pública: aparece nas salas abertas e qualquer um entra.";
 const BOTS = { facil: "Bot fácil", medio: "Bot médio", dificil: "Bot difícil" };
-const TIMES = { abc: "ABC", csa: "CSA", flamengo: "Flamengo", nautico: "Náutico", palmeiras: "Palmeiras", vasco: "Vasco" };
+// The clubs with their crests (Team.logo), from the template: the selection's grid.
+const TIMES = JSON.parse(document.getElementById("mn-times").textContent);
 const ERROS = {
   "nickname must have 2 to 16 characters": "O apelido precisa ter de 2 a 16 letras.",
   "nickname not allowed": "Esse apelido não pode. Escolha outro.",
@@ -34,34 +40,6 @@ const ERROS = {
   "too many rooms, try later": "Muitas salas criadas daqui agora. Tente de novo daqui a pouco.",
   "unknown team": "Escolha o seu time.",
 };
-
-// The last team picked (here or in the Mano a Mano), so the form comes with it marked.
-function timeGuardado() {
-  try {
-    const t = localStorage.getItem("garrincha:time") ?? localStorage.getItem("mano:time");
-    return t in TIMES ? t : null;
-  } catch {
-    return null;
-  }
-}
-function guardarTime(t) {
-  try {
-    localStorage.setItem("garrincha:time", t);
-  } catch {
-    /* private mode */
-  }
-}
-const campoTime = () =>
-  `<fieldset class="campo-f"><legend>Seu time</legend><div class="chips mn-times" id="mn-time">${chips("time", TIMES, timeGuardado())}</div></fieldset>`;
-function timeEscolhido() {
-  const t = marcado($("#mn-time"), "time");
-  if (!t) {
-    const p = $(".pr-erro");
-    p.textContent = "Escolha o seu time.";
-    p.hidden = false;
-  }
-  return t;
-}
 
 // ---- my seat in the room -------------------------------------------------------------------
 const chave = (id) => `garrincha:${id}`;
@@ -113,7 +91,7 @@ async function acao(tipo, dados = {}) {
 let est = null;
 let recebido = 0; // performance.now() when `est` arrived
 let fonte = null;
-let tela = ""; // criar | entrar | espera | jogo | fim | aviso
+let tela = ""; // criar | entrar | pedido | espera | jogo | fim | aviso
 let cena = null;
 let pedido = ""; // the choice the scene is asking for
 
@@ -146,10 +124,6 @@ function escolherChip(grupo, aoEscolher = () => {}) {
     aoEscolher();
   });
 }
-const limparErroDeTime = () => {
-  const p = $(".pr-erro");
-  if (p && p.textContent === "Escolha o seu time.") p.hidden = true;
-};
 const marcado = (grupo, attr) => grupo.querySelector('[aria-pressed="true"]')?.dataset[attr];
 
 function formCodigo() {
@@ -168,8 +142,9 @@ function telaCriar() {
       <h2>Nova sala</h2>
       <p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
-      ${campoTime()}
       <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
+        <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
       <p class="pr-erro" role="alert" hidden></p>
       <button class="btn lamp-btn" type="submit">Criar sala</button>
       <p class="fine">Cinco posses para cada um, alternando quem ataca. Quem começa atacando é sorteado.</p>
@@ -177,17 +152,16 @@ function telaCriar() {
     ${formCodigo()}
   </div>`;
   const contra = $("#mn-contra");
-  escolherChip($("#mn-time"), limparErroDeTime);
-  escolherChip(contra);
+  const tipo = $("#mn-tipo");
+  escolherChip(contra, () => ($("#mn-tipo-campo").hidden = marcado(contra, "contra") !== "amigo"));
+  escolherChip(tipo);
   $("#mn-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const time = timeEscolhido();
-    if (!time) return;
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
-    guardarTime(time);
-    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time, bot: c === "amigo" ? null : c });
+    const publica = c === "amigo" && marcado(tipo, "tipo") === "publica";
+    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time: timeGuardado(TIMES), bot: c === "amigo" ? null : c, publica });
     if (status !== 201) {
       botao.disabled = false;
       const p = $(".pr-erro");
@@ -199,6 +173,9 @@ function telaCriar() {
     eu = { jogador: dados.jogador, token: dados.token };
     gravar(SALA, eu);
     raiz.dataset.sala = SALA;
+    // the page is now the room's (no reload): no open rooms list, and the room's own kind
+    document.querySelector("[data-salas-abertas]")?.remove();
+    $("#mn-tipo-sala").textContent = publica ? PUBLICA_TXT : PRIVADA_TXT;
     history.replaceState(null, "", `/jogos/garrincha/s/${SALA}`);
     conectar();
   });
@@ -210,27 +187,28 @@ function telaEntrar(erro = "") {
   palco.innerHTML = `<div class="espera so">
     <form class="ticket" id="mn-entrar">
       <h2>Entrar na sala</h2>
-      <p>Te chamaram para um Garrincha. Escolha um apelido e entre.</p>
+      <p>${PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Garrincha. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
-      ${campoTime()}
-      <p class="fine">Mesmo time do amigo? Vale: quem entra depois joga com a camisa reserva.</p>
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
-      <button class="btn lamp-btn" type="submit">Entrar</button>
+      <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
     </form>
   </div>`;
-  escolherChip($("#mn-time"), limparErroDeTime);
   $("#mn-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const time = timeEscolhido();
-    if (!time) return;
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
-    guardarTime(time);
-    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time });
+    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: timeGuardado(TIMES) });
     if (status === 200) {
       eu = { jogador: dados.jogador, token: dados.token };
       gravar(SALA, eu);
       return conectar();
+    }
+    if (status === 409 && !PUBLICA && dados?.erro === "someone is already asking") {
+      botao.disabled = false;
+      const p = $(".pr-erro");
+      p.textContent = "Alguém já pediu para entrar nesta sala. Espere um pouco e tente de novo.";
+      p.hidden = false;
+      return;
     }
     if (status === 409) return aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
     if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
@@ -261,14 +239,22 @@ function telaEspera() {
   const zap = `https://wa.me/?text=${encodeURIComponent(`Bora um Garrincha na Geral? Do meio-campo ao gol, eu contra você: ${link}`)}`;
   const html = `<div class="espera so"><div class="ticket mn-espera">
     <h2>Esperando o adversário</h2>
-    <p>Mande o link, ou passe o código: a partida começa quando a outra pessoa entrar.</p>
+    <p>Mande o link, ou passe o código: quando a outra pessoa entrar, vocês escolhem os times e a partida começa.</p>
     <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
     <div class="link"><code>${esc(link)}</code></div>
     <div class="acoes"><button class="btn lamp-btn" type="button" id="mn-copiar">Copiar link</button><a class="btn secondary" href="${zap}" target="_blank" rel="noopener">Mandar no Zap</a></div>
-    <p class="fine">Só entra quem tem o link ou o código. A sala fecha se ficar 10 minutos sem ninguém.</p>
+    ${caixaPedido()}
+    <p class="fine">${est.publica ? PUBLICA_TXT : "Só entra quem tem o link ou o código, e você aprova."} A sala fecha se ficar 10 minutos sem ninguém.</p>
   </div></div>`;
   if (palco.__html === html) return;
   palco.innerHTML = palco.__html = html;
+  $("#mn-pedido")?.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-resposta]");
+    if (!b) return;
+    const botoes = e.currentTarget.querySelectorAll("button");
+    botoes.forEach((x) => (x.disabled = true));
+    if ((await acao(b.dataset.resposta)) !== 204) botoes.forEach((x) => (x.disabled = false));
+  });
   $("#mn-copiar").addEventListener("click", async (e) => {
     try {
       await navigator.clipboard.writeText(link);
@@ -277,6 +263,28 @@ function telaEspera() {
       /* the link is on screen */
     }
   });
+}
+
+// Private room: who asked to join, for the host to answer (one at a time: there is one seat).
+function caixaPedido() {
+  const p = est.pedido;
+  if (!p) return "";
+  return `<div class="mn-pedido" id="mn-pedido" role="group" aria-label="Pedido para entrar">
+      <p><b>${esc(p.apelido)}</b> pede para entrar.</p>
+      <div class="acoes"><button class="btn lamp-btn" type="button" data-resposta="aceitar">Aceitar</button><button class="btn secondary" type="button" data-resposta="recusar">Recusar</button></div>
+    </div>`;
+}
+// Asked to join a private room: waiting for the host's answer.
+function telaPedido() {
+  tela = "pedido";
+  palcoCena.hidden = true;
+  const html = `<div class="espera so"><div class="ticket mn-espera" role="status">
+    <h2>Pedido enviado</h2>
+    <p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: quando aceitar, vocês escolhem os times aqui.</p>
+    <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
+    <p class="fine">Deixe esta página aberta.</p>
+  </div></div>`;
+  if (palco.__html !== html) palco.innerHTML = palco.__html = html;
 }
 
 const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
@@ -370,7 +378,7 @@ async function pedirEscolha(k) {
 }
 
 function telaJogo() {
-  const deRevanche = tela === "fim";
+  const deRevanche = tela === "fim" || tela === "selecao";
   if (tela !== "jogo") {
     tela = "jogo";
     palco.innerHTML = palco.__html = "";
@@ -483,9 +491,23 @@ async function irParaNovaSala(e) {
   location.href = "/jogos/garrincha";
 }
 
+// ---- the team selection (selecao.js): both in the room, before each match --------------------
+const selecao = criarSelecao({ el: palco, jogo: "Garrincha", sala: () => SALA, times: TIMES, acao, restam });
+function telaSelecao() {
+  const primeira = tela !== "selecao";
+  tela = "selecao";
+  palcoCena.hidden = true;
+  sairBox.hidden = false;
+  selecao.mostrar(est);
+  if (primeira) palco.scrollIntoView({ block: "start", behavior: suave() });
+}
+
 // ---- events --------------------------------------------------------------------------------
 function render() {
   if (!est) return;
+  if (est.fase !== "selecao") selecao.esconder();
+  if (est.fase === "selecao") return telaSelecao();
+  if (est.fase === "pedido") return telaPedido();
   if (est.fase === "fim") return telaFim();
   if (est.jogadores.length < 2 || est.fase === "espera") return telaEspera();
   sumulaCarregada = "";
@@ -493,6 +515,10 @@ function render() {
 }
 
 function receber(tipo, d) {
+  if (tipo === "recusado") {
+    esquecer();
+    return aviso("Pedido recusado", "Quem criou a sala não aceitou desta vez. Sem problema: crie a sua sala e chame alguém.");
+  }
   if (tipo !== "estado") return; // every `estado` carries the duels, the lance and the clock
   est = d;
   recebido = performance.now();
@@ -500,7 +526,7 @@ function receber(tipo, d) {
   render();
 }
 
-const EVENTOS = ["estado", "duelo", "finalizacao", "fim"];
+const EVENTOS = ["estado", "duelo", "finalizacao", "fim", "recusado"];
 function conectar() {
   pararFonte();
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);

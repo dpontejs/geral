@@ -20,11 +20,15 @@ T0 = datetime(2026, 12, 2, 22, 0, tzinfo=UTC)
 
 
 class Mesa:
-    def __init__(self, tmp_path) -> None:
+    def __init__(self, tmp_path, selecao: bool = False) -> None:
         self.relogio = Relogio(T0)
         self.db = tmp_path / "geral.db"
         self.hub = criar_garrincha(
-            self.db, self.relogio, RateLimiter(20, timedelta(hours=1)), rng=random.Random(9)
+            self.db,
+            self.relogio,
+            RateLimiter(20, timedelta(hours=1)),
+            rng=random.Random(9),
+            selecao=selecao,  # the turn's tests skip it: test_web_selecao walks it
         )
         self.app = FastAPI()
         self.app.include_router(self.hub.router)
