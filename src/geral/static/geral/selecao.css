@@ -24,10 +24,10 @@
 .sl-escolhido.fora { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
 .sl-escolhido.fora .sl-escudo-g { order: 2; }
 /* the crest on a paper plate: dark crests (Vasco, ABC) vanish on the black board */
-/* the 16-bit crests (32 px, scripts/escudos_16bit.py) only at whole multiples, unsmoothed; no
+/* the 16-bit crests (64 px, scripts/escudos_pixel.py) only at whole multiples, unsmoothed; no
    plate behind them: the light outline baked into each PNG lifts dark crests off the black */
 .sl img, .sl-meu img { image-rendering: pixelated; }
-.sl-escudo-g { width: 96px; height: 96px; display: grid; place-items: center; }
+.sl-escudo-g { width: 128px; height: 128px; display: grid; place-items: center; }
 .sl-escudo-g img { width: 100%; height: 100%; }
 .sl-lado { font: 800 14px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--on-board); }
 .sl-nome { margin: 6px 0; font: 900 44px/1 var(--dots); letter-spacing: .06em; text-transform: uppercase; color: var(--lamp); overflow-wrap: anywhere;
@@ -57,7 +57,7 @@
   background: var(--paper); border: 3px solid var(--ink); }
 button.sl-time { cursor: pointer; }
 @media (hover: hover) { button.sl-time:hover { background: #fff; } }
-.sl-time img { width: 96px; height: 96px; } /* 3× the 32 px crest; 48 px (1.5×, 3 device px on a 2× phone) on phones */
+.sl-time img { width: 128px; height: 128px; } /* 2× the 64 px crest; 64 px (1×) on phones */
 .sl-time span { font: 800 17px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 /* my cursor: the card lights up yellow, lifted off the paper */
 .sl-time.foco { background: var(--lamp); box-shadow: 4px 4px 0 var(--ink); transform: translate(-2px, -2px); }
@@ -157,7 +157,7 @@ button.sl-kit:focus-visible { outline: 3px solid var(--ticket); outline-offset: 
   .sl-grades .sl-painel.outro { display: none; }
   .sl-grade { gap: 12px; padding: 14px 12px; }
   .sl-time span { font-size: 14px; letter-spacing: .04em; }
-  .sl-time img { width: 48px; height: 48px; }
+  .sl-time img { width: 64px; height: 64px; }
   .sl-rival { display: block; margin: 0 10px; }
   .sl-rival .sl-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 10px; }
   .sl-rival .sl-time { aspect-ratio: 1; padding: 4px; grid-template-rows: 1fr; border-width: 2px; }

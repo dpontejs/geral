@@ -244,7 +244,7 @@ campos; 8–10 px em turf para molduras de placar; tracejado de 3 px para o pico
 - **16-bit:** exceção pedida pelo dev, só em `selecao.css`: bordas e sombras em degrau de 3 px,
   seta de pixel, rótulos curtos (1P/2P, OK, estados) em Doto fora do painel, animações só com
   `steps()` e nenhuma com `prefers-reduced-motion`.
-- **Escudos:** os 16-bit de `static/geral/escudos-16bit/`, em múltiplo inteiro de 32 px e
+- **Escudos:** os 16-bit (64×64) de `static/geral/escudos-16bit/`, em múltiplo inteiro de 32 px e
   `image-rendering: pixelated`, sem placa atrás (o contorno claro vem no próprio PNG).
 
 ### Cards / Containers
