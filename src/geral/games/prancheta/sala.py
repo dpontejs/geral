@@ -514,7 +514,10 @@ class Sala:
             votantes.discard(jogador.id)
         if jogador.id in self._fila:
             self._fila.remove(jogador.id)
-        return self._depois_de_mudar(agora, tambem=(jogador.id,))
+        eventos = self._depois_de_mudar(agora, tambem=(jogador.id,))
+        if not self._jogadores:  # nobody left to host (or accept a request): the room closes
+            eventos += self.encerrar(agora)
+        return eventos
 
     def _checar_votos(self, agora: datetime) -> list[Evento]:
         """A strict majority of the present players (target not counted) sends the target off."""
