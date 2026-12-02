@@ -1,0 +1,214 @@
+// The shared ball (Mano a Mano and Garrincha): its mesh, its flight to the goal and what it does
+// after (in the net, saved, off the frame, wide), and the net shaking on a goal. Taken out of
+// mano-cena.js without changing a pixel. World: metres, goal line on z = 0 (campo-3d.js).
+// Contract coordinates (0-1000) are the goal as the kicker sees it: x = 0 is his left (world
+// -x), y = 0 the ground, y = 1000 the crossbar.
+import * as THREE from "../vendor/three/three.module.js";
+import { entre, prender, suave } from "./animacao-3d.js";
+import { EIXO_Z } from "./boneco-3d.js";
+import { COR, GOL } from "./campo-3d.js";
+import { relogio } from "./mano-mergulho.js";
+
+export const DIST_BARREIRA = 9.15;
+
+/** Contract (0-1000, as the kicker sees it) -> world point on the goal plane. */
+export function golParaMundo(x, y, z = 0) {
+  return new THREE.Vector3(-GOL.meia + (2 * GOL.meia * x) / 1000, (GOL.altura * y) / 1000, z);
+}
+
+/** World point on the goal plane -> contract coordinates (not clamped). */
+export function mundoParaGol(p) {
+  return [((p.x + GOL.meia) / (2 * GOL.meia)) * 1000, (p.y / GOL.altura) * 1000];
+}
+
+/**
+ * The ball's path from `origem` to `destino` (world points). Penalties fly almost straight;
+ * free kicks bend by `curva` (-1..1, positive bulges to the kicker's right) and by trajectory.
+ */
+export function caminho(origem, destino, { trajetoria = null, curva = 0, cavadinha = false } = {}) {
+  const meio = origem.clone().lerp(destino, 0.5);
+  const chao = new THREE.Vector3(destino.x - origem.x, 0, destino.z - origem.z).normalize();
+  const direita = new THREE.Vector3(-chao.z, 0, chao.x); // kicker's right, facing the goal
+  const c = meio.clone();
+  const pico = (h) => 2 * h - (origem.y + destino.y) / 2; // control y for a peak near h
+  if (cavadinha) {
+    c.y = pico(Math.max(destino.y + 0.9, 2.3)); // a slow chip, high over the dive
+  } else if (!trajetoria) {
+    c.y = pico(Math.max(origem.y, destino.y) * 0.75 + 0.12);
+  } else if (trajetoria === "rasteira") {
+    c.y = Math.max(0.11, pico(destino.y * 0.4 + 0.1));
+    c.addScaledVector(direita, curva * 3);
+  } else if (trajetoria === "por_cima") {
+    c.y = pico(Math.max(3.1, destino.y + 1.2));
+    c.addScaledVector(direita, curva * 3.2);
+  } else {
+    const lado = curva === 0 ? 1 : Math.sign(curva);
+    c.y = pico(destino.y * 0.6 + 0.9);
+    c.addScaledVector(direita, lado * 2.2 + curva * 1.6);
+  }
+  return new THREE.QuadraticBezierCurve3(origem.clone(), c, destino.clone());
+}
+
+/** The ball: `bola` is placed, squashed and stretched along its flight; `malha` spins inside. */
+export function criarBola() {
+  const bola = new THREE.Group();
+  const malha = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 2), new THREE.MeshStandardMaterial({ color: COR.giz, roughness: 0.55, flatShading: true }));
+  malha.castShadow = true;
+  bola.add(malha);
+  return { bola, malha };
+}
+
+/**
+ * The flight of `lance` ({onde, resultado, chute}) from `origem` (world), `ms` long: the curve,
+ * how much of it is flown (a wall stops it), where and how fast it arrives.
+ */
+export function planejarVoo(lance, origem, { falta = false, ms }) {
+  origem = origem.clone();
+  const [ox, oy] = lance.onde;
+  let destino = golParaMundo(ox, oy);
+  destino.y = Math.max(0.11, destino.y);
+  if (lance.resultado === "trave") {
+    // Snap to the frame: the crossbar if high, else the nearer post.
+    if (oy >= 940 && ox > 40 && ox < 960) destino.y = GOL.altura + 0.02;
+    else destino.x = Math.sign(destino.x || 1) * (GOL.meia + 0.02);
+  }
+  const escolha = falta
+    ? { trajetoria: lance.chute.trajetoria ?? "por_cima", curva: lance.chute.curva ?? 0 }
+    : { cavadinha: Boolean(lance.chute?.cavadinha) };
+  const curva = caminho(origem, destino, escolha);
+  let fim = 1;
+  if (lance.resultado === "barreira") {
+    for (let u = 0; u <= 1; u += 0.01) {
+      const p = curva.getPoint(u);
+      if (Math.hypot(p.x - origem.x, p.z - origem.z) >= DIST_BARREIRA - 0.25) {
+        fim = u;
+        break;
+      }
+    }
+  }
+  const chegada = curva.getPoint(fim);
+  if (lance.resultado === "barreira") chegada.y = Math.min(chegada.y, 1.9);
+  const tangente = curva.getTangent(fim);
+  const velocidade = (curva.getLength() * fim) / (ms / 1000);
+  return { curva, fim, chegada, tangente, velocidade, origem };
+}
+
+/** Where the ball is `dt` seconds after it arrives, by outcome. */
+export function bolaDepois(plano, resultado, dt) {
+  const { chegada: c, tangente: v, velocidade } = plano;
+  const p = new THREE.Vector3();
+  const queda = (y0, vy) => {
+    // Bounces on the grass, losing half its height each time.
+    let y = y0 + vy * dt - 4.9 * dt * dt;
+    if (y >= 0.11) return y;
+    const tChao = (vy + Math.sqrt(vy * vy + 19.6 * Math.max(0, y0 - 0.11))) / 9.8;
+    const v2 = Math.max(0, 9.8 * tChao - vy) * 0.45;
+    const d2 = dt - tChao;
+    return Math.max(0.11, 0.11 + v2 * d2 - 4.9 * d2 * d2);
+  };
+  if (resultado === "gol") {
+    const alcance = Math.min(3, (GOL.fundo - 0.15) / Math.max(0.2, -v.z));
+    const k = 1 - Math.exp(-7 * dt);
+    p.copy(c).addScaledVector(v, alcance * k);
+    p.y = Math.max(0.11, p.y - 4.9 * Math.max(0, dt - 0.25) ** 2);
+    return p;
+  }
+  if (resultado === "fora") {
+    p.copy(c).addScaledVector(v, velocidade * Math.min(dt, 0.9));
+    p.y = Math.max(0.11, c.y + v.y * velocidade * Math.min(dt, 0.9) - 4.9 * dt * dt);
+    return p;
+  }
+  // Rebounds: off the keeper, the frame or the wall, back towards the pitch.
+  const lado = Math.sign(c.x || 0.5);
+  const rebote = {
+    defesa: [lado * 4.2, 3.2, 9], // off the glove at once: a save is a hit, not a drop
+    trave: [c.y > GOL.altura - 0.1 ? lado * 0.6 : -lado * 2.4, c.y > GOL.altura - 0.1 ? 3.2 : 0.8, 8.5],
+    barreira: [(Math.random() - 0.5) * 2, 2.6, 0],
+  }[resultado];
+  if (resultado === "barreira") {
+    const volta = plano.origem.clone().sub(c).setY(0).normalize().multiplyScalar(4.5);
+    rebote[0] += volta.x;
+    rebote[2] = volta.z;
+  }
+  const k = Math.exp(-0.8 * dt);
+  p.set(c.x + rebote[0] * dt * k, queda(c.y, rebote[1]), c.z + rebote[2] * dt * k);
+  return p;
+}
+
+/** The net (montarGol's `rede`) bulging where a goal hits it, `dt` s after the ball arrives. */
+export function sacudirRede(rede, plano, resultado, dt) {
+  const arr = rede.geometry.attributes.position.array;
+  const base = rede.userData.base;
+  const alvo = resultado === "gol" ? bolaDepois(plano, "gol", 0.5) : null;
+  const amp = alvo && dt > 0.12 ? 0.55 * Math.exp(-3 * (dt - 0.12)) * Math.cos(9 * (dt - 0.12)) : 0;
+  for (let i = 0; i < arr.length; i += 3) {
+    if (!amp) {
+      arr[i + 2] = base[i + 2];
+      continue;
+    }
+    const d2 = (base[i] - alvo.x) ** 2 + (base[i + 1] - alvo.y) ** 2;
+    arr[i + 2] = base[i + 2] - amp * Math.exp(-d2 / 1.1);
+  }
+  rede.geometry.attributes.position.needsUpdate = true;
+}
+
+/** Where the keeper dives to for `lance` (its `defesa.lado`, `saida`) on the flight `plano`. */
+export function alvoDoGoleiro(lance, plano) {
+  const lado = lance.defesa.lado;
+  const s = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
+  const alcance = lance.defesa.saida ? 3.1 : 2.4;
+  if (lance.resultado === "defesa") {
+    const c = plano.chegada.clone();
+    c.x = prender(c.x, -alcance - 0.3, alcance + 0.3);
+    return c;
+  }
+  if (s === 0) return new THREE.Vector3(0, 2.05, 0.45);
+  const bolaDoLado = Math.sign(plano.chegada.x) === s;
+  return new THREE.Vector3(s * alcance, bolaDoLado ? Math.min(Math.max(plano.chegada.y, 0.4), 2.1) : 1.0, 0.45);
+}
+
+/**
+ * The ball `{bola, malha}` at `t` (ms) of a kick's timeline `tl` ({lance, tGolpe, voo, lento,
+ * contato, mergulho}), kicked from `bolaEm` and arriving at `fimVoo`. Returns the phase it is
+ * in ("antes" the strike, "golpe" on the boot, "voo", "depois") and, after, the seconds since
+ * it arrived on the keeper's clock (`dt`), for the caller's net, bursts and shake.
+ */
+export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo }) {
+  if (!tl.lance || t < tl.tGolpe) {
+    bola.position.copy(bolaEm);
+    bola.quaternion.identity();
+    bola.scale.set(1, 1, 1);
+    return { fase: "antes" };
+  }
+  const { voo, lento } = tl;
+  // The ball squashes on the boot for a moment, then flies stretched along its path, the
+  // stretch easing as it slows; the flight itself still lands at fimVoo.
+  const tSai = tl.tGolpe + Math.min(55 * lento, (fimVoo - tl.tGolpe) * 0.15);
+  if (t < tSai) {
+    bola.position.copy(bolaEm);
+    bola.position.y -= 0.035;
+    bola.quaternion.identity();
+    bola.scale.set(1.35, 0.68, 1.35);
+    return { fase: "golpe" };
+  }
+  if (t <= fimVoo) {
+    const k = entre(t, tSai, fimVoo);
+    const u = k * voo.fim;
+    bola.position.copy(voo.curva.getPoint(u));
+    // A save: the last stretch bends into the glove (a hand's breadth, not a swerve).
+    if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, 0.55, 1)));
+    bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
+    const e = 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
+    bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
+    malha.rotation.x -= 0.5;
+    malha.rotation.y += (tl.lance?.chute?.curva || 0.1) * 0.4;
+    return { fase: "voo" };
+  }
+  // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off.
+  const dt = Math.max(0, relogio(t, tl.mergulho) - fimVoo) / 1000 / tl.lento;
+  bola.quaternion.identity();
+  bola.scale.set(1, 1, 1);
+  bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt));
+  if (dt > 0) malha.rotation.x -= 0.2 * Math.exp(-dt);
+  return { fase: "depois", dt };
+}
