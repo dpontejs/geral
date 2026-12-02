@@ -1,0 +1,15 @@
+{# The súmula on paper: the page at the match's link and, fetched by garrincha.js, the live room's end. #}
+{% set link = public_url ~ "/jogos/garrincha/s/" ~ (sumula.id or sala_id) %}
+{% set jogadores = sumula.jogadores %}
+{% set placar = sumula.placar or [0, 0] %}
+{% macro quem(j) %}{{ j.apelido }}{% if j.time_nome %} ({{ j.time_nome }}){% endif %}{% endmacro %}
+<div class="placar board campeao"><span class="lamp">Fim de jogo · {% if sumula.vencedor is not none and jogadores %}{{ quem(jogadores[sumula.vencedor]) }} venceu{% else %}Sem vencedor{% endif %}{% if sumula.wo %} por W.O.{% endif %}</span><span class="lamp n">{{ placar[0] }}×{{ placar[1] }}</span></div>
+<article class="sumula">
+  <div class="cab"><h2>Súmula</h2>{% if jogadores | length == 2 and jogadores[0].time_nome and jogadores[1].time_nome %}<p class="mn-confronto">{{ jogadores[0].time_nome | upper }} × {{ jogadores[1].time_nome | upper }}</p>{% endif %}<p>Sala {{ (sumula.sala or sala_id) | upper }}{% if sumula.partida %} · partida {{ sumula.partida }}{% endif %}{% if sumula.wo %} · W.O.{% endif %}</p></div>
+  <div class="mn-placar-final">
+    <section><h3>Placar</h3><table><thead><tr><th>#</th><th>Jogador</th><th>Posses</th><th>Chutes</th><th>Dribles</th><th>Canetas</th><th>Gols</th></tr></thead>
+      <tbody>{% for j in jogadores %}{% set r = resenha[loop.index0] %}<tr{% if sumula.vencedor == loop.index0 %} class="venceu"{% endif %}><td>{{ loop.index }}</td><td>{% if j.time_nome %}{{ j.time_nome }} · {% endif %}{{ j.apelido }}</td><td>{{ r.posses }}</td><td>{{ r.chutes }}</td><td>{{ r.dribles }}</td><td>{{ r.canetas }}</td><td class="pts">{{ placar[loop.index0] }}</td></tr>{% endfor %}</tbody></table></section>
+  </div>
+  <div class="link"><code>{{ link }}</code><button class="btn" type="button" data-copiar="{{ link }}">Copiar</button></div>
+  <div class="acoes"><a class="btn lamp-btn" href="/jogos/garrincha">Nova sala</a><a class="btn secondary" href="https://wa.me/?text={{ ('Súmula do Garrincha na Geral: ' ~ link) | urlencode }}" target="_blank" rel="noopener">Mandar no Zap</a></div>
+</article>

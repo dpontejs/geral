@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seleção de times · Geral (rascunho)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:ital,wght@0,700;0,800;0,900&family=Doto:wght@900&family=Barlow:wght@400;600;700&display=swap">
+<style>
+/* Rascunho estático da seleção de times estilo PES / Winning Eleven do PS2 (docs/features/
+   mano-selecao.md). Sem servidor: os bonecos vêm de boneco-3d.js só por import. Servir da raiz do
+   repo (python -m http.server) e abrir ?tela=time ou ?tela=uniforme. */
+:root {
+  --lamp: #FFC21A; --lamp-off: #3a3212; --paper: #EFE4CC; --ink: #0B0B0A;
+  --azul: 22 52 130; --azul-claro: 120 165 255;
+  --display: "Big Shoulders Display", Impact, sans-serif; --dots: "Doto", monospace; --body: "Barlow", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  color: var(--paper); font: 16px/1.4 var(--body); overflow-x: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .18) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / .025) 0 40px, transparent 40px 80px),
+    radial-gradient(120% 90% at 50% 20%, #1d4fae 0%, #0c2563 45%, #040b22 100%);
+  background-attachment: fixed;
+}
+.tela { min-height: 100vh; display: flex; flex-direction: column; gap: 14px; padding: 0 0 16px; }
+
+/* --- title strip ------------------------------------------------------------------------- */
+.faixa { display: flex; align-items: stretch; height: 52px; background: linear-gradient(#0a1a46, #071233); border-bottom: 2px solid rgb(var(--azul-claro) / .55); box-shadow: 0 4px 0 rgb(0 0 0 / .35); }
+.faixa h1 { margin: 0; display: flex; align-items: center; padding: 0 40px 0 22px; background: var(--lamp); color: var(--ink);
+  font: italic 900 30px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+.faixa .modo { display: flex; align-items: center; gap: 10px; padding: 0 18px; font: 800 18px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--azul-claro)); }
+.faixa .relogio { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 0 22px; font: 700 13px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--azul-claro)); }
+.faixa .relogio b { font: 900 30px/1 var(--dots); color: var(--lamp); text-shadow: 0 0 8px rgb(255 194 26 / .6); letter-spacing: .05em; }
+
+/* --- the two picked, big, with VS ------------------------------------------------------- */
+.confronto { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 0 28px; }
+.escolhido { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; padding: 14px 18px;
+  background: linear-gradient(100deg, rgb(var(--azul) / .85), rgb(var(--azul) / .35)); border: 2px solid rgb(var(--azul-claro) / .6);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.escolhido.fora { grid-template-columns: 1fr auto; text-align: right; background: linear-gradient(260deg, rgb(var(--azul) / .85), rgb(var(--azul) / .35)); clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%); }
+.escolhido.fora .escudo-g { order: 2; }
+.escudo-g { width: 112px; height: 112px; display: grid; place-items: center; background: radial-gradient(circle, rgb(255 255 255 / .16), transparent 70%); }
+.escudo-g img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 0 rgb(0 0 0 / .45)); }
+.escolhido .lado { font: 800 14px/1 var(--display); letter-spacing: .3em; color: rgb(var(--azul-claro)); text-transform: uppercase; }
+.escolhido .nome { font: italic 900 54px/0.95 var(--display); text-transform: uppercase; letter-spacing: .01em; text-shadow: 3px 3px 0 rgb(0 0 0 / .5); }
+.escolhido .quem { margin-top: 6px; display: inline-flex; gap: 8px; align-items: center; font: 600 15px/1 var(--body); }
+.tag { display: inline-block; padding: 3px 6px 2px; font: 900 13px/1 var(--display); letter-spacing: .06em; color: var(--ink); background: var(--lamp); }
+.tag.p2 { background: var(--paper); }
+.vs { font: italic 900 78px/1 var(--display); color: var(--ink); -webkit-text-stroke: 3px var(--lamp); paint-order: stroke fill;
+  text-shadow: 0 0 18px rgb(255 194 26 / .55), 4px 4px 0 rgb(0 0 0 / .6); padding: 0 6px; }
+
+/* --- the grids --------------------------------------------------------------------------- */
+.grades { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 0 28px; align-content: start; }
+.painel { background: rgb(var(--azul) / .42); border: 2px solid rgb(var(--azul-claro) / .5); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4), 0 6px 0 rgb(0 0 0 / .3); backdrop-filter: blur(2px); }
+.painel > header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(90deg, rgb(var(--azul-claro) / .35), transparent); border-bottom: 1px solid rgb(var(--azul-claro) / .4);
+  font: 800 17px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; }
+.painel > header .estado { margin-left: auto; font: 700 12px/1 var(--body); letter-spacing: .14em; color: rgb(var(--azul-claro)); }
+.painel > header .estado.ok { color: var(--lamp); }
+.grade { list-style: none; margin: 0; padding: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.time { position: relative; aspect-ratio: 1 / 0.86; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 10px 6px 8px;
+  background: linear-gradient(rgb(4 12 36 / .75), rgb(4 12 36 / .9)); border: 2px solid rgb(var(--azul-claro) / .35); }
+.time img { width: 62%; max-height: 92px; object-fit: contain; filter: drop-shadow(0 3px 0 rgb(0 0 0 / .5)); }
+.time span { font: 800 16px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: rgb(255 255 255 / .82); }
+.time.foco { border-color: var(--lamp); background: linear-gradient(rgb(60 48 4 / .55), rgb(4 12 36 / .9)); }
+.time.foco span { color: var(--lamp); }
+/* the cursor: a yellow frame blinking (the rival's: paper) */
+.time .cursor { position: absolute; inset: -7px; border: 4px solid var(--lamp); box-shadow: 0 0 14px rgb(255 194 26 / .75), inset 0 0 10px rgb(255 194 26 / .4); animation: pisca .9s steps(2, jump-none) infinite; pointer-events: none; }
+.time .cursor::before { content: attr(data-p); position: absolute; top: -14px; left: -4px; padding: 3px 6px 2px; background: var(--lamp); color: var(--ink); font: 900 13px/1 var(--display); letter-spacing: .06em; }
+.time .cursor.p2 { border-color: var(--paper); box-shadow: 0 0 12px rgb(239 228 204 / .6); }
+.time .cursor.p2::before { background: var(--paper); left: auto; right: -4px; }
+.time.travado::after { content: "OK"; position: absolute; right: 6px; top: 6px; padding: 3px 5px 2px; font: 900 13px/1 var(--display); background: var(--lamp); color: var(--ink); }
+@keyframes pisca { 0% { opacity: 1; } 100% { opacity: .25; } }
+.foto .time .cursor { animation: none; }
+
+/* --- footer -------------------------------------------------------------------------------- */
+.rodape { margin-top: auto !important; display: flex; align-items: center; gap: 16px; padding: 10px 28px; margin: 0 28px; background: rgb(4 12 36 / .7); border-top: 2px solid rgb(var(--azul-claro) / .45); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px; border: 2px solid var(--lamp); background: transparent; color: var(--lamp);
+  font: italic 900 20px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.btn.cheio { background: var(--lamp); color: var(--ink); }
+.btn .dado { display: grid; place-items: center; width: 22px; height: 22px; font: 900 16px/1 var(--display); font-style: normal; background: var(--lamp); color: var(--ink); }
+.teclas { display: flex; gap: 18px; margin: 0 auto; font: 600 13px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--azul-claro)); }
+.teclas kbd { display: inline-block; min-width: 22px; padding: 3px 5px; margin-right: 4px; border: 1px solid rgb(var(--azul-claro) / .7); border-bottom-width: 3px; font: 700 12px/1 var(--body); color: var(--paper); text-align: center; }
+
+/* rival strip (phone only) */
+.rival { display: none; }
+
+/* --- uniform screen ---------------------------------------------------------------------- */
+.vestiario { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 0 28px; flex: 1; }
+.vestiario .painel { display: grid; grid-template-rows: auto 1fr auto; }
+.boneco { position: relative; min-height: 300px; }
+.boneco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.boneco .numero-g { position: absolute; left: 16px; bottom: 10px; font: 900 15px/1 var(--display); letter-spacing: .14em; color: rgb(var(--azul-claro)); text-transform: uppercase; }
+.kits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 18px 18px; }
+.kit { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgb(4 12 36 / .8); border: 2px solid rgb(var(--azul-claro) / .35); color: var(--paper); font: 800 18px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.kit small { display: block; margin-top: 4px; font: 600 11px/1 var(--body); letter-spacing: .08em; color: rgb(var(--azul-claro)); text-transform: none; }
+.kit .amostra { width: 34px; height: 40px; flex: none; clip-path: polygon(22% 0, 78% 0, 100% 18%, 88% 34%, 80% 28%, 80% 100%, 20% 100%, 20% 28%, 12% 34%, 0 18%); }
+.kit.foco { border-color: var(--lamp); color: var(--lamp); }
+.kit.foco .cursor { position: absolute; inset: -6px; border: 4px solid var(--lamp); box-shadow: 0 0 12px rgb(255 194 26 / .7); animation: pisca .9s steps(2, jump-none) infinite; }
+.kit.foco .cursor.p2 { border-color: var(--paper); box-shadow: 0 0 12px rgb(239 228 204 / .6); }
+.kit[aria-disabled="true"] { opacity: .4; }
+.pronto { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px solid rgb(var(--azul-claro) / .35); font: 800 16px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; }
+.lampada { width: 14px; height: 14px; border-radius: 50%; background: var(--lamp-off); box-shadow: inset 0 0 0 2px rgb(0 0 0 / .5); }
+.lampada.acesa { background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+.confronto.compacto .escudo-g { width: 72px; height: 72px; }
+.confronto.compacto .nome { font-size: 40px; }
+.confronto.compacto .vs { font-size: 58px; }
+
+/* --- phone, standing --------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .tela { gap: 10px; }
+  .faixa { height: 44px; }
+  .faixa h1 { font-size: 22px; padding: 0 30px 0 14px; }
+  .faixa .modo { display: none; }
+  .faixa .relogio { padding: 0 12px; font-size: 0; gap: 0; }
+  .faixa .relogio b { font-size: 26px; }
+  .confronto, .confronto.compacto { padding: 0 10px; gap: 4px; }
+  .escolhido, .escolhido.fora { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 4px; padding: 10px 6px 8px; clip-path: none; }
+  .escolhido.fora .escudo-g { order: 0; }
+  .escudo-g, .confronto.compacto .escudo-g { width: 64px; height: 64px; }
+  .escolhido .lado { font-size: 11px; letter-spacing: .24em; }
+  .escolhido .nome, .confronto.compacto .nome { font-size: 28px; }
+  .escolhido .quem { font-size: 13px; margin-top: 2px; }
+  .vs, .confronto.compacto .vs { font-size: 40px; -webkit-text-stroke-width: 2px; padding: 0; }
+  .grades { grid-template-columns: 1fr; padding: 0 10px; gap: 10px; flex: 0; }
+  .grades .painel.outro { display: none; }
+  .grade { gap: 10px; padding: 14px 12px 16px; }
+  .time span { font-size: 14px; }
+  .rival { display: block; margin: 0 10px; }
+  .rival .grade { grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 10px; }
+  .rival .time { aspect-ratio: 1; padding: 4px; grid-template-rows: 1fr; }
+  .rival .time img { width: 80%; }
+  .rival .time span { display: none; }
+  .rival .time .cursor { inset: -5px; border-width: 3px; }
+  .rival .time .cursor::before { display: none; }
+  .rodape { flex-wrap: wrap; margin: 0 10px; padding: 10px; gap: 10px; }
+  .rodape .btn { flex: 1; justify-content: center; }
+  .teclas { display: none; }
+  .vestiario { grid-template-columns: 1fr 1fr; padding: 0 10px; gap: 8px; }
+  .vestiario .painel > header { font-size: 13px; letter-spacing: .1em; padding: 7px 8px; }
+  .vestiario .painel > header .estado { display: none; }
+  .boneco { min-height: 250px; }
+  .boneco .numero-g { left: 8px; font-size: 12px; }
+  .kits { grid-template-columns: 1fr; gap: 8px; padding: 10px 8px 12px; }
+  .kit { padding: 8px; font-size: 15px; gap: 8px; }
+  .kit .amostra { width: 26px; height: 30px; }
+  .kit small { display: none; }
+  .pronto { padding: 9px 8px; font-size: 13px; letter-spacing: .1em; }
+}
+</style>
+</head>
+<body>
+<main id="raiz"></main>
+<script type="module">
+import * as THREE from "../../src/geral/static/vendor/three/three.module.js";
+import { aplicarVisual, descansar, montarJogador, uniforme, vestirJogador } from "../../src/geral/static/geral/boneco-3d.js";
+import { visual } from "../../src/geral/static/geral/mano-visual.js";
+
+// The six clubs as teams.toml has them (alphabetical by name, like games/mano/times.py), with the
+// ESPN crest the newsletter's score uses (Team.logo).
+const TIMES = [
+  ["abc", "ABC", 9965], ["csa", "CSA", 7531], ["flamengo", "Flamengo", 819],
+  ["nautico", "Náutico", 7633], ["palmeiras", "Palmeiras", 2029], ["vasco", "Vasco", 3454],
+];
+const NOME = Object.fromEntries(TIMES.map(([s, n]) => [s, n]));
+const escudo = (slug) => `https://a.espncdn.com/i/teamlogos/soccer/500/${TIMES.find((t) => t[0] === slug)[2]}.png`;
+
+const q = new URLSearchParams(location.search);
+const TELA = q.get("tela") || "time";
+if (q.has("foto")) document.body.classList.add("foto");
+// The moment shown: 1P (Mané, host, home) settled on Flamengo; 2P (Nilton, away) is on Vasco.
+const P1 = { apelido: "Mané", time: "flamengo", cursor: "flamengo" };
+const P2 = { apelido: "Nilton", time: "vasco", cursor: "vasco" };
+
+const faixa = (titulo, relogio) => `<header class="faixa"><h1>${titulo}</h1>
+  <div class="modo">Mano a Mano · Sala K7M2QX</div>
+  <div class="relogio">Tempo <b>${relogio}</b></div></header>`;
+
+const escolhido = (p, lado, n) => `<div class="escolhido ${lado}">
+  <div class="escudo-g"><img src="${escudo(p.cursor)}" alt=""></div>
+  <div><div class="lado">${lado === "casa" ? "Casa" : "Fora"}</div>
+    <div class="nome">${NOME[p.cursor]}</div>
+    <div class="quem"><span class="tag ${n === 2 ? "p2" : ""}">${n}P</span>${p.apelido}</div></div></div>`;
+
+const confronto = (compacto = false) => `<section class="confronto${compacto ? " compacto" : ""}">
+  ${escolhido(P1, "casa", 1)}<div class="vs">VS</div>${escolhido(P2, "fora", 2)}</section>`;
+
+const grade = (p, n, travado) => `<ul class="grade">${TIMES.map(([s, nome]) => `
+  <li class="time${s === p.cursor ? " foco" : ""}${travado && s === p.time ? " travado" : ""}">
+    <img src="${escudo(s)}" alt=""><span>${nome}</span>
+    ${s === p.cursor ? `<i class="cursor${n === 2 ? " p2" : ""}" data-p="${n}P"></i>` : ""}</li>`).join("")}</ul>`;
+
+function telaTime() {
+  return `<div class="tela">${faixa("Escolha o time", "24")}${confronto()}
+  <section class="grades">
+    <div class="painel"><header><span class="tag">1P</span> Casa · Mané<span class="estado ok">Escolhido</span></header>${grade(P1, 1, true)}</div>
+    <div class="painel outro"><header><span class="tag p2">2P</span> Fora · Nilton<span class="estado">Escolhendo…</span></header>${grade(P2, 2, false)}</div>
+  </section>
+  <section class="rival painel"><header><span class="tag p2">2P</span> Nilton escolhendo…</header>${grade(P2, 2, false)}</section>
+  <footer class="rodape">
+    <button class="btn"><span class="dado">?</span> Aleatório</button>
+    <div class="teclas"><span><kbd>◄</kbd><kbd>►</kbd><kbd>▲</kbd><kbd>▼</kbd> mover</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> voltar</span></div>
+    <button class="btn cheio">Confirmar</button>
+  </footer></div>`;
+}
+
+const AMOSTRA = {
+  flamengo: { casa: "repeating-linear-gradient(#B3121B 0 6px, #0B0B0A 6px 12px)", fora: "#F4F1EA" },
+  vasco: { casa: "linear-gradient(135deg, #F4F1EA 40%, #0B0B0A 40% 58%, #F4F1EA 58%)", fora: "linear-gradient(135deg, #0B0B0A 40%, #F4F1EA 40% 58%, #0B0B0A 58%)" },
+};
+const kits = (p, n, foco, bloqueado = "") => `<div class="kits">${["casa", "fora"].map((u) => `
+  <div class="kit${u === foco ? " foco" : ""}"${u === bloqueado ? ' aria-disabled="true"' : ""}>
+    <i class="amostra" style="background:${AMOSTRA[p.time][u]}"></i>
+    <div>${u === "casa" ? "Titular" : "Reserva"}<small>${u === "casa" ? "Camisa 1" : "Camisa 2"}</small></div>
+    ${u === foco ? `<i class="cursor${n === 2 ? " p2" : ""}"></i>` : ""}</div>`).join("")}</div>`;
+
+function telaUniforme() {
+  return `<div class="tela">${faixa("Uniforme", "12")}${confronto(true)}
+  <section class="vestiario">
+    <div class="painel"><header><span class="tag">1P</span> Mané · Flamengo<span class="estado ok">Pronto</span></header>
+      <div class="boneco" data-time="flamengo" data-u="casa" data-semente="k7m2qx:1"><span class="numero-g">Titular</span></div>
+      ${kits(P1, 1, "casa")}
+      <div class="pronto"><i class="lampada acesa"></i> Pronto</div></div>
+    <div class="painel"><header><span class="tag p2">2P</span> Nilton · Vasco<span class="estado">Escolhendo…</span></header>
+      <div class="boneco" data-time="vasco" data-u="fora" data-semente="k7m2qx:2"><span class="numero-g">Reserva</span></div>
+      ${kits(P2, 2, "fora")}
+      <div class="pronto"><i class="lampada"></i> Escolhendo</div></div>
+  </section>
+  <footer class="rodape">
+    <button class="btn">◄ Time</button>
+    <div class="teclas"><span><kbd>◄</kbd><kbd>►</kbd> titular / reserva</span><span><kbd>Enter</kbd> pronto</span></div>
+    <button class="btn cheio">Pronto</button>
+  </footer></div>`;
+}
+
+document.getElementById("raiz").innerHTML = TELA === "uniforme" ? telaUniforme() : telaTime();
+
+// The kit preview: the match's own player, standing, turning slowly (a fixed 3/4 for the photo).
+for (const caixa of document.querySelectorAll(".boneco")) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(devicePixelRatio);
+  caixa.prepend(renderer.domElement);
+  const cena = new THREE.Scene();
+  cena.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a2a55, 1.6));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+  sol.position.set(2, 4, 3);
+  cena.add(sol);
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+  chao.rotation.x = -Math.PI / 2;
+  cena.add(chao);
+  const j = montarJogador({ camisa: "#EFE4CC", calcao: "#0B0B0A", meia: "#EFE4CC" });
+  const v = visual(caixa.dataset.semente, 0);
+  aplicarVisual(j, v);
+  vestirJogador(j, uniforme({ time: caixa.dataset.time, uniforme: caixa.dataset.u }), v.numero);
+  descansar(j);
+  const corpo = j.grupo;
+  cena.add(corpo);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(0, 1.15, 4.4);
+  camera.lookAt(0, 0.92, 0);
+  const desenhar = (t) => {
+    const { width, height } = caixa.getBoundingClientRect();
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    corpo.rotation.y = q.has("foto") ? (caixa.dataset.u === "fora" ? Math.PI * 0.85 : -0.5) : t / 1600;
+    renderer.render(cena, camera);
+    if (!q.has("foto")) requestAnimationFrame(desenhar);
+  };
+  requestAnimationFrame(desenhar);
+}
+window.__pronto = true;
+</script>
+</body>
+</html>

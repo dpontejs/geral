@@ -108,9 +108,18 @@ def _copia(item: dict) -> dict:
 
 class Sala:
     def __init__(
-        self, id: str, rodadas: int, banco: Banco, rng: random.Random, agora: datetime
+        self,
+        id: str,
+        rodadas: int,
+        banco: Banco,
+        rng: random.Random,
+        agora: datetime,
+        publica: bool = False,
     ) -> None:
         self.id = id
+        # public: listed among the open rooms and joined at once (`entrar`) up to MAX_JOGADORES;
+        # private: whoever has the link asks the host (`pedir`)
+        self.publica = publica
         self.rodadas = rodadas
         self.criada_em = agora
         self.partida_desde = agora  # when the current game began (the súmula's `criada_em`)
@@ -147,7 +156,7 @@ class Sala:
     # --- entrada e identidade ---
 
     def entrar(self, apelido: str, agora: datetime) -> tuple[int, str, list[Evento]]:
-        """Joins at once: only the room's creator (everyone else asks with `pedir`)."""
+        """Joins at once: the room's creator, or anyone in a public room (else `pedir`)."""
         if self.encerrada:
             raise ErroSala(409, "room is over")
         if len(self._jogadores) >= MAX_JOGADORES:
@@ -514,7 +523,10 @@ class Sala:
             votantes.discard(jogador.id)
         if jogador.id in self._fila:
             self._fila.remove(jogador.id)
-        return self._depois_de_mudar(agora, tambem=(jogador.id,))
+        eventos = self._depois_de_mudar(agora, tambem=(jogador.id,))
+        if not self._jogadores:  # nobody left to host (or accept a request): the room closes
+            eventos += self.encerrar(agora)
+        return eventos
 
     def _checar_votos(self, agora: datetime) -> list[Evento]:
         """A strict majority of the present players (target not counted) sends the target off."""
@@ -709,6 +721,15 @@ class Sala:
         """Each game in the room has its own súmula, at its own link."""
         return f"{self.id}-{self._partida}"
 
+    def na_lista(self) -> dict | None:
+        """What the open rooms list shows: a public room still waiting for its game."""
+        anfitriao = self._jogadores.get(self._anfitriao or 0)
+        if not self.publica or self.encerrada or self._fase != "espera" or anfitriao is None:
+            return None
+        if len(self._jogadores) >= MAX_JOGADORES:
+            return None
+        return {"anfitriao": anfitriao.apelido, "time": None}
+
     def _presentes(self) -> list[int]:
         return [j.id for j in self._jogadores.values() if j.presente]
 
@@ -734,6 +755,7 @@ class Sala:
             "rodada": self._rodada,
             "rodadas": self.rodadas,
             "partida": self._partida,
+            "publica": self.publica,
             # only at the end: this game's súmula (the room's link stays on the live room)
             "sumula": self.id_sumula if self._fase == "fim" else None,
             "prazo": self._prazo.isoformat() if self._prazo else None,

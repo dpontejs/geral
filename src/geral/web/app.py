@@ -75,13 +75,17 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
+from geral.web.garrincha import criar_garrincha
+from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
+from geral.web.mano_torneio import criar_torneio_mano
 from geral.web.notes import NoteStore
 from geral.web.palette import club_palette
 from geral.web.prancheta import criar_prancheta
 from geral.web.prancheta_paginas import paginas_prancheta
+from geral.web.salas import rota_abertas
 from geral.web.scoreboard import animation_svg
 from geral.web.setea0_guardado import GuardadoStore as Setea0Store
 from geral.web.setea0_guardado import codigo as setea0_codigo
@@ -409,6 +413,18 @@ def create_app(
         RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)),
         faltas=settings.MANO_FALTAS,
     )
+    # Garrincha: the same hub, behind its flag until the game is playable.
+    garrincha = (
+        criar_garrincha(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.GARRINCHA
+        else None
+    )
+    # The Mano's tournament: the same hub, behind its flag until its screens are in.
+    torneio = (
+        criar_torneio_mano(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.MANO_TORNEIO
+        else None
+    )
     catalog = teams if teams is not None else load_teams()
     # Teams people can see and join; unlisted ones (moving in) still work for links and the API.
     listed = {slug: team for slug, team in catalog.items() if team.listed}
@@ -664,6 +680,21 @@ def create_app(
                 "editions": {"geral": True},  # no team edition
                 "number": None,  # live rooms: no game of the day
             },
+            *(
+                [
+                    {
+                        "path": "garrincha",
+                        "name": "Garrincha",
+                        "desc": "Arranque do meio-campo, passe por dois zagueiros e bata no "
+                        "gol: contra o bot ou contra um amigo, numa sala que você manda pelo "
+                        "link.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if garrincha
+                else []  # behind its flag until it is playable
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -691,8 +722,16 @@ def create_app(
             refresher.start()
         laco = asyncio.create_task(prancheta.rodar()) if settings.PRANCHETA_LACO else None
         laco_mano = asyncio.create_task(mano.rodar()) if settings.MANO_LACO else None
+        laco_garrincha = (
+            asyncio.create_task(garrincha.rodar())
+            if garrincha and settings.GARRINCHA_LACO
+            else None
+        )
+        laco_torneio = (
+            asyncio.create_task(torneio.rodar()) if torneio and settings.MANO_TORNEIO_LACO else None
+        )
         yield
-        for tarefa in (laco, laco_mano):
+        for tarefa in (laco, laco_mano, laco_garrincha, laco_torneio):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -701,6 +740,13 @@ def create_app(
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.include_router(prancheta.router)
     app.include_router(mano.router)
+    if garrincha:
+        app.include_router(garrincha.router)
+    if torneio:
+        app.include_router(torneio.router)
+    # The open rooms list (/jogos and each game's page): any hub with `abertas()` joins it.
+    hubs = (prancheta, mano, garrincha, torneio)
+    app.include_router(rota_abertas([h for h in hubs if h], now))
     app.include_router(
         paginas_prancheta(
             prancheta,
@@ -709,9 +755,18 @@ def create_app(
     )
     app.include_router(
         paginas_mano(
-            mano, lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("mano", "geral"), **c)
+            mano,
+            lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("mano", "geral"), **c),
+            torneio,
         )
     )
+    if garrincha:
+        app.include_router(
+            paginas_garrincha(
+                garrincha,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("garrincha", "geral"), **c),
+            )
+        )
     if legacy_team:
         # Old e-mails load the moved-in app's brand from the root of /static.
         for name in ("logo-email.png", "icon-512.png", "og-image.png"):

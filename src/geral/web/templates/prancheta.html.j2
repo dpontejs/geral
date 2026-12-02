@@ -5,16 +5,17 @@
 {% block content %}
 {# Everything on the stage is drawn by prancheta.js from the server's `estado` and events. #}
 <section class="jogo wall pr">
-  <div class="wrap" id="pr" data-sala="{{ sala_id }}" data-url="{{ public_url }}">
+  <div class="wrap" id="pr" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-url="{{ public_url }}">
     {% include "_game_tabs.html.j2" %}
     <div class="game-title"><h1>Prancheta</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "prancheta" %}{% include "_salas_abertas.html.j2" %}{% endif %}
     <div class="pr-pedidos board" id="pr-pedidos" aria-live="polite" hidden></div>
     {# a phone lying down has no room for the board, its tools and the guesses: stand it up #}
     <div class="pr-gire board lamp" role="status">Vire o celular de pé para jogar</div>
     <div class="palco" id="palco">
       <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>A Prancheta é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
     </div>
-    <p class="credit">Sala privada: só entra quem tem o link ou o código. Desenhos não são guardados.<span id="pr-sair-box" hidden> · <button type="button" class="pr-sair" id="pr-sair">Sair da sala</button></span></p>
+    <p class="credit">{% if not sala_id %}Sala privada por padrão: só entra quem tem o link ou o código.{% elif publica %}Sala pública: aparece nas salas abertas e qualquer um entra.{% else %}Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.{% endif %} Desenhos não são guardados.<span id="pr-sair-box" hidden> · <button type="button" class="pr-sair" id="pr-sair">Sair da sala</button></span></p>
     {% set rules_key = "prancheta" %}{% include "_regras.html.j2" %}
 
     <dialog class="pr-caixa" id="pr-cartao" aria-labelledby="pr-cartao-titulo"><div class="caixa">

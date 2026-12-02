@@ -1319,3 +1319,25 @@ def test_encerrar_no_fim_ou_na_espera_da_nova_partida_so_fecha():
     sala, _, t = no_fim()
     sala.agir(1, nova(), em(t + 1))
     assert sala.encerrar(em(t + 2)) == [] and sala.encerrada
+
+
+def test_sala_vazia_fecha_quando_o_ultimo_sai():
+    # Bug: the room stayed open with nobody in it; a new request waited for a host that was gone.
+    sala, _ = sala_com(2)
+    sala.pedir("Visita", em(0))
+    sala.agir(2, SAIR, em(1))
+    assert not sala.encerrada
+    sala.agir(1, SAIR, em(2))
+    assert sala.encerrada
+    with pytest.raises(ErroSala) as excinfo:
+        sala.pedir("Outra", em(3))
+    assert _status(excinfo) == 409
+
+
+def test_partida_sem_ninguem_fecha_com_a_sumula():
+    sala, _ = em_desenho(2)
+    eventos = sala.agir(2, SAIR, em(2))  # one left: the game ends, the host may start another
+    assert [e.tipo for e in eventos].count("fim") == 1
+    assert not sala.encerrada
+    sala.agir(1, SAIR, em(3))
+    assert sala.encerrada

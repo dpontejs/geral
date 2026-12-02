@@ -827,3 +827,49 @@ def test_tabela_antiga_ganha_a_coluna_da_sala(tmp_path):
     assert prancheta.sumula("velha1")["id"] == "velha1"
     prancheta._gravar("velha1-2", "velha1", T0, T0, {"id": "velha1-2"})
     assert prancheta.sumula("velha1")["id"] == "velha1-2"
+
+
+# --- sala pública: entra direto e aparece nas salas abertas ---
+
+
+async def _post(m, caminho: str, **corpo) -> httpx.Response:
+    async with m.cliente() as c:
+        return await c.post(f"{API}{caminho}", json=corpo)
+
+
+@assincrono
+async def test_publica_entra_direto_ate_encher_e_some_das_abertas_ao_comecar(tmp_path):
+    async with mesa(tmp_path) as m:
+        r = await _post(m, "/salas", apelido="Ana", rodadas=1, publica=True)
+        criada = r.json()
+        sala = criada["id"]
+        m.relogio.andar(30)
+        assert m.prancheta.abertas(m.relogio()) == [
+            {
+                "jogo": "prancheta",
+                "titulo": "Prancheta",
+                "id": sala,
+                "link": f"/jogos/prancheta/s/{sala}",
+                "anfitriao": "Ana",
+                "time": None,
+                "aberta_ha": 30,
+            }
+        ]
+        entrou = await _post(m, f"/salas/{sala}/entrar", apelido="Bia")
+        assert entrou.status_code == 200 and entrou.json()["pendente"] is False
+        foto = await m.foto(sala, entrou.json()["token"])
+        assert foto["fase"] == "espera" and foto["publica"] is True
+        assert [j["apelido"] for j in foto["jogadores"]] == ["Ana", "Bia"]
+        for i in range(8):  # up to MAX_JOGADORES, then full
+            assert (await _post(m, f"/salas/{sala}/entrar", apelido=f"Jog{i}")).status_code == 200
+        assert m.prancheta.abertas(m.relogio()) == []
+        assert (await _post(m, f"/salas/{sala}/entrar", apelido="Mais")).status_code == 409
+
+
+@assincrono
+async def test_privada_continua_pedindo_e_nao_aparece(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = await m.criar()
+        pedido = await _post(m, f"/salas/{criada['id']}/entrar", apelido="Bia")
+        assert pedido.json()["pendente"] is True
+        assert m.prancheta.abertas(m.relogio()) == []
