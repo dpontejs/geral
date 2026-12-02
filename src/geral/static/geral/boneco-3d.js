@@ -11,6 +11,7 @@ import { COR, claro } from "./campo-3d.js";
 
 const QUADRIL = 0.95; // hip height of a standing player at scale 1
 const GOLEIRO_QUADRIL = 0.88; // the keeper's, knees bent in his ready stance
+const CINTURA = 0.22; // the waist, over the hip: where the chest turns apart from the pelvis
 const EIXO_Z = new THREE.Vector3(0, 0, 1);
 const padrao = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, metalness: 0 });
 
@@ -96,12 +97,17 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
     pai.add(m);
     return m;
   };
-  const tronco = add(corpo, G.tronco, mats.camisa, 0, 0.37, 0, [1.18, 1, 0.72], true);
+  // The chest turns on the waist, apart from the pelvis (`corpo`: the shorts and the legs): the
+  // shoulders against the hips on the run and through the kick (dev, 2026-12-02: less wooden).
+  const peito = new THREE.Group();
+  peito.position.y = CINTURA;
+  corpo.add(peito);
+  const tronco = add(peito, G.tronco, mats.camisa, 0, 0.37 - CINTURA, 0, [1.18, 1, 0.72], true);
   add(corpo, G.calcao, mats.calcao, 0, 0.02, 0, [1, 1, 0.75], true);
-  add(corpo, G.pescoco, mats.pele, 0, 0.72, 0);
+  add(peito, G.pescoco, mats.pele, 0, 0.72 - CINTURA, 0);
   const cabeca = new THREE.Group();
-  cabeca.position.set(0, 0.87, 0);
-  corpo.add(cabeca);
+  cabeca.position.set(0, 0.87 - CINTURA, 0);
+  peito.add(cabeca);
   add(cabeca, G.cabeca, mats.pele, 0, 0, 0, [0.92, 1.05, 1], true);
   const calota = add(cabeca, G.curto, mats.cabelo, ...ESTILOS.curto.pos, ESTILOS.curto.esc);
   const extra = add(cabeca, G.coque, mats.cabelo);
@@ -130,8 +136,8 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
   };
   const braco = (x) => {
     const ombro = new THREE.Group();
-    ombro.position.set(x, 0.6, 0);
-    corpo.add(ombro);
+    ombro.position.set(x, 0.6 - CINTURA, 0);
+    peito.add(ombro);
     add(ombro, G.braco, mats.lado, 0, -0.145, 0);
     const cotovelo = new THREE.Group();
     cotovelo.position.y = -0.29;
@@ -148,6 +154,7 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
   const bD = braco(0.23);
   const partes = {
     corpo,
+    peito,
     tronco,
     cabeca,
     pernaE: pE.quadril,
@@ -167,7 +174,7 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
   return j;
 }
 
-const ARTICULACOES = ["corpo", "pernaE", "pernaD", "joelhoE", "joelhoD", "tornozeloE", "tornozeloD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
+const ARTICULACOES = ["corpo", "peito", "pernaE", "pernaD", "joelhoE", "joelhoD", "tornozeloE", "tornozeloD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
 
 /** Standing at ease: every joint straight but the elbows, arms a little off the torso. */
 function descansar(j) {
@@ -185,6 +192,7 @@ function descansar(j) {
 
 /** A player's look ({pele, cabelo, corCabelo, faixa, escala}, mano-visual.js). */
 function aplicarVisual(j, v) {
+  j.jeito = v?.jeito ?? null; // how he moves (mano-visual.js jeito): animacao-3d.js reads it
   if (!v) return;
   j.mats.pele.color.set(v.pele);
   j.mats.cabelo.color.set(v.corCabelo);
@@ -430,7 +438,7 @@ const CONTATOS = [
   ]),
   ["cabeca", [0, 0, 0], 0.14],
   ["corpo", [0, 0.02, 0], 0.2],
-  ["corpo", [0, 0.37, 0], 0.2],
+  ["peito", [0, 0.37 - CINTURA, 0], 0.2],
 ];
 const _ponto = new THREE.Vector3();
 

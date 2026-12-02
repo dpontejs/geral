@@ -173,7 +173,7 @@ export function alvoDoGoleiro(lance, plano) {
  * in ("antes" the strike, "golpe" on the boot, "voo", "depois") and, after, the seconds since
  * it arrived on the keeper's clock (`dt`), for the caller's net, bursts and shake.
  */
-export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo }) {
+export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false }) {
   if (!tl.lance || t < tl.tGolpe) {
     bola.position.copy(bolaEm);
     bola.quaternion.identity();
@@ -186,9 +186,13 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo }) {
   const tSai = tl.tGolpe + Math.min(NO_PE * lento, (fimVoo - tl.tGolpe) * 0.15);
   if (t < tSai) {
     bola.position.copy(bolaEm);
-    bola.position.y -= 0.035;
     bola.quaternion.identity();
-    bola.scale.set(1.35, 0.68, 1.35);
+    // (less motion asked: no squash; the same moment on the boot)
+    if (calmo) bola.scale.set(1, 1, 1);
+    else {
+      bola.position.y -= 0.035;
+      bola.scale.set(1.35, 0.68, 1.35);
+    }
     return { fase: "golpe" };
   }
   if (t <= fimVoo) {
@@ -198,7 +202,7 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo }) {
     // A save: the last stretch bends into the glove (a hand's breadth, not a swerve).
     if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, 0.55, 1)));
     bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
-    const e = 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
+    const e = calmo ? 1 : 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
     bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
     malha.rotation.x -= 0.5;
     malha.rotation.y += (tl.lance?.chute?.curva || 0.1) * 0.4;

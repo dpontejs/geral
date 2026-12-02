@@ -180,3 +180,22 @@ def test_goleiro_ainda_vira_a_cabeca_no_mergulho():
     )
     parado = _rodar("c.camFinal('defensor', {x: 0, z: 13})")
     assert cam["olha"] != parado["olha"]
+
+
+@pytest.mark.parametrize("bote", ["esquerda", "direita"])
+def test_caneta_estilo_zagueiro_em_pe(bote):
+    """The nutmeg past a man who committed (dev, 2026-12-02): he lunges on his feet, legs apart,
+    and takes it through them; no slide (the rule is the same, only the picture)."""
+    r = _rodar(
+        "(() => { const de = m.espera(0, m.INICIO);"
+        f" const d = m.planoDuelo(0, de, {{drible: 'caneta', bote: '{bote}', passagem: 'estilo'}});"
+        " const zg = m.ZAGUEIROS[0]; let cruza = null;"
+        " for (let t = 0; t < m.DRIBLE_MS; t += 5) {"
+        "   const b = d.bola(t); if (b.z <= zg.z) { cruza = { t, x: b.x, z: d.zagueiro(t).x };"
+        "   break; } }"
+        " return { quedas: d.quedas, botes: d.botes ?? {}, cruza }; })()"
+    )
+    assert "zagueiro" not in r["quedas"]
+    assert "zagueiro" in r["botes"]
+    assert r["cruza"]["t"] > r["botes"]["zagueiro"]  # he lunged, then it went through
+    assert abs(r["cruza"]["x"] - r["cruza"]["z"]) < 0.2  # between his feet

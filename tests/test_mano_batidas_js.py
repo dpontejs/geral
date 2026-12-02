@@ -22,15 +22,18 @@ console.warn = () => {};
 const j = b3.montarJogador({ camisa: 0xffffff, calcao: 0, meia: 0xffffff });
 const bola = new THREE.Vector3(0, 0.11, 11);
 const d = new THREE.Vector3(0, 0, -1);
-const cobranca = (chute, chega = 0) => {
-  j.grupo.position.set(-0.9, j.quadril, 13.2);
+const cobranca = (chute, chega = 0, de = null, mais = 0, golpe = null) => {
+  j.grupo.position.set(de?.x ?? -0.9, j.quadril, de?.z ?? 13.2);
   const tl = {
-    t0: 0, tChute: 1500, tGolpe: Infinity, antecipa: 320, tArma: 1870, lance: null, lento: 1, d,
+    t0: 0, tChute: 1500 + mais, tGolpe: Infinity, tPrevisto: 2100 + mais, antecipa: 320,
+    tArma: 1870 + mais,
+    lance: null, lento: 1, d,
     inicio: j.grupo.position.clone(),
     plantio: bola.clone().addScaledVector(d, -0.14)
       .addScaledVector(new THREE.Vector3(-d.z, 0, d.x), -0.1),
   };
-  const recebe = () => Object.assign(tl, { lance: { chute }, tGolpe: 2100, tTipo: chega });
+  const tGolpe = golpe ?? 2100 + mais;
+  const recebe = () => Object.assign(tl, { lance: { chute }, tGolpe, tTipo: chega });
   if (!chega) recebe();
   return (t) => {
     if (!tl.lance && t >= chega) recebe();
@@ -134,11 +137,44 @@ def test_chega_na_bola_sem_parar_de_supetao():
     v = _rodar(
         "const em = cobranca(null, 99999);"
         "const z = (t) => (em(t), j.grupo.position.z);"
-        "return [1300, 1400, 1480, 1496].map((t) => Math.abs(z(t + 4) - z(t)) / 4);"
+        # the plant lands PISA (120 ms) before the strike expected at 2100
+        "return [1300, 1780, 1880, 1960, 1976, 1992, 2092]"
+        ".map((t) => Math.abs(z(t + 4) - z(t)) / 4);"
     )
-    # slowing down over the last stride, to nothing at the plant (m/ms)
-    assert v[0] > v[1] > v[2] > v[3]
-    assert v[3] < 0.2 * v[0]
+    corre, *freia, planta, depois, golpe = v
+    # slowing down over the last stride with no jolt (m/ms), into the plant still on the move
+    # (dev, 2026-12-02, after the motion review: he runs into the kick and brakes over it)
+    assert all(
+        a > b
+        for a, b in zip(
+            [corre, *freia, planta, depois], [*freia, planta, depois, golpe], strict=False
+        )
+    )
+    assert planta > 0.4 * corre
+    assert golpe < 0.1 * corre  # and nearly still at the strike
+
+
+def test_corrida_nao_para_antes_do_golpe():
+    """The run flows into the strike (dev, 2026-12-02): the plant foot lands as the leg comes
+    through, no standing still by the ball before it is kicked."""
+    parado = _rodar(
+        f"const em = cobranca({json.dumps(PEITO)});"
+        "let antes = null; let desde = null; let maior = 0; let correu = false;"  # forward travel
+        "for (let t = 0; t <= 2100; t += 4) {"
+        "  em(t);"
+        "  const p = j.grupo.position.clone();"
+        "  if (antes) {"
+        "    const mexe = Math.abs(p.z - antes.z) > 0.0005;"
+        "    if (mexe) correu = true;"
+        "    if (correu && !mexe) desde ??= t;"
+        "    if (mexe && desde !== null) { maior = Math.max(maior, t - desde); desde = null; }"
+        "  }"
+        "  antes = p;"
+        "}"
+        "if (desde !== null) maior = Math.max(maior, 2100 - desde);"
+        "return maior;"
+    )
+    assert parado < 150  # ms: at most the plant foot's beat before the leg comes through
 
 
 def test_replay_goleiro_comeca_na_posicao_inicial():
@@ -162,3 +198,151 @@ def test_replay_goleiro_comeca_na_posicao_inicial():
     """)
     assert girado != [0, 0, 0]  # the dive did turn him
     assert de_pe == [0, 0, 0]
+
+
+CORRIDAS = [
+    "reta",
+    "diagonal",
+    "curva",
+    "curtinha",
+    "cristiano",
+    "neymar",
+    "recomeco",
+    "bruno",
+    "rene",
+]
+PES = [(PEITO, "peito"), (PEITO, "bico"), (CHAPA, "chapa"), (CHAPA, "fora")]
+
+
+@pytest.mark.parametrize("corrida", CORRIDAS)
+@pytest.mark.parametrize(("chute", "pe"), PES, ids=[p for _, p in PES])
+def test_jeito_nao_muda_o_lance(corrida, chute, pe):
+    """Each run-up and foot (mano-visual.js jeito) is cosmetic (dev, 2026-12-02): the strike
+    keeps its time, the boot meets the ball as it leaves, the keeper's dive keeps its plan."""
+    r = _rodar(f"""
+    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const jeito = {{ corrida: {json.dumps(corrida)}, angulo: 0.2, inclina: 0.08, bracos: 1.3,
+      pe: {{ peito: {json.dumps(pe)}, chapa: {json.dumps(pe)} }} }};
+    j.jeito = jeito;
+    const s = a3.inicioDaCorrida(bola, d, jeito);
+    const em = cobranca({json.dumps(chute)}, 0, s, 1000);
+    const mergulho = mg.planoMergulho({{ tGolpe: 3100, chegada: 3700 }});
+    const antes = JSON.stringify(mergulho);
+    let ant = null; let salto = 0; let quadril = 0; let desde = null; let parado = 0;
+    let correu = false; let naBola = null;
+    for (let t = 0; t <= 3800; t += 4) {{
+      em(t);
+      if (t === 3100) naBola = bota().distanceTo(bola);
+      const pos = j.grupo.position.clone();
+      const r = ['corpo', 'pernaD', 'joelhoD', 'bracoE', 'bracoD']
+        .map((k) => j.partes[k].rotation.toArray().slice(0, 3));
+      if (ant) {{
+        quadril = Math.max(quadril, pos.distanceTo(ant.pos));
+        r.forEach((x, i) => x.forEach((v, e) => {{
+          salto = Math.max(salto, Math.abs(v - ant.r[i][e]));
+        }}));
+        if (t <= 3100) {{
+          const mexe = pos.distanceTo(ant.pos) > 0.0005 && Math.abs(pos.z - ant.pos.z) > 0.0002;
+          if (mexe) correu = true;
+          if (correu && !mexe) desde ??= t;
+          if (mexe && desde !== null) {{ parado = Math.max(parado, t - desde); desde = null; }}
+        }}
+      }}
+      ant = {{ pos, r }};
+    }}
+    if (desde !== null) parado = Math.max(parado, 3100 - desde);
+    return {{ naBola, salto, quadril, parado,
+      mesmoMergulho: JSON.stringify(mergulho) === antes }};
+    """)
+    assert r["naBola"] < 0.12
+    assert r["mesmoMergulho"]
+    assert r["quadril"] < 0.04  # m in 4 ms
+    assert r["salto"] < 0.2  # rad in 4 ms: the body, the arms, the standing leg
+    if corrida != "recomeco":  # (it stops halfway on purpose)
+        assert r["parado"] < 150
+
+
+@pytest.mark.parametrize("espera", ["balanca", "quica", "firme", None])
+def test_goleiro_espera_do_seu_jeito_sem_salto_e_mergulha_no_mesmo_tempo(espera):
+    """The keeper's wait (mano-visual.js jeito) moves him differently but never jumps a frame,
+    and the dive keeps its plan: takeoff and full stretch at the same times."""
+    r = _rodar(f"""
+    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const g = b3.montarJogador({{ camisa: 0xffff00, calcao: 0, meia: 0xffff00, luvas: 0xffffff }});
+    g.jeito = {json.dumps(espera)} && {{ espera: {json.dumps(espera)}, bracos: 1.25, ritmo: 1.2,
+      fase: 2 }};
+    const tl = {{
+      t0: 0, tChute: 1500, tGolpe: 2100, tArmaFixo: 1870, antecipa: 320, lento: 1, d,
+      lance: {{ resultado: "gol", defesa: {{ lado: "esquerda" }} }},
+      alvoGoleiro: new THREE.Vector3(-2.4, 0.9, 0.2),
+    }};
+    tl.mergulho = mg.planoMergulho({{ tGolpe: 2100, chegada: 2700 }});
+    const plano = JSON.stringify(tl.mergulho);
+    const juntas = ["corpo", "peito", "pernaE", "pernaD", "joelhoE", "joelhoD", "bracoE", "bracoD"];
+    let ant = null; let salto = 0; let anda = 0; const xs = []; let peito = 0; let pAnt = null;
+    for (let t = 0; t <= 3200; t += 4) {{
+      a3.animarGoleiro(g, t, tl, {{ bolaEm: bola }});
+      const r = juntas.map((k) => g.partes[k].rotation.toArray().slice(0, 3));
+      const pos = g.grupo.position.clone();
+      if (t < 1700) xs.push(pos.x);
+      // the chest a beat behind the pelvis, through the dive too: never a snap
+      const pr = g.partes.peito.rotation.toArray().slice(0, 3);
+      if (pAnt) pr.forEach((v, e) => (peito = Math.max(peito, Math.abs(v - pAnt[e]))));
+      pAnt = pr;
+      if (t > 2000) continue;
+      if (ant) {{
+        anda = Math.max(anda, pos.distanceTo(ant.pos));
+        r.forEach((x, i) => x.forEach((v, e) => {{
+          salto = Math.max(salto, Math.abs(v - ant.r[i][e]));
+        }}));
+      }}
+      ant = {{ pos, r }};
+    }}
+    return {{ salto, anda, peito, mesmo: JSON.stringify(tl.mergulho) === plano,
+      vai: Math.max(...xs) - Math.min(...xs) }};
+    """)
+    assert r["mesmo"]
+    assert r["salto"] < 0.08  # rad in 4 ms
+    assert r["anda"] < 0.01  # m in 4 ms
+    assert r["peito"] < 0.06  # rad in 4 ms
+    if espera == "balanca":
+        assert r["vai"] > 0.12  # he really shifts his weight side to side
+
+
+def test_monotona_passa_pelos_pontos_sem_voltar_atras():
+    v = _rodar(
+        "const f = a3.monotona([[0, 0], [0.3, 0.46], [0.62, 0.46], [1, 1]]);"
+        "return Array.from({length: 101}, (_, i) => f(i / 100));"
+    )
+    assert v[0] == 0 and v[-1] == pytest.approx(1)
+    assert v[30] == pytest.approx(0.46) and v[62] == pytest.approx(0.46)
+    assert all(abs(x - 0.46) < 1e-9 for x in v[30:63])  # stopped on the spot, not drifting
+    assert all(b >= a - 1e-12 for a, b in zip(v, v[1:], strict=False))  # never back
+
+
+@pytest.mark.parametrize("chute", [CHAPA, PEITO], ids=["chapa", "peito"])
+def test_resultado_atrasado_pela_rede_segura_o_balanco_sem_salto(chute):
+    """Live the result comes after the expected strike (the network): the thigh holds mid-swing
+    and the strike is 50 ms after it arrives, with no jump and the boot on the ball."""
+    r = _rodar(
+        f"const em = cobranca({json.dumps(chute)}, 2150, null, 0, 2200);"
+        "const juntas = ['corpo', 'peito', 'pernaD', 'joelhoD', 'bracoE', 'bracoD', 'pernaE'];"
+        "let antes = null; let salto = 0; let quadril = 0; let naBola = null;"
+        "for (let t = 1900; t <= 2400; t += 4) {"
+        "  em(t);"
+        "  if (t === 2200) naBola = bota().distanceTo(bola);"
+        "  const r = juntas.map((k) => j.partes[k].rotation.toArray().slice(0, 3));"
+        "  const pos = j.grupo.position.clone();"
+        "  if (antes) {"
+        "    quadril = Math.max(quadril, pos.distanceTo(antes.pos));"
+        "    r.slice(0, 6).forEach((x, i) => x.forEach((v, e) => {"
+        "      salto = Math.max(salto, Math.abs(v - antes.r[i][e]));"
+        "    }));"
+        "  }"
+        "  antes = { pos, r };"
+        "}"
+        "return { salto, quadril, naBola };"
+    )
+    assert r["naBola"] < 0.12
+    assert r["quadril"] < 0.04
+    assert r["salto"] < 0.2

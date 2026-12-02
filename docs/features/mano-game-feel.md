@@ -26,11 +26,17 @@ concreto, lâmpadas amarelas) ficam.
    o goleiro começa no fim da defesa em vez da posição inicial.
 1. **Animação viva.** Abordagem A (escolhida): a corrida termina no golpe, não em `tChute`; a
    armada é a última passada (pé de apoio pisa enquanto a perna vem armada). Resultado atrasado
-   alonga a última passada, sem estátua. `estiloDaCobranca(semente, indice)` (gerador de
-   `mano-visual.js`) sorteia corrida (reta, curva, curta, longa, passos picados, paradinha
-   proposital), ângulo, postura e pé dentro do tipo do servidor (peito→peito/bico,
-   chapa→chapa/parte de fora; cavadinha fica). Goleiro: espera com troca de peso e ruído em vez
-   de seno, quicada e braços por estilo. Sobreposição: quadril puxa, tronco/braços/cabeça atrasam.
+   segura a perna armada no topo. `jeito(semente, indice)` (`mano-visual.js`) sorteia a corrida
+   entre 9 estilos de batedores reais (dev, 02/12: reta, diagonal, curva em C, curtinha,
+   Cristiano, Neymar, para-olha-volta, Bruno Fernandes com o pulinho caindo no pé de apoio,
+   Renê com passos curtos e lentos; Jorginho descartado), ângulo, postura e pé dentro do tipo do
+   servidor (peito→peito/bico, chapa→chapa/parte de fora; cavadinha fica). Para caber, a cobrança
+   passou de 1,5 s para 2,5 s (`CORRIDA` nos dois `sala.py`; só o ritmo, não o resultado).
+   Goleiro: espera balançando, quicando ou firme, com ritmo e braços próprios.
+   Fluidez (dev: "faltam estados intermediários"): o boneco ganhou cintura (`peito` separado da
+   bacia), com o peito girando contra a bacia; o peito usa a pose de 35 ms antes e os braços a
+   de 70 ms (overlap, ainda função pura do relógio); passada com impulso na ponta, calcanhar e
+   joelho alto; mola amortecida depois do chute. Goleiro e homens do Garrincha com o peito atrasado.
    B (enfeitar a parada) e C (adivinhar o tipo antes) descartadas: B mantém a parada, C mostra a
    batida errada quando o palpite falha.
    Garrincha (`animacao-drible-3d.js`, só animação, `regras.py` intacto): na caneta contra bote

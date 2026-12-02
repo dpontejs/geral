@@ -8,11 +8,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from geral.games.mano.sala import Sala
+from geral.games.mano.sala import CORRIDA, FOLGA, JANELA, Sala
 from geral.games.mano.times import ESCUDOS, TIMES
 from geral.games.mano.torneio import PROXIMA_FASE, Torneio, sortear, tamanho_da_chave
 from geral.games.sala_de_dois import AUSENCIA, validar_apelido
 from geral.games.salas import ErroSala, Evento
+
+# past the run-up and the keeper's exit window (sala.py), whatever they are tuned to
+DEPOIS_DA_JANELA = (CORRIDA + JANELA + FOLGA).total_seconds() + 0.1
 
 T0 = datetime(2026, 12, 2, 20, 0, tzinfo=UTC)
 NOMES = [f"Pessoa {i}" for i in range(17)]
@@ -258,7 +261,7 @@ def test_confrontos_da_fase_rodam_juntos():
     for jogo in jogos:  # all lock at the same instant, each in their own match
         for quem in humanos(jogo):
             travar(copa, quem)
-    copa.andar(3)  # past the run-up and the exit window
+    copa.andar(DEPOIS_DA_JANELA)  # past the run-up and the exit window
     cobrancas = [e for e in copa.eventos if e.tipo == "cobranca"]
     assert sorted(e.para for e in cobrancas) == [0, 1, 2, 3]  # each kick reaches its two
     for jogo in jogos:
@@ -280,7 +283,7 @@ def test_escolha_nao_vaza_para_o_resto_do_torneio():
     for jogo in copa.jogos():
         for quem in humanos(jogo):
             travar(copa, quem)
-    copa.andar(3)
+    copa.andar(DEPOIS_DA_JANELA)
     assert any(e.tipo == "cobranca" for e in copa.eventos)
     for e in copa.eventos:
         if e.tipo == "chave":  # the bracket goes to everyone: scores, never choices

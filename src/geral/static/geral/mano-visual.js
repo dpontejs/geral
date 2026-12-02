@@ -12,6 +12,13 @@ export const NUMEROS = [7, 9, 10, 11, 8, 19, 17, 21, 5, 20, 14, 23];
 // Headbands: none most of the time.
 const FAIXAS = [null, null, null, null, "#F7F7F2", "#141414"];
 
+// How each kicker runs up (animacao-3d.js; dev, 2026-12-02, from real takers): straight, a
+// diagonal, a C-curve, a short clip, Cristiano's stance, Neymar's choppy steps, stop-and-go,
+// Bruno Fernandes' hop into the strike, Renê's short slow steps. Each keeper's wait:
+// swaying, bouncing on his toes, or set still.
+export const CORRIDAS = ["reta", "diagonal", "curva", "curtinha", "cristiano", "neymar", "recomeco", "bruno", "rene"];
+export const ESPERAS = ["balanca", "quica", "firme"];
+
 /** FNV-1a, 32 bits. */
 function hash(texto) {
   let h = 0x811c9dc5;
@@ -53,5 +60,32 @@ export function visual(semente, indice = 0, papel = "batedor") {
     faixa: goleiro ? null : escolher(FAIXAS),
     escala: goleiro ? 1 : Math.round((0.95 + r() * 0.1) * 100) / 100,
     numero: goleiro ? 1 : NUMEROS[((base >>> 8) + n * 5) % NUMEROS.length],
+    ...(goleiro ? {} : { jeito: jeito(semente, n) }),
+  };
+}
+
+const arredonda = (v) => Math.round(v * 1000) / 1000;
+
+/**
+ * How the player of kick `indice` moves, cosmetic only (it never touches the strike's time or
+ * the ball): the kicker's run-up {corrida, angulo (rad off his usual line), inclina (extra lean),
+ * bracos (arm swing), pe: the foot within the server's strike: {peito: peito|bico, chapa:
+ * chapa|fora}}; the keeper's (`papel: "goleiro"`, per kick too) wait {espera, bracos, ritmo,
+ * fase}. Run-ups and waits step through their lists, so two kicks in a row never share one.
+ */
+export function jeito(semente, indice = 0, papel = "batedor") {
+  const n = Math.max(0, Math.floor(indice));
+  const base = hash(`${semente}#jeito#${papel}`);
+  const r = gerador(hash(`${semente}#${n}#jeito#${papel}`));
+  const entre = (a, b) => arredonda(a + r() * (b - a));
+  if (papel === "goleiro") {
+    return { espera: ESPERAS[(base + n) % ESPERAS.length], bracos: entre(0.8, 1.25), ritmo: entre(0.8, 1.25), fase: entre(0, 6.28) };
+  }
+  return {
+    corrida: CORRIDAS[(base + n * 2) % CORRIDAS.length], // 2 and 9 coprime: every one, never twice in a row
+    angulo: entre(-0.3, 0.3),
+    inclina: entre(-0.05, 0.1),
+    bracos: entre(0.6, 1.3),
+    pe: { peito: r() < 0.35 ? "bico" : "peito", chapa: r() < 0.35 ? "fora" : "chapa" },
   };
 }

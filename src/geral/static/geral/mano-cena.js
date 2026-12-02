@@ -7,7 +7,7 @@
 // the pitch runs towards +z. Contract coordinates (0-1000) are the goal as the kicker sees
 // it: x = 0 is the kicker's left (world -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
-import { animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, lerp, prender, prontoGoleiro, saiRapido } from "./animacao-3d.js";
+import { animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, inicioDaCorrida, lerp, prender, prontoGoleiro, saiRapido } from "./animacao-3d.js";
 import { cameraReplay, planoReplay, relogioReplay, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
@@ -222,6 +222,14 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     return Array.from({ length: n }, (_, i) => (n === 1 ? a : a.clone().lerp(b, i / (n - 1))));
   }
 
+  /** The kicker where his run-up starts (his jeito's, animacao-3d.js), facing the goal. */
+  function ponharBatedor(d = direcaoAoGol()) {
+    const s = inicioDaCorrida(estado.bolaEm, d, batedor.jeito);
+    batedor.grupo.position.set(s.x, batedor.quadril, s.z);
+    batedor.grupo.rotation.set(0, Math.atan2(d.x, d.z), 0);
+    descansar(batedor);
+  }
+
   function posicionarJogadores() {
     const d = direcaoAoGol();
     const bx = estado.bolaEm.x;
@@ -232,11 +240,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     bolaMalha.rotation.set(0, 0, 0);
     estouroChute.visible = estouroGol.visible = false;
     estado.tremor = 0;
-    // Kicker 2.2 m behind the ball and a little to his left, facing the goal.
-    const direita = new THREE.Vector3(-d.z, 0, d.x); // kicker's right on the ground
-    batedor.grupo.position.set(bx - d.x * 2.2 - direita.x * 1.1, batedor.quadril, bz - d.z * 2.2 - direita.z * 1.1);
-    batedor.grupo.rotation.set(0, Math.atan2(d.x, d.z), 0);
-    descansar(batedor);
+    ponharBatedor(d);
     rede.geometry.attributes.position.array.set(rede.userData.base);
     rede.geometry.attributes.position.needsUpdate = true;
     goleiro.grupo.position.set(0, GOLEIRO_QUADRIL, 0.35);
@@ -787,6 +791,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   // while the keeper's exit window is open; then ~0.6 s of flight and the outcome.
 
   const JANELA = 600;
+  // The server resolves the kick when the keeper's exit window closes (sala.py JANELA + FOLGA):
+  // the result can never arrive, and so the strike never comes, before this long after chute_em.
+  const RESOLVE = 600 + 150 + 50;
   // The chip flies 550 ms longer; the server holds its result as long (sala.py VOO_CAVADINHA_A_MAIS).
   const VOO = { penaltis: 600, faltas: 800, cavadinha: 1150 };
   const msDeVoo = (lance) => (lance?.chute?.cavadinha ? VOO.cavadinha : VOO[estado.modo]);
@@ -825,7 +832,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   function animarBola(t, tl) {
     const { lento } = tl;
     const fimVoo = tl.lance ? tl.tGolpe + msDeVoo(tl.lance) * tl.voo.fim * tl.lento : Infinity;
-    const pose = porBola(bolaObj, t, tl, { bolaEm: estado.bolaEm, fimVoo });
+    const pose = porBola(bolaObj, t, tl, { bolaEm: estado.bolaEm, fimVoo, calmo });
     if (pose.fase === "antes") {
       estouroChute.visible = estouroGol.visible = false;
       estado.tremor = 0;
@@ -885,6 +892,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       // A late start (or clock skew) still gets a short run-up, never a kick from 2 m away.
       tChute: Math.max(chute_em, performance.now() + 600 * lento),
       tGolpe: Infinity,
+      tPrevisto: 0, // the strike when the result comes in time (animacao-3d.js runs up to it)
       // The cartoon anticipation before the run, and the wind-up held at the ball until the
       // result arrives (the window closes at chute_em + JANELA).
       antecipa: 0,
@@ -901,6 +909,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     };
     if (!replay) estado.cobranca = tl;
     tl.antecipa = Math.min(320 * lento, (tl.tChute - tl.t0) * 0.3);
+    // the run aims at the earliest strike the server allows (animacao-3d.js runs up to it)
+    tl.tPrevisto = Math.max(chute_em + RESOLVE * lento, tl.tChute);
     tl.tArma = Math.max(tl.tChute, chute_em + (JANELA - 230) * lento);
     let parado = false;
     let resolver;
@@ -974,7 +984,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       tl.lance = l;
       tl.tTipo = performance.now(); // the kicker's strike (by the shot) blends in from here
       // A result that comes late still gets the whole swing (50 ms) before the ball goes.
-      tl.tGolpe = Math.max(chute_em + JANELA * lento, tl.tChute, performance.now() + 50 * lento);
+      // (never before tPrevisto: live it never binds, the result comes after it; a lance known
+      // early, a rehearsal or the drafts, keeps the run's timing)
+      tl.tGolpe = Math.max(chute_em + JANELA * lento, tl.tChute, performance.now() + 50 * lento, tl.tPrevisto);
       const lado = l.defesa?.lado ?? "fica";
       tl.mergulho = planoMergulho({
         tGolpe: tl.tGolpe,
@@ -1084,7 +1096,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     }
     // A new look can change the kicker's height: his feet back on the grass (the keeper's
     // height is his stance's, set by posicionarJogadores and his animation).
-    if (!cobrancaAtual) batedor.grupo.position.y = batedor.quadril;
+    if (!cobrancaAtual) ponharBatedor(); // (and his run-up's own spot)
   }
 
   /**

@@ -110,6 +110,7 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
   const z = [{ t: 0, ...zg }];
   let bola = null;
   const quedas = {};
+  const botes = {}; // when a man lunges on his feet (garrincha-cena.js: boteEmPe)
   let fim;
   let bolaSolta = null;
   const pegaBola = 1400;
@@ -132,11 +133,13 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
     a.push({ t: C + 150, x: zg.x + volta * 1.0, z: zg.z + 0.1 });
     fim = { x: zg.x + volta * 0.25, z: zg.z - 2.6 };
     a.push({ t: 2050, ...fim }, { t: DRIBLE_MS, ...fim });
-    // a short lunge: the ball goes under him, between the legs, as he lands
-    z.push({ t: 700, ...zg }, { t: C + 150, x: zg.x + sb * 0.6, z: zg.z + 0.3, parado: true }, { t: DRIBLE_MS, x: zg.x + sb * 0.6, z: zg.z + 0.3 });
-    quedas.zagueiro = 700;
+    // the tackle on his feet (dev, 2026-12-02: no slide): a lunge to the side, legs wide, and
+    // the ball goes through them; he turns to watch it go and comes back up
+    const bote = { x: zg.x + sb * 0.45, z: zg.z + 0.3 };
+    z.push({ t: 700, ...zg }, { t: 875, ...bote, parado: true }, { t: 1100, ...bote, parado: true }, { t: 1400, x: bote.x - sb * 0.15, z: bote.z - 0.25 }, { t: DRIBLE_MS, x: bote.x - sb * 0.15, z: bote.z - 0.3 });
+    botes.zagueiro = 700;
     const pe = { t: C - 180, x: zg.x + sb * 0.1, z: zg.z + 1.0 };
-    const entrePernas = { t: C + 60, x: zg.x + sb * 0.4, z: zg.z - 0.1 };
+    const entrePernas = { t: C + 60, x: bote.x, z: zg.z - 0.1 };
     bola = trajeto([{ t: 0, ...de }, { t: pe.t - 150, x: lerp(de.x, pe.x, 0.8), z: pe.z + 0.6 }, pe, entrePernas, { t: 1500, x: zg.x + sb * 0.2, z: zg.z - 2.0 }, { t: 2050, x: fim.x, z: fim.z - 0.4 }, { t: DRIBLE_MS, x: fim.x, z: fim.z - 0.45 }]);
     bolaSolta = { de: pe.t, ate: 2050 };
   } else {
@@ -166,7 +169,7 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
   }
   if (!z.at(-1) || z.at(-1).t < DRIBLE_MS) z.push({ t: DRIBLE_MS, ...(z.at(-1) ?? zg) });
   const atacante = trajeto(a);
-  return { atacante, bola, zagueiro: trajeto(z), quedas, fim, bolaSolta, lados: { s, sb }, pegaBola };
+  return { atacante, bola, zagueiro: trajeto(z), quedas, botes, fim, bolaSolta, lados: { s, sb }, pegaBola };
 }
 
 /** The last touches before the shot: from `de` (after the 2nd duel) the ball goes to the spot. */
@@ -318,6 +321,33 @@ export function carrinho(j, k, g, s, { calmo = false } = {}) {
     p.corpo.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e));
   }
   return { altura: lerp(j.quadril - 0.12 * j.grupo.scale.y, 0.3, w), yaw: s * 1.15 * w };
+}
+
+/**
+ * The tackle on his feet on side `s` (the nutmeg's victim): a side lunge (dev's motion review:
+ * not a slide). `k` 0-1 into it: the near leg steps out wide and bends, the far one stays long,
+ * the hips drop, the trunk leans in a little; the feet wide apart leave the gap the ball goes
+ * through. `g` 0-1 back to his stance. Returns {altura: the hip's height}.
+ */
+export function boteEmPe(j, k, g, s, { calmo = false } = {}) {
+  const p = j.partes;
+  marcar(j, 0, { calmo: true });
+  const kk = calmo ? suave(k) : saiRapido(k);
+  const w = kk * (1 - suave(g));
+  const perto = s > 0 ? "D" : "E";
+  const longe = s > 0 ? "E" : "D";
+  const fora = (l) => (l === "D" ? 1 : -1);
+  p.corpo.rotation.x = lerp(0.32, 0.4, w); // over the ball, ~23°, no more
+  p.corpo.rotation.z = -s * 0.12 * w; // the weight onto the bent leg
+  p[`perna${perto}`].rotation.set(lerp(-0.5, -0.45, w), 0, fora(perto) * lerp(0.28, 0.8, w));
+  p[`joelho${perto}`].rotation.x = lerp(0.85, 1.2, w);
+  p[`perna${longe}`].rotation.set(lerp(-0.5, -0.2, w), 0, fora(longe) * lerp(0.28, 0.4, w));
+  p[`joelho${longe}`].rotation.x = lerp(0.85, 0.15, w);
+  // the near arm reaches down for the ball, the far one out for balance
+  p[`braco${perto}`].rotation.set(lerp(-0.2, -0.9, w), 0, fora(perto) * lerp(0.7, 0.4, w));
+  p[`braco${longe}`].rotation.set(lerp(-0.2, 0.2, w), 0, fora(longe) * lerp(0.7, 1.1, w));
+  p.cabeca.rotation.x = 0.35 * w; // eyes on the ball going through
+  return { altura: j.quadril - lerp(0.13, 0.3, w) * j.grupo.scale.y };
 }
 
 /**

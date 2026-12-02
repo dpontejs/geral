@@ -130,14 +130,14 @@ async function umaCobranca(quem) {
   const chute = quem === "voce" ? await cena.pedirChute() : botChute();
   const escolhaDefesa = quem === "voce" ? botDefesa() : await cena.pedirDefesa();
   saidaMs = null;
-  const chute_em = performance.now() + 1500;
+  const chute_em = performance.now() + 2500; // (sala.py CORRIDA)
   // The server answers when the exit window closes; a little network on top.
   const lance = new Promise((res) =>
     setTimeout(() => {
       const saida = quem === "voce" ? Math.random() < 0.5 : saidaMs !== null && saidaMs >= 0 && saidaMs <= 750;
       const defesa = { ...escolhaDefesa, saida };
       res({ chute, defesa, barreira, ...resolverFalso({ chute, defesa, barreira }) });
-    }, 1500 + 600 + 60),
+    }, 2500 + 750 + 60), // (sala.py: resolved when the exit window closes, JANELA + FOLGA)
   );
   await cena.cobrar({ chute_em, lance });
   return (await lance).resultado;

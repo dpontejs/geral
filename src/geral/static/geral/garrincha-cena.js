@@ -14,7 +14,7 @@
 // Mano's (the attacker behind the ball, the defender from inside the goal); a goal is replayed
 // from TV's camera on the side (mano-camera.js). With less motion asked, the camera cuts.
 import * as THREE from "../vendor/three/three.module.js";
-import { animarBatedor, animarGoleiro, entre, lerp, prender, prontoGoleiro, saiRapido, suave } from "./animacao-3d.js";
+import { animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
 import {
   ARRUMAR_MS,
   CHEGADA_MS,
@@ -23,6 +23,7 @@ import {
   LETREIROS_DUELO,
   ZAGUEIROS,
   bolaNoPe,
+  boteEmPe,
   carrinho,
   correr,
   dePe,
@@ -47,7 +48,7 @@ import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
-const CORRIDA = 1500; // from both locked to the strike (sala.py CORRIDA)
+const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
 const FIM_REPLAY = 220; // ms: the curtain closes over the replay's last moments
 
 const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA" };
@@ -378,6 +379,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         altura = c.altura;
         yaw = c.yaw;
       }
+    } else if (d.botes?.zagueiro != null) {
+      // the nutmeg past his lunge, on his feet: legs wide, the ball through them
+      const b = boteEmPe(j, entre(t, d.botes.zagueiro, d.botes.zagueiro + 175), entre(t, 1100, 1400), sb, { calmo });
+      altura = b.altura;
     } else if (s === 0) {
       // on his feet against the nutmeg: the knees close, the ball stops, he takes it away
       const fecha = suave(entre(t, 700, 920));
@@ -440,6 +445,20 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   // ---- the moment ----------------------------------------------------------------------------
+  /**
+   * Every frame: the scene at `t`, with the men's chests a beat behind their pelvises (the
+   * overlap, dev 2026-12-02): drawn ATRASO_PEITO ms earlier first to see how they were turned.
+   * Pure of the clock still. The kicker in the finish has his own (animarBatedor).
+   */
+  function aplicarComAtraso(t) {
+    if (calmo) return aplicar(t);
+    const homens = estado.m?.fase === "resultado" ? zagueiros : [atacante, ...zagueiros];
+    aplicar(t - ATRASO_PEITO);
+    const antes = homens.map(troncoDe);
+    aplicar(t);
+    homens.forEach((j, i) => atrasarPeito(j, antes[i]));
+  }
+
   function aplicar(t) {
     const m = estado.m;
     if (!m) return;
@@ -523,6 +542,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       t0,
       tChute,
       tGolpe,
+      tPrevisto: tGolpe,
       antecipa: Math.min(320, (tChute - t0) * 0.3),
       tArma: tGolpe - 230,
       lance: m.lance,
@@ -576,7 +596,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     estado.seguir = null;
     animarBatedor(atacante, t, tl, { calmo });
     moverGoleiro(t, tl);
-    const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo });
+    const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
     if (pose.fase !== "antes") {
       const kf = entre(t, tl.tGolpe, tl.tGolpe + 170);
       estouroChute.visible = kf < 1;
@@ -905,8 +925,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       const { tGolpe, fimVoo } = estado.tl;
       estado.tl.replay = m.lance?.resultado === "gol" ? planoReplay({ tGolpe, fimVoo, ate: m.ate }) : null;
     }
-    estado.animacao = aplicar;
-    aplicar(performance.now());
+    estado.animacao = aplicarComAtraso;
+    aplicarComAtraso(performance.now());
   }
 
   /** Dress everyone: {atacante, zagueiros: [a, b], goleiro}, each {time, uniforme, visual, numero}. */

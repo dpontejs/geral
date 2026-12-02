@@ -23,7 +23,7 @@ from geral.games.sala_de_dois import PRAZO_ESCOLHA, SalaDeDois
 from geral.games.salas import ErroSala, Evento
 
 DRIBLE = timedelta(seconds=2.5)  # a duel on screen before the next phase
-CORRIDA = timedelta(seconds=1.5)  # from both locked to the strike (`chute_em`)
+CORRIDA = timedelta(seconds=2.5)  # from both locked to the strike (`chute_em`)
 VOO = timedelta(milliseconds=600)  # the ball's flight
 RESULTADO = timedelta(seconds=3)  # the finish on screen before the next possession
 DRIBLES: tuple[Drible, ...] = get_args(Drible)

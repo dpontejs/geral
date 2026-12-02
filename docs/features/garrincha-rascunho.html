@@ -69,7 +69,7 @@ document.getElementById("posse").addEventListener("click", async () => {
   const agora = performance.now();
   const gol = Math.random() < 0.5;
   const lance = { chute: { alvo: [150, 300], barra: 500 }, defesa: { lado: gol ? "direita" : "esquerda", saida: false }, onde: [150, 300], resultado: gol ? "gol" : "defesa" };
-  cena.mostrar({ chave, papel, duelos, fase: "resultado", inicio: agora, chute_em: agora + 1500, lance, ate: agora + 1500 + 600 + 3000 });
+  cena.mostrar({ chave, papel, duelos, fase: "resultado", inicio: agora, chute_em: agora + 2500, lance, ate: agora + 2500 + 600 + 3000 });
 });
 window.__garrincha = { cena };
 </script>

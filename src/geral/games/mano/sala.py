@@ -37,7 +37,7 @@ from geral.games.sala_de_dois import (  # noqa: F401 (the room's names, as the t
 from geral.games.sala_de_dois import sortear_primeiro as _sorteio_da_base
 from geral.games.salas import ErroSala, Evento
 
-CORRIDA = timedelta(seconds=1.5)  # from both locked to `chute_em`
+CORRIDA = timedelta(seconds=2.5)  # from both locked to `chute_em`
 JANELA = timedelta(milliseconds=600)  # the keeper's exit counts from `chute_em` for this long
 FOLGA = timedelta(milliseconds=150)  # plus this, for the network
 RESULTADO = timedelta(seconds=3)  # the replay before the next kick

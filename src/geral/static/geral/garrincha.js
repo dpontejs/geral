@@ -8,7 +8,7 @@ import { criarCena } from "/static/geral/garrincha-cena.js";
 import { larguraFaixa } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
-import { visual } from "/static/geral/mano-visual.js";
+import { jeito, visual } from "/static/geral/mano-visual.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("garrincha");
@@ -360,7 +360,7 @@ function vestir() {
   cena.vestir({
     atacante: { time: a.time, uniforme: a.uniforme, visual: visual(`${SALA}:${est.partida}`, est.posse) },
     zagueiros: [0, 1].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: 3 + i })),
-    goleiro: { time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro") },
+    goleiro: { time: d.time, uniforme: d.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${est.partida}`, est.posse, "goleiro") } },
   });
 }
 
@@ -373,7 +373,7 @@ function momento() {
     m.chute_em = est.chute_em ? local(est.chute_em) : performance.now();
     m.lance = est.ultimo;
     m.ate = est.prazo ? local(est.prazo) : null;
-    m.inicio = m.chute_em - 1500;
+    m.inicio = m.chute_em - 2500; // (sala.py CORRIDA)
   }
   return m;
 }

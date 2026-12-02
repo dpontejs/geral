@@ -7,7 +7,7 @@
 import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
-import { visual } from "/static/geral/mano-visual.js";
+import { jeito, visual } from "/static/geral/mano-visual.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
@@ -383,7 +383,8 @@ function vestir(k) {
   const vaga = est.jogadores.indexOf(g);
   cena.vestir({
     batedor: { time: b.time, uniforme: b.uniforme, visual: visual(`${SALA}:${partida}`, Number(n)) },
-    goleiro: { time: g.time, uniforme: g.uniforme, visual: visual(`${SALA}:goleiro:${vaga}:${g.time}`, 0, "goleiro") },
+    // the keeper's look is his for the match; how he waits changes with the kick
+    goleiro: { time: g.time, uniforme: g.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${g.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${partida}`, Number(n), "goleiro") } },
   });
 }
 
