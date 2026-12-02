@@ -32,6 +32,7 @@ from geral.games.mano.tipos import (
 )
 from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.prancheta.tipos import normalizar
+from geral.games.salas import ErroSala, Evento
 
 PRAZO_ESCOLHA = timedelta(seconds=10)  # to arm the wall and to lock each choice
 CORRIDA = timedelta(seconds=1.5)  # from both locked to `chute_em`
@@ -58,20 +59,6 @@ EM_JOGO = ("barreira", "escolha", "corrida", "voo", "resultado")
 def sortear_primeiro(rng: random.Random) -> int:
     """Who kicks first in a match (the room's player 0 or 1), drawn from the match's Random."""
     return rng.randint(0, 1)
-
-
-@dataclass
-class Evento:
-    tipo: str  # estado | cobranca_inicio | cobranca | fim
-    dados: dict  # the contract's JSON, already with "seq"
-    para: int | None = None
-
-
-class ErroSala(Exception):
-    def __init__(self, status: int, motivo: str):
-        super().__init__(motivo)
-        self.status = status
-        self.motivo = motivo
 
 
 @dataclass
