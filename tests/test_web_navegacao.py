@@ -22,7 +22,8 @@ def test_edition_page_wears_the_site_and_embeds_the_newsletter(client) -> None:
     page = client.get("/t/abc").text
 
     assert "<header>" in page and "Elefante News" in page
-    assert "ABC acerta com goleiro" in page
+    # the headline is the e-mail's own title, in the frame: the page names the edition once
+    assert "Notícias — 09/11/2026" in page and "ABC acerta com goleiro" not in page
     assert '<iframe class="edition-frame" src="/t/abc/edicao"' in page
     assert 'href="/">← Voltar para a Geral</a>' in page
 
@@ -89,7 +90,8 @@ def test_edition_page_headline_drops_the_names_already_on_the_page(client) -> No
 
     page = client.get("/t/geral").text
 
-    assert "<b>09/11/2026: Flamengo lidera</b>" in page
+    # which edition, without the names above it; the headline is the e-mail's own title
+    assert "<b>09/11/2026</b>" in page
 
 
 def section(page: str, marker: str) -> str:
@@ -249,3 +251,24 @@ def test_break_shows_the_live_games_instead_of_a_promise(site) -> None:
 
     assert 'href="/jogos/mano"' in intervalo and 'href="/jogos/prancheta"' in intervalo
     assert "Em breve" not in intervalo
+
+
+def test_only_the_lamps_glow(client) -> None:
+    page = client.get("/").text
+
+    assert not re.search(r"nav a\[aria-current\] \{[^}]*text-shadow", page)
+
+
+def test_site_colours_and_poster_shadow_come_from_the_tokens(client) -> None:
+    from pathlib import Path
+
+    css = (
+        client.get("/").text
+        + (Path(__file__).parents[1] / "src/geral/static/geral/jogos.css").read_text()
+    )
+
+    for loose in ("#9AA88F", "#8F978A", "rgba(0, 0, 0, .2)"):
+        assert loose not in css, loose
+    for token in ("#D9D4C8", "#C9D6C2"):  # only in their own definition in :root
+        assert css.count(token) == 1, token
+    assert "--cartaz: 6px 6px 0 rgba(0, 0, 0, .35)" in css

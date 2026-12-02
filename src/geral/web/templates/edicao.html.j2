@@ -5,7 +5,8 @@
   <div class="wrap">
     <a class="back" href="/">← Voltar para a Geral</a>
     <h1>{{ team.newsletter }}</h1>
-    <p class="lead">Última edição: <b>{{ headline }}</b></p>
+    {# the headline is the e-mail's own title, just below: here only which edition it is #}
+    <p class="lead">Última edição: <b>{{ headline.partition(": ")[0] }}</b></p>
     <a class="btn" href="/?time={{ team.slug }}#signup">Receber no e-mail</a>
   </div>
 </section>

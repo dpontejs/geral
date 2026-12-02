@@ -16,6 +16,8 @@ colors:
   ink-soft: "#3F3C36"
   concrete-lt: "#B9B5AC"
   on-pitch: "#F1F5EC"
+  on-board: "#D9D4C8"
+  on-turf: "#C9D6C2"
   hit-green: "#2F7D3A"
 typography:
   brand:
@@ -150,7 +152,10 @@ preto de painel.
 - **Tinta** (ink) e **Tinta Gasta** (ink-soft): texto e bordas; ink-soft para apoio.
 - **Painel** (board) e **Lâmpada Apagada** (lamp-off): o fundo pontilhado do placar.
 - **Concreto** (concrete-lt): estados neutros nos jogos ("longe").
-- **Cal** (on-pitch): texto claro sobre o gramado, com halo escuro (`--on-grass`).
+- **Cal** (on-pitch): texto claro sobre o gramado, com halo escuro (`--on-grass`). Texto
+  pequeno não fica direto sobre as faixas: vai numa caixa de papel (o contraste não passa).
+- **Lâmpada Fria** (on-board): texto corrido dentro do painel, abaixo das lâmpadas.
+- **Grama Seca** (on-turf): letras miúdas sobre o turf (rodapé).
 
 ### Named Rules
 **The One-Colour Board Rule.** O placar antigo era de uma cor só: o painel de lâmpadas é
@@ -199,7 +204,8 @@ Plano por padrão. Profundidade vem de bordas grossas e de sombra dura deslocada
 colado em cima de papel; nada de sombra difusa.
 
 ### Shadow Vocabulary
-- **Sombra de cartaz** (`box-shadow: 6px 6px 0 rgba(0,0,0,.35)`): placar e moldura do jogo.
+- **Sombra de cartaz** (`--cartaz`, `6px 6px 0 rgba(0,0,0,.35)`): placar, moldura do jogo,
+  quadro da edição e folhas de papel. Uma opacidade só.
 - **Sombra de botão do HUD** (`box-shadow: 4px 4px 0 rgba(0,0,0,.45)`): botões sobre a cena 3D.
 - **Sombra de letreiro** (`text-shadow: 5px 5px 0 var(--turf)`): títulos brancos no gramado.
 - **Brilho de lâmpada** (`text-shadow: 0 0 6px rgba(255,194,26,.55), 0 0 18px rgba(255,170,0,.25)`):
@@ -207,7 +213,7 @@ colado em cima de papel; nada de sombra difusa.
 
 ### Named Rules
 **The Glow-Only-On-Lamps Rule.** Brilho existe só onde há lâmpada acesa. Fora do placar, nada
-brilha.
+brilha: o item ativo do menu acende (cor e sublinhado), não brilha.
 
 ## Shapes
 
