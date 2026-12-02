@@ -1,20 +1,17 @@
 """The page's team list and the scene's kits follow the rules' TIMES (teams.toml)."""
 
-import json
 import re
 from pathlib import Path
 
-from geral.games.mano.times import TIMES
+from geral.games.mano.times import GRADE, TIMES
 
 ESTATICO = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
 
 
-def test_lista_de_times_da_pagina_e_a_da_regra():
-    js = (ESTATICO / "mano.js").read_text(encoding="utf-8")
-    corpo = re.search(r"^const TIMES = (\{.*\});$", js, re.MULTILINE)
-    assert corpo, "mano.js must keep `const TIMES = {...};` on one line"
-    pagina = json.loads(re.sub(r"(\w+):", r'"\1":', corpo.group(1)))
-    assert list(pagina.items()) == list(TIMES.items())
+def test_grade_da_selecao_e_a_da_regra():
+    """The pages get the selection's grid from GRADE (in the template): the rules' TIMES."""
+    assert [(t["slug"], t["nome"]) for t in GRADE] == list(TIMES.items())
+    assert all(t["escudo"].startswith("https://a.espncdn.com/") for t in GRADE)
 
 
 def test_cada_time_tem_uniforme_e_cor_de_goleiro():

@@ -5,6 +5,9 @@ In alphabetical order of the name (the selector's); the kits are drawn by mano-c
 
 from geral.teams import load_teams
 
-TIMES: dict[str, str] = {
-    slug: time.name for slug, time in sorted(load_teams().items(), key=lambda par: par[1].name)
-}
+_TIMES = sorted(load_teams().items(), key=lambda par: par[1].name)
+TIMES: dict[str, str] = {slug: time.name for slug, time in _TIMES}
+# the team selection's grid (selecao.js): each club with its real crest, ESPN's (Team.logo)
+GRADE: list[dict[str, str]] = [
+    {"slug": slug, "nome": time.name, "escudo": time.logo} for slug, time in _TIMES
+]

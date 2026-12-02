@@ -10,6 +10,7 @@ from typing import Protocol
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
+from geral.games.mano.times import GRADE
 from geral.web import codigo_sala
 
 REGRAS = [
@@ -58,6 +59,7 @@ def paginas_mano(mano: Salas, render: Callable[..., Response]) -> APIRouter:
             sala_id=sala_id,
             cheia=cheia,
             publica=bool(sala_id) and mano.publica(sala_id),
+            times=GRADE,  # the team selection's grid, with the real crests
             faltas=mano.faltas,
             rules=regras(),
         )

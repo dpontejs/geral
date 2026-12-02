@@ -3,8 +3,9 @@
 {% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/selecao.css?v={{ asset_version }}">
 {# mano.js imports the scene by its plain path: this pins it to the deploy's version. #}
-<script type="importmap">{"imports": {"/static/geral/animacao-3d.js": "/static/geral/animacao-3d.js?v={{ asset_version }}", "/static/geral/bola-3d.js": "/static/geral/bola-3d.js?v={{ asset_version }}", "/static/geral/boneco-3d.js": "/static/geral/boneco-3d.js?v={{ asset_version }}", "/static/geral/campo-3d.js": "/static/geral/campo-3d.js?v={{ asset_version }}", "/static/geral/mano-camera.js": "/static/geral/mano-camera.js?v={{ asset_version }}", "/static/geral/mano-cena.js": "/static/geral/mano-cena.js?v={{ asset_version }}", "/static/geral/mano-faixa.js": "/static/geral/mano-faixa.js?v={{ asset_version }}", "/static/geral/mano-festa.js": "/static/geral/mano-festa.js?v={{ asset_version }}", "/static/geral/mano-mergulho.js": "/static/geral/mano-mergulho.js?v={{ asset_version }}", "/static/geral/mano-visual.js": "/static/geral/mano-visual.js?v={{ asset_version }}"}}</script>{% endblock %}
+<script type="importmap">{"imports": {"/static/geral/animacao-3d.js": "/static/geral/animacao-3d.js?v={{ asset_version }}", "/static/geral/bola-3d.js": "/static/geral/bola-3d.js?v={{ asset_version }}", "/static/geral/boneco-3d.js": "/static/geral/boneco-3d.js?v={{ asset_version }}", "/static/geral/campo-3d.js": "/static/geral/campo-3d.js?v={{ asset_version }}", "/static/geral/mano-camera.js": "/static/geral/mano-camera.js?v={{ asset_version }}", "/static/geral/mano-cena.js": "/static/geral/mano-cena.js?v={{ asset_version }}", "/static/geral/mano-faixa.js": "/static/geral/mano-faixa.js?v={{ asset_version }}", "/static/geral/mano-festa.js": "/static/geral/mano-festa.js?v={{ asset_version }}", "/static/geral/mano-mergulho.js": "/static/geral/mano-mergulho.js?v={{ asset_version }}", "/static/geral/mano-visual.js": "/static/geral/mano-visual.js?v={{ asset_version }}", "/static/geral/selecao.js": "/static/geral/selecao.js?v={{ asset_version }}"}}</script>{% endblock %}
 {% block content %}
 {# The screens (create, join, waiting, the end) are drawn by mano.js from the server's `estado`;
    the 3D scene lives in #mn-cena and stays put between kicks. #}
@@ -14,6 +15,7 @@
     <div class="game-title"><h1>Mano a Mano</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
     {% if not sala_id %}{% set jogo = "mano" %}{% include "_salas_abertas.html.j2" %}{% endif %}
     <div class="mn-palco" id="mn-palco" hidden><div id="mn-cena"></div></div>
+    <script type="application/json" id="mn-times">{{ times | tojson }}</script>
     <div class="palco pr" id="palco" aria-live="polite">
       <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Mano a Mano é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
     </div>

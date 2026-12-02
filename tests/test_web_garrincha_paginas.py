@@ -240,3 +240,24 @@ def test_pagina_trata_o_pedido_de_entrada():
         "est.pedido",
     ):
         assert trecho in js
+
+
+def test_selecao_vem_com_os_escudos_e_importa_so_o_boneco(cliente):
+    """The selection's grid comes from the template (Team.logo); selecao.js only imports the
+    player from boneco-3d.js, never the scene's own modules (docs/features/mano-selecao.md)."""
+    html = cliente(GarrinchaFalso(vivas={"k7m2qx"})).get("/jogos/garrincha/s/k7m2qx").text
+    grade = re.search(r'<script type="application/json" id="mn-times">(.*?)</script>', html)
+    assert grade is not None
+    assert "https://a.espncdn.com/i/teamlogos/soccer/500/819.png" in grade.group(1)
+    assert "/static/geral/selecao.css" in html and "selecao.js" in _modulos_de("garrincha.js")
+    texto = (ESTATICO / "selecao.js").read_text(encoding="utf-8")
+    do_boneco = re.search(r'import \{([^}]*)\} from "\./boneco-3d\.js"', texto)
+    assert do_boneco is not None
+    assert {n.strip() for n in do_boneco.group(1).split(",")} == {
+        "aplicarVisual",
+        "descansar",
+        "montarJogador",
+        "uniforme",
+        "vestirJogador",
+    }
+    assert not re.search(r'from "\./(animacao-3d|campo-3d)\.js"', texto)

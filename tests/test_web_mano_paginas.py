@@ -314,3 +314,9 @@ def test_jogos_tem_as_salas_abertas(store, mailer, clock):
     jogos = app.get("/jogos").text
     assert 'data-salas-abertas data-jogo=""' in jogos and "Nenhuma sala pública" in jogos
     assert app.get("/api/jogos/salas-abertas").json() == {"salas": []}
+
+
+def test_selecao_vem_com_os_escudos(cliente):
+    html = cliente(ManoFalso(vivas={"k7m2qx"})).get("/jogos/mano/s/k7m2qx").text
+    assert 'id="mn-times"' in html and "a.espncdn.com/i/teamlogos/soccer/500/" in html
+    assert "/static/geral/selecao.css" in html and "selecao.js" in _modulos_de("mano.js")
