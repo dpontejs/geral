@@ -1,0 +1,10 @@
+{
+  "detector": {
+    "extensions": [{ "ext": ".html.j2", "engine": "html" }],
+    "ignoreFiles": [
+      "src/geral/render/templates/**",
+      "src/geral/web/templates/email/**",
+      "src/geral/static/vendor/**"
+    ]
+  }
+}

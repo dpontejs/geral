@@ -41,7 +41,7 @@ def test_portal_scoreboard_keeps_the_names_in_lamp_yellow(client) -> None:
     board = client.get("/").text.split('id="placar"', 1)[1].split("</section>", 1)[0]
 
     assert 'class="dot"' not in board and 'class="bar"' not in board
-    assert "--team-lamp" not in board and '<li><span class="name">' in board
+    assert "--team-lamp" not in board and '"><span class="name">' in board
 
 
 def test_portal_scoreboard_clock_shows_brasilia_time(client) -> None:
@@ -64,7 +64,9 @@ def test_portal_without_edition_says_first_edition_soon(client) -> None:
     page = client.get("/").text
 
     assert "Primeira edição em breve" in page
-    assert 'href="/t/' not in page
+    # the scoreboard rows lead to every team; the cards link only an edition that exists
+    torcidas = page.split('id="torcidas"')[1].split("</section>")[0]
+    assert 'href="/t/' not in torcidas
 
 
 def test_portal_keeps_email_and_picks_after_an_error(client) -> None:
@@ -81,14 +83,15 @@ def test_team_page_shows_latest_edition_without_personal_links(client) -> None:
 
     assert page.status_code == 200
     assert UNSUBSCRIBE_PLACEHOLDER not in page.text
-    assert 'href="https://geral.test/"' in page.text
+    assert 'href="https://geral.test/unsubscribe"' in page.text
 
 
 @pytest.mark.parametrize("slug", ["vasco", "xyz"])
 def test_team_page_unknown_or_empty_is_404(client, slug) -> None:
     page = client.get(f"/t/{slug}")
 
-    assert page.status_code == 404 and "Voltar para a Geral" in page.text
+    # The way out is the page's own button ("Receber a primeira" or "Ver as torcidas").
+    assert page.status_code == 404 and 'class="btn" href="/' in page.text
 
 
 @pytest.mark.parametrize(

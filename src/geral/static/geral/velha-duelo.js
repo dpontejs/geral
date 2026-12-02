@@ -236,11 +236,11 @@
     passing = true;
     move({ estouro: true }).finally(() => (passing = false));
   });
-  $("jd-end").addEventListener("click", () => {
-    if (confirm("Os dois concordam em encerrar a partida? Vence quem tem mais casas.")) move({ encerrar: true });
+  $("jd-end").addEventListener("click", (e) => {
+    if (geral.confirmado(e.currentTarget, "Encerrar? Toque de novo")) move({ encerrar: true });
   });
-  $("jd-redraw").addEventListener("click", () => {
-    if (!confirm("Os dois concordam em sortear um tabuleiro novo? As casas são zeradas.")) return;
+  $("jd-redraw").addEventListener("click", (e) => {
+    if (!geral.confirmado(e.currentTarget, "Zerar e sortear? Toque de novo")) return;
     start(); // a fresh board and clock; the sides stay
   });
   // A duel by link: the creator's side is drawn; the duel's page keeps the token in localStorage.

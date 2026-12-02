@@ -22,7 +22,8 @@ def test_edition_page_wears_the_site_and_embeds_the_newsletter(client) -> None:
     page = client.get("/t/abc").text
 
     assert "<header>" in page and "Elefante News" in page
-    assert "ABC acerta com goleiro" in page
+    # the headline is the e-mail's own title, in the frame: the page names the edition once
+    assert "Notícias — 09/11/2026" in page and "ABC acerta com goleiro" not in page
     assert '<iframe class="edition-frame" src="/t/abc/edicao"' in page
     assert 'href="/">← Voltar para a Geral</a>' in page
 
@@ -89,7 +90,8 @@ def test_edition_page_headline_drops_the_names_already_on_the_page(client) -> No
 
     page = client.get("/t/geral").text
 
-    assert "<b>09/11/2026: Flamengo lidera</b>" in page
+    # which edition, without the names above it; the headline is the e-mail's own title
+    assert "<b>09/11/2026</b>" in page
 
 
 def section(page: str, marker: str) -> str:
@@ -155,3 +157,118 @@ def test_raw_edition_puts_the_base_inside_the_head(client, head) -> None:
 
     assert raw.startswith("<!doctype html>")
     assert f'{head}<base target="_top">' in raw
+
+
+def test_raw_edition_fits_a_phone_wide_frame(client) -> None:
+    # The e-mail is 600 px wide; inside a phone's frame it shrinks instead of being cut off.
+    publish(client, "abc")
+
+    raw = client.get("/t/abc/edicao").text
+
+    assert 'table[width="600"] { width: 100% !important; }' in raw
+    assert "img { max-width: 100%; height: auto; }" in raw
+
+
+def test_public_edition_unsubscribe_explains_instead_of_going_home(client) -> None:
+    publish(client, "abc")
+
+    raw = client.get("/t/abc/edicao").text
+
+    # No token on a public page: the link leads to the page that says to use one's own e-mail.
+    assert '/unsubscribe">s</a>' in raw
+
+
+def test_edition_page_signs_up_to_its_own_team(client) -> None:
+    publish(client, "abc")
+
+    page = client.get("/t/abc").text
+
+    assert 'href="/?time=abc#signup">Receber no e-mail</a>' in page
+
+
+def test_portal_ticks_the_team_it_was_sent_from(client) -> None:
+    page = client.get("/?time=abc").text
+
+    assert 'id="p-abc" name="team" value="abc" checked' in page
+    assert "checked" not in page.split('id="p-vasco"')[1].split(">")[0]
+
+
+def test_portal_ignores_an_unknown_team(client) -> None:
+    assert client.get("/?time=xyz").status_code == 200
+
+
+def test_team_without_edition_keeps_its_colours_and_offers_the_first(client) -> None:
+    page = client.get("/t/vasco")
+
+    assert page.status_code == 404
+    assert 'id="club-colours"' in page.text
+    assert "Almirante News" in page.text
+    assert 'href="/?time=vasco#signup"' in page.text
+
+
+def test_unknown_team_is_not_promised_an_edition(client) -> None:
+    page = client.get("/t/xyz")
+
+    assert page.status_code == 404
+    assert "Torcida não encontrada" in page.text
+    assert "ainda não tem edição" not in page.text
+
+
+def test_scoreboard_rows_lead_to_each_team(client) -> None:
+    board = section(client.get("/").text, 'id="placar"')
+
+    assert '<a href="/t/vasco"' in board and '<a href="/t/nautico"' in board
+
+
+def test_signup_error_comes_back_to_the_ticket_and_marks_the_field(client) -> None:
+    bad_email = client.post("/subscribe", data={"email": "nope", "team": "vasco"}).text
+    no_team = client.post("/subscribe", data={"email": "ana@example.com"}).text
+
+    assert 'action="/subscribe#signup"' in bad_email
+    assert 'aria-invalid="true" aria-describedby="signup-erro"' in bad_email
+    assert '<p class="error" id="signup-erro" role="alert">' in bad_email
+    assert 'role="group" aria-label="Torcidas" aria-describedby="signup-erro"' in no_team
+    assert 'aria-invalid="true"' not in no_team
+
+
+def test_ticket_names_the_club_under_each_nickname(client) -> None:
+    signup = client.get("/").text.split('id="signup"')[1].split("</form>")[0]
+
+    assert "Almirante<small>Vasco</small>" in signup
+    assert "Elefante<small>ABC</small>" in signup
+
+
+def test_team_card_without_a_headline_does_not_repeat_the_label(client) -> None:
+    publish(client, "abc", "Elefante News — Notícias — 30/11/2026")
+
+    torcidas = section(client.get("/").text, 'id="torcidas"')
+
+    assert torcidas.count("Notícias — 30/11/2026") == 1
+
+
+def test_break_shows_the_live_games_instead_of_a_promise(site) -> None:
+    intervalo = section(site.get("/").text, 'id="intervalo"')
+
+    assert 'href="/jogos/mano"' in intervalo and 'href="/jogos/prancheta"' in intervalo
+    assert "Em breve" not in intervalo
+
+
+def test_only_the_lamps_glow(client) -> None:
+    page = client.get("/").text
+
+    assert not re.search(r"nav a\[aria-current\] \{[^}]*text-shadow", page)
+
+
+def test_site_colours_and_poster_shadow_come_from_the_tokens(client) -> None:
+    from pathlib import Path
+
+    css = (
+        client.get("/").text
+        + (Path(__file__).parents[1] / "src/geral/static/geral/jogos.css").read_text()
+    )
+
+    for loose in ("#9AA88F", "#8F978A", "rgba(0, 0, 0, .2)"):
+        assert loose not in css, loose
+    for token in ("#D9D4C8", "#C9D6C2"):  # only in their own definition in :root
+        assert css.count(token) == 1, token
+    assert "--cartaz: 6px 6px 0 rgba(0, 0, 0, .35)" in css

@@ -89,7 +89,7 @@ def paginas_mano(mano: Salas, render: Callable[..., Response]) -> APIRouter:
             "message.html.j2",
             404,
             title="Sala não encontrada",
-            text="A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.",
+            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
             link_url="/jogos/mano",
             link_label="Nova sala",
         )

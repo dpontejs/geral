@@ -2,7 +2,7 @@
    draft (docs/features/prancheta-rascunho.html), every rule scoped to .pr so the shared game styles
    (jogos.css) and these never meet. The coach's board (slate green, chalk) is only the drawing
    surface; around it is the Geral: lamps for the word and the clock, paper for guesses and súmula. */
-.pr { --concrete: #8E8B84; --wash: #D3E2C6; --certo: #2F7D3A; --cartao: #C8342B;
+.pr { --concrete: #8E8B84; --wash: #D3E2C6; --certo: #2F7D3A; --cartao: var(--vermelho);
   --lousa: #2C4536; /* the coach's board: a slate green, darker and greyer than the grass */ }
 .pr button { font: inherit; color: inherit; }
 .pr [hidden] { display: none !important; }
@@ -123,7 +123,7 @@
 
 /* ---- waiting room ------------------------------------------------------------------------ */
 .pr .espera { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.pr .ticket { background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, .3); padding: 16px; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 14px; }
+.pr .ticket { background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--cartaz); padding: 16px; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 14px; }
 .pr .ticket h2 { font-size: 30px; }
 .pr .ticket p { margin: 0; }
 .pr .link { display: flex; gap: 0; }
@@ -138,12 +138,12 @@
 .pr .fine { font-size: 14px; color: var(--ink-soft); }
 .pr .vagas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pr .vagas .jog { width: auto; cursor: default; }
-.pr .vagas .vazia { height: 56px; border: 2px dashed rgba(20, 35, 26, .4); display: grid; place-items: center; font: 600 13px/1 var(--body); color: rgba(20, 35, 26, .55); text-transform: uppercase; letter-spacing: .08em; }
+.pr .vagas .vazia { height: 56px; border: 2px dashed rgba(20, 35, 26, .4); display: grid; place-items: center; font: 600 13px/1 var(--body); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; }
 .pr .entrando { animation: pr-entra .5s ease-out; }
 @keyframes pr-entra { from { transform: translateY(-8px); opacity: 0; } }
 
 /* ---- the end: the match report on paper --------------------------------------------------- */
-.pr .sumula { background: var(--paper); border: 3px solid var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, .3); padding: 16px 16px 18px; width: 100%; max-width: 780px; align-self: center; display: flex; flex-direction: column; gap: 14px;
+.pr .sumula { background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--cartaz); padding: 16px 16px 18px; width: 100%; max-width: 780px; align-self: center; display: flex; flex-direction: column; gap: 14px;
   background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(20, 35, 26, .07) 27px 28px); }
 .pr .sumula .cab { display: flex; justify-content: space-between; align-items: end; gap: 8px; border-bottom: 3px double var(--ink); padding-bottom: 8px; flex-wrap: wrap; }
 .pr .sumula .cab h2 { font-size: clamp(34px, 6vw, 52px); }
@@ -185,6 +185,7 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "placar lado" "quadro lado" "bandeja lado"; }
   .pr .palco.ao-vivo.sem-bandeja { grid-template-areas: "placar lado" "quadro lado" "quadro lado"; }
+  .pr .palco.ao-vivo.sem-bandeja .quadro { align-items: start; } /* under the board, not floating mid-air */
   .pr .lado { grid-area: lado; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .pr .lado .feed { flex: 1; }
   .pr .placar { padding: 10px 16px 12px; }
@@ -322,3 +323,11 @@
 .pr .codigo-sala { margin: 6px 0 12px; font: 700 15px/1.2 var(--body); letter-spacing: .04em; text-transform: uppercase; }
 .pr .codigo-sala strong { display: inline-block; margin-left: 8px; padding: 6px 12px; background: var(--board, #0b0b0a); color: var(--lamp, #ffc21a); font: 400 28px/1 var(--dots, monospace); letter-spacing: .18em; }
 .pr .codigo-form .link input { flex: 1; min-width: 0; font: 700 22px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; padding: 12px; background: #fff; border: 3px solid var(--ink); border-right: 0; }
+
+/* A phone lying down: the 4:3 board, the tools and the guesses don't fit in its height. */
+.pr-gire { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.pr .palco.ao-vivo) .pr-gire { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; padding: 24px; text-align: center; font-size: clamp(20px, 5vh, 30px); }
+}
+/* a phone's waiting room: who arrived, and one empty seat, not nine */
+@media (max-width: 899px) { .pr .vagas li.vazia ~ li.vazia { display: none; } }

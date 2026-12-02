@@ -1,6 +1,9 @@
 {% extends "base.html.j2" %}
 {% set label = "Geral" if jogo.escolha else jogo.nome %}
 {% block title %}7a0 · {{ label }} · Geral{% endblock %}
+{# a shared campaign: the group chat's preview tells how it went #}
+{% block og_title %}{% if jogo.compartilhada %}{% set c = jogo.compartilhada.campanha %}7a0 {{ jogo.do_nome }}: {% if c.campeao %}campeão invicto{% else %}caiu no jogo {{ c.partidas | length }}{% endif %}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_description %}{% if jogo.compartilhada %}Monte o seu: um time dos sonhos, uma época por rodada, 7 jogos para 7 vitórias.{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/setea0.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
@@ -9,29 +12,23 @@
     {% include "_game_tabs.html.j2" %}
     <div class="game-title"><h1>7a0{% if not jogo.escolha %} {{ jogo.do_nome }}{% endif %}</h1></div>
     {% if jogo.escolha %}
-    <p class="lead s7-lead">Escolha o seu clube. O dado sorteia uma época por rodada, você escala um jogador de cada uma e monta o time dos sonhos com quem já vestiu a camisa. Depois vem o mata-mata: 7 jogos, 7 vitórias, e a final é sempre o clássico. Na Geral, o dado sorteia também o clube, e o time misturado enfrenta os grandes.</p>
-    <div class="hub-grid">
-      {% if jogo.geral %}
-      <article class="board hub-card s7-geral">
-        <a class="hub-main" href="/jogos/7a0/geral">
-          <span class="lamp tag">Todos os clubes</span>
-          <h2 class="lamp title">Geral</h2>
-          <p>O dado sorteia clube e época. Final contra o mais forte dos grandes.</p>
-          <span class="go">Montar o time →</span>
-        </a>
-      </article>
-      {% endif %}
+    <p class="lead s7-lead">Escolha o clube: uma época por rodada, um jogador de cada, e o mata-mata de 7 jogos com o clássico na final.</p>
+    {# the Geral is the one featured board; the clubs are a compact list, not seven boards alike #}
+    {% if jogo.geral %}
+    <article class="board hub-card s7-geral">
+      <a class="hub-main" href="/jogos/7a0/geral">
+        <span class="lamp tag">Todos os clubes</span>
+        <h2 class="lamp title">Geral</h2>
+        <p>O dado sorteia clube e época. Final contra o mais forte dos grandes.</p>
+        <span class="go">Montar o time →</span>
+      </a>
+    </article>
+    {% endif %}
+    <ul class="s7-clubes">
       {% for c in jogo.clubes %}
-      <article class="board hub-card s7-clube">
-        <a class="hub-main" href="{{ c.url }}">
-          <span class="lamp tag">{{ c.chave }}</span>
-          <h2 class="lamp title">{{ c.nome }}</h2>
-          <p>Final: o clássico contra o {{ c.final }}.</p>
-          <span class="go">Montar o time →</span>
-        </a>
-      </article>
+      <li><a href="{{ c.url }}"><b>{{ c.nome }}</b><span>{{ c.chave }} · final contra o {{ c.final }}</span></a></li>
       {% endfor %}
-    </div>
+    </ul>
     {% endif %}
     {% if not jogo.escolha %}
     <nav class="editions" aria-label="Clubes do 7a0">
@@ -44,6 +41,7 @@
     {% endif %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/penalti.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/setea0.js?v={{ asset_version }}" defer></script>
 {% endblock %}

@@ -12,6 +12,7 @@
     </fieldset>
     <fieldset id="s7-esquemas"><legend>Esquema</legend></fieldset>
     <button class="btn" type="button" id="s7-comecar">Jogar o dado</button>
+    <button class="btn s7-continuar" type="button" id="s7-continuar" hidden>Continuar o seu time</button>
   </div>
 
   {# 1. Pick: one player per round, from the era the die drew. #}
@@ -70,7 +71,7 @@
       <div class="s7-campo" id="s7-card-campo"></div>
     </div>
     <div class="s7-acoes">
-      <button class="btn" type="button" id="s7-compartilhar" hidden>Compartilhar</button>
+      <button class="btn" type="button" id="s7-compartilhar" hidden>Compartilhar</button><span id="s7-copiado" role="status"></span>
       <a class="btn secondary" id="s7-de-novo" href="/jogos/7a0/{{ edicao }}">{% if compartilhada %}Jogar o seu{% else %}Jogar de novo{% endif %}</a>
     </div>
   </div>

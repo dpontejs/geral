@@ -105,7 +105,12 @@ def test_link_de_sala_encerrada_mostra_a_sumula(cliente, caminho):
     assert resposta.status_code == 200
     html = resposta.text
     assert 'id="mn-sumula"' in html
-    for texto in ("Marquinho", "Zé da Geral", "Pênaltis", "Sala k7m2qx · partida 1"):
+    for texto in (
+        "Marquinho",
+        "Zé da Geral",
+        "Pênaltis",
+        "Sala K7M2QX · partida 1",
+    ):  # the code as the waiting screen shows it
         assert texto in html
     assert "Marquinho venceu" in html
     # no kick-by-kick log, only the score (dev, 2026-11-26); old súmulas keep their kicks
@@ -150,7 +155,8 @@ def test_apelidos_da_sumula_escapados(cliente):
 def test_sala_inexistente_mostra_aviso(cliente):
     resposta = cliente(ManoFalso()).get("/jogos/mano/s/zzzzzz")
     assert resposta.status_code == 404  # as the Prancheta's: the notice page, not a broken game
-    assert "a sala acabou ou o servidor reiniciou" in resposta.text.lower()
+    assert "essa sala já fechou" in resposta.text.lower()
+    assert "servidor" not in resposta.text  # no ops talk to fans
     assert "Nova sala" in resposta.text
     assert 'href="/jogos/mano"' in resposta.text
 
@@ -276,3 +282,11 @@ def test_link_com_codigo_em_maiusculas_funciona(cliente):
     )
     assert resposta.status_code == 301
     assert resposta.headers["location"] == "/jogos/mano/s/k7m2qx"
+
+
+def test_mano_ensina_jogando_e_nao_abre_as_regras_sozinho(cliente):
+    html = cliente(ManoFalso()).get("/jogos/mano").text
+
+    assert 'data-game="mano" data-sozinho="nao"' in html
+    assert 'class="rules-open"' in html  # the "?" still opens them
+    assert "servidor" not in html

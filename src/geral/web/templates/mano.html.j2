@@ -16,9 +16,10 @@
     <div class="palco pr" id="palco" aria-live="polite">
       <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Mano a Mano é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
     </div>
-    <p class="credit pr">Sala privada: só entra quem tem o link ou o código. Reiniciar o servidor encerra as salas abertas.<span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
-    {% set rules_key = "mano" %}{% include "_regras.html.j2" %}
+    <p class="credit pr">Sala privada: só entra quem tem o link ou o código.<span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
+    {% set rules_key = "mano" %}{% set rules_alone = false %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script type="module" src="/static/geral/mano.js?v={{ asset_version }}"></script>
 {% endblock %}

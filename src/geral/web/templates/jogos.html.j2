@@ -5,21 +5,25 @@
 <section class="jogo hub wall">
   <div class="wrap">
     <h1>Joguinhos</h1>
-    <p class="lead">Quase todos têm um jogo novo por dia, o mesmo para todo mundo, com a edição da sua torcida e os dias anteriores. Na Carreira e na Prancheta não tem jogo do dia: jogue quantas vezes quiser.</p>
+    <p class="lead">Um jogo novo por dia, com a edição da sua torcida, e outros para jogar quando quiser.</p>
+    {# two kinds: the daily ritual first, then the games with no game of the day #}
+    {% for titulo, grupo in [("Do dia", games | selectattr("number", "ne", none) | list), ("Quando quiser", games | selectattr("number", "none") | list)] %}
+    <h2 class="hub-grupo">{{ titulo }}</h2>
     <div class="hub-grid">
-      {% for g in games %}
+      {% for g in grupo %}
       <article class="board hub-card">
         {# The whole card plays today's game; the edition links sit above that link. #}
         <a class="hub-main" href="{{ g.url }}">
           <span class="lamp tag">{% if g.number is none %}livre{% else %}#{{ g.number }} · hoje{% endif %}</span>
-          <h2 class="lamp title">{{ g.name }}</h2>
+          <h3 class="lamp title">{{ g.name }}</h3>
           <p>{{ g.desc }}</p>
           <span class="go">{% if g.number is none %}Jogar →{% else %}Jogar o de hoje →{% endif %}</span>
         </a>
-        <nav class="hub-editions" aria-label="Edições do {{ g.name }}">{% for label, url in g.edition_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</nav>
+        {% if g.edition_links | length > 1 %}<nav class="hub-editions" aria-label="Edições do {{ g.name }}">{% for label, url in g.edition_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</nav>{% endif %}
       </article>
       {% endfor %}
     </div>
+    {% endfor %}
   </div>
 </section>
 {% endblock %}

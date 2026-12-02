@@ -136,9 +136,10 @@
     if (!verdict.over) return;
     $("qe-name").textContent = verdict.reveal.nome;
     $("qe-name").classList.remove("blink");
-    $("qe-title").textContent = verdict.solved ? `Acertou em ${verdict.rows.length}!` : "Não foi dessa vez";
+    $("qe-title").textContent = geral.titulo(verdict.solved, verdict.rows.length, max);
     $("qe-final").textContent = `${verdict.reveal.nome}${verdict.reveal.posicao ? " · " + verdict.reveal.posicao : ""}`;
     finish();
+    geral.mostrarResultado($("qe-result"));
   };
 
   const judge = async () => {
@@ -208,7 +209,9 @@
     const found = matches();
     if (found.length === 1 && !day.palpites.includes(found[0].id)) guess(found[0].id);
   });
-  $("qe-give-up").addEventListener("click", () =>
+  // One tap ends the day (and the streak): the second one confirms.
+  $("qe-give-up").addEventListener("click", (e) =>
+    geral.confirmado(e.currentTarget, "Ver a resposta? Toque de novo") &&
     play(
       () => (day.desistiu = true),
       () => (day.desistiu = false),
@@ -223,20 +226,12 @@
     drawResults();
   });
 
-  $("qe-share").addEventListener("click", async () => {
+  $("qe-share").addEventListener("click", () => {
     const score = verdict.solved ? verdict.rows.length : "X";
     // Giving up before any guess still shares a line, not an empty one.
     const squares = verdict.rows.map((row) => (row.certo ? "🟩" : "🟥")).join("") || "🏳️";
     const text = `Quem é? #${number} · ${label} ${score}/${max}\n${squares}\n${location.href}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        $("qe-copied").textContent = "Copiado!";
-      }
-    } catch {
-      /* the user closed the share sheet */
-    }
+    geral.compartilhar($("qe-copied"), text);
   });
 
   drawResults();

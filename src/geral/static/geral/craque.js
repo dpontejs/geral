@@ -113,10 +113,11 @@
     const r = verdict.reveal;
     $("cd-result").hidden = !r;
     if (!r) return;
-    $("cd-title").textContent = verdict.solved ? `Acertou em ${verdict.rows.length}!` : "Não foi dessa vez";
+    $("cd-title").textContent = geral.titulo(verdict.solved, verdict.rows.length, max);
     $("cd-final").textContent = r.nome;
     $("cd-fact").textContent = `${r.completo} · ${r.posicao} · ${r.epoca}. ${r.fato}`;
     finish();
+    geral.mostrarResultado($("cd-result"));
   };
 
   const judge = async () => {
@@ -214,19 +215,11 @@
     paint();
   });
 
-  $("cd-share").addEventListener("click", async () => {
+  $("cd-share").addEventListener("click", () => {
     const score = verdict.solved ? verdict.rows.length : "X";
     const lines = verdict.rows.map((marks) => marks.map((m) => EMOJI[m]).join(""));
     const text = `Craque do dia #${number} · ${label} ${score}/${max}\n${lines.join("\n")}\n${location.href}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        $("cd-copied").textContent = "Copiado!";
-      }
-    } catch {
-      /* the user closed the share sheet */
-    }
+    geral.compartilhar($("cd-copied"), text);
   });
 
   paint();

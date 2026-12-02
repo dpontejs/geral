@@ -49,6 +49,26 @@
     ["s7-inicio", "s7-escalar", "s7-jogos", "s7-fim"].forEach((t) => ($(t).hidden = t !== id));
 
   let estado;
+  let foraDePosicao = null; // the slot tapped once for a player who doesn't fit it
+  // The team being built (or the campaign under way), kept in the browser: a reload, a switch of
+  // app or a tap on another club does not lose it. Back in the campaign, the games replay the
+  // same (same picks, same seed, same kicks taken).
+  const GUARDA = `7a0:${jogo.edicao}:em-andamento`;
+  const guardar = () => {
+    try {
+      const { escolhido, simulando, jogando, ocupado, ...resto } = estado;
+      localStorage.setItem(GUARDA, JSON.stringify(resto));
+    } catch {
+      /* private mode or full storage: the team just isn't kept */
+    }
+  };
+  const esquecer = () => {
+    try {
+      localStorage.removeItem(GUARDA);
+    } catch {
+      /* nothing to forget */
+    }
+  };
   const novo = () => ({
     modo: "classico",
     esquema: Object.keys(jogo.esquemas).includes("4-3-3") ? "4-3-3" : Object.keys(jogo.esquemas)[0],
@@ -88,7 +108,9 @@
     caixa.textContent = erro.message;
     caixa.hidden = false;
     rolar(caixa);
-    if (erro.atualizado) setTimeout(() => location.reload(), 2500);
+    if (!erro.atualizado) return;
+    esquecer(); // the game changed: a kept team would tell another story
+    setTimeout(() => location.reload(), 2500);
   }
 
   // --- 0. start ------------------------------------------------------------------------------
@@ -159,6 +181,7 @@
     estado.versao = r.versao;
     estado.oferta = r;
     estado.escolhido = null;
+    guardar();
     desenharEscalar();
   }
 
@@ -204,7 +227,8 @@
     const modo = estado.modo === "almanaque" ? "Almanaque" : "Clássico";
     $("s7-rodada").textContent =
       `Rodada ${estado.rodada + 1} de ${RODADAS} · ${estado.esquema} · ${modo}`;
-    $("s7-epoca").textContent = GERAL ? rotuloDe(o.epoca) : `${jogo.nome} · ${o.epoca.rotulo}`;
+    // a club's page already says the club (title, offer): the board says only the era
+    $("s7-epoca").textContent = GERAL ? rotuloDe(o.epoca) : o.epoca.rotulo;
     const trocar = $("s7-trocar");
     trocar.textContent = `Trocar época (${o.trocas_restantes})`;
     trocar.disabled = o.trocas_restantes <= 0;
@@ -236,6 +260,8 @@
     }
     root.classList.toggle("s7-escolhendo", Boolean(estado.escolhido));
     $("s7-dica").hidden = !estado.escolhido;
+    if (estado.escolhido)
+      $("s7-dica").textContent = `Escalando ${partes(estado.escolhido.nome).curto} (${estado.escolhido.posicoes[0]}): toque numa vaga do campo`;
     desenharCampo($("s7-campo"), estado.esquema, estado.vagas, true);
   }
 
@@ -243,6 +269,7 @@
     const op = e.target.closest(".s7-op");
     if (!op || op.disabled || estado.ocupado) return;
     estado.escolhido = estado.oferta.jogadores.find((j) => j.id === op.dataset.id);
+    foraDePosicao = null;
     desenharEscalar();
     if (innerWidth <= 760) rolar($("s7-campo"));
   });
@@ -251,6 +278,16 @@
     const vaga = e.target.closest(".s7-vaga.livre:not(.ocupada)");
     if (!vaga || !estado.escolhido || estado.ocupado) return;
     const i = Number(vaga.dataset.vaga);
+    // Out of position the player plays far below himself (a field player in goal, almost
+    // nothing): the slot asks once more before taking him.
+    if (!vaga.classList.contains("encaixa") && foraDePosicao !== i) {
+      foraDePosicao = i;
+      const dica = $("s7-dica");
+      dica.textContent = `${partes(estado.escolhido.nome).curto} (${estado.escolhido.posicoes[0]}) fora de posição rende bem menos. Toque de novo nessa vaga para confirmar.`;
+      dica.hidden = false;
+      return;
+    }
+    foraDePosicao = null;
     estado.escolhas.push({
       rodada: estado.rodada,
       troca: estado.troca,
@@ -301,6 +338,7 @@
   function comecarJogos() {
     partidas.length = 0;
     estado.n = 1;
+    guardar();
     tela("s7-jogos");
     rolar($("s7-jogos"));
     jogar();
@@ -342,7 +380,6 @@
     estado.n += 1;
     if (estado.simulando) return jogar();
     const proximo = proximoAdversario();
-    $("s7-situacao").textContent += ` · próximo: ${nomeDe(proximo)}`;
     escalacao(proximo, "Próximo");
     estado.jogando = false;
     acoes("todas");
@@ -501,9 +538,10 @@
     $("s7-gols-nos").textContent = String(pedido.nosso);
     $("s7-gols-eles").textContent = String(pedido.deles);
     pontos(pedido.disputa, adversario);
-    $("s7-situacao").textContent =
-      `Pênaltis: ${jogo.nome} ${feitos(pedido.disputa.nossas)} × ` +
-      `${feitos(pedido.disputa.deles)} ${adversario} · bate ${pedido.cobrador}`;
+    // the shootout's score is on the strip over the pitch and on the minigame's board: the
+    // big board and the status line don't say it a third and fourth time
+    $("s7-pontos").hidden = true;
+    $("s7-situacao").textContent = `Pênaltis · bate ${pedido.cobrador}`;
     const palco = $("s7-penalti");
     if (palco.hidden) {
       // the first kick of the shootout; the pitch then stays up until it ends, so the page
@@ -603,6 +641,7 @@
   }
 
   function terminar(campanha, codigo) {
+    esquecer();
     desenharCard(campanha);
     const compartilhar = $("s7-compartilhar");
     compartilhar.hidden = !codigo;
@@ -611,18 +650,7 @@
       const texto =
         `7a0 ${jogo.do_nome}: ` +
         (campanha.campeao ? "campeão invicto 🏆" : `caí no jogo ${campanha.partidas.length}`);
-      compartilhar.onclick = async () => {
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: `7a0 ${jogo.do_nome}`, text: texto, url });
-          } catch {
-            /* closed the share sheet */
-          }
-          return;
-        }
-        await navigator.clipboard?.writeText(`${texto} ${url}`);
-        compartilhar.textContent = "Link copiado";
-      };
+      compartilhar.onclick = () => geral.compartilhar($("s7-copiado"), texto, url);
     }
     tela("s7-fim");
     rolar($("s7-fim"), true);
@@ -638,4 +666,21 @@
   }
   montarInicio();
   tela("s7-inicio");
+  let guardado = null;
+  try {
+    guardado = JSON.parse(localStorage.getItem(GUARDA));
+  } catch {
+    /* nothing kept, or unreadable */
+  }
+  if (guardado && guardado.oferta) {
+    const continuar = $("s7-continuar");
+    continuar.hidden = false;
+    continuar.addEventListener("click", () => {
+      estado = { ...novo(), ...guardado };
+      if (estado.rodada < RODADAS) {
+        tela("s7-escalar");
+        desenharEscalar();
+      } else comecarJogos();
+    });
+  }
 })();

@@ -61,5 +61,6 @@
     {% set rules_key = "velha-duelo" %}{% set rules %}Dois jogadores no mesmo aparelho, X contra O; o X começa.|{{ seconds }} segundos por vez para achar um jogador do cruzamento. Errou ou estourou, passa a vez.|Cada jogador vale uma vez só, para os dois.|Três em linha vence. Seis vezes seguidas sem casa, ou tabuleiro cheio: vence quem tem mais casas.|Na revanche, quem não começou começa.{% endset %}{% set rules = rules.split("|") %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/velha-duelo.js?v={{ asset_version }}" defer></script>
 {% endblock %}

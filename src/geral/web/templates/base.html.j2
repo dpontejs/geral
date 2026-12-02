@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Geral · todas as torcidas numa Geral só{% endblock %}</title>
 <meta name="description" content="Newsletters de futebol, uma por torcida: notícias do seu time antes e depois de cada jogo, resumidas por IA, com placar, estatísticas e tabela.">
-<meta property="og:title" content="Geral">
-<meta property="og:description" content="Todas as torcidas numa Geral só: a newsletter do seu time antes e depois de cada jogo.">
+<meta property="og:title" content="{% block og_title %}Geral{% endblock %}">
+<meta property="og:description" content="{% block og_description %}Todas as torcidas numa Geral só: a newsletter do seu time antes e depois de cada jogo.{% endblock %}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ public_url }}/">
 <meta property="og:site_name" content="Geral">
@@ -45,6 +45,10 @@
   /* small light text on the striped grass: a dark halo keeps it readable on the lighter stripe */
   --on-grass: 0 1px 2px var(--turf), 0 0 6px rgba(14, 51, 32, .6);
   --wash: #D3E2C6; /* the field away from the stands: plain grass, marked in white */
+  --on-board: #D9D4C8; /* body text on the lamp board: unlit, below the lamps */
+  --on-turf: #C9D6C2; /* small print on the dark turf (footer) */
+  --cartaz: 6px 6px 0 rgba(0, 0, 0, .35); /* the poster shadow: paper pasted on paper */
+  --vermelho: #B23A2A; /* the bad side in the games: risky, missed, red card, traitor */
   --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --stencil: "Big Shoulders Stencil Display", "Big Shoulders Display", Impact, sans-serif;
   --dots: "Doto", ui-monospace, monospace;
@@ -58,6 +62,7 @@ body { margin: 0; background: var(--wash); color: var(--ink); font: 17px/1.5 var
 .wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppercase; line-height: .92; margin: 0; text-wrap: balance; }
 a { color: inherit; }
+p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--ticket); outline-offset: 2px; }
 
 /* painel de lâmpadas */
@@ -77,7 +82,7 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 nav { display: flex; flex-wrap: wrap; gap: 4px; font: 800 17px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
 nav a { text-decoration: none; padding: 13px 12px; }
 nav a:hover { color: var(--lamp); }
-nav a[aria-current] { color: var(--lamp); box-shadow: inset 0 -4px 0 var(--lamp); text-shadow: 0 0 8px rgba(255, 194, 26, .45); }
+nav a[aria-current] { color: var(--lamp); box-shadow: inset 0 -4px 0 var(--lamp); } /* lit, not glowing: only lamps glow */
 nav a.cta { background: var(--ticket); color: var(--ink); }
 nav a.cta:hover { background: var(--lamp); color: var(--ink); }
 
@@ -89,7 +94,7 @@ nav a.cta:hover { background: var(--lamp); color: var(--ink); }
 .hero .wrap { display: flex; flex-direction: column; gap: 24px; padding-block: 40px 48px; }
 .hero h1 { font-size: clamp(52px, 9vw, 124px); color: #fff; text-shadow: 5px 5px 0 var(--turf); }
 .hero .lead { margin: 0; max-width: none; font-size: 19px; background: var(--paper); padding: 14px 18px; border: 3px solid var(--turf); }
-.scoreboard { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .5fr) minmax(0, 1.4fr); border: 10px solid var(--turf); box-shadow: inset 0 0 0 3px #000, 6px 6px 0 rgba(0, 0, 0, .35); }
+.scoreboard { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .5fr) minmax(0, 1.4fr); border: 10px solid var(--turf); box-shadow: inset 0 0 0 3px #000, var(--cartaz); }
 .scoreboard > div { min-width: 0; border-right: 6px solid #000; }
 .scoreboard > div:last-child { border-right: 0; }
 .scoreboard .play { display: flex; align-items: center; padding: 16px; }
@@ -105,6 +110,10 @@ nav a.cta:hover { background: var(--lamp); color: var(--ink); }
 .ranking.lamps li { grid-template-columns: minmax(0, 1fr) auto; }
 /* The font's colon looked like a "+": two lamps drawn instead. */
 .clock .colon { display: inline-block; width: .32em; height: .62em; margin: 0 .06em; vertical-align: .08em; background: radial-gradient(circle at 50% 15%, var(--lamp) 0 .07em, transparent .085em), radial-gradient(circle at 50% 85%, var(--lamp) 0 .07em, transparent .085em); filter: drop-shadow(0 0 4px rgba(255, 194, 26, .6)); }
+/* Each row is the way to its team: the lamps stay, an underline lights on hover and focus. */
+.ranking.lamps li { display: block; padding: 0; }
+.ranking.lamps a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 7px 22px; text-decoration: none; }
+.ranking.lamps a:hover .name, .ranking.lamps a:focus-visible .name { text-decoration: underline 3px; text-underline-offset: 6px; }
 .ranking .name, .ranking .n { font-size: clamp(26px, 3.4vw, 46px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ranking .n { font-variant-numeric: tabular-nums; }
 
@@ -125,6 +134,8 @@ nav a.cta:hover { background: var(--lamp); color: var(--ink); }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .pick { position: relative; display: inline-flex; align-items: center; gap: 8px; border: 3px solid var(--ink); padding: 5px 14px 5px 5px; cursor: pointer; background: var(--paper); font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; min-height: 46px; }
 .pick img { width: 32px; height: 32px; flex: none; }
+.pick span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pick small { font: 600 13px/1.1 var(--body); text-transform: none; letter-spacing: 0; }
 .pick input { position: absolute; opacity: 0; pointer-events: none; }
 .pick:has(input:checked) { background: var(--c); color: #fff; border-color: var(--c); }
 .pick:has(input:focus-visible) { outline: 3px solid var(--ticket); outline-offset: 2px; }
@@ -147,12 +158,13 @@ section.block .wrap { padding-block: 8px 52px; }
 .torcida .club { font-weight: 600; font-size: 14px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
 .torcida .last { flex: 1; margin: 0; font-size: 16px; }
 .torcida .last b { display: block; font: 800 15px/1.2 var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
-.torcida .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 2px dashed #9AA88F; padding-top: 10px; font-weight: 600; font-size: 15px; }
+.torcida .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 2px dashed var(--concrete-lt); padding-top: 10px; font-weight: 600; font-size: 15px; }
 .torcida .foot a { font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; text-decoration: none; border-bottom: 3px solid var(--c); padding: 8px 0 3px; }
 
-.pedir-strip { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 18px 22px; background: var(--paper); color: var(--ink); border: 3px dashed var(--turf); text-decoration: none; }
+/* the last card of the torcidas grid: dashed, the place a new team will take */
+.pedir-strip { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 18px 22px; background: var(--paper); color: var(--ink); border: 3px dashed var(--turf); text-decoration: none; }
 .pedir-strip > b { font: 900 26px/1 var(--display); text-transform: uppercase; }
-.pedir-strip span { flex: 1 1 320px; }
+.pedir-strip span { flex: 1; }
 .pedir-strip .go { flex: 0 0 auto; font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--turf); }
 .pedir-strip:hover { border-style: solid; border-color: var(--ticket); }
 
@@ -185,21 +197,22 @@ section.block .wrap { padding-block: 8px 52px; }
 .intervalo.wall .wrap { padding-bottom: 64px; }
 .intervalo.wall::before { display: none; } /* the circle would cross the intro text */
 .intervalo.wall h2 { color: #fff; text-shadow: 4px 4px 0 var(--turf); }
-.intervalo.wall .head p { color: var(--on-pitch); text-shadow: var(--on-grass); }
+/* small text on paper, as the hero's lead: light text on the stripes failed contrast */
+.intervalo.wall .head p { background: var(--paper); color: var(--ink); border: 3px solid var(--turf); padding: 10px 14px; }
 .intervalo .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
-.mini { padding: 20px; display: flex; flex-direction: column; gap: 12px; color: #D9D4C8; border: 8px solid var(--turf); min-width: 0; }
+.mini { padding: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--on-board); border: 8px solid var(--turf); min-width: 0; }
 .mini .lamp.tag { font-size: 15px; opacity: .75; }
 .mini .lamp.title { font-size: 30px; line-height: 1.1; }
 .mini p { margin: 0; font-size: 15px; flex: 1; }
 .play-card { text-decoration: none; }
 .play-card:hover { border-color: var(--ticket); }
-.intervalo .head .more { color: var(--lamp); font-weight: 700; white-space: nowrap; }
-.mini .go.soon { color: #8F978A; }
+.intervalo .head .more { color: var(--turf); font-weight: 700; white-space: nowrap; }
 .mini .go { margin-top: auto; font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--lamp); }
 
-footer { background: var(--turf); color: #C9D6C2; }
+footer { background: var(--turf); color: var(--on-turf); }
 footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; }
 
+@media (min-width: 901px) { .intervalo .grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 900px) {
   .scoreboard { grid-template-columns: 1fr; }
   .scoreboard > div { border-right: 0; border-bottom: 6px solid #000; }
@@ -213,9 +226,27 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
   .halfway { margin: 96px 0 40px; }
   .wall::before { right: -110px; top: -110px; width: 200px; height: 200px; }
   .ticket .stub { flex-basis: 100%; border-right: 0; border-bottom: 3px dashed var(--ink); }
-  .ranking li { gap: 10px; padding: 6px 14px; }
+  .ranking.lamps a { gap: 10px; padding: 6px 14px; }
   .why img { width: 140px; height: 140px; }
   .brand b { font-size: 32px; }
+  .central-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 10px; }
+  .central-card { padding: 12px; }
+  .central-card .big { font-size: 22px; }
+  .intervalo .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 10px; }
+  .mini { padding: 14px; border-width: 6px; gap: 8px; }
+  .mini .lamp.title { font-size: 20px; }
+  .mini p { display: none; } /* the name says the game; its page explains it */
+  /* one row of nav on a phone: the brand already leads home, and the hub has its own way to
+     ask for a team */
+  header .wrap { padding-block: 8px; gap: 4px; }
+  .brand img { width: 40px; height: 40px; }
+  nav { gap: 0; font-size: 16px; }
+  nav a { padding: 12px 8px; }
+  nav a[href="/"], nav a[href="/pedir"] { display: none; }
+  .edition-head .wrap { gap: 12px; padding-block: 12px 24px; }
+  .edition-head h1 { font-size: 40px; }
+  .edition-head .lead { font-size: 16px; padding: 10px 12px; }
+  .edition-body .wrap { padding-block: 16px 40px; }
 }
 
 /* página da edição */
@@ -226,7 +257,7 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
 .back { font: 800 17px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; color: #fff; text-decoration: none; padding: 10px 0; text-shadow: var(--on-grass); }
 .back:hover { color: var(--lamp); }
 .edition-body .wrap { padding-block: 32px 56px; }
-.edition-frame { display: block; width: 100%; max-width: 680px; height: 1400px; margin: 0 auto; border: 3px solid var(--ink); background: #fff; box-shadow: 6px 6px 0 rgba(0, 0, 0, .2); }
+.edition-frame { display: block; width: 100%; max-width: 680px; height: 1400px; margin: 0 auto; border: 3px solid var(--ink); background: #fff; box-shadow: var(--cartaz); }
 
 /* páginas de mensagem */
 .msg .wrap { padding-block: 56px 72px; max-width: 760px; }

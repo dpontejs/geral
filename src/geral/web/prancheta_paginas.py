@@ -63,7 +63,7 @@ def paginas_prancheta(prancheta: Salas, render: Callable[..., Response]) -> APIR
             "message.html.j2",
             404,
             title="Sala não encontrada",
-            text="A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.",
+            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
             link_url="/jogos/prancheta",
             link_label="Nova sala",
         )

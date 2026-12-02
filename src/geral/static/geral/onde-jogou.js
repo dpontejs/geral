@@ -159,7 +159,8 @@
         const li = el("li");
         const button = el("button", `club ${marks.get(club.nome) || ""}`.trim());
         button.type = "button";
-        button.append(el("span", "club-name", club.nome), el("span", "club-country", club.pais));
+        // the name the stands use ("Ponte Preta"); the registered one stays in the title and the guess
+        button.append(el("span", "club-name", club.apelidos[0] || club.nome), el("span", "club-country", club.pais));
         button.title = club.nome; // the full name when two lines cut it
         button.disabled = marks.has(club.nome) || busy;
         button.addEventListener("click", () => guess(club.nome));
@@ -209,9 +210,10 @@
     $("oj-result").hidden = !verdict.over;
     drawResults();
     if (!verdict.over) return;
-    $("oj-title").textContent = verdict.solved ? "Carreira completa!" : "Fim de jogo";
+    $("oj-title").textContent = verdict.solved ? "Carreira completa! Conhece a bola" : "Faltou clube nessa carreira";
     $("oj-final").textContent = `${verdict.achados} de ${verdict.total} clubes`;
     finish();
+    geral.mostrarResultado($("oj-result"));
   };
 
   const judge = async () => {
@@ -283,26 +285,20 @@
     page += 1;
     drawResults();
   });
-  $("oj-give-up").addEventListener("click", () =>
+  // One tap ends the day (and the streak): the second one confirms.
+  $("oj-give-up").addEventListener("click", (e) =>
+    geral.confirmado(e.currentTarget, "Ver a resposta? Toque de novo") &&
     play(
       () => (day.desistiu = true),
       () => (day.desistiu = false),
     ),
   );
 
-  $("oj-share").addEventListener("click", async () => {
+  $("oj-share").addEventListener("click", () => {
     const found = verdict.achados;
     const squares = "🟩".repeat(found) + "⬛".repeat(verdict.total - found);
     const text = `Onde jogou? #${number} · ${label} ${found}/${verdict.total}\n${squares}\n${location.href}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        $("oj-copied").textContent = "Copiado!";
-      }
-    } catch {
-      /* the user closed the share sheet */
-    }
+    geral.compartilhar($("oj-copied"), text);
   });
 
   drawCountries();

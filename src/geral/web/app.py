@@ -729,15 +729,29 @@ def create_app(
     def index(request: Request):
         if request.url.hostname and request.url.hostname.lower() in legacy_hosts:
             return RedirectResponse(f"{public_url}/", status_code=301)
-        return portal(request)
+        # From a team's page ("Receber no e-mail"): its pick comes ticked.
+        picked = [s for s in request.query_params.getlist("time") if s in joinable]
+        return portal(request, picked=picked)
 
-    def no_edition(request: Request) -> HTMLResponse:
+    def no_edition(request: Request, team: str) -> HTMLResponse:
+        if team not in catalog:
+            return message(
+                request,
+                "Torcida não encontrada",
+                "Não achamos essa torcida na Geral. Veja as que já estão aqui ou peça a sua.",
+                status=404,
+                link_url="/#torcidas",
+                link_label="Ver as torcidas",
+            )
+        newsletter = catalog[team].newsletter
         return message(
             request,
-            "Edição não encontrada",
-            "Essa torcida ainda não tem edição publicada. Volte para a Geral e se inscreva "
-            "para receber a primeira.",
+            f"{newsletter}: primeira edição a caminho",
+            f"A {newsletter} ainda não saiu. Entre na Geral para receber a primeira.",
             status=404,
+            club=club_palette(clubs.get(team)),
+            link_url=f"/?time={team}#signup",
+            link_label="Receber a primeira",
         )
 
     @app.get("/t/{team}", response_class=HTMLResponse)
@@ -745,7 +759,7 @@ def create_app(
         """The team's latest edition inside the site's frame (header, way back home)."""
         edition = store.latest_edition(team) if team in catalog else None
         if edition is None:
-            return no_edition(request)
+            return no_edition(request, team)
         newsletter = catalog[team].newsletter
         # "Geral — Edição geral — 09/11/2026: ..." or "Elefante News — Notícias — ...": no names
         headline = edition.subject.removeprefix("Geral — ").removeprefix(f"{newsletter} — ")
@@ -762,11 +776,19 @@ def create_app(
         """The newsletter itself, as e-mailed; personal links point to the portal."""
         edition = store.latest_edition(team) if team in catalog else None
         if edition is None:
-            return no_edition(request)
-        # A public page: no bet card (the links are personal) and no personal unsubscribe.
-        html = personalize(edition.html, None).replace(UNSUBSCRIBE_PLACEHOLDER, f"{public_url}/")
-        # Shown in a frame on /t/<team>: its links open on the whole page.
-        base = '<base target="_top">'
+            return no_edition(request, team)
+        # A public page: no bet card (the links are personal) and no personal unsubscribe, so
+        # the link leads to the page that says to use the one in one's own e-mail.
+        html = personalize(edition.html, None).replace(
+            UNSUBSCRIBE_PLACEHOLDER, f"{public_url}/unsubscribe"
+        )
+        # Shown in a frame on /t/<team>: its links open on the whole page; on a phone the
+        # 600 px e-mail shrinks to the frame instead of being cut off on the right.
+        base = (
+            '<base target="_top"><style>@media (max-width: 600px) { '
+            'table[width="600"] { width: 100% !important; } '
+            "img { max-width: 100%; height: auto; } }</style>"
+        )
         head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
         if head:
             html = html[: head.end()] + base + html[head.end() :]
@@ -801,11 +823,21 @@ def create_app(
         picked = [t.slug for t in chosen]
         if not is_valid_email(email):
             return portal(
-                request, 400, error="Digite um e-mail válido.", email=email, picked=picked
+                request,
+                400,
+                error="Digite um e-mail válido.",
+                error_field="email",
+                email=email,
+                picked=picked,
             )
         if not chosen:
             return portal(
-                request, 400, error="Escolha pelo menos uma torcida.", email=email, picked=picked
+                request,
+                400,
+                error="Escolha pelo menos uma torcida.",
+                error_field="team",
+                email=email,
+                picked=picked,
             )
         client_ip = request.client.host if request.client else "unknown"
         if not limiter.allow(client_ip, now()):
@@ -948,7 +980,8 @@ def create_app(
         return message(
             request,
             "Link inválido",
-            "Não reconhecemos esse link de descadastro. Use o link do rodapé de uma edição.",
+            "Não reconhecemos esse link de descadastro. Use o link do rodapé do e-mail que "
+            "você recebeu.",
             status=400,
         )
 

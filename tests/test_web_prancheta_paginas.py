@@ -98,7 +98,8 @@ def test_sumula_de_cada_partida_no_seu_link(cliente):
 def test_sala_inexistente_mostra_aviso(cliente):
     resposta = cliente(PranchetaFalsa()).get("/jogos/prancheta/s/ZZZZZZ")
     assert resposta.status_code == 404
-    assert "a sala acabou ou o servidor reiniciou" in resposta.text.lower()
+    assert "essa sala já fechou" in resposta.text.lower()
+    assert "servidor" not in resposta.text  # no ops talk to fans
     assert "Nova sala" in resposta.text
     assert 'href="/jogos/prancheta"' in resposta.text
 

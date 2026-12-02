@@ -15,7 +15,7 @@
       <div class="board">
         <ol class="ranking lamps" aria-label="Placar da Geral: inscritos por torcida">
           {% for team in ranking %}
-          <li><span class="name">{{ team.newsletter | replace(" News", "") }}</span><span class="n">{{ counts.get(team.slug, 0) }}</span></li>
+          <li><a href="/t/{{ team.slug }}"><span class="name">{{ team.newsletter | replace(" News", "") }}</span><span class="n">{{ counts.get(team.slug, 0) }}</span></a></li>
           {% endfor %}
         </ol>
       </div>
@@ -27,7 +27,7 @@
 <section class="signup">
   <div class="wrap">
     <div class="area">
-    <form class="ticket" method="post" action="/subscribe" id="signup">
+    <form class="ticket" method="post" action="/subscribe#signup" id="signup">
       <div class="stub">
         <h2>Ingresso<br>Geral</h2>
         <span>Grátis · em pé · sai quando quiser</span>
@@ -35,17 +35,17 @@
       </div>
       <div class="body">
         <h3>Escolha suas torcidas</h3>
-        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if error %}<p class="error" id="signup-erro" role="alert">{{ error }}</p>{% endif %}
         <div class="hidden-field" aria-hidden="true"><label for="website">Não preencha</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="picks" role="group" aria-label="Torcidas">
+        <div class="picks" role="group" aria-label="Torcidas"{% if error_field == "team" %} aria-describedby="signup-erro"{% endif %}>
           {% for team in teams %}
-          <label class="pick" style="--c: {{ team.accent }}"><input type="checkbox" id="p-{{ team.slug }}" name="team" value="{{ team.slug }}"{% if team.slug in picked %} checked{% endif %}><img src="/static/{{ team.slug }}/icon-512.png" alt="">{{ team.newsletter | replace(" News", "") }}</label>
+          <label class="pick" style="--c: {{ team.accent }}"><input type="checkbox" id="p-{{ team.slug }}" name="team" value="{{ team.slug }}"{% if team.slug in picked %} checked{% endif %}><img src="/static/{{ team.slug }}/icon-512.png" alt=""><span>{{ team.newsletter | replace(" News", "") }}<small>{{ team.name }}</small></span></label>
           {% endfor %}
-          {% if general %}<label class="pick" style="--c: {{ general.accent }}"><input type="checkbox" id="p-{{ general.slug }}" name="team" value="{{ general.slug }}"{% if general.slug in picked %} checked{% endif %}><img src="/static/{{ general.slug }}/icon-512.png" alt="">{{ general.newsletter }}</label>{% endif %}
+          {% if general %}<label class="pick" style="--c: {{ general.accent }}"><input type="checkbox" id="p-{{ general.slug }}" name="team" value="{{ general.slug }}"{% if general.slug in picked %} checked{% endif %}><img src="/static/{{ general.slug }}/icon-512.png" alt=""><span>{{ general.newsletter }}<small>Série A à D</small></span></label>{% endif %}
         </div>
         <p class="fine">Seu time não está aqui? <a href="/pedir">Peça o seu →</a></p>
         <div class="row">
-          <label class="field" for="email">Seu e-mail<input id="email" name="email" type="email" placeholder="voce@email.com" autocomplete="email" value="{{ email or '' }}" required></label>
+          <label class="field" for="email">Seu e-mail<input id="email" name="email" type="email" placeholder="voce@email.com" autocomplete="email" value="{{ email or '' }}" required{% if error_field == "email" %} aria-invalid="true" aria-describedby="signup-erro"{% endif %}></label>
           <button class="btn" type="submit">Passar na roleta</button>
         </div>
         <p class="fine">Você confirma pelo e-mail e sai com um clique, de cada torcida ou de tudo.</p>
@@ -69,7 +69,7 @@
         <img src="/static/{{ team.slug }}/icon-512.png" alt="Mascote da {{ team.newsletter }}">
         <div><h3>{{ team.newsletter }}</h3><div class="club">{{ team.name }}{% if team.league_name %} · {{ team.league_name }}{% endif %}</div></div>
         {% if ed %}{% set rest = ed.subject.split(" — ", 1)[-1] %}{% set label, _, headline = rest.partition(": ") %}
-        <p class="last"><b>{{ label }}</b>{{ headline or label }}</p>
+        <p class="last"><b>{{ label }}</b>{{ headline }}</p>
         {% else %}
         <p class="last"><b>Em breve</b>Primeira edição em breve</p>
         {% endif %}
@@ -81,19 +81,19 @@
         <img src="/static/{{ general.slug }}/icon-512.png" alt="O geraldino, mascote da Geral">
         <div><h3>{{ general.newsletter }}</h3><div class="club">Série A à D · toda segunda</div></div>
         {% if ed %}{% set rest = ed.subject.split(" — ", 2)[-1] %}{% set label, _, headline = rest.partition(": ") %}
-        <p class="last"><b>{{ label }}</b>{{ headline or label }}</p>
+        <p class="last"><b>{{ label }}</b>{{ headline }}</p>
         {% else %}
         <p class="last"><b>Nova</b>O futebol brasileiro da semana numa edição só: resultados, tabela e o que importa.</p>
         {% endif %}
         <div class="foot"><span>Toda segunda</span>{% if ed %}<a href="/t/{{ general.slug }}">Ler a edição</a>{% else %}<a href="#signup">Assinar</a>{% endif %}</div>
       </article>
       {% endif %}
+      <a class="pedir-strip" href="/pedir">
+        <b>Seu time não está aqui?</b>
+        <span>Peça a sua torcida. Quando juntar gente, a gente acende a newsletter e te avisa.{% if top_request %} Mais pedido: <b>{{ top_request.name }}</b> ({{ top_request.votes }}).{% endif %}</span>
+        <span class="go">Pedir →</span>
+      </a>
     </div>
-    <a class="pedir-strip" href="/pedir">
-      <b>Seu time não está aqui?</b>
-      <span>Peça a sua torcida. Quando juntar gente, a gente acende a newsletter e te avisa.{% if top_request %} Mais pedido: <b>{{ top_request.name }}</b> ({{ top_request.votes }}).{% endif %}</span>
-      <span class="go">Pedir →</span>
-    </a>
   </div>
 </section>
 
@@ -172,12 +172,18 @@
         <p>Três linhas, três colunas: ache um jogador para cada cruzamento de clube, Seleção, Copa, país e posição.</p>
         <span class="go">Jogar →</span>
       </a>
-      <div class="board mini">
-        <span class="lamp tag">Em breve</span>
-        <span class="lamp title">Bolão</span>
-        <p>Palpite com um clique no e-mail do pré-jogo. Quem acerta mais leva a torcida no placar.</p>
-        <span class="go soon">Em breve</span>
-      </div>
+      <a class="board mini play-card" href="/jogos/mano">
+        <span class="lamp tag">Com um amigo</span>
+        <span class="lamp title">Mano a Mano</span>
+        <p>Batedor contra goleiro: disputa de pênaltis contra o bot ou contra um amigo, numa sala que você manda pelo link.</p>
+        <span class="go">Jogar →</span>
+      </a>
+      <a class="board mini play-card" href="/jogos/prancheta">
+        <span class="lamp tag">Com a turma</span>
+        <span class="lamp title">Prancheta</span>
+        <p>Desenhe lances e craques enquanto a turma tenta adivinhar, ao vivo, numa sala que você manda pelo link.</p>
+        <span class="go">Jogar →</span>
+      </a>
     </div>
   </div>
 </section>
