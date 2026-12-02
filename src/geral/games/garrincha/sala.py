@@ -88,7 +88,7 @@ class Sala(SalaDeDois):
         self._chute = self._lado = None
         if self.nivel is not None:
             # the past finishes where the human held the role the bot faces now
-            chutes = self._finalizacoes_de(atacante=1 - self._atacante)
+            chutes = self._finalizacoes_de(atacante=self._atacante)
             if self._atacante == 1:
                 self._chute = bot.chutar(self.nivel, chutes, self._rng)
             else:

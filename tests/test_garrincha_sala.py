@@ -197,3 +197,30 @@ def test_cinco_posses_e_morte_subita():
 
 def test_modulo_exporta_os_tempos():
     assert DRIBLE.total_seconds() == 2.5 and sala_mod.PRAZO_ESCOLHA == PRAZO_ESCOLHA
+
+
+def test_bot_dificil_le_os_chutes_do_humano():
+    """Ana always aims at the left third: the hard bot keeping her finishes dives left."""
+    lados = Counter()
+    for semente in range(40):
+        sala = Sala("sala01", "dificil", T0, random.Random(semente))
+        sala.entrar("Ana", T0, "flamengo")
+        sala.conectou(0, T0)
+        agora, chutes = T0, 0
+        ana = random.Random(1000 + semente)  # her dribbles at random: the bot can't read them
+        while sala.sumula() is None:
+            foto = sala.foto(0, agora)
+            agora += PASSO
+            if foto["papel"] == "atacante" and foto["fase"] == "duelo":
+                drible = ana.choice(("esquerda", "direita", "caneta"))
+                sala.agir(0, {"tipo": "drible", "drible": drible}, agora)
+            elif foto["papel"] == "atacante" and foto["fase"] == "chute":
+                if chutes >= 1:
+                    lados[sala._lado] += 1  # locked by the bot when the finish began
+                sala.agir(0, {"tipo": "chute", "alvo": [150, 300], "barra": 500}, agora)
+                chutes += 1
+            else:
+                sala.avancar(agora + PRAZO_ESCOLHA)
+                agora += PRAZO_ESCOLHA
+    assert sum(lados.values()) >= 20
+    assert lados["esquerda"] >= 0.65 * sum(lados.values())
