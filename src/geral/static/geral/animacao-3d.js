@@ -4,7 +4,7 @@
 // in a match draw the same frame; `calmo` (prefers-reduced-motion) keeps the motion but drops
 // the cartoon extras: squash and stretch, hops, overshoots and the hair lagging behind.
 import * as THREE from "../vendor/three/three.module.js";
-import { descansar, GOLEIRO_QUADRIL } from "./boneco-3d.js";
+import { alturaDoChao, descansar, GOLEIRO_QUADRIL } from "./boneco-3d.js";
 import { alturaNoVoo, chegaAoChao, relogio } from "./mano-mergulho.js";
 
 const prender = (v, lo = 0, hi = 1000) => Math.min(hi, Math.max(lo, v));
@@ -47,6 +47,31 @@ function pisar(j, lado, pe) {
     coxa: Math.atan2(-dz, -dy) - arco((COXA * COXA + D * D - CANELA * CANELA) / (2 * COXA * D)),
     joelho: Math.PI - arco((COXA * COXA + CANELA * CANELA - D * D) / (2 * COXA * CANELA)),
   };
+}
+
+const _qPai = new THREE.Quaternion();
+const _qNivel = new THREE.Quaternion();
+const _euler = new THREE.Euler(0, 0, 0, "YXZ");
+/**
+ * The ankle turned so the boot lies flat on the grass, whatever the shin does (`peso` 0: the
+ * boot follows the shin, as in a kick); `ponta` tips the toes down (radians).
+ */
+function nivelarPe(j, lado, peso = 1, ponta = 0) {
+  const tornozelo = j.partes[`tornozelo${lado}`];
+  tornozelo.parent.updateWorldMatrix(true, false);
+  tornozelo.parent.getWorldQuaternion(_qPai).invert();
+  _qNivel.setFromEuler(_euler.set(ponta, j.grupo.rotation.y, 0));
+  tornozelo.quaternion.identity().slerp(_qPai.multiply(_qNivel), peso);
+}
+
+/** Lift `j` out of the grass if any piece went into it (a dive's landing, a stretched jump). */
+function acimaDoChao(j) {
+  j.grupo.updateMatrixWorld(true);
+  const h = alturaDoChao(j);
+  if (h < 0) {
+    j.grupo.position.y -= h;
+    j.grupo.updateMatrixWorld(true);
+  }
 }
 
 // The run-up (dev, 2026-11-27): four steps whose feet stay where they land (the hip carries
@@ -245,6 +270,25 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
     p.pernaE.rotation.x = lerp(p.pernaE.rotation.x, perna.coxa, perna.w);
     p.joelhoE.rotation.x = lerp(p.joelhoE.rotation.x, perna.joelho, perna.w);
   }
+  // Boots flat on the grass; the kicking one follows the shin as the leg swings.
+  nivelarPe(b, "E", 1 - (perna?.w ?? 0));
+  nivelarPe(b, "D");
+  // The swinging boot brushes the grass, never through it (the stretch makes the leg longer
+  // than the hip is high): the knee gives, the boot slides along the top.
+  b.grupo.updateMatrixWorld(true);
+  // (a few passes: bending the knee tips the boot, which brings its toe a little lower)
+  for (const lado of ["E", "D", "E", "D", "E", "D"]) {
+    const tornozelo = p[`tornozelo${lado}`];
+    const fundo = Math.min(...[0.13, -0.01].map((z) => _pe.set(0, 0, z).applyMatrix4(tornozelo.matrixWorld).y)) - SOLA * esc;
+    if (fundo >= -0.002) continue;
+    tornozelo.getWorldPosition(_pe);
+    _pe.y -= fundo + SOLA * esc;
+    const ik = pisar(b, lado, _pe.clone());
+    p[`perna${lado}`].rotation.x = ik.coxa;
+    p[`joelho${lado}`].rotation.x = ik.joelho;
+    nivelarPe(b, lado); // skimming the grass flat, not stabbed into it toe first
+    b.grupo.updateMatrixWorld(true);
+  }
   p.bracoE.rotation.set(c.bEx, 0, c.bEz);
   p.bracoD.rotation.set(c.bDx, 0, c.bDz);
   p.cotoveloE.rotation.x = p.cotoveloD.rotation.x = c.cot;
@@ -261,7 +305,7 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
 function balancarCabelo(j, dy) {
   const { calota, extra } = j.cabelo;
   const v = prender(dy * 6, -0.12, 0.12);
-  calota.rotation.x = -v * 0.6;
+  calota.rotation.x = (j.cabelo.inc ?? 0) - v * 0.6;
   extra.rotation.x = -v * 1.6;
 }
 
@@ -285,6 +329,9 @@ export function goleiroPronto(g, t, tl, H0, { calmo = false } = {}) {
   g.grupo.position.copy(H0);
   g.grupo.position.y += -Math.abs(s) * 0.025 - 0.06 * agacha + 0.07 * estende;
   g.grupo.position.x += Math.sin(rel / 260) * 0.04 * (1 - agacha);
+  // flat-footed while the hop is low; on the toes at its top
+  for (const lado of ["E", "D"]) nivelarPe(g, lado, 1 - 0.6 * estende);
+  acimaDoChao(g);
   return agacha;
 }
 
@@ -380,7 +427,8 @@ export function animarGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null }
   // in the middle both tuck; lying on the grass they relax.
   for (const [perna, joelho, fora] of [[p.pernaE, p.joelhoE, -1], [p.pernaD, p.joelhoD, 1]]) {
     let alvo;
-    if (fica) alvo = { x: -0.45, z: fora * 0.15, j: 0.6 };
+    // in the middle: a squat to block a low ball, a tucked jump for a high one
+    if (fica) alvo = mistura({ x: -1.3, z: fora * 0.4, j: 2.1 }, { x: -0.45, z: fora * 0.15, j: 0.6 }, prender(alto * 2.5, 0, 1));
     else if (fora === lider) alvo = { x: 0.25, z: fora * 0.12, j: 0.08 };
     else alvo = { x: lerp(-0.2, -0.7, alto), z: fora * 0.05, j: lerp(0.55, 1.1, alto) };
     const solto = { x: 0.1, z: fora * 0.1, j: 0.35 };
@@ -398,6 +446,22 @@ export function animarGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null }
     calota.rotation.z = -theta * atras * 0.5;
     extra.rotation.z = -theta * atras * 1.2;
   }
+  // Feet flat until he leaves the ground, then they follow the legs; squatting in the middle
+  // for a low ball he never leaves it: the knees give so both boots stay planted.
+  const agachado = fica ? 1 - prender(alto * 2.5, 0, 1) : 0;
+  const plano = Math.max(agachado, 1 - suave(entre(t, m.decola - 60 * lento, m.decola + 60 * lento)));
+  if (agachado > 0) {
+    g.grupo.updateMatrixWorld(true);
+    for (const lado of ["E", "D"]) {
+      p[`tornozelo${lado}`].getWorldPosition(_pe);
+      _pe.y = 0;
+      const ik = pisar(g, lado, _pe.clone());
+      p[`perna${lado}`].rotation.x = lerp(p[`perna${lado}`].rotation.x, ik.coxa, agachado);
+      p[`joelho${lado}`].rotation.x = lerp(p[`joelho${lado}`].rotation.x, ik.joelho, agachado);
+    }
+  }
+  for (const lado of ["E", "D"]) nivelarPe(g, lado, plano);
+  acimaDoChao(g);
 }
 
 /** The keeper standing at ease in his ready stance; `s` sways it. */

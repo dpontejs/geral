@@ -18,14 +18,17 @@ const padrao = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 
 // (+z) at u = 0.25, the back at 0.75; v from the bottom). The chest and back panels are
 // FRENTE_U wide each side of their centre; the rest is the sides, under the sleeves.
 const FRENTE_U = 0.18;
-const TELA_CAMISA = 256;
+const TELA_CAMISA = 512;
+// The number in the site's display face (base.html.j2 loads it), the condensed block of a real
+// kit; "Arial Black" fell back to whatever the system had, and looked off.
+const FONTE_NUMERO = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif'; // the number stays crisp in the kicker camera's push-in
 
 let GEO = null;
 function geometrias() {
   if (GEO) return GEO;
   const cap = (r, l, seg = 10) => new THREE.CapsuleGeometry(r, l, 4, seg);
   // A cap of hair: the top of a sphere down to `ate` (radians from the crown).
-  const calota = (r, ate) => new THREE.SphereGeometry(r, 16, 7, 0, Math.PI * 2, 0, ate);
+  const calota = (r, ate) => new THREE.SphereGeometry(r, 24, 10, 0, Math.PI * 2, 0, ate);
   const bota = cap(0.045, 0.14, 8).rotateX(Math.PI / 2);
   GEO = {
     tronco: cap(0.19, 0.32, 16),
@@ -41,25 +44,31 @@ function geometrias() {
     luva: new THREE.SphereGeometry(0.075, 10, 8),
     faixa: new THREE.TorusGeometry(0.128, 0.016, 6, 20).rotateX(Math.PI / 2),
     // hair: the cap on the head and, for some styles, one extra piece
-    curto: calota(0.136, Math.PI / 2.1),
-    raspado: calota(0.1335, Math.PI / 2.5),
+    curto: calota(0.136, Math.PI / 1.85),
+    raspado: calota(0.1335, Math.PI / 2.2),
     black: new THREE.SphereGeometry(0.175, 14, 10),
-    topo: cap(0.105, 0.05, 12),
-    moicano: cap(0.03, 0.17, 6).rotateX(Math.PI / 2),
+    // a mohawk: a crest along the crown, from the forehead to the nape (an arc in the y-z plane)
+    moicano: new THREE.TorusGeometry(0.124, 0.034, 8, 20, Math.PI * 0.72).rotateY(Math.PI / 2).rotateX(-0.2),
     coque: new THREE.SphereGeometry(0.055, 10, 8),
   };
   return GEO;
 }
 
-// Each style: the cap's geometry, its offset and scale on the head, and the extra piece.
+// Each style: the cap's geometry, its offset, scale and tilt on the head, and the extra piece.
+// The caps tip back (`inc`, radians), so the hairline sits high on the forehead and low on the
+// nape, never a straight band all round (that read as a helmet, or with a high top, a hat).
+// (the caps follow the head's ellipsoid, a few mm over it, so they still cover it tipped)
+const CURTO = { calota: "curto", pos: [0, 0, -0.006], esc: [0.93, 1.07, 1.03], inc: -0.42 };
+const RASPADO = { calota: "raspado", pos: [0, 0, -0.004], esc: [0.95, 1.07, 1.02], inc: -0.36 };
 const ESTILOS = {
-  curto: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02] },
-  raspado: { calota: "raspado", pos: [0, 0.008, -0.004], esc: [0.97, 0.95, 1.02] },
-  black: { calota: "black", pos: [0, 0.055, -0.05], esc: [1, 0.9, 0.9] },
-  topo: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02], extra: ["topo", [0, 0.1, -0.012], [1.08, 1, 1.02]] },
+  curto: CURTO,
+  raspado: RASPADO,
+  black: { calota: "black", pos: [0, 0.055, -0.05], esc: [1, 0.9, 0.9], inc: 0 },
+  // a high top: the short cap drawn up tall, one smooth dome (a separate block on top read as a hat)
+  topo: { ...CURTO, pos: [0, 0.004, -0.01], esc: [1.0, 1.42, 1.06], inc: -0.22 },
   careca: null,
-  moicano: { calota: "raspado", pos: [0, 0.008, -0.004], esc: [0.97, 0.95, 1.02], extra: ["moicano", [0, 0.125, -0.01], [1, 1.5, 1]] },
-  coque: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02], extra: ["coque", [0, 0.07, -0.14], [1, 1, 1]] },
+  moicano: { ...RASPADO, extra: ["moicano", [0, 0, -0.006], [0.5, 1.08, 1.04]] },
+  coque: { ...CURTO, extra: ["coque", [0, 0.07, -0.14], [1, 1, 1]] },
 };
 
 function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta }) {
@@ -112,8 +121,12 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
     joelho.position.y = -0.42;
     quadril.add(joelho);
     add(joelho, G.canela, mats.meia, 0, -0.21, 0, null, true);
-    add(joelho, G.bota, botas, 0, -0.44, 0.06, [1.1, 1, 1]);
-    return { quadril, joelho };
+    // the ankle: the animations keep a planted boot flat and point the kicking one
+    const tornozelo = new THREE.Group();
+    tornozelo.position.y = -0.44;
+    joelho.add(tornozelo);
+    add(tornozelo, G.bota, botas, 0, 0, 0.06, [1.1, 1, 1]);
+    return { quadril, joelho, tornozelo };
   };
   const braco = (x) => {
     const ombro = new THREE.Group();
@@ -141,18 +154,20 @@ function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta 
     pernaD: pD.quadril,
     joelhoE: pE.joelho,
     joelhoD: pD.joelho,
+    tornozeloE: pE.tornozelo,
+    tornozeloD: pD.tornozelo,
     bracoE: bE.ombro,
     bracoD: bD.ombro,
     cotoveloE: bE.cotovelo,
     cotoveloD: bD.cotovelo,
   };
   grupo.position.y = QUADRIL;
-  const j = { grupo, partes, mats, cabelo: { calota, extra, faixa }, quadril: QUADRIL, tela: null, mapa: null };
+  const j = { grupo, partes, mats, cabelo: { calota, extra, faixa, inc: CURTO.inc }, quadril: QUADRIL, tela: null, mapa: null };
   descansar(j);
   return j;
 }
 
-const ARTICULACOES = ["corpo", "pernaE", "pernaD", "joelhoE", "joelhoD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
+const ARTICULACOES = ["corpo", "pernaE", "pernaD", "joelhoE", "joelhoD", "tornozeloE", "tornozeloD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
 
 /** Standing at ease: every joint straight but the elbows, arms a little off the torso. */
 function descansar(j) {
@@ -160,7 +175,7 @@ function descansar(j) {
   for (const k of ARTICULACOES) p[k].rotation.set(0, 0, 0);
   p.corpo.scale.set(1, 1, 1);
   p.cabeca.rotation.set(0, 0, 0);
-  j.cabelo.calota.rotation.set(0, 0, 0);
+  j.cabelo.calota.rotation.set(j.cabelo.inc ?? 0, 0, 0);
   j.cabelo.extra.rotation.set(0, 0, 0);
   p.bracoE.rotation.z = -0.12;
   p.bracoD.rotation.z = 0.12;
@@ -176,11 +191,14 @@ function aplicarVisual(j, v) {
   const { calota, extra, faixa } = j.cabelo;
   const e = ESTILOS[v.cabelo] ?? null;
   calota.visible = Boolean(e);
+  j.cabelo.inc = 0;
   extra.visible = Boolean(e?.extra);
   if (e) {
     calota.geometry = GEO[e.calota];
     calota.position.set(...e.pos);
     calota.scale.set(...e.esc);
+    j.cabelo.inc = e.inc;
+    calota.rotation.x = e.inc;
     if (e.extra) {
       const [geo, pos, esc] = e.extra;
       extra.geometry = GEO[geo];
@@ -350,16 +368,18 @@ function pintarCamisa(tela, kit, numero) {
   const escuro = claro(fundo);
   g.save();
   g.translate(0.75 * W, H * 0.47);
-  g.scale(1, 0.95);
-  g.font = `900 ${Math.round(H * 0.3)}px "Arial Black", Impact, sans-serif`;
+  // The canvas wraps the whole torso (~1.1 m round, 0.7 m tall): its pixels land 1.6× wider
+  // than tall, so the digits are drawn narrow to come out upright on the back.
+  g.scale(0.62, 1);
+  g.font = `900 ${Math.round(H * 0.4)}px ${FONTE_NUMERO}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = H * 0.035;
   g.strokeStyle = escuro ? BRANCO : PRETO;
   g.fillStyle = escuro ? PRETO : BRANCO;
-  g.strokeText(String(numero), 0, 0, largura * 0.9);
-  g.fillText(String(numero), 0, 0, largura * 0.9);
+  g.strokeText(String(numero), 0, 0, (largura * 0.9) / 0.62);
+  g.fillText(String(numero), 0, 0, (largura * 0.9) / 0.62);
   g.restore();
 }
 
@@ -383,8 +403,46 @@ function vestirJogador(j, kit, numero = null) {
   }
   pintarCamisa(j.tela, kit, numero);
   j.mapa.needsUpdate = true;
+  // The face may still be loading: paint the number again once it is in (if he still wears it).
+  const fonte = `900 40px ${FONTE_NUMERO}`;
+  const vestido = (j.vestido = [kit, numero]);
+  if (numero && document.fonts && !document.fonts.check(fonte))
+    document.fonts.load(fonte).then(() => {
+      if (j.vestido !== vestido) return;
+      pintarCamisa(j.tela, kit, numero);
+      j.mapa.needsUpdate = true;
+    });
   vestir(j.mats.camisa, j.mapa);
   for (const peca of ["lado", "calcao", "meia"]) vestir(j.mats[peca], kit[peca]);
+}
+
+// ---------------------------------------------------------------------------------------
+// The grass: the pieces that can touch it, each a point in its joint's frame and the piece's
+// radius around it (the boot's toe and heel, knees, hands, elbows, shoulders, head, body).
+const CONTATOS = [
+  ...["E", "D"].flatMap((l) => [
+    [`tornozelo${l}`, [0, 0, 0.13], 0.045],
+    [`tornozelo${l}`, [0, 0, -0.01], 0.045],
+    [`joelho${l}`, [0, 0, 0], 0.075],
+    [`cotovelo${l}`, [0, -0.3, 0], 0.075],
+    [`cotovelo${l}`, [0, 0, 0], 0.06],
+    [`braco${l}`, [0, 0, 0], 0.08],
+  ]),
+  ["cabeca", [0, 0, 0], 0.14],
+  ["corpo", [0, 0.02, 0], 0.2],
+  ["corpo", [0, 0.37, 0], 0.2],
+];
+const _ponto = new THREE.Vector3();
+
+/** The height of `j`'s lowest piece over the grass (m; below zero, it is in it). Needs the world matrices. */
+function alturaDoChao(j) {
+  const s = j.grupo.scale.y;
+  let menor = Infinity;
+  for (const [parte, ponto, raio] of CONTATOS) {
+    _ponto.set(...ponto).applyMatrix4(j.partes[parte].matrixWorld);
+    menor = Math.min(menor, _ponto.y - raio * s);
+  }
+  return menor;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -485,4 +543,4 @@ function criarSombras(cena) {
   };
 }
 
-export { EIXO_Z, GOLEIRO_QUADRIL, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
+export { EIXO_Z, GOLEIRO_QUADRIL, alturaDoChao, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
