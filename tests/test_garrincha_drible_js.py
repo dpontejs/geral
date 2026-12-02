@@ -132,3 +132,51 @@ def test_letreiros():
         "CANETA!",
     ]
     assert _rodar("c.letreiroDoLance({resultado: 'fora', onde: [500, 1200]})") == "ISOLOU"
+
+
+def _no_quadro(cam: dict, ponto: list[float], hfov: float = 64, aspecto: float = 16 / 9) -> bool:
+    """Whether `ponto` is inside the picture of `cam` ({pos, olha})."""
+    import math
+
+    frente = [o - p for o, p in zip(cam["olha"], cam["pos"], strict=True)]
+    alvo = [q - p for q, p in zip(ponto, cam["pos"], strict=True)]
+    n = math.hypot(*frente)
+    frente = [v / n for v in frente]
+    direita = [-frente[2], 0, frente[0]]
+    nd = math.hypot(*direita)
+    direita = [v / nd for v in direita]
+    cima = [
+        direita[1] * frente[2] - direita[2] * frente[1],
+        direita[2] * frente[0] - direita[0] * frente[2],
+        direita[0] * frente[1] - direita[1] * frente[0],
+    ]
+    z = sum(a * b for a, b in zip(alvo, frente, strict=True))
+    if z <= 0:
+        return False
+    x = sum(a * b for a, b in zip(alvo, direita, strict=True)) / z
+    y = sum(a * b for a, b in zip(alvo, cima, strict=True)) / z
+    th = math.tan(math.radians(hfov) / 2)
+    return abs(x) < th and abs(y) < th / aspecto
+
+
+@pytest.mark.parametrize("fase", ["duelo", "drible"])
+@pytest.mark.parametrize("i", [0, 1])
+def test_defensor_no_duelo_olha_para_o_atacante(fase, i):
+    """Dev, 2026-12-02: the defender's camera faced his own goal with the attacker out of the
+    picture. The keeper's dive turn of an earlier finish must not reach the duels."""
+    a = {"x": 0.4, "z": [31.2, 22.2][i]}
+    cam = _rodar(
+        f"c.comporCamera(c.camDefensor(m.ZAGUEIROS[{i}], {json.dumps(a)}),"
+        f" {{papel: 'defensor', fase: '{fase}', seguir: {{k: 1, T: {{x: 2.4, y: 1.0}}}}}})"
+    )
+    assert cam["olha"][2] > cam["pos"][2]  # towards +z: the attacker's side, not the goal
+    assert _no_quadro(cam, [a["x"], 1.0, a["z"]])
+
+
+def test_goleiro_ainda_vira_a_cabeca_no_mergulho():
+    cam = _rodar(
+        "c.comporCamera(c.camFinal('defensor', {x: 0, z: 13}),"
+        " {papel: 'defensor', fase: 'resultado', seguir: {k: 1, T: {x: 2.4, y: 1.0}}})"
+    )
+    parado = _rodar("c.camFinal('defensor', {x: 0, z: 13})")
+    assert cam["olha"] != parado["olha"]
