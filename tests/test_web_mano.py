@@ -39,7 +39,9 @@ def ana_comeca(monkeypatch):
 class Mesa:
     """The test's table: the app with only the Mano's router, a fake clock and helpers."""
 
-    def __init__(self, tmp_path, limite: int = 20, faltas: bool = True) -> None:
+    def __init__(
+        self, tmp_path, limite: int = 20, faltas: bool = True, selecao: bool = False
+    ) -> None:
         self.relogio = Relogio(T0)
         self.mano = criar_mano(
             tmp_path / "geral.db",
@@ -47,6 +49,7 @@ class Mesa:
             RateLimiter(limite, timedelta(hours=1)),
             rng=random.Random(7),
             faltas=faltas,
+            selecao=selecao,  # the turn's tests skip it: test_web_selecao walks it
         )
         self.app = FastAPI()
         self.app.include_router(self.mano.router)

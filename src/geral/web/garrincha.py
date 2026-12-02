@@ -15,7 +15,16 @@ from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.garrincha.sala import Sala
 from geral.games.mano.tipos import Nivel
-from geral.web.salas import AcaoAceitar, AcaoRecusar, Entrada, Hub
+from geral.web.salas import (
+    AcaoAceitar,
+    AcaoCursor,
+    AcaoPronto,
+    AcaoRecusar,
+    AcaoTime,
+    AcaoUniforme,
+    Entrada,
+    Hub,
+)
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -67,7 +76,11 @@ Acao = Annotated[
     | AcaoRevanche
     | AcaoSair
     | AcaoAceitar
-    | AcaoRecusar,
+    | AcaoRecusar
+    | AcaoCursor
+    | AcaoTime
+    | AcaoUniforme
+    | AcaoPronto,
     Field(discriminator="tipo"),
 ]
 
@@ -80,7 +93,9 @@ class Garrincha(Hub):
         limite_salas: "RateLimiter",
         sleep: Callable[[float], Awaitable[None]],
         rng: random.Random,
+        selecao: bool = True,
     ) -> None:
+        self.selecao = selecao  # each match starts with the team selection (off: tests of the turn)
         super().__init__(
             db_path,
             now,
@@ -96,7 +111,7 @@ class Garrincha(Hub):
 
     def _nova_sala(self, sala_id: str, corpo: BaseModel, agora: datetime) -> Sala:
         assert isinstance(corpo, NovaSala)
-        sala = Sala(sala_id, corpo.bot, agora, self._rng)
+        sala = Sala(sala_id, corpo.bot, agora, self._rng, selecao=self.selecao)
         sala.publica = corpo.publica
         return sala
 
@@ -107,6 +122,7 @@ def criar_garrincha(
     limite_salas: "RateLimiter",
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     rng: random.Random | None = None,
+    selecao: bool = True,
 ) -> Garrincha:
     """The hub with its router; `rodar()` is the loop the app's lifespan runs."""
-    return Garrincha(db_path, now, limite_salas, sleep, rng or random.SystemRandom())
+    return Garrincha(db_path, now, limite_salas, sleep, rng or random.SystemRandom(), selecao)

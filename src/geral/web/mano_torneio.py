@@ -26,6 +26,7 @@ class _ComToken(BaseModel):
 
 
 class NovoTorneio(Entrada):
+    time: str = Field(max_length=16)  # the sign-up's team (no selection screen yet)
     publica: StrictBool = False  # listed among the open rooms; private: the owner approves
 
 
