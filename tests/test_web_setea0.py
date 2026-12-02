@@ -250,7 +250,8 @@ def test_almanaque_nao_entrega_a_forca_pela_ordem(game) -> None:
 
 def test_escolha_do_clube_tem_um_cartao_por_clube(game) -> None:
     html = game.get("/jogos/7a0").text
-    cartoes = re.findall(r'<article class="board hub-card s7-clube">(.*?)</article>', html, re.S)
+    # one line a club (a compact list: seven boards alike read as a template)
+    cartoes = re.findall(r'<ul class="s7-clubes">(.*?)</ul>', html, re.S)[0].split("<li>")[1:]
     publicados = [s for s, e in setea0_dados.chaves()["edicao"].items() if e["publicado"]]
     assert len(cartoes) == len(publicados)
     abc = next(c for c in cartoes if 'href="/jogos/7a0/abc"' in c)

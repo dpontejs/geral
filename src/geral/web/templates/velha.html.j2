@@ -35,7 +35,7 @@
     <div class="result" id="jv-result" hidden>
       <h2 id="jv-title"></h2>
       <div class="actions"><button class="btn" type="button" id="jv-share">Compartilhar</button><span id="jv-copied" role="status"></span></div>
-      {% if not archive %}<div class="stats"><span><b id="jv-streak">0</b>sequência</span><span><b id="jv-wins">0</b>velhas</span><span><b id="jv-played">0</b>jogos</span></div>{% endif %}
+      {% if not archive %}<div class="stats"><span><b id="jv-streak">0</b>sequência</span><span><b id="jv-wins">0</b><i data-um="velha">velhas</i></span><span><b id="jv-played">0</b><i data-um="jogo">jogos</i></span></div>{% endif %}
     </div>
 
     {% if past %}<nav class="past" aria-label="Jogos anteriores"><h2>Jogos anteriores</h2><ul>{% for p in past %}<li><a href="{{ p.url }}"{% if archive and p.number == number %} aria-current="page"{% endif %}>#{{ p.number }} <small>{{ p.day }}</small></a></li>{% endfor %}</ul></nav>{% endif %}

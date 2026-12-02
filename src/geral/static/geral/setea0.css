@@ -107,3 +107,12 @@
 .s7-adv .fila { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: 8px; }
 .s7-adv .fila b { color: var(--ink); background: var(--lamp); text-align: center; padding: 1px 0; align-self: start; }
 .s7-inicio .btn.s7-continuar { background: var(--ticket); }
+
+/* Choosing a club: one line each, two columns on a phone; the club and its final say enough. */
+.s7-clubes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.s7-clubes a { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); text-decoration: none; min-height: 44px; }
+.s7-clubes a:hover { background: var(--ticket); }
+.s7-clubes b { font: 900 24px/1 var(--display); text-transform: uppercase; }
+.s7-clubes span { font-size: 14px; color: var(--ink-soft); }
+@media (max-width: 480px) { .s7-clubes { grid-template-columns: 1fr 1fr; } .s7-clubes b { font-size: 20px; } }
+.s7-card .s7-campanha .j.v { box-shadow: none; } /* on the paper card the won games are printed, not lit */

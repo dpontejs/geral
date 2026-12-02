@@ -95,3 +95,18 @@ def test_carreira_guardada_uma_vez_e_lida_pelo_codigo(tmp_path) -> None:
 
     assert placar.guardada("codigo-1") == '{"final": {"rotulo": "Lenda"}}'
     assert placar.guardada("codigo-2") is None
+
+
+def test_o_mesmo_veredito_em_clubes_diferentes_nao_repete_a_frase() -> None:
+    # four "Campeão" cards saying the same sentence word for word read as a template
+    clubes = [("sport", "Sport"), ("bahia", "Bahia"), ("vasco", "Vasco"), ("abc", "ABC")]
+    temporadas = [
+        _temporada(16 + i, nome, slug, jogos=30, titulos=["Copa do Nordeste"])
+        for i, (slug, nome) in enumerate(clubes)
+    ]
+
+    v = vereditos(carregar(), temporadas)
+
+    assert [x.veredito for x in v] == ["Campeão"] * 4
+    assert len({x.frase.replace(x.clube, "") for x in v}) >= 3
+    assert all(x.clube in x.frase for x in v)

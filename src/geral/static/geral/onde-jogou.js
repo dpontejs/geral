@@ -210,7 +210,7 @@
     $("oj-result").hidden = !verdict.over;
     drawResults();
     if (!verdict.over) return;
-    $("oj-title").textContent = verdict.solved ? "Carreira completa!" : "Fim de jogo";
+    $("oj-title").textContent = verdict.solved ? "Carreira completa! Conhece a bola" : "Faltou clube nessa carreira";
     $("oj-final").textContent = `${verdict.achados} de ${verdict.total} clubes`;
     finish();
     geral.mostrarResultado($("oj-result"));

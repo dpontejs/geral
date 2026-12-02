@@ -113,7 +113,7 @@
     const r = verdict.reveal;
     $("cd-result").hidden = !r;
     if (!r) return;
-    $("cd-title").textContent = verdict.solved ? `Acertou em ${verdict.rows.length}!` : "Não foi dessa vez";
+    $("cd-title").textContent = geral.titulo(verdict.solved, verdict.rows.length, max);
     $("cd-final").textContent = r.nome;
     $("cd-fact").textContent = `${r.completo} · ${r.posicao} · ${r.epoca}. ${r.fato}`;
     finish();

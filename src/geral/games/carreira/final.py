@@ -129,13 +129,41 @@ class Veredito(BaseModel):
     frase: str
 
 
+# A few lines per verdict, taken in turn: a career with four titles at four clubs does not read
+# the same sentence four times.
 FRASES = {
-    "Traidor": "Na torcida {do_clube}, esse nome não se fala.",
-    "Ídolo": "A torcida {do_clube} nunca vai esquecer.",
-    "Campeão": "Deu título {ao_clube} e tem lugar na história.",
-    "Passou em branco": "Na torcida {do_clube}, quase ninguém lembra.",
-    "Respeitado": "Saiu {do_clube} de cabeça erguida.",
+    "Traidor": [
+        "Na torcida {do_clube}, esse nome não se fala.",
+        "Foi direto pro rival: a torcida {do_clube} não perdoa.",
+        "Na arquibancada {do_clube}, é vaiado até hoje.",
+    ],
+    "Ídolo": [
+        "A torcida {do_clube} nunca vai esquecer.",
+        "Tem música com o nome dele na arquibancada {do_clube}.",
+        "Virou nome de filho na torcida {do_clube}.",
+    ],
+    "Campeão": [
+        "Deu título {ao_clube} e tem lugar na história.",
+        "Tem foto com a taça na sala de troféus {do_clube}.",
+        "A torcida {do_clube} ainda lembra da volta olímpica.",
+    ],
+    "Passou em branco": [
+        "Na torcida {do_clube}, quase ninguém lembra.",
+        "Uma linha no almanaque {do_clube}, e só.",
+        "Passou tão rápido que a torcida {do_clube} nem decorou o nome.",
+    ],
+    "Respeitado": [
+        "Saiu {do_clube} de cabeça erguida.",
+        "A torcida {do_clube} aplaude quando ele volta.",
+        "Deixou boa lembrança na torcida {do_clube}.",
+    ],
 }
+
+
+def _frase(veredito: str, vistos: Counter) -> str:
+    frases = FRASES[veredito]
+    vistos[veredito] += 1
+    return frases[(vistos[veredito] - 1) % len(frases)]
 
 
 def vereditos(dados: Dados, temporadas: list) -> list[Veredito]:
@@ -153,6 +181,7 @@ def vereditos(dados: Dados, temporadas: list) -> list[Veredito]:
     }
     ordem = list(dict.fromkeys(t.clube_id for t in temporadas))
     saida = []
+    vistos: Counter[str] = Counter()
     for clube_id in ordem:
         dele = [t for t in temporadas if t.clube_id == clube_id]
         anos, jogos = len(dele), sum(t.jogos for t in dele)
@@ -177,7 +206,7 @@ def vereditos(dados: Dados, temporadas: list) -> list[Veredito]:
                 gols=gols,
                 titulos=titulos,
                 veredito=veredito,
-                frase=FRASES[veredito].format_map(artigos("clube", clube)),
+                frase=_frase(veredito, vistos).format_map(artigos("clube", clube)),
             )
         )
     return saida

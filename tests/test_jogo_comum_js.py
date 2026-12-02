@@ -92,3 +92,17 @@ await geral.compartilhar(status, "7a0");
 console.log(JSON.stringify({ copiou, status: status.textContent }));
 """)
     assert saida == {"copiou": False, "status": ""}
+
+
+def test_o_titulo_do_resultado_fala_como_arquibancada_pelo_numero_de_chutes():
+    saida = rodar("""
+console.log(JSON.stringify([[true, 1], [true, 2], [true, 5], [true, 6], [false, 6]]
+  .map(([a, n]) => geral.titulo(a, n, 6))));
+""")
+    assert saida == [
+        "De primeira! Nem o goleiro viu",
+        "Acertou em 2! Olho de olheiro",
+        "Acertou em 5!",
+        "No último lance! Que sufoco",
+        "Dessa vez a bola não entrou",
+    ]

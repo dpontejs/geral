@@ -227,7 +227,8 @@
     const modo = estado.modo === "almanaque" ? "Almanaque" : "Clássico";
     $("s7-rodada").textContent =
       `Rodada ${estado.rodada + 1} de ${RODADAS} · ${estado.esquema} · ${modo}`;
-    $("s7-epoca").textContent = GERAL ? rotuloDe(o.epoca) : `${jogo.nome} · ${o.epoca.rotulo}`;
+    // a club's page already says the club (title, offer): the board says only the era
+    $("s7-epoca").textContent = GERAL ? rotuloDe(o.epoca) : o.epoca.rotulo;
     const trocar = $("s7-trocar");
     trocar.textContent = `Trocar época (${o.trocas_restantes})`;
     trocar.disabled = o.trocas_restantes <= 0;
@@ -379,7 +380,6 @@
     estado.n += 1;
     if (estado.simulando) return jogar();
     const proximo = proximoAdversario();
-    $("s7-situacao").textContent += ` · próximo: ${nomeDe(proximo)}`;
     escalacao(proximo, "Próximo");
     estado.jogando = false;
     acoes("todas");
@@ -538,9 +538,10 @@
     $("s7-gols-nos").textContent = String(pedido.nosso);
     $("s7-gols-eles").textContent = String(pedido.deles);
     pontos(pedido.disputa, adversario);
-    $("s7-situacao").textContent =
-      `Pênaltis: ${jogo.nome} ${feitos(pedido.disputa.nossas)} × ` +
-      `${feitos(pedido.disputa.deles)} ${adversario} · bate ${pedido.cobrador}`;
+    // the shootout's score is on the strip over the pitch and on the minigame's board: the
+    // big board and the status line don't say it a third and fourth time
+    $("s7-pontos").hidden = true;
+    $("s7-situacao").textContent = `Pênaltis · bate ${pedido.cobrador}`;
     const palco = $("s7-penalti");
     if (palco.hidden) {
       // the first kick of the shootout; the pitch then stays up until it ends, so the page

@@ -2,7 +2,7 @@
    draft (docs/features/prancheta-rascunho.html), every rule scoped to .pr so the shared game styles
    (jogos.css) and these never meet. The coach's board (slate green, chalk) is only the drawing
    surface; around it is the Geral: lamps for the word and the clock, paper for guesses and súmula. */
-.pr { --concrete: #8E8B84; --wash: #D3E2C6; --certo: #2F7D3A; --cartao: #C8342B;
+.pr { --concrete: #8E8B84; --wash: #D3E2C6; --certo: #2F7D3A; --cartao: var(--vermelho);
   --lousa: #2C4536; /* the coach's board: a slate green, darker and greyer than the grass */ }
 .pr button { font: inherit; color: inherit; }
 .pr [hidden] { display: none !important; }
@@ -138,7 +138,7 @@
 .pr .fine { font-size: 14px; color: var(--ink-soft); }
 .pr .vagas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pr .vagas .jog { width: auto; cursor: default; }
-.pr .vagas .vazia { height: 56px; border: 2px dashed rgba(20, 35, 26, .4); display: grid; place-items: center; font: 600 13px/1 var(--body); color: rgba(20, 35, 26, .55); text-transform: uppercase; letter-spacing: .08em; }
+.pr .vagas .vazia { height: 56px; border: 2px dashed rgba(20, 35, 26, .4); display: grid; place-items: center; font: 600 13px/1 var(--body); color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; }
 .pr .entrando { animation: pr-entra .5s ease-out; }
 @keyframes pr-entra { from { transform: translateY(-8px); opacity: 0; } }
 
@@ -329,3 +329,5 @@
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(.pr .palco.ao-vivo) .pr-gire { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; padding: 24px; text-align: center; font-size: clamp(20px, 5vh, 30px); }
 }
+/* a phone's waiting room: who arrived, and one empty seat, not nine */
+@media (max-width: 899px) { .pr .vagas li.vazia ~ li.vazia { display: none; } }

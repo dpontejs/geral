@@ -18,6 +18,7 @@ colors:
   on-pitch: "#F1F5EC"
   on-board: "#D9D4C8"
   on-turf: "#C9D6C2"
+  vermelho: "#B23A2A"
   hit-green: "#2F7D3A"
 typography:
   brand:
@@ -156,6 +157,8 @@ preto de painel.
   pequeno não fica direto sobre as faixas: vai numa caixa de papel (o contraste não passa).
 - **Lâmpada Fria** (on-board): texto corrido dentro do painel, abaixo das lâmpadas.
 - **Grama Seca** (on-turf): letras miúdas sobre o turf (rodapé).
+- **Cartão Vermelho** (vermelho): o lado ruim nos jogos (arriscada, deu errado, cartão,
+  traidor). Nunca no painel de lâmpadas nem como cor de destaque.
 
 ### Named Rules
 **The One-Colour Board Rule.** O placar antigo era de uma cor só: o painel de lâmpadas é

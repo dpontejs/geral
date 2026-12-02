@@ -456,7 +456,7 @@
     tela = "criar";
     palco.className = "palco";
     palco.innerHTML = `<div class="espera">
-      ${placar({ meta: "Sala nova", aviso: "Monte a sala", relogio: `0/${MAX_JOGADORES}` })}
+      ${placar({ meta: "Sala nova", aviso: `De 2 a ${MAX_JOGADORES} jogadores`, relogio: `0/${MAX_JOGADORES}` })}
       <form class="ticket" id="pr-criar">
         <h2>Nova sala</h2>
         <p>Escolha seu apelido e quantas rodadas. Depois é só mandar o link no grupo.</p>
@@ -762,7 +762,7 @@
     $("#pr-dica").hidden = !desenho;
     $("#pr-pular").disabled = false;
     $("#nota-texto").textContent =
-      est.fase === "escolha" ? (euDesenho() ? "Escolha uma palavra. Sem escolher, sai no sorteio." : `${nome(d)} está escolhendo a palavra.`)
+      est.fase === "escolha" ? (euDesenho() ? "Escolha uma palavra. Sem escolher, sai no sorteio." : "Prepare o chute: a prancheta abre já.")
       : desenho && euDesenho() ? "Na sua vez você não chuta. Desenhe!"
       : desenho && eu_ && eu_.acertou ? `Você acertou${ganhos[eu.jogador] ? ` +${ganhos[eu.jogador]}` : ""}! Agora é torcer.`
       : "Intervalo. O próximo lance começa já.";

@@ -30,8 +30,23 @@
     }
   }
 
-  /** The game is over: its result comes into view, and keyboard focus goes to its title. */
+  /** The result's title, in the stands' voice: graded by the tries it took, or the miss. */
+  function titulo(acertou, tentativas, max) {
+    if (!acertou) return "Dessa vez a bola não entrou";
+    if (tentativas === 1) return "De primeira! Nem o goleiro viu";
+    if (tentativas <= max / 2) return `Acertou em ${tentativas}! Olho de olheiro`;
+    if (tentativas < max) return `Acertou em ${tentativas}!`;
+    return "No último lance! Que sufoco";
+  }
+
+  /** The game is over: its result comes into view, and keyboard focus goes to its title. The
+   *  stats' labels agree with their numbers ("1 jogo", "2 jogos"). */
   function mostrarResultado(bloco) {
+    for (const rotulo of bloco.querySelectorAll("[data-um]")) {
+      rotulo.dataset.mais ??= rotulo.textContent;
+      const n = Number(rotulo.previousElementSibling?.textContent);
+      rotulo.textContent = n === 1 ? rotulo.dataset.um : rotulo.dataset.mais;
+    }
     bloco.scrollIntoView({ block: "nearest", behavior: suave() });
     const titulo = bloco.querySelector("h2");
     if (!titulo) return;
@@ -59,5 +74,5 @@
     return false;
   }
 
-  globalThis.geral = { compartilhar, mostrarResultado, confirmado };
+  globalThis.geral = { compartilhar, mostrarResultado, confirmado, titulo };
 })();

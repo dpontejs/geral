@@ -136,7 +136,7 @@
     if (!verdict.over) return;
     $("qe-name").textContent = verdict.reveal.nome;
     $("qe-name").classList.remove("blink");
-    $("qe-title").textContent = verdict.solved ? `Acertou em ${verdict.rows.length}!` : "Não foi dessa vez";
+    $("qe-title").textContent = geral.titulo(verdict.solved, verdict.rows.length, max);
     $("qe-final").textContent = `${verdict.reveal.nome}${verdict.reveal.posicao ? " · " + verdict.reveal.posicao : ""}`;
     finish();
     geral.mostrarResultado($("qe-result"));

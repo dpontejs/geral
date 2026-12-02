@@ -51,7 +51,7 @@
       <h2 id="qe-title"></h2>
       <span class="final" id="qe-final"></span>
       <div class="actions"><button class="btn" type="button" id="qe-share">Compartilhar</button><span id="qe-copied" role="status"></span></div>
-      {% if not archive %}<div class="stats"><span><b id="qe-streak">0</b>sequência</span><span><b id="qe-wins">0</b>acertos</span><span><b id="qe-played">0</b>jogos</span></div>{% endif %}
+      {% if not archive %}<div class="stats"><span><b id="qe-streak">0</b>sequência</span><span><b id="qe-wins">0</b><i data-um="acerto">acertos</i></span><span><b id="qe-played">0</b><i data-um="jogo">jogos</i></span></div>{% endif %}
     </div>
 
     {% if past %}<nav class="past" aria-label="Jogos anteriores"><h2>Jogos anteriores</h2><ul>{% for p in past %}<li><a href="{{ p.url }}"{% if archive and p.number == number %} aria-current="page"{% endif %}>#{{ p.number }} <small>{{ p.day }}</small></a></li>{% endfor %}</ul></nav>{% endif %}
