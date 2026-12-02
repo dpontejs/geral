@@ -92,7 +92,7 @@
 .mn-quem:has(.mn-time) { min-width: 0; overflow: hidden; }
 .mn-bolas { display: flex; gap: 5px; letter-spacing: 0; }
 .mn-bolas b { width: 1.1em; text-align: center; font-weight: 900; }
-.mn-bolas .mn-a { color: #3A3833; text-shadow: none; }
+.mn-bolas .mn-a { color: #6B6250; text-shadow: none; } /* kicks to come: dim, still seen (3:1) */
 .mn-bolas .mn-e { color: #8a7a55; text-shadow: none; }
 .mn-gols { font-size: 1.35em; text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
@@ -123,3 +123,15 @@
 .mano .mn-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mano .mn-times .chip { min-width: 0; padding: 9px 6px; text-align: center; }
 .mano .sumula .mn-confronto { font: 900 clamp(18px, 3vw, 26px)/1 var(--display); color: var(--ink); letter-spacing: .04em; }
+
+/* The cavadinha says what it does under its name. */
+.mn-cavadinha { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.mn-cavadinha small { font: 600 12px/1 var(--body, sans-serif); text-transform: none; letter-spacing: 0; }
+
+/* The fine print under the scene sits on paper: light 13 px text on the stripes failed contrast. */
+.mano .credit { align-self: flex-start; background: var(--paper); color: var(--ink); text-shadow: none; border: 3px solid var(--ink); padding: 8px 12px; }
+
+/* The live end leads with the rematch: the súmula's own board repeats the sign above it, and
+   "Nova sala" (which leaves this room) steps back from the rematch. */
+.mn-sumula-viva .placar.board { display: none; }
+.mn-sumula-viva .acoes .btn.lamp-btn { background: transparent; color: var(--ink); border: 3px solid var(--ink); }

@@ -16,5 +16,5 @@
   } catch {
     /* private mode: show the rules every time rather than never */
   }
-  if (!seen) open();
+  if (!seen && dialog.dataset.sozinho !== "nao") open();
 })();

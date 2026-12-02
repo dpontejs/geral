@@ -125,6 +125,10 @@ select.chip { appearance: auto; }
 .game-tabs a { font: 800 17px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; text-decoration: none; padding: 11px 14px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; background: var(--turf); color: var(--paper); border: 3px solid var(--turf); }
 .game-tabs a[aria-current] { background: var(--board); color: var(--lamp); border-color: var(--board); }
 .game-tabs a:hover { color: var(--lamp); }
+@media (max-width: 640px) {
+  .game-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .game-tabs a { flex: none; }
+}
 .game-tabs a.all { margin-left: auto; background: transparent; border-color: transparent; color: #fff; text-shadow: var(--on-grass); }
 
 /* página dos joguinhos */
@@ -184,6 +188,8 @@ select.chip { appearance: auto; }
 @media (max-width: 600px) {
   .game-dialog { width: 100vw; margin: auto 0 0; }
   .game-dialog .picker { max-height: 78vh; border-bottom: 0; box-shadow: none; }
+  /* a long list scrolls under it: the way out stays on screen */
+  .rules .picker > .btn { position: sticky; bottom: 0; }
 }
 
 /* Jogo da velha, duel: X and O scores around the clock; marks stamped on the cards. */

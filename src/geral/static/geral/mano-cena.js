@@ -120,6 +120,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   }
   const hud = el.querySelector(".mn-hud");
   const botaoTela = el.querySelector(".mn-tela");
+  botaoTela.hidden = !document.fullscreenEnabled;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -417,7 +418,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
     <div class="mn-replay lamp" aria-hidden="true">Replay</div>
-    <div class="mn-dica lamp"></div>
+    <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
     <div class="mn-barra mn-board" hidden><div class="mn-celulas"></div></div>`;
   const $ = (sel) => hud.querySelector(sel);
@@ -573,8 +574,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       aoFim(contar(segundos, fechar));
 
       const mirar = () => {
-        acoesEl.innerHTML = falta ? "" : `<button type="button" class="mn-opcao mn-cavadinha">Cavadinha</button>`;
-        dica("Mire no gol e clique");
+        acoesEl.innerHTML = falta ? "" : `<button type="button" class="mn-opcao mn-cavadinha">Cavadinha<small>bola no meio</small></button>`;
+        dica(matchMedia("(pointer: coarse)").matches ? "Toque no gol pra mirar" : "Mire no gol e clique");
         // The chip replaces the aim: straight to the bar, with its own narrower band.
         if (!falta)
           ouvir(acoesEl, "click", (ev) => {
@@ -1158,8 +1159,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
         if (tl.saidaLocal != null || agora > fimVoo) return;
         ev.preventDefault?.();
         tl.saidaLocal = agora;
+        dica("");
         for (const cb of ouvintesSaida) cb({ ms: Math.round(agora - chute_em) });
       };
+      // taught in the rules, but it changes the save: said again while it counts
+      dica(matchMedia("(pointer: coarse)").matches ? "Toque na tela na hora do chute!" : "Espaço na hora do chute!");
       window.addEventListener("keydown", sair);
       canvas.addEventListener("pointerdown", sair);
       soltar.push(() => window.removeEventListener("keydown", sair), () => canvas.removeEventListener("pointerdown", sair));

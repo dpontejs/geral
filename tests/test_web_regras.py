@@ -35,3 +35,8 @@ def test_rules_live_in_a_dialog_opened_by_a_question_mark(game, path, key) -> No
 def test_a_team_edition_says_its_stints_come_lit(game) -> None:
     rules = game.get("/jogos/onde-jogou/vasco").text.split('id="regras"', 1)[1]
     assert "Vasco" in rules.split("</dialog>", 1)[0]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_daily_games_still_open_their_rules_on_the_first_visit(game, path) -> None:
+    assert "data-sozinho" not in game.get(path).text

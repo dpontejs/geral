@@ -1,5 +1,6 @@
 {# The rules of a game, short: opens by itself on the first visit, then by the "?" by the title. #}
-<dialog class="game-dialog rules" id="regras" data-game="{{ rules_key }}" aria-labelledby="regras-title">
+{# rules_alone false: only the "?" opens it (a game that teaches while it is played) #}
+<dialog class="game-dialog rules" id="regras" data-game="{{ rules_key }}"{% if rules_alone is defined and not rules_alone %} data-sozinho="nao"{% endif %} aria-labelledby="regras-title">
   <div class="picker">
     <div class="picker-top"><h2 class="velha-dialog-title" id="regras-title">Como jogar</h2><button class="velha-close" type="button" data-close aria-label="Fechar">✕</button></div>
     <ul class="rules-list">{% for r in rules %}<li>{{ r }}</li>{% endfor %}</ul>

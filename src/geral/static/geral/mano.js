@@ -142,7 +142,7 @@ function garantirCena() {
     saidaEnviada = true;
     acao("saida");
   });
-  palcoCena.scrollIntoView({ block: "start", behavior: "smooth" });
+  palcoCena.scrollIntoView({ block: "start", behavior: suave() });
   return cena;
 }
 
@@ -258,7 +258,7 @@ function telaEntrar(erro = "") {
       return conectar();
     }
     if (status === 409) return aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
-    if (status === 404) return aviso("A sala acabou", "A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.");
+    if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
     botao.disabled = false;
     const p = $(".pr-erro");
     p.textContent = ERROS[dados?.erro] || "Não deu para entrar. Tente de novo.";
@@ -286,7 +286,7 @@ function telaEspera() {
   const zap = `https://wa.me/?text=${encodeURIComponent(`Bora um Mano a Mano na Geral? ${MODOS[est.modo]}, eu contra você: ${link}`)}`;
   const html = `<div class="espera so"><div class="ticket mn-espera">
     <h2>Esperando o adversário</h2>
-    <p>${MODOS[est.modo]}. Mande o link, ou passe o código: a partida começa quando ele entrar.</p>
+    <p>${MODOS[est.modo]}. Mande o link, ou passe o código: a partida começa quando a outra pessoa entrar.</p>
     <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
     <div class="link"><code>${esc(link)}</code></div>
     <div class="acoes"><button class="btn lamp-btn" type="button" id="mn-copiar">Copiar link</button><a class="btn secondary" href="${zap}" target="_blank" rel="noopener">Mandar no Zap</a></div>
@@ -303,6 +303,9 @@ function telaEspera() {
     }
   });
 }
+
+// The page scrolls itself to the scene and the rematch: a jump, for who asked for less motion.
+const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 // ---- the match ---------------------------------------------------------------------------------
 function faixaStrip() {
@@ -418,7 +421,7 @@ function telaJogo() {
     palco.innerHTML = palco.__html = "";
   }
   garantirCena();
-  if (deRevanche) palcoCena.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (deRevanche) palcoCena.scrollIntoView({ block: "start", behavior: suave() });
   sairBox.hidden = false;
   const strip = faixaStrip();
   if (palco.__html !== strip) palco.innerHTML = palco.__html = strip;
@@ -456,6 +459,8 @@ function telaJogo() {
       if (pedido !== `${k}:escolha`) pedirEscolha(k);
     } else cena.dica(est.papel === "batedor" ? "Esperando o goleiro escolher" : "Esperando o batedor escolher");
   }
+  const o = outro();
+  if (o && (o.saiu || !o.presente)) cena.dica(o.saiu ? `${o.apelido} saiu da sala` : `${o.apelido} caiu · 30 s pra voltar`);
 }
 // The kick before the current count: what `resultado` is showing.
 const anterior = () => `${est.partida}:${est.serie[0].length + est.serie[1].length - 1}`;
@@ -515,7 +520,7 @@ async function telaFim() {
       $(".mn-sumula-viva").innerHTML = `<p class="fine">A súmula fica em <a href="/jogos/mano/s/${esc(est.sumula)}">${esc(linkDa(est.sumula))}</a>.</p>`;
     }
     // down to the rematch once the celebration has played
-    setTimeout(() => $("#mn-revanche")?.scrollIntoView({ block: "start", behavior: "smooth" }), festejando ? FESTA_MS + 300 : 2200);
+    setTimeout(() => $("#mn-revanche")?.scrollIntoView({ block: "start", behavior: suave() }), festejando ? FESTA_MS + 300 : 2200);
   }
   revanche();
 }
@@ -605,6 +610,7 @@ let tentativas = 0;
 function reconectar() {
   const espera = Math.min(30000, 1000 * 2 ** tentativas);
   tentativas++;
+  cena?.dica("Reconectando…"); // the next `estado` puts the game's own hint back
   setTimeout(() => {
     checando = false;
     if (tela !== "aviso") conectar();
@@ -625,7 +631,7 @@ async function caiu() {
     const html = await r.text();
     if (r.status === 404) {
       esquecer();
-      aviso("A sala acabou", "A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.");
+      aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
     } else if (html.includes('id="mn-sumula"')) {
       esquecer();
       location.reload();
