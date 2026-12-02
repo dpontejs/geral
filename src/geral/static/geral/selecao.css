@@ -24,10 +24,10 @@
 .sl-escolhido.fora { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
 .sl-escolhido.fora .sl-escudo-g { order: 2; }
 /* the crest on a paper plate: dark crests (Vasco, ABC) vanish on the black board */
-/* the 16-bit crests (64 px, scripts/escudos_pixel.py) only at whole multiples, unsmoothed; no
+/* the 16-bit crests (48 px, scripts/escudos_pixel.py) only at whole multiples, unsmoothed; no
    plate behind them: the light outline baked into each PNG lifts dark crests off the black */
 .sl img, .sl-meu img { image-rendering: pixelated; }
-.sl-escudo-g { width: 128px; height: 128px; display: grid; place-items: center; }
+.sl-escudo-g { width: 96px; height: 96px; display: grid; place-items: center; }
 .sl-escudo-g img { width: 100%; height: 100%; }
 .sl-lado { font: 800 14px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--on-board); }
 .sl-nome { margin: 6px 0; font: 900 44px/1 var(--dots); letter-spacing: .06em; text-transform: uppercase; color: var(--lamp); overflow-wrap: anywhere;
@@ -35,7 +35,7 @@
 .sl-quem { display: inline-flex; gap: 8px; align-items: center; font: 600 15px/1 var(--body); color: var(--on-board); }
 .sl-vs { font: 900 56px/1 var(--dots); color: var(--lamp); text-shadow: 0 0 6px rgba(255, 194, 26, .55), 0 0 18px rgba(255, 170, 0, .25); }
 .sl-confronto.compacto { padding: 10px 16px; }
-.sl-confronto.compacto .sl-escudo-g { width: 64px; height: 64px; }
+.sl-confronto.compacto .sl-escudo-g { width: 48px; height: 48px; }
 .sl-confronto.compacto .sl-nome { font-size: 32px; }
 .sl-confronto.compacto .sl-vs { font-size: 40px; }
 .sl-confronto.so { grid-template-columns: minmax(0, 1fr); }
@@ -57,7 +57,7 @@
   background: var(--paper); border: 3px solid var(--ink); }
 button.sl-time { cursor: pointer; }
 @media (hover: hover) { button.sl-time:hover { background: #fff; } }
-.sl-time img { width: 128px; height: 128px; } /* 2× the 64 px crest; 64 px (1×) on phones */
+.sl-time img { width: 96px; height: 96px; } /* 2× the 48 px crest; 48 px (1×) on phones */
 .sl-time span { font: 800 17px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 /* my cursor: the card lights up yellow, lifted off the paper */
 .sl-time.foco { background: var(--lamp); box-shadow: 4px 4px 0 var(--ink); transform: translate(-2px, -2px); }
@@ -121,14 +121,14 @@ button.sl-kit:focus-visible { outline: 3px solid var(--ticket); outline-offset: 
 .sl-criar { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); gap: 18px; padding: 0 18px; align-items: stretch; }
 .sl-criar .sl-confronto { margin: 0; align-content: center; justify-items: center; text-align: center; }
 .sl-criar .sl-escolhido { grid-template-columns: 1fr; justify-items: center; gap: 12px; }
-.sl-criar .sl-escudo-g { width: 128px; height: 128px; }
+.sl-criar .sl-escudo-g { width: 144px; height: 144px; }
 .sl-criar .sl-nome { font-size: 46px; }
 .sl-passo { margin-left: auto; font: 800 14px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--on-board); }
 .sl-passo b { color: var(--lamp); }
 
 /* the chosen club inside the room's form (step 2): a paper row with a way back */
 .sl-meu { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; background: var(--paper-2); border: 3px solid var(--ink); }
-.sl-meu .sl-escudo-p { width: 64px; height: 64px; flex: none; }
+.sl-meu .sl-escudo-p { width: 48px; height: 48px; flex: none; }
 .sl-meu .sl-escudo-p img { width: 100%; height: 100%; display: block; }
 .sl-meu div { min-width: 0; }
 .sl-meu small { display: block; font: 700 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
@@ -148,7 +148,7 @@ button.sl-kit:focus-visible { outline: 3px solid var(--ticket); outline-offset: 
   .sl-confronto { margin: 0 10px; padding: 10px 8px; gap: 6px; border-width: 6px; }
   .sl-escolhido, .sl-escolhido.fora { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; }
   .sl-escolhido.fora .sl-escudo-g { order: 0; }
-  .sl-escudo-g, .sl-confronto.compacto .sl-escudo-g { width: 64px; height: 64px; }
+  .sl-escudo-g, .sl-confronto.compacto .sl-escudo-g { width: 48px; height: 48px; }
   .sl-lado { font-size: 11px; letter-spacing: .16em; }
   .sl-nome, .sl-confronto.compacto .sl-nome { margin: 2px 0; font-size: 21px; letter-spacing: .02em; }
   .sl-quem { font-size: 13px; }
@@ -157,11 +157,11 @@ button.sl-kit:focus-visible { outline: 3px solid var(--ticket); outline-offset: 
   .sl-grades .sl-painel.outro { display: none; }
   .sl-grade { gap: 12px; padding: 14px 12px; }
   .sl-time span { font-size: 14px; letter-spacing: .04em; }
-  .sl-time img { width: 64px; height: 64px; }
+  .sl-time img { width: 48px; height: 48px; }
   .sl-rival { display: block; margin: 0 10px; }
   .sl-rival .sl-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 10px; }
   .sl-rival .sl-time { aspect-ratio: 1; padding: 4px; grid-template-rows: 1fr; border-width: 2px; }
-  .sl-rival .sl-time img { width: 32px; height: 32px; }
+  .sl-rival .sl-time img { width: 24px; height: 24px; }
   .sl-rival .sl-time span { display: none; }
   .sl-rival .sl-cursor { inset: -5px; border-width: 2px; }
   .sl-rival .sl-cursor::before, .sl-rival .sl-time.travado::after { display: none; }
@@ -181,7 +181,7 @@ button.sl-kit:focus-visible { outline: 3px solid var(--ticket); outline-offset: 
   .sl-criar { grid-template-columns: 1fr; padding: 0 10px; gap: 12px; }
   .sl-criar .sl-confronto { padding: 12px; }
   .sl-criar .sl-escolhido { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; }
-  .sl-criar .sl-escudo-g { width: 64px; height: 64px; }
+  .sl-criar .sl-escudo-g { width: 96px; height: 96px; }
   .sl-criar .sl-nome { font-size: 30px; }
   .sl-criar .sl-painel > header { display: none; }
   .sl-meu b { font-size: 22px; }

@@ -18,16 +18,14 @@ from pathlib import Path
 
 from PIL import Image
 
-LADO = 64  # the PNG; the drawing is LADO - 2, inside the paper outline
+LADO = 48  # the PNG; the drawing is LADO - 2, inside the paper outline
 N = LADO - 2
-SUB = 16  # source pixels per cell side, after fitting
+SUB = 12  # real pixels per cell side, after fitting
 PAPEL = (0xEF, 0xE4, 0xCC)
 MAPAS = Path(__file__).resolve().parent / "escudos-pixel"
 DESTINO = Path(__file__).resolve().parents[1] / "src/geral/static/geral/escudos-16bit"
 
-# The traced images are pixel-art versions the Nano Banana image model drew from the real crests
-# (prompt in docs/features/mano-selecao.md); their own grid is uneven, the trace makes it exact.
-FONTES = {  # the real crests given to the model
+FONTES = {  # where each real crest came from
     "abc": "https://upload.wikimedia.org/wikipedia/commons/e/e8/ABC_FC_%28E%29_-_RN.svg (500px)",
     "csa": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Centro_Sportivo_Alagoano_logo.png",
     "flamengo": "https://a.espncdn.com/i/teamlogos/soccer/500/819.png",
@@ -38,10 +36,10 @@ FONTES = {  # the real crests given to the model
 
 PALETAS = {
     "abc": {"k": (17, 17, 17), "w": (255, 255, 255), "y": (250, 196, 0)},
-    "csa": {"n": (20, 36, 96), "w": (255, 255, 255), "y": (205, 150, 70), "k": (10, 15, 40)},
+    "csa": {"n": (20, 36, 96), "w": (255, 255, 255), "y": (205, 150, 70)},
     "flamengo": {"k": (17, 17, 17), "r": (200, 30, 40), "w": (255, 255, 255)},
-    "nautico": {"r": (215, 25, 35), "w": (255, 255, 255), "k": (90, 10, 15)},
-    "palmeiras": {"g": (0, 110, 60), "w": (255, 255, 255), "l": (150, 200, 170), "k": (10, 40, 25)},
+    "nautico": {"r": (215, 25, 35), "w": (255, 255, 255)},
+    "palmeiras": {"g": (0, 110, 60), "w": (255, 255, 255), "l": (150, 200, 170)},
     "vasco": {"k": (17, 17, 17), "w": (255, 255, 255), "r": (210, 30, 40), "y": (230, 150, 40)},
 }
 
@@ -67,7 +65,7 @@ def tracar(fonte: Image.Image, paleta: dict) -> list[list[str]]:
             for y in range(cy * SUB, (cy + 1) * SUB):
                 for x in range(cx * SUB, (cx + 1) * SUB):
                     r, g, b, a = px[x, y]
-                    if a >= 128 and not (r > 200 and b > 200 and g < 90):  # magenta = background
+                    if a >= 128:
                         cores[perto((r, g, b), paleta)] += 1
             cheio = cores.total() * 2 > SUB * SUB
             linha.append(cores.most_common(1)[0][0] if cheio else ".")

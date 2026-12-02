@@ -168,16 +168,16 @@ O dev trocou o azul do PES pela cara da Geral, com um toque 16-bit (rascunho apr
 - 16-bit: bordas e sombras em degrau (cantos sem o pixel da quina), seta de pixel e aba 1P/2P em
   Doto ao lado do cartão, `steps()` em tudo (o cartão pula em 2 quadros ao mover, pisca 3 vezes ao
   travar, a ► do "Confirmar" pisca), nada com `prefers-reduced-motion`.
-- **Escudos 16-bit** (pedido do dev): 64×64, pixel art de verdade, não o escudo reduzido. O
-  dev pediu ao Nano Banana (modelo de imagem do Gemini, via Antigravity) uma versão 16 bits de
-  cada escudo real; `scripts/escudos_pixel.py --tracar` encaixa cada imagem numa grade exata de
-  62×62 com paleta curta por clube e grava um mapa de texto por escudo em `scripts/escudos-pixel/`
-  (um caractere por pixel). O mapa é a fonte: retoque à mão ali (a faixa "UNIÃO E FORÇA" do CSA
-  foi redesenhada assim) e rode o script sem `--tracar` para gerar
+- **Escudos 16-bit** (pedido do dev): 48×48, pixel art de verdade, não o escudo reduzido.
+  `scripts/escudos_pixel.py --tracar` decalca o escudo real numa grade exata de 46×46 (forma e cor
+  decididas por maioria, paleta curta por clube) e grava um mapa de texto por escudo em
+  `scripts/escudos-pixel/` (um caractere por pixel). O mapa é a fonte e foi limpo à mão: letras em
+  fonte de pixel (ABC, CSA, CRF, CNC, 1901, CR, GV), estrelas, a caravela do Vasco, o anel e o
+  escudinho com P do Palmeiras. Rode o script sem `--tracar` para gerar
   `static/geral/escudos-16bit/{slug}.png`, com o contorno de 1 px cor de papel (segura ABC e Vasco
-  no preto do placar; nada de placa atrás). Sempre em múltiplo inteiro de 32 px (64 px de tela num
-  celular 2×) com `image-rendering: pixelated`. Uma versão desenhada à mão em 48×48 ficou na tag
-  `escudos-mao-v1`. Nome do time sempre embaixo.
+  no preto do placar; nada de placa atrás). Sempre em múltiplo inteiro de 24 px (48 px de tela num
+  celular 2×) com `image-rendering: pixelated`. Uma versão a partir do Nano Banana em 64×64 foi
+  testada e descartada pelo dev. Nome do time sempre embaixo.
 - **Seleção antes, formulário depois, nunca juntos**: criar sala (Mano e Garrincha, todo modo:
   amigo, bot, torneio) abre na escolha do time sozinha (`criarEscolha`); confirmar leva ao
   formulário, que mostra "Seu time" com "◄ Trocar time" e não tem grade. Entrar num torneio
