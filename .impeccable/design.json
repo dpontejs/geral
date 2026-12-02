@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00-03:00",
+  "title": "Design System: Geral",
+  "extensions": {
+    "colorMeta": {
+      "turf": { "role": "primary", "displayName": "Gramado Escuro" },
+      "pitch": { "role": "primary", "displayName": "Gramado Cortado" },
+      "ticket": { "role": "secondary", "displayName": "Amarelo Ingresso" },
+      "lamp": { "role": "secondary", "displayName": "Lâmpada Acesa" },
+      "paper": { "role": "neutral", "displayName": "Papel de Ingresso" },
+      "wash": { "role": "neutral", "displayName": "Campo Lavado" },
+      "ink": { "role": "neutral", "displayName": "Tinta" },
+      "board": { "role": "neutral", "displayName": "Painel" }
+    },
+    "shadows": [
+      { "name": "cartaz", "value": "6px 6px 0 rgba(0,0,0,.35)", "purpose": "Placar e moldura do jogo." },
+      { "name": "botao-hud", "value": "4px 4px 0 rgba(0,0,0,.45)", "purpose": "Botões sobre a cena 3D." },
+      { "name": "lampada", "value": "0 0 6px rgba(255,194,26,.55), 0 0 18px rgba(255,170,0,.25)", "purpose": "text-shadow só no texto do placar." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "640px" },
+      { "name": "tablet", "value": "900px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Ação principal sobre papel ou campo.", "html": "<button class=\"ds-btn\">Ler a edição</button>", "css": ".ds-btn { font: 900 24px/1 'Big Shoulders Display', Impact, sans-serif; text-transform: uppercase; letter-spacing: .06em; background: #0E3320; color: #EFE4CC; border: 0; padding: 15px 26px; min-height: 52px; cursor: pointer; } .ds-btn:hover { background: #0B0B0A; color: #FFC21A; } .ds-btn:focus-visible { outline: 3px solid #E3B23C; outline-offset: 2px; }" },
+    { "name": "Ticket Button", "kind": "button", "refersTo": "button-ticket", "description": "Inscrição e chamada da edição.", "html": "<button class=\"ds-btn-ticket\">Inscreva-se</button>", "css": ".ds-btn-ticket { font: 800 17px/1 'Big Shoulders Display', Impact, sans-serif; text-transform: uppercase; letter-spacing: .06em; background: #E3B23C; color: #14231A; border: 0; padding: 13px 12px; cursor: pointer; } .ds-btn-ticket:hover { background: #FFC21A; } .ds-btn-ticket:focus-visible { outline: 3px solid #E3B23C; outline-offset: 2px; }" },
+    { "name": "Text Input", "kind": "input", "refersTo": "input-text", "description": "Campo do ingresso.", "html": "<input class=\"ds-input\" type=\"email\" placeholder=\"seu@email.com\">", "css": ".ds-input { font: 17px Barlow, Arial, sans-serif; padding: 12px; border: 3px solid #14231A; background: #fff; color: #14231A; border-radius: 0; } .ds-input:focus-visible { outline: 3px solid #E3B23C; outline-offset: 2px; }" },
+    { "name": "Paper Card", "kind": "card", "refersTo": "card-paper", "description": "Cartão de torcida com filete na cor do time.", "html": "<div class=\"ds-card\"><b>Almirante News</b><p>Vasco vence e sobe na tabela.</p></div>", "css": ".ds-card { background: #EFE4CC; border-top: 10px solid #1B1B1B; padding: 18px; color: #14231A; font: 16px/1.5 Barlow, Arial, sans-serif; } .ds-card b { font: 900 32px/.92 'Big Shoulders Display', Impact, sans-serif; text-transform: uppercase; }" },
+    { "name": "Lamp Board", "kind": "custom", "refersTo": "board-panel", "description": "Placar de lâmpadas: só para o que é de estádio.", "html": "<div class=\"ds-board\">FLAMENGO 1</div>", "css": ".ds-board { background-color: #0B0B0A; background-image: radial-gradient(circle, #1D1C18 1.6px, transparent 2.1px); background-size: 7px 7px; color: #FFC21A; font: 900 40px/1 Doto, monospace; letter-spacing: .1em; padding: 16px 22px; text-shadow: 0 0 6px rgba(255,194,26,.55), 0 0 18px rgba(255,170,0,.25); }" }
+  ],
+  "narrative": {
+    "northStar": "A Geral do Maracanã",
+    "keyCharacteristics": [
+      "Três materiais com papéis fixos: gramado (chão), papel (leitura), placar (estádio).",
+      "Tipografia condensada e pesada em caixa alta para tudo que é título ou rótulo.",
+      "Cantos retos e bordas de 3 px de tinta; sombra só deslocada e dura.",
+      "Cor de clube só no gramado e na moldura, nunca no painel de lâmpadas."
+    ],
+    "rules": [
+      { "name": "The One-Colour Board Rule", "body": "O placar antigo era de uma cor só: o painel de lâmpadas é sempre amarelo sobre preto. Cor de clube nunca entra no painel.", "section": "colors" },
+      { "name": "The Club-in-the-Grass Rule", "body": "Cor de clube só substitui o gramado (turf, pitch, wash) via club_palette; papel, ingresso e lâmpada não mudam por time.", "section": "colors" },
+      { "name": "The Caps-Only-Condensed Rule", "body": "Caixa alta só com a Big Shoulders. Barlow fica em caixa normal (exceto rótulos curtíssimos de 13–14 px com tracking).", "section": "typography" },
+      { "name": "The Glow-Only-On-Lamps Rule", "body": "Brilho existe só onde há lâmpada acesa. Fora do placar, nada brilha.", "section": "elevation" }
+    ]
+  }
+}
