@@ -647,9 +647,9 @@ async function caiu() {
   checando = false;
 }
 
-document.getElementById("mn-sair").addEventListener("click", async () => {
+document.getElementById("mn-sair").addEventListener("click", async (e) => {
   const emJogo = est && !["espera", "fim"].includes(est.fase);
-  if (emJogo && !confirm("Sair agora é perder por W.O. Sair mesmo?")) return;
+  if (emJogo && !geral.confirmado(e.currentTarget, "Sair é W.O. Toque de novo")) return;
   await acao("sair");
   esquecer();
   location.href = "/jogos/mano";

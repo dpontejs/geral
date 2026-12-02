@@ -103,3 +103,4 @@
 .s7-adv .titulo { opacity: .85; margin-bottom: 2px; }
 .s7-adv .fila { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: 8px; }
 .s7-adv .fila b { color: var(--ink); background: var(--lamp); text-align: center; padding: 1px 0; align-self: start; }
+.s7-inicio .btn.s7-continuar { background: var(--ticket); }

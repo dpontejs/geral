@@ -58,5 +58,6 @@
     {% set rules_key = "onde-jogou" %}{% set rules %}Diga por quais clubes o jogador do dia passou: cada acerto acende as passagens daquele clube.|Você pode errar {{ max_wrong }} vezes; quem desiste vê a carreira inteira.|Só clubes profissionais, sem seleção.|{% if team %}As passagens pelo {{ team.name }} já vêm acesas e não contam.{% else %}Um jogador novo por dia, o mesmo para todo mundo.{% endif %}{% endset %}{% set rules = rules.split("|") %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/onde-jogou.js?v={{ asset_version }}" defer></script>
 {% endblock %}

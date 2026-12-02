@@ -59,5 +59,6 @@
     {% set rules_key = "quem-e" %}{% set rules %}A carreira inteira está no placar: descubra o jogador em até {{ max_guesses }} chutes.|Depois de 3 erros aparece a posição; depois de 4, a inicial do nome.|Só clubes profissionais, sem seleção.|Um jogador novo por dia, o mesmo para todo mundo.{% endset %}{% set rules = rules.split("|") %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/quem-e.js?v={{ asset_version }}" defer></script>
 {% endblock %}

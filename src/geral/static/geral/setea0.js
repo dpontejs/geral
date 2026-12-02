@@ -49,6 +49,25 @@
     ["s7-inicio", "s7-escalar", "s7-jogos", "s7-fim"].forEach((t) => ($(t).hidden = t !== id));
 
   let estado;
+  // The team being built (or the campaign under way), kept in the browser: a reload, a switch of
+  // app or a tap on another club does not lose it. Back in the campaign, the games replay the
+  // same (same picks, same seed, same kicks taken).
+  const GUARDA = `7a0:${jogo.edicao}:em-andamento`;
+  const guardar = () => {
+    try {
+      const { escolhido, simulando, jogando, ocupado, ...resto } = estado;
+      localStorage.setItem(GUARDA, JSON.stringify(resto));
+    } catch {
+      /* private mode or full storage: the team just isn't kept */
+    }
+  };
+  const esquecer = () => {
+    try {
+      localStorage.removeItem(GUARDA);
+    } catch {
+      /* nothing to forget */
+    }
+  };
   const novo = () => ({
     modo: "classico",
     esquema: Object.keys(jogo.esquemas).includes("4-3-3") ? "4-3-3" : Object.keys(jogo.esquemas)[0],
@@ -88,7 +107,9 @@
     caixa.textContent = erro.message;
     caixa.hidden = false;
     rolar(caixa);
-    if (erro.atualizado) setTimeout(() => location.reload(), 2500);
+    if (!erro.atualizado) return;
+    esquecer(); // the game changed: a kept team would tell another story
+    setTimeout(() => location.reload(), 2500);
   }
 
   // --- 0. start ------------------------------------------------------------------------------
@@ -159,6 +180,7 @@
     estado.versao = r.versao;
     estado.oferta = r;
     estado.escolhido = null;
+    guardar();
     desenharEscalar();
   }
 
@@ -301,6 +323,7 @@
   function comecarJogos() {
     partidas.length = 0;
     estado.n = 1;
+    guardar();
     tela("s7-jogos");
     rolar($("s7-jogos"));
     jogar();
@@ -603,6 +626,7 @@
   }
 
   function terminar(campanha, codigo) {
+    esquecer();
     desenharCard(campanha);
     const compartilhar = $("s7-compartilhar");
     compartilhar.hidden = !codigo;
@@ -611,18 +635,7 @@
       const texto =
         `7a0 ${jogo.do_nome}: ` +
         (campanha.campeao ? "campeão invicto 🏆" : `caí no jogo ${campanha.partidas.length}`);
-      compartilhar.onclick = async () => {
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: `7a0 ${jogo.do_nome}`, text: texto, url });
-          } catch {
-            /* closed the share sheet */
-          }
-          return;
-        }
-        await navigator.clipboard?.writeText(`${texto} ${url}`);
-        compartilhar.textContent = "Link copiado";
-      };
+      compartilhar.onclick = () => geral.compartilhar($("s7-copiado"), texto, url);
     }
     tela("s7-fim");
     rolar($("s7-fim"), true);
@@ -638,4 +651,21 @@
   }
   montarInicio();
   tela("s7-inicio");
+  let guardado = null;
+  try {
+    guardado = JSON.parse(localStorage.getItem(GUARDA));
+  } catch {
+    /* nothing kept, or unreadable */
+  }
+  if (guardado && guardado.oferta) {
+    const continuar = $("s7-continuar");
+    continuar.hidden = false;
+    continuar.addEventListener("click", () => {
+      estado = { ...novo(), ...guardado };
+      if (estado.rodada < RODADAS) {
+        tela("s7-escalar");
+        desenharEscalar();
+      } else comecarJogos();
+    });
+  }
 })();

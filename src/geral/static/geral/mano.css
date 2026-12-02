@@ -128,8 +128,6 @@
 .mn-cavadinha { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
 .mn-cavadinha small { font: 600 12px/1 var(--body, sans-serif); text-transform: none; letter-spacing: 0; }
 
-/* The fine print under the scene sits on paper: light 13 px text on the stripes failed contrast. */
-.mano .credit { align-self: flex-start; background: var(--paper); color: var(--ink); text-shadow: none; border: 3px solid var(--ink); padding: 8px 12px; }
 
 /* The live end leads with the rematch: the súmula's own board repeats the sign above it, and
    "Nova sala" (which leaves this room) steps back from the rematch. */

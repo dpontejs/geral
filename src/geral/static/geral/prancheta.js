@@ -515,7 +515,7 @@
         return;
       }
       botao.disabled = false;
-      if (status === 404) return aviso("A sala acabou", "A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.");
+      if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
       if (status === 409) return mostrarErro(e.target, "Muita gente pedindo para entrar agora, ou a partida já acabou. Tente daqui a pouco.");
       mostrarErro(e.target, erroApelido(status));
     });
@@ -693,7 +693,7 @@
       botaoDica();
     });
     $("#pr-pular").addEventListener("click", async (e) => {
-      if (!confirm("Pular a sua vez? A palavra aparece para todos, os pontos ficam e o jogo segue.")) return;
+      if (!geral.confirmado(e.currentTarget, "Pular mesmo? Toque de novo")) return;
       e.target.disabled = true;
       if ((await acao("pular")) !== 204) e.target.disabled = false;
     });
@@ -857,8 +857,8 @@
   dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
   $("#pr-cartao-dar").addEventListener("click", async () => { await acao("cartao", { alvo: alvoCartao }); dialogo.close(); });
   $("#pr-cartao-tirar").addEventListener("click", async () => { await acao("tirar", { alvo: alvoCartao }); dialogo.close(); });
-  $("#pr-sair").addEventListener("click", async () => {
-    if (!confirm("Sair da sala? Seus pontos ficam na súmula.")) return;
+  $("#pr-sair").addEventListener("click", async (e) => {
+    if (!geral.confirmado(e.currentTarget, "Sair mesmo? Toque de novo")) return;
     saindo = true;
     await acao("sair");
     esquecer();
@@ -941,7 +941,7 @@
       b.disabled = true;
       if ((await acao("nova_partida", { rodadas: rodadasNova })) !== 204) b.disabled = false;
     } else if (b.dataset.fim === "sair") {
-      if (!confirm("Sair da sala? A súmula desta partida fica no link dela.")) return;
+      if (!geral.confirmado(b, "Sair mesmo? Toque de novo")) return;
       const id = fimDe;
       saindo = true;
       await acao("sair");
@@ -1083,7 +1083,7 @@
       const html = await r.text();
       if (r.status === 404) {
         esquecer(); // the room is gone: its seat with it
-        aviso("A sala acabou", "A sala acabou ou o servidor reiniciou. Crie outra e mande o link de novo.");
+        aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
       }
       else if (html.includes('id="pr-sumula"')) location.reload();
       else if (r.ok && (await meuToken()) === 403) {

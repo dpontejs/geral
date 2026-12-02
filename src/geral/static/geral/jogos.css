@@ -36,7 +36,8 @@
 .stats { display: flex; flex-wrap: wrap; gap: 18px; font-weight: 600; }
 .stats b { font: 900 30px/1 var(--display); display: block; }
 .how { color: var(--paper); font-size: 15px; max-width: 60ch; margin: 0; text-shadow: var(--on-grass); }
-.credit { font-size: 13px; color: var(--paper); margin: 0; text-shadow: var(--on-grass); }
+/* fine print under a game sits on paper: light 13 px text on the stripes failed contrast */
+.credit { align-self: flex-start; font-size: 13px; margin: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); padding: 8px 12px; }
 [hidden] { display: none !important; }
 
 /* Craque do dia: a Termo on the board. Every guess fills its own row in place. */
@@ -303,6 +304,7 @@ select.chip { appearance: auto; }
 .cr-start { margin: 0; color: var(--paper); font-size: 18px; }
 .cr-start b { color: var(--lamp); }
 .cr-go { align-self: flex-start; background: var(--lamp); color: var(--ink); }
+.cr-continuar { align-self: flex-start; background: var(--ticket); color: var(--ink); }
 
 .cr-placar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .cr-overall { font-size: 20px; }
@@ -493,3 +495,6 @@ select.chip { appearance: auto; }
 .cr-fabrica-empty { color: var(--concrete-lt); padding: 8px 0; }
 .cr-legend-tag.lenda { background: var(--ink); color: var(--lamp); border-color: var(--ink); }
 .cr-legend-tag.jogador { background: #fff; text-transform: none; font: 700 14px/1.2 var(--body); }
+
+/* Sharing without a share sheet or a clipboard (an e-mail app's browser): the text, to copy by hand. */
+.copiar-a-mao { display: block; width: 100%; margin-top: 6px; font: 14px/1.4 var(--body); padding: 8px; border: 3px solid var(--ink); background: #fff; color: var(--ink); resize: none; }

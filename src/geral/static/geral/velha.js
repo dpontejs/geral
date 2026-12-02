@@ -117,7 +117,9 @@
     if (chosen !== null && !dialog.open) dialog.showModal();
     if (chosen === null && dialog.open) dialog.close();
     $("jv-result").hidden = !verdict.over;
-    if (verdict.over) finish();
+    if (!verdict.over) return;
+    finish();
+    geral.mostrarResultado($("jv-result"));
   };
 
   const judge = async () => {
@@ -227,21 +229,13 @@
     if (event.target === dialog) dialog.close(); // a tap on the dimmed board around it
   });
 
-  $("jv-share").addEventListener("click", async () => {
+  $("jv-share").addEventListener("click", () => {
     const filled = Object.keys(verdict.casas).length;
     const grid = [0, 3, 6]
       .map((r) => [0, 1, 2].map((c) => (verdict.casas[r + c] ? "🟩" : "⬜")).join(""))
       .join("\n");
     const text = `Jogo da velha #${number} · ${filled}/9 em ${day.chutes.length} chutes\n${grid}\n${location.href}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        $("jv-copied").textContent = "Copiado!";
-      }
-    } catch {
-      /* the user closed the share sheet */
-    }
+    geral.compartilhar($("jv-copied"), text);
   });
 
   render();

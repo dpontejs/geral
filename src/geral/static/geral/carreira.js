@@ -24,6 +24,16 @@
     ["cr-craque", "cr-draft", "cr-carreira"].forEach((id) => ($(id).hidden = id !== step));
 
   let estado;
+  // The career in progress, kept in the browser: a reload or a switch of app does not lose it.
+  const GUARDA = `carreira:${jogo.edicao}:em-andamento`;
+  const guardar = () => {
+    try {
+      localStorage.setItem(GUARDA, JSON.stringify({ ...estado, corpo: null, temporadas: [] }));
+    } catch {
+      /* private mode or full storage: the career just isn't kept */
+    }
+  };
+  let retomarEm = 0; // seasons already seen when a kept career comes back
   const novo = () => ({
     craque: null,
     oferta: null,
@@ -74,6 +84,7 @@
     go.disabled = true;
     try {
       estado.oferta = await post(`${API}/oferta`, { clube: estado.craque.clube });
+      guardar();
       show("cr-draft");
       desenharDraft();
       rolar($("cr-draft"), "start");
@@ -149,6 +160,7 @@
   function roubar(lenda, atributo) {
     estado.roubos[atributo] = { lenda: lenda.nome, nota: lenda.notas[atributo] };
     estado.vez += 1;
+    guardar();
     desenharDraft();
     if (estado.vez === 8) comecarCarreira();
   }
@@ -242,6 +254,11 @@
       estado.semente = corpo.semente;
       estado.temporadas = corpo.carreira.temporadas;
       estado.corpo = corpo;
+      guardar();
+      // back from a kept career: the seasons already seen go straight to the timeline
+      for (; estado.mostradas < Math.min(retomarEm - 1, estado.temporadas.length); estado.mostradas += 1)
+        mostrarTemporada(estado.temporadas[estado.mostradas]);
+      retomarEm = 0;
       avancar();
     } catch (erro) {
       $("cr-error").textContent = erro.message || "Sem conexão. Tente de novo.";
@@ -258,6 +275,7 @@
     if (estado.mostradas < temporadas.length) {
       mostrarTemporada(temporadas[estado.mostradas]);
       estado.mostradas += 1;
+      guardar();
       const faltam = estado.mostradas < temporadas.length;
       $("cr-next").hidden = !faltam;
       if (faltam) return;
@@ -457,6 +475,7 @@
   let compartilhar = null; // {texto, url, arquivo}
 
   async function fim(final, codigo) {
+    if (estado) localStorage.removeItem(GUARDA);
     const craque = estado ? estado.craque : jogo.compartilhada.craque;
     const titulos = Object.values(final.titulos).reduce((a, b) => a + b, 0);
     const posicao = final.posicao || craque.posicao; // "virou meia" along the way
@@ -793,5 +812,29 @@
     fim(carreira.final, codigo);
   } else if (jogo.compartilhada) {
     $("cr-craque").hidden = true;
+  } else {
+    let guardado = null;
+    try {
+      guardado = JSON.parse(localStorage.getItem(GUARDA));
+    } catch {
+      /* nothing kept, or unreadable */
+    }
+    const continuar = $("cr-continuar");
+    if (guardado && guardado.craque && guardado.oferta) {
+      continuar.textContent = `Continuar a carreira de ${guardado.craque.nome}`;
+      continuar.hidden = false;
+      continuar.addEventListener("click", () => {
+        estado = guardado;
+        $("cr-nome").value = estado.craque.nome; // "Nova carreira com o mesmo craque" reuses the form
+        if (estado.vez < 8) {
+          show("cr-draft");
+          desenharDraft();
+          return rolar($("cr-draft"), "start");
+        }
+        retomarEm = estado.mostradas;
+        estado.mostradas = 0;
+        comecarCarreira();
+      });
+    }
   }
 })();

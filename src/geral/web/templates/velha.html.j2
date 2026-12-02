@@ -43,5 +43,6 @@
     {% set rules_key = "velha" %}{% set rules %}Cada casa pede um jogador que se encaixe na linha e na coluna.|São {{ max_guesses }} chutes para as 9 casas; erro gasta chute.|Cada jogador vale uma vez só. Clube conta empréstimo, não conta base.|No fim aparecem as respostas mais conhecidas de cada casa. Um tabuleiro novo por dia.{% endset %}{% set rules = rules.split("|") %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/velha.js?v={{ asset_version }}" defer></script>
 {% endblock %}

@@ -25,6 +25,7 @@
       {# 1. The player. #}
       <form class="board match cr-step" id="cr-craque"{% if compartilhada %} hidden{% endif %}>
         <span class="lamp meta">Monte seu craque</span>
+        <button class="btn cr-continuar" type="button" id="cr-continuar" hidden></button>
         <div class="cr-fields">
           <label class="cr-field cr-name"><span>Nome</span><input id="cr-nome" name="nome" maxlength="24" required autocomplete="off" spellcheck="false" placeholder="Como a torcida vai chamar"></label>
           <label class="cr-field cr-number"><span>Camisa</span><input id="cr-camisa" name="camisa" type="number" min="1" max="99" value="10" required inputmode="numeric"></label>

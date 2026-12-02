@@ -44,5 +44,6 @@
     {% set rules_key = "craque-do-dia" %}{% set rules %}Adivinhe o craque do dia em {{ max_guesses }} chutes, pelo nome que a torcida usa.|Verde: letra no lugar certo. Amarelo: está no nome, em outro lugar. Cinza: não está. Acentos não contam.|Depois de 3 erros aparece a posição; depois de 4, a época.|Um craque novo por dia, o mesmo para todo mundo.{% endset %}{% set rules = rules.split("|") %}{% include "_regras.html.j2" %}
   </div>
 </section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script src="/static/geral/craque.js?v={{ asset_version }}" defer></script>
 {% endblock %}

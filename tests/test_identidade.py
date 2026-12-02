@@ -66,8 +66,10 @@ def test_small_text_on_the_striped_grass_gets_a_shadow_to_stay_readable(client) 
 
     # the hub's break text sits on paper, as the hero's lead (the shadow alone failed contrast)
     assert re.search(r"\.intervalo\.wall \.head p \{[^}]*background: var\(--paper\)", page)
-    for rule in (".how", ".credit", ".tries .n"):
+    for rule in (".how", ".tries .n"):
         assert re.search(re.escape(rule) + r" \{[^}]*text-shadow", css), rule
+    # a game's fine print is a paragraph, not a label: on paper too
+    assert re.search(r"\.credit \{[^}]*background: var\(--paper\)", css)
 
 
 def test_the_middle_is_a_marked_field(client) -> None:
