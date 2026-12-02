@@ -33,6 +33,18 @@ APELIDO_BOT: dict[Nivel, str] = {
 }
 
 
+def validar_apelido(apelido: str, em_uso: list[str]) -> str:
+    """The nickname stripped, or 422: its size, a swear word, or taken (case and accents aside)."""
+    apelido = apelido.strip()
+    if not APELIDO_MIN <= len(apelido) <= APELIDO_MAX:
+        raise ErroSala(422, "nickname must have 2 to 16 characters")
+    if tem_palavrao(apelido):
+        raise ErroSala(422, "nickname not allowed")
+    if normalizar(apelido) in {normalizar(a) for a in em_uso}:
+        raise ErroSala(422, "nickname already in the room")
+    return apelido
+
+
 def sortear_primeiro(rng: random.Random) -> int:
     """Who has the first turn in a match (the room's player 0 or 1), from the match's Random."""
     return rng.randint(0, 1)
@@ -72,11 +84,21 @@ PEDIDO = 1  # a request's id is the seat it gets if accepted: its events tab car
 class SalaDeDois:
     EM_JOGO: tuple[str, ...] = ()  # the game's phases where a match is on (W.O. counts)
 
-    def __init__(self, id: str, bot: Nivel | None, agora: datetime, rng: random.Random) -> None:
+    def __init__(
+        self,
+        id: str,
+        bot: Nivel | None,
+        agora: datetime,
+        rng: random.Random,
+        apelido_bot: str | None = None,
+        time_bot: str | None = None,
+    ) -> None:
         if bot not in (None, "facil", "medio", "dificil"):
             raise ErroSala(422, "unknown bot level")
         self.id = id
         self.nivel: Nivel | None = bot
+        self._apelido_bot = apelido_bot  # the tournament's "Bot 3", on the team it drew
+        self._time_bot = time_bot
         self.criada_em = agora
         self.partida_desde = agora  # when the current match began (the súmula's `criada_em`)
         self.encerrada = False  # closed for good: the hub drops it
@@ -169,23 +191,17 @@ class SalaDeDois:
         assert jogador.token is not None
         self._tokens[jogador.token] = jogador.id
         if self.nivel is not None:
-            outro = self._rng_sala.choice([t for t in TIMES if t != time])
-            bot = _Jogador(1, APELIDO_BOT[self.nivel], None, outro, False, desde=agora)
+            outro = self._time_bot or self._rng_sala.choice([t for t in TIMES if t != time])
+            apelido_bot = self._apelido_bot or APELIDO_BOT[self.nivel]
+            bot = _Jogador(1, apelido_bot, None, outro, outro == time, desde=agora)
             self._jogadores.append(bot)
         if len(self._jogadores) == 2:
             return jogador.id, jogador.token, self._comecar_jogada(agora)
         return jogador.id, jogador.token, self._estados(agora)
 
     def _validar_apelido(self, apelido: str) -> str:
-        apelido = apelido.strip()
-        if not APELIDO_MIN <= len(apelido) <= APELIDO_MAX:
-            raise ErroSala(422, "nickname must have 2 to 16 characters")
-        if tem_palavrao(apelido):
-            raise ErroSala(422, "nickname not allowed")
         em_uso = [*self._jogadores, *([self._pedido] if self._pedido else [])]
-        if normalizar(apelido) in {normalizar(j.apelido) for j in em_uso}:
-            raise ErroSala(422, "nickname already in the room")
-        return apelido
+        return validar_apelido(apelido, [j.apelido for j in em_uso])
 
     def jogador(self, token: str) -> int:
         """Who acts or listens with this token; a request waiting listens as `PEDIDO`."""
