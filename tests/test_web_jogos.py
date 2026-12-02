@@ -48,3 +48,23 @@ def test_games_load_the_shared_helpers_and_never_the_browsers_confirm(client) ->
 def test_long_games_offer_to_continue_a_kept_one(client) -> None:
     assert 'id="cr-continuar" hidden' in client.get("/jogos/carreira").text
     assert 'id="s7-continuar" hidden' in client.get("/jogos/7a0/geral").text
+
+
+def test_prancheta_asks_a_phone_lying_down_to_stand_up(client) -> None:
+    from pathlib import Path
+
+    page = client.get("/jogos/prancheta").text
+    # outside the stage, which the script rewrites; the stage itself is not one live region
+    assert page.index('class="pr-gire') < page.index('id="palco"')
+    assert '<div class="palco" id="palco">' in page
+    js = (Path(__file__).parents[1] / "src/geral/static/geral/prancheta.js").read_text()
+    assert '<ol id="feed" aria-live="polite">' in js  # the guesses are what gets announced
+
+
+def test_velha_categories_are_readable_letters(client) -> None:
+    import re
+    from pathlib import Path
+
+    css = (Path(__file__).parents[1] / "src/geral/static/geral/jogos.css").read_text()
+    rule = re.search(r"\.velha-head \{([^}]*)\}", css).group(1)
+    assert "var(--display)" in rule and "clamp(13px" in rule

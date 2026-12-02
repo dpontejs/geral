@@ -258,6 +258,8 @@
     }
     root.classList.toggle("s7-escolhendo", Boolean(estado.escolhido));
     $("s7-dica").hidden = !estado.escolhido;
+    if (estado.escolhido)
+      $("s7-dica").textContent = `Escalando ${partes(estado.escolhido.nome).curto} (${estado.escolhido.posicoes[0]}): toque numa vaga do campo`;
     desenharCampo($("s7-campo"), estado.esquema, estado.vagas, true);
   }
 

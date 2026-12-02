@@ -654,7 +654,7 @@
       <div class="bandeja" id="bandeja" role="toolbar" aria-label="Giz e apagador"></div>
       <div class="lado">
         <ul class="jogadores" id="jogadores" aria-label="Jogadores"></ul>
-        <div class="feed"><h3>Chutes <span id="feed-sub"></span></h3><ol id="feed"></ol></div>
+        <div class="feed"><h3>Chutes <span id="feed-sub"></span></h3><ol id="feed" aria-live="polite"></ol></div>
         <form class="entrada" id="chutar"><input id="chute" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="Seu chute" aria-label="Seu chute"><button class="btn" type="submit">Chutar</button></form>
         <div class="entrada" id="nota"><span class="nota" id="nota-texto"></span></div>
         <div class="entrada vez" id="vez"><button class="btn lamp-btn" type="button" id="pr-dica"></button><button class="btn secondary" type="button" id="pr-pular">Pular a vez</button></div>

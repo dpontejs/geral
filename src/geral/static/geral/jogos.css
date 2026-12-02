@@ -43,7 +43,7 @@
 /* Craque do dia: a Termo on the board. Every guess fills its own row in place. */
 .grid { container-type: inline-size; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 /* --sq: the square's side, by the screen's height and the board's width; the letter follows it. */
-.guessrow { --gap: clamp(3px, 1.2cqw, 6px); --sq: min(72px, calc((100svh - 380px) / 6 - var(--gap)), calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n))); display: grid; grid-template-columns: repeat(var(--n), var(--sq)); grid-auto-rows: var(--sq); gap: var(--gap); }
+.guessrow { --gap: clamp(3px, 1.2cqw, 6px); --sq: min(72px, calc((100svh - var(--acima, 380px)) / 6 - var(--gap)), calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n))); display: grid; grid-template-columns: repeat(var(--n), var(--sq)); grid-auto-rows: var(--sq); gap: var(--gap); }
 .guessrow.active .sq { border-color: rgba(255, 194, 26, .45); cursor: pointer; }
 .guessrow.active .sq.cursor { border-color: var(--lamp); box-shadow: inset 0 -5px 0 var(--lamp); }
 .guessrow.shake { animation: shake .3s; }
@@ -129,6 +129,13 @@ select.chip { appearance: auto; }
 @media (max-width: 640px) {
   .game-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
   .game-tabs a { flex: none; }
+  /* A phone opens on the game: a smaller title, the editions on one sideways row (as the tabs),
+     and the Craque's squares sized so its keyboard ends inside the first screen. */
+  .jogo .wrap { gap: 14px; padding-block: 20px 40px; }
+  .jogo h1 { font-size: 40px; text-shadow: 4px 4px 0 var(--turf); }
+  .editions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .editions a { flex: none; padding: 10px 12px; font-size: 16px; }
+  .guessrow { --acima: 600px; }
 }
 .game-tabs a.all { margin-left: auto; background: transparent; border-color: transparent; color: #fff; text-shadow: var(--on-grass); }
 
@@ -156,7 +163,7 @@ select.chip { appearance: auto; }
 .velha-corner { font-size: clamp(11px, 2.4cqw, 16px); line-height: 1.2; align-content: center; }
 .velha-corner b { display: block; font-size: clamp(20px, 5cqw, 34px); }
 /* A name breaks only between words: the font shrinks with the board instead. */
-.velha-head { min-height: 52px; font-size: clamp(10px, 2.6cqw, 16px); line-height: 1.15; overflow-wrap: normal; hyphens: none; }
+.velha-head { min-height: 52px; font: 800 clamp(13px, 3.4cqw, 18px)/1.1 var(--display); letter-spacing: .02em; overflow-wrap: normal; hyphens: none; }
 .velha-head.row { min-width: 0; }
 .vcell { aspect-ratio: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 6px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); cursor: pointer; text-align: center; min-width: 0; overflow: hidden; transition: transform .08s; }
 .vcell:hover:not(:disabled) { background: var(--ticket); }
@@ -498,3 +505,16 @@ select.chip { appearance: auto; }
 
 /* Sharing without a share sheet or a clipboard (an e-mail app's browser): the text, to copy by hand. */
 .copiar-a-mao { display: block; width: 100%; margin-top: 6px; font: 14px/1.4 var(--body); padding: 8px; border: 3px solid var(--ink); background: #fff; color: var(--ink); resize: none; }
+
+/* (after the rules above, which it narrows) a phone: the title close to the game */
+@media (max-width: 640px) {
+  .game-title { margin: 4px 0 0; }
+  .jogo .stage { margin-top: 0; }
+}
+
+/* A wide screen: the Craque's board around its letters, not a 1150 px black wall; the
+   Carreira's eight attributes in two rows of four. */
+@media (min-width: 900px) {
+  .cd-board { width: 100%; max-width: 600px; align-self: center; box-sizing: border-box; }
+  .cr-steal { grid-template-columns: repeat(4, 1fr); }
+}
