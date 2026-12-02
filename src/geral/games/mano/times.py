@@ -11,3 +11,4 @@ TIMES: dict[str, str] = {slug: time.name for slug, time in _TIMES}
 GRADE: list[dict[str, str]] = [
     {"slug": slug, "nome": time.name, "escudo": time.logo} for slug, time in _TIMES
 ]
+ESCUDOS: dict[str, str] = {t["slug"]: t["escudo"] for t in GRADE}

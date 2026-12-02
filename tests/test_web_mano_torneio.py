@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from sse_kit import Ouvinte, Relogio, assincrono
 from webkit import make_client
 
+from geral.games.mano.times import ESCUDOS
 from geral.games.mano.torneio import PROXIMA_FASE
 from geral.games.sala_de_dois import AUSENCIA
 from geral.web.app import RateLimiter
@@ -153,6 +154,7 @@ async def test_torneio_publico_na_lista_de_salas_abertas(tmp_path):
                 "tipo": "torneio",
                 "inscritos": 1,
                 "times": ["flamengo"],
+                "escudos": [ESCUDOS["flamengo"]],  # the real crests (Team.logo), for the list
                 "aberta_ha": 0,
             }
         ]
