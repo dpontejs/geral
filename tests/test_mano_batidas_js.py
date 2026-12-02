@@ -85,16 +85,20 @@ def test_corrida_acelera_e_freia_sem_tranco():
 
 
 @pytest.mark.parametrize("chute", [CHAPA, PEITO, CAVADINHA], ids=["chapa", "peito", "cavadinha"])
-def test_a_bota_passa_pela_bola_quando_ela_sai(chute):
-    perto = _rodar(
+def test_a_bota_chega_na_bola_quando_ela_sai_e_fica_enquanto_ela_achata(chute):
+    d = _rodar(
         f"const em = cobranca({json.dumps(chute)});"
-        "const d = (t) => (em(t), bota().distanceTo(bola));"
-        "const ts = Array.from({length: 41}, (_, i) => 2060 + 2 * i);"
-        "const melhor = ts.reduce((a, t) => (d(t) < d(a) ? t : a));"
-        "return {melhor, dist: d(2100)};"
+        "const no_pe = a3.NO_PE;"
+        "return [2080, 2090, 2100, 2100 + no_pe / 2, 2100 + no_pe - 1]"
+        ".map((t) => (em(t), bota().distanceTo(bola)));"
     )
-    assert abs(perto["melhor"] - 2100) <= 6  # the strike is the ball's start (bola-3d.js)
-    assert perto["dist"] < 0.13  # within the boot's length of the ball's centre
+    assert d[0] > d[1] > d[2]  # coming in fast
+    # on the ball as it leaves (bola-3d.js: the strike is the ball's start); the chapa meets it
+    # with the inside of a turned-out boot, a little off its centre
+    assert d[2] < 0.12
+    # held there while the ball sits squashed on the boot, not going on through it
+    assert d[3] == pytest.approx(d[2], abs=0.005)
+    assert d[4] == pytest.approx(d[2], abs=0.005)
 
 
 @pytest.mark.parametrize("chute", [CHAPA, PEITO, CAVADINHA], ids=["chapa", "peito", "cavadinha"])
@@ -122,7 +126,7 @@ def test_resultado_no_ultimo_instante_nao_da_salto(chute):
     assert saltos["quadril"] < 0.04  # m in 4 ms: a sprint, never a teleport
     assert saltos["junta"][0] < 0.2  # rad in 4 ms: the body, the arms, the standing leg
     # the kicking leg's whip is the fastest; its knee gives sharply where the boot brushes the
-    # grass (a nearly straight leg: 1 cm shorter is a big bend), as it did before these strikes
+    # grass (a nearly straight leg: 1 cm shorter is a big bend), as it did before (0.38)
     assert saltos["junta"][1] < 0.5
 
 

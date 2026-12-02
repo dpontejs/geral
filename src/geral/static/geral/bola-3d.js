@@ -4,7 +4,7 @@
 // Contract coordinates (0-1000) are the goal as the kicker sees it: x = 0 is his left (world
 // -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
-import { entre, prender, suave } from "./animacao-3d.js";
+import { entre, NO_PE, prender, suave } from "./animacao-3d.js";
 import { EIXO_Z } from "./boneco-3d.js";
 import { COR, GOL } from "./campo-3d.js";
 import { relogio } from "./mano-mergulho.js";
@@ -183,7 +183,7 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo }) {
   const { voo, lento } = tl;
   // The ball squashes on the boot for a moment, then flies stretched along its path, the
   // stretch easing as it slows; the flight itself still lands at fimVoo.
-  const tSai = tl.tGolpe + Math.min(55 * lento, (fimVoo - tl.tGolpe) * 0.15);
+  const tSai = tl.tGolpe + Math.min(NO_PE * lento, (fimVoo - tl.tGolpe) * 0.15);
   if (t < tSai) {
     bola.position.copy(bolaEm);
     bola.position.y -= 0.035;
