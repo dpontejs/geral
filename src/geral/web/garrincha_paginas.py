@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from geral.games.mano.times import GRADE
 from geral.web import codigo_sala
@@ -49,19 +49,36 @@ def resenha(sumula: dict) -> list[dict]:
     return linhas
 
 
-def paginas_garrincha(garrincha: Salas, render: Callable[..., Response]) -> APIRouter:
+def paginas_garrincha(
+    garrincha: Salas, render: Callable[..., Response], torneio: Salas | None = None
+) -> APIRouter:
+    """`torneio`: the tournament's hub, only with `GARRINCHA_TORNEIO` (else /t/ is 404)."""
     router = APIRouter()
 
-    def jogo(request: Request, sala_id: str = "") -> Response:
-        cheia = bool(sala_id) and garrincha.cheia(sala_id)
+    def jogo(request: Request, sala_id: str = "", em: Salas | None = None) -> Response:
+        em = em or garrincha
         return render(
             request,
             "garrincha.html.j2",
             sala_id=sala_id,
-            cheia=cheia,
-            publica=bool(sala_id) and garrincha.publica(sala_id),
+            cheia=bool(sala_id) and em.cheia(sala_id),
+            publica=bool(sala_id) and em.publica(sala_id),
+            api="/api/jogos/garrincha/torneios" if em is torneio else "/api/jogos/garrincha",
+            pagina="t" if em is torneio else "s",
+            torneio=torneio is not None,
             times=GRADE,  # the team selection's grid, with the real crests
             rules=REGRAS,
+        )
+
+    def fechou(request: Request) -> Response:
+        return render(
+            request,
+            "message.html.j2",
+            404,
+            title="Sala não encontrada",
+            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
+            link_url="/jogos/garrincha",
+            link_label="Nova sala",
         )
 
     @router.get("/jogos/garrincha", response_class=HTMLResponse)
@@ -79,6 +96,8 @@ def paginas_garrincha(garrincha: Salas, render: Callable[..., Response]) -> APIR
         # A live room (also at the end, waiting for the rematch) is the game; else the súmula.
         if garrincha.viva(sala_id):
             return jogo(request, sala_id)
+        if torneio is not None and torneio.viva(sala_id):  # a tournament's code, typed
+            return RedirectResponse(f"/jogos/garrincha/t/{sala_id}", status_code=303)
         sumula = garrincha.sumula(sala_id)
         if sumula is not None:
             return render(
@@ -89,14 +108,27 @@ def paginas_garrincha(garrincha: Salas, render: Callable[..., Response]) -> APIR
                 resenha=resenha(sumula),
                 rules=REGRAS,
             )
-        return render(
-            request,
-            "message.html.j2",
-            404,
-            title="Sala não encontrada",
-            text="Essa sala já fechou. Crie outra e chame a turma de novo.",
-            link_url="/jogos/garrincha",
-            link_label="Nova sala",
-        )
+        return fechou(request)
+
+    @router.get("/jogos/garrincha/t/{sala_id}", response_class=HTMLResponse)
+    def torneio_(request: Request, sala_id: str):
+        if torneio is None:
+            return fechou(request)
+        if torneio.viva(sala_id):
+            return jogo(request, sala_id, torneio)
+        # over: the tournament's súmula (the bracket, with a link to each match's), the Mano's page
+        sumula = torneio.sumula(f"{sala_id}-t")
+        if sumula is not None and sumula.get("tipo") == "torneio":
+            return render(
+                request,
+                "mano_torneio_sumula.html.j2",
+                sala_id=sala_id,
+                sumula=sumula,
+                times=GRADE,
+                rules=REGRAS,
+                jogo="garrincha",
+                jogo_nome="Garrincha",
+            )
+        return fechou(request)
 
     return router

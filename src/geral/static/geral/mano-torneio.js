@@ -1,7 +1,8 @@
-// The Mano a Mano tournament's screens (docs/features/mano-torneio.md): the sign-ups, the live
-// bracket and the champion, drawn from the `chave` the server sends to everyone. mano.js runs the
-// matches (the scene); this draws around them. The HTML builders are pure (node tests them); the
-// crests are the real ones (Team.logo), passed in from the template, never built here.
+// The tournament's screens (docs/features/mano-torneio.md), the Mano a Mano's and the Garrincha's:
+// the sign-ups, the live bracket and the champion, drawn from the `chave` the server sends to
+// everyone. mano.js (or garrincha.js) runs the matches (the scene); this draws around them. The
+// HTML builders are pure (node tests them); the crests are the real ones (Team.logo), passed in
+// from the template, never built here.
 import { tituloCampeao } from "./mano-festa.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -10,6 +11,11 @@ export const NOME_FASE = { oitavas: "Oitavas", quartas: "Quartas", semi: "Semifi
 const DA_FASE = { oitavas: "das oitavas", quartas: "das quartas", semi: "da semifinal", final: "da final" };
 const ROTULOS = { vivo: ["vivo", "Ao vivo"], alternadas: ["alt", "Alternadas"], fim: ["fim", "Fim"], wo: ["fim", "W.O."] };
 export const MINIMO = 3;
+// What changes from one game to the other: the names, the links, what each little ball is.
+export const JOGOS = {
+  mano: { nome: "Torneio do Mano", lema: "Pênaltis · mata-mata · sorteio na hora", convite: "Bora um torneio de pênaltis no Mano a Mano da Geral?", lances: "as cobranças" },
+  garrincha: { nome: "Torneio do Garrincha", lema: "Dribles · mata-mata · sorteio na hora", convite: "Bora um torneio de Garrincha na Geral?", lances: "as posses" },
+};
 export const MAXIMO = 16;
 
 /** The bracket's size: the smallest of 4, 8 and 16 that fits everyone (as the server's). */
@@ -55,36 +61,36 @@ function linha(j, k, eu, escudos) {
   return `<div class="${classe}">${escudo(lado.time, lado.time_nome, escudos)}<span class="tn-nome">${esc(lado.apelido)}<small>${sub}</small></span><span class="tn-bolas">${bolas}</span><span class="lamp tn-gols">${j.placar ? j.placar[k] : ""}</span></div>`;
 }
 
-function jogo(j, eu, escudos) {
+function jogo(j, eu, escudos, slug) {
   let rotulo = "";
   if (j.situacao) {
     const [classe, texto] = ROTULOS[j.situacao];
-    rotulo = j.sumula ? `<a class="tn-rotulo ${classe}" href="/jogos/mano/s/${esc(j.sumula)}" title="Súmula do jogo">${texto}</a>` : `<span class="tn-rotulo ${classe}">${texto}</span>`;
+    rotulo = j.sumula ? `<a class="tn-rotulo ${classe}" href="/jogos/${slug}/s/${esc(j.sumula)}" title="Súmula do jogo">${texto}</a>` : `<span class="tn-rotulo ${classe}">${texto}</span>`;
   }
   return `<div class="mn-board tn-jogo${j.a || j.b ? "" : " vazio"}">${rotulo}${linha(j, 0, eu, escudos)}${linha(j, 1, eu, escudos)}</div>`;
 }
 
 /** The whole bracket, phase by phase, with the cup at the end. `eu`: my id (highlighted). */
-export function htmlChave(chave, { eu = null, escudos = {} } = {}) {
+export function htmlChave(chave, { eu = null, escudos = {}, jogo: slug = "mano" } = {}) {
   const colunas = rodadas(chave);
   const c = chave.campeao;
   const taca = c
     ? `${escudo(c.time, c.time_nome, escudos, "tn-esc grande")}<span class="lamp">${esc(c.apelido)}</span><small>${esc(c.time_nome)}</small>`
     : `<span class="lamp apagada">?</span><small>a taça espera</small>`;
   return `<div class="tn-chave" style="--tn-colunas: ${colunas.length}">${colunas
-    .map((col) => `<div class="tn-rodada"><h3>${col.nome}</h3>${col.jogos.map((j) => jogo(j, eu, escudos)).join("")}</div>`)
+    .map((col) => `<div class="tn-rodada"><h3>${col.nome}</h3>${col.jogos.map((j) => jogo(j, eu, escudos, slug)).join("")}</div>`)
     .join("")}<div class="tn-rodada"><h3>Campeão</h3><div class="mn-board tn-taca">${taca}</div></div></div>`;
 }
 
 /** The board on top: the phase and how many matches are on. */
-export function htmlCabecalho(chave) {
+export function htmlCabecalho(chave, { jogo = "mano" } = {}) {
   let fase = "Inscrições";
   if (chave.fase === "fim") fase = "Fim";
   else if (NOME_FASE[chave.fase]) {
     const vivos = chave.jogos.filter((j) => j.fase === chave.fase && (j.situacao === "vivo" || j.situacao === "alternadas")).length;
     fase = `${NOME_FASE[chave.fase]} · ${chave.proxima_em ? "próxima fase já já" : `${vivos} ao vivo`}`;
   }
-  return `<div class="mn-board tn-cab"><span class="lamp">Torneio do Mano</span><span class="lamp tn-fase">${esc(fase)}</span></div>`;
+  return `<div class="mn-board tn-cab"><span class="lamp">${JOGOS[jogo].nome}</span><span class="lamp tn-fase">${esc(fase)}</span></div>`;
 }
 
 /** My last match, in one line: playing, through, out. Null before the draw. */
@@ -106,7 +112,7 @@ export function resumo(chave, eu) {
 }
 
 /** The champion's board: the crest big, "<TEAM> CAMPEÃO" and how the final went. */
-export function htmlCampeao(chave, { escudos = {}, acoes = "" } = {}) {
+export function htmlCampeao(chave, { escudos = {}, acoes = "", jogo = "mano" } = {}) {
   const c = chave.campeao;
   if (!c) return "";
   const final = chave.jogos[chave.jogos.length - 1];
@@ -115,7 +121,7 @@ export function htmlCampeao(chave, { escudos = {}, acoes = "" } = {}) {
   const como = final.situacao === "wo" ? " por W.O." : final.serie[0].length > 5 ? " nas alternadas" : "";
   return `<section class="mn-board tn-campeao">${escudo(c.time, c.time_nome, escudos, "tn-esc gigante")}
     <div class="lamp tn-grande">${esc(tituloCampeao(c.time_nome || c.apelido))}</div>
-    <p>${esc(c.apelido)} levou o Torneio do Mano · final ${final.placar[k]} × ${final.placar[1 - k]}${como} contra ${esc(vice.apelido)} (${esc(vice.time_nome)})</p>
+    <p>${esc(c.apelido)} levou o ${JOGOS[jogo].nome} · final ${final.placar[k]} × ${final.placar[1 - k]}${como} contra ${esc(vice.apelido)} (${esc(vice.time_nome)})</p>
     ${acoes ? `<div class="acoes">${acoes}</div>` : ""}</section>`;
 }
 
@@ -130,7 +136,8 @@ export function htmlGrade(times, marcado) {
 }
 
 /** The sign-ups: who is in (the owner first), the bots to come, the owner's buttons, my team. */
-export function htmlInscricoes(est, { eu, sala, link, times, escudos = {} }) {
+export function htmlInscricoes(est, { eu, sala, link, times, escudos = {}, jogo = "mano" }) {
+  const J = JOGOS[jogo];
   const chave = est.torneio;
   const n = chave.inscritos.length;
   const dono = chave.inscritos.find((l) => l.jogador === chave.dono);
@@ -149,11 +156,11 @@ export function htmlInscricoes(est, { eu, sala, link, times, escudos = {} }) {
         .map((p) => `<p><b>${esc(p.apelido)}</b> (${esc(p.time_nome)}) pede para entrar.</p><div class="acoes"><button class="btn lamp-btn" type="button" data-tn="aceitar" data-jogador="${p.jogador}">Aceitar</button><button class="btn secondary" type="button" data-tn="recusar" data-jogador="${p.jogador}">Recusar</button></div>`)
         .join("")}</div>`
     : "";
-  const zap = `https://wa.me/?text=${encodeURIComponent(`Bora um torneio de pênaltis no Mano a Mano da Geral? ${link}`)}`;
+  const zap = `https://wa.me/?text=${encodeURIComponent(`${J.convite} ${link}`)}`;
   const comecar = est.dono ? `<button class="btn lamp-btn" type="button" data-tn="comecar"${n < MINIMO ? " disabled" : ""}>Começar torneio</button>` : "";
   return `<div class="tn-insc">
     <section class="ticket tn-convite">
-      <div class="tn-faixa"><div><h2>Torneio do Mano</h2><span>Pênaltis · mata-mata · sorteio na hora</span></div><div class="tn-codigo" aria-label="Código">${esc(sala.toUpperCase())}</div></div>
+      <div class="tn-faixa"><div><h2>${J.nome}</h2><span>${J.lema}</span></div><div class="tn-codigo" aria-label="Código">${esc(sala.toUpperCase())}</div></div>
       <div class="tn-corpo">
         <ul class="tn-inscritos">${itens.join("")}</ul>
         <div class="mn-board tn-contagem">${contagem}</div>
@@ -175,7 +182,7 @@ export function htmlInscricoes(est, { eu, sala, link, times, escudos = {} }) {
  * `aoNovo()`: the owner's "Novo torneio". `mostrar(est, modo)`: "cheio" (not playing: the whole
  * screen), "dobra" (playing: the bracket folded under the scene), "fim" (my match is over).
  */
-export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo }) {
+export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo, jogo = "mano" }) {
   const escudos = Object.fromEntries(times.map((t) => [t.slug, t.escudo]));
   let novo = null; // the next tournament's id, once the owner made it
   let ultimo = null;
@@ -205,25 +212,25 @@ export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo }) {
     const chave = est.torneio;
     el.hidden = false;
     if (chave.fase === "inscricoes") {
-      const html = htmlInscricoes(est, { eu: eu(), sala, link, times, escudos });
+      const html = htmlInscricoes(est, { eu: eu(), sala, link, times, escudos, jogo });
       if (el.__html !== html) el.innerHTML = el.__html = html;
       return;
     }
     let topo = "";
     if (chave.fase === "fim") {
       const acoes = novo
-        ? `<a class="btn lamp-btn" href="/jogos/mano/t/${esc(novo)}">Entrar no novo</a>`
+        ? `<a class="btn lamp-btn" href="/jogos/${jogo}/t/${esc(novo)}">Entrar no novo</a>`
         : est.dono
           ? `<button class="btn lamp-btn" type="button" data-tn="novo">Novo torneio</button>`
           : "";
-      topo = htmlCampeao(chave, { escudos, acoes }) + `<p class="fine tn-link">A súmula do torneio fica neste link: <a href="${esc(link)}">${esc(link)}</a></p>`;
+      topo = htmlCampeao(chave, { escudos, acoes, jogo }) + `<p class="fine tn-link">A súmula do torneio fica neste link: <a href="${esc(link)}">${esc(link)}</a></p>`;
     } else {
       const r = resumo(chave, eu());
       if (r && modo !== "dobra")
-        topo = `<div class="ticket tn-sua"><div><b>${esc(r.titulo)}</b><p class="fine">${esc(r.texto)}</p></div>${r.sumula ? `<a class="btn secondary" href="/jogos/mano/s/${esc(r.sumula)}">Ver súmula</a>` : ""}</div>`;
-      topo = htmlCabecalho(chave) + topo;
+        topo = `<div class="ticket tn-sua"><div><b>${esc(r.titulo)}</b><p class="fine">${esc(r.texto)}</p></div>${r.sumula ? `<a class="btn secondary" href="/jogos/${jogo}/s/${esc(r.sumula)}">Ver súmula</a>` : ""}</div>`;
+      topo = htmlCabecalho(chave, { jogo }) + topo;
     }
-    const corpo = htmlChave(chave, { eu: eu(), escudos }) + `<p class="fine">Bolinhas: as cobranças de cada um (acesa, gol). "Alternadas" depois das cinco. Toque no rótulo de um jogo que acabou para ver a súmula.</p>`;
+    const corpo = htmlChave(chave, { eu: eu(), escudos, jogo }) + `<p class="fine">Bolinhas: ${JOGOS[jogo].lances} de cada um (acesa, gol). "Alternadas" depois das cinco. Toque no rótulo de um jogo que acabou para ver a súmula.</p>`;
     const aberto = el.querySelector("details")?.open ?? false;
     const html = modo === "dobra" && chave.fase !== "fim" ? `<details class="tn-dobra"${aberto ? " open" : ""}><summary>Chave do torneio</summary>${topo}${corpo}</details>` : topo + corpo;
     if (el.__html !== html) el.innerHTML = el.__html = html;

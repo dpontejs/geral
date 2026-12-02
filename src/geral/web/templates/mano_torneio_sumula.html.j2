@@ -1,5 +1,6 @@
 {% extends "base.html.j2" %}
-{% block title %}Súmula do torneio {{ sala_id | upper }} · Mano a Mano · Geral{% endblock %}
+{% set jogo = jogo | default("mano") %}{% set jogo_nome = jogo_nome | default("Mano a Mano") %}
+{% block title %}Súmula do torneio {{ sala_id | upper }} · {{ jogo_nome }} · Geral{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">{% endblock %}
@@ -11,20 +12,20 @@
 <section class="jogo wall mano">
   <div class="wrap">
     {% include "_game_tabs.html.j2" %}
-    <div class="game-title"><h1>Mano a Mano</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    <div class="game-title"><h1>{{ jogo_nome }}</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
     <div class="pr tn" id="mn-sumula">
-      <div class="mn-board tn-cab"><span class="lamp">Torneio do Mano</span><span class="lamp tn-fase">{{ sala_id | upper }} · Fim</span></div>
+      <div class="mn-board tn-cab"><span class="lamp">Torneio do {{ "Mano" if jogo == "mano" else jogo_nome }}</span><span class="lamp tn-fase">{{ sala_id | upper }} · Fim</span></div>
       {% if campeao %}<p class="tn-titulo"><b>{{ campeao.time_nome }} campeão</b> · {{ campeao.apelido }} levou o torneio.</p>{% endif %}
       <div id="tn-chave"></div>
       <h2 class="tn-sub">Súmulas dos jogos</h2>
       <ul class="tn-sumulas">
         {% for j in chave.jogos if j.sumula %}
-        <li><a href="/jogos/mano/s/{{ j.sumula }}">{{ nomes[j.fase] }}: {{ j.a.apelido }} {{ j.placar[0] }} × {{ j.placar[1] }} {{ j.b.apelido }}{% if j.situacao == "wo" %} (W.O.){% endif %}</a></li>
+        <li><a href="/jogos/{{ jogo }}/s/{{ j.sumula }}">{{ nomes[j.fase] }}: {{ j.a.apelido }} {{ j.placar[0] }} × {{ j.placar[1] }} {{ j.b.apelido }}{% if j.situacao == "wo" %} (W.O.){% endif %}</a></li>
         {% endfor %}
       </ul>
-      <div class="acoes"><a class="btn lamp-btn" href="/jogos/mano">Novo jogo</a></div>
+      <div class="acoes"><a class="btn lamp-btn" href="/jogos/{{ jogo }}">Novo jogo</a></div>
     </div>
-    {% set rules_key = "mano" %}{% include "_regras.html.j2" %}
+    {% set rules_key = jogo %}{% include "_regras.html.j2" %}
   </div>
 </section>
 <script type="application/json" id="tn-dados">{{ {"chave": chave, "times": times} | tojson }}</script>
@@ -32,6 +33,6 @@
   import { htmlChave } from "/static/geral/mano-torneio.js?v={{ asset_version }}";
   const { chave, times } = JSON.parse(document.getElementById("tn-dados").textContent);
   const escudos = Object.fromEntries(times.map((t) => [t.slug, t.escudo]));
-  document.getElementById("tn-chave").innerHTML = htmlChave(chave, { escudos });
+  document.getElementById("tn-chave").innerHTML = htmlChave(chave, { escudos, jogo: {{ jogo | tojson }} });
 </script>
 {% endblock %}

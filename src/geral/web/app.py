@@ -781,6 +781,7 @@ def create_app(
             paginas_garrincha(
                 garrincha,
                 lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("garrincha", "geral"), **c),
+                torneio_garrincha,
             )
         )
     if legacy_team:
