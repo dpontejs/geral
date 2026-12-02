@@ -30,7 +30,7 @@ def test_vendor_bate_com_o_pacote_do_npm():
 
 def test_cena_e_rascunho_importam_do_vendor_sem_cdn():
     modulos = [SCENE.read_text()] + [
-        (SCENE.parent / m).read_text() for m in ("campo-3d.js", "boneco-3d.js")
+        (SCENE.parent / m).read_text() for m in ("campo-3d.js", "boneco-3d.js", "animacao-3d.js")
     ]
     for texto in modulos:
         assert re.search(r"from ['\"]\.\./vendor/three/three\.module\.js['\"]", texto)

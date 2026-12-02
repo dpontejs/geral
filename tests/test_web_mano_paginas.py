@@ -223,7 +223,7 @@ def _modulos_de(inicio: str) -> set[str]:
             if nome not in vistos:
                 vistos.add(nome)
                 fila.append(nome)
-    assert {"mano-cena.js", "campo-3d.js", "boneco-3d.js", "mano-visual.js"} <= vistos
+    assert {"mano-cena.js", "campo-3d.js", "boneco-3d.js", "animacao-3d.js"} <= vistos
     return vistos
 
 
