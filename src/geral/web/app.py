@@ -75,6 +75,7 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
+from geral.web.garrincha import criar_garrincha
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -409,6 +410,12 @@ def create_app(
         RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)),
         faltas=settings.MANO_FALTAS,
     )
+    # Garrincha: the same hub, behind its flag until the game is playable.
+    garrincha = (
+        criar_garrincha(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.GARRINCHA
+        else None
+    )
     catalog = teams if teams is not None else load_teams()
     # Teams people can see and join; unlisted ones (moving in) still work for links and the API.
     listed = {slug: team for slug, team in catalog.items() if team.listed}
@@ -691,8 +698,13 @@ def create_app(
             refresher.start()
         laco = asyncio.create_task(prancheta.rodar()) if settings.PRANCHETA_LACO else None
         laco_mano = asyncio.create_task(mano.rodar()) if settings.MANO_LACO else None
+        laco_garrincha = (
+            asyncio.create_task(garrincha.rodar())
+            if garrincha and settings.GARRINCHA_LACO
+            else None
+        )
         yield
-        for tarefa in (laco, laco_mano):
+        for tarefa in (laco, laco_mano, laco_garrincha):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -701,6 +713,8 @@ def create_app(
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.include_router(prancheta.router)
     app.include_router(mano.router)
+    if garrincha:
+        app.include_router(garrincha.router)
     app.include_router(
         paginas_prancheta(
             prancheta,

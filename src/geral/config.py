@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     CENTRAL_SNAPSHOT: str | None = None
     PRANCHETA_LACO: bool = True  # the Prancheta's rooms loop in the web app (off in the tests)
     MANO_LACO: bool = True  # the Mano a Mano's rooms loop in the web app (off in the tests)
+    GARRINCHA: bool = False  # the Garrincha (docs/features/garrincha.md), off until it is playable
+    GARRINCHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_FALTAS: bool = (
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)
     )
