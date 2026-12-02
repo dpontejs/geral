@@ -53,8 +53,9 @@ SUMULA = {
 class GarrinchaFalso:
     """Only what the pages ask of the server's hub."""
 
-    def __init__(self, vivas=(), sumulas=None, cheias=()) -> None:
+    def __init__(self, vivas=(), sumulas=None, cheias=(), publicas=()) -> None:
         self.vivas = set(vivas)
+        self.publicas = set(publicas)
         self.sumulas = sumulas or {}
         self.cheias = set(cheias)
 
@@ -63,6 +64,9 @@ class GarrinchaFalso:
 
     def viva(self, sala_id: str) -> bool:
         return sala_id in self.vivas
+
+    def publica(self, sala_id: str) -> bool:
+        return sala_id in self.publicas
 
     def sumula(self, id_: str) -> dict | None:
         if id_ in self.sumulas:
@@ -210,3 +214,29 @@ def _modulos_de(inicio: str) -> set[str]:
                 vistos.add(nome)
                 fila.append(nome)
     return vistos
+
+
+def test_texto_da_sala_segue_o_tipo_e_a_lista_so_na_de_criar(cliente):
+    garrincha = GarrinchaFalso(vivas={"k7m2qx", "abc234"}, publicas={"abc234"})
+    criar = cliente(garrincha).get("/jogos/garrincha").text
+    assert (
+        "Sala privada por padrão" in criar and 'data-salas-abertas data-jogo="garrincha"' in criar
+    )
+    privada = cliente(garrincha).get("/jogos/garrincha/s/k7m2qx").text
+    assert "e o anfitrião aprova." in privada and "data-salas-abertas" not in privada
+    assert 'data-publica=""' in privada
+    publica = cliente(garrincha).get("/jogos/garrincha/s/abc234").text
+    assert "Sala pública: aparece nas salas abertas" in publica and 'data-publica="1"' in publica
+
+
+def test_pagina_trata_o_pedido_de_entrada():
+    js = (ESTATICO / "garrincha.js").read_text()
+    for trecho in (
+        "publica })",
+        'data-resposta="aceitar"',
+        'data-resposta="recusar"',
+        '"recusado"',
+        'est.fase === "pedido"',
+        "est.pedido",
+    ):
+        assert trecho in js
