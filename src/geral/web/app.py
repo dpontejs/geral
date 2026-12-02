@@ -823,11 +823,21 @@ def create_app(
         picked = [t.slug for t in chosen]
         if not is_valid_email(email):
             return portal(
-                request, 400, error="Digite um e-mail válido.", email=email, picked=picked
+                request,
+                400,
+                error="Digite um e-mail válido.",
+                error_field="email",
+                email=email,
+                picked=picked,
             )
         if not chosen:
             return portal(
-                request, 400, error="Escolha pelo menos uma torcida.", email=email, picked=picked
+                request,
+                400,
+                error="Escolha pelo menos uma torcida.",
+                error_field="team",
+                email=email,
+                picked=picked,
             )
         client_ip = request.client.host if request.client else "unknown"
         if not limiter.allow(client_ip, now()):

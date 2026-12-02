@@ -210,3 +210,42 @@ def test_unknown_team_is_not_promised_an_edition(client) -> None:
     assert page.status_code == 404
     assert "Torcida não encontrada" in page.text
     assert "ainda não tem edição" not in page.text
+
+
+def test_scoreboard_rows_lead_to_each_team(client) -> None:
+    board = section(client.get("/").text, 'id="placar"')
+
+    assert '<a href="/t/vasco"' in board and '<a href="/t/nautico"' in board
+
+
+def test_signup_error_comes_back_to_the_ticket_and_marks_the_field(client) -> None:
+    bad_email = client.post("/subscribe", data={"email": "nope", "team": "vasco"}).text
+    no_team = client.post("/subscribe", data={"email": "ana@example.com"}).text
+
+    assert 'action="/subscribe#signup"' in bad_email
+    assert 'aria-invalid="true" aria-describedby="signup-erro"' in bad_email
+    assert '<p class="error" id="signup-erro" role="alert">' in bad_email
+    assert 'role="group" aria-label="Torcidas" aria-describedby="signup-erro"' in no_team
+    assert 'aria-invalid="true"' not in no_team
+
+
+def test_ticket_names_the_club_under_each_nickname(client) -> None:
+    signup = client.get("/").text.split('id="signup"')[1].split("</form>")[0]
+
+    assert "Almirante<small>Vasco</small>" in signup
+    assert "Elefante<small>ABC</small>" in signup
+
+
+def test_team_card_without_a_headline_does_not_repeat_the_label(client) -> None:
+    publish(client, "abc", "Elefante News — Notícias — 30/11/2026")
+
+    torcidas = section(client.get("/").text, 'id="torcidas"')
+
+    assert torcidas.count("Notícias — 30/11/2026") == 1
+
+
+def test_break_shows_the_live_games_instead_of_a_promise(site) -> None:
+    intervalo = section(site.get("/").text, 'id="intervalo"')
+
+    assert 'href="/jogos/mano"' in intervalo and 'href="/jogos/prancheta"' in intervalo
+    assert "Em breve" not in intervalo
