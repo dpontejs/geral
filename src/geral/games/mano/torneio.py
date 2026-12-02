@@ -129,7 +129,7 @@ class Torneio:
             "tipo": "torneio",
             "inscritos": len(inscritos),
             "times": [j.time for j in inscritos],
-            "escudos": [ESCUDOS[j.time] for j in inscritos],  # the real crests, Team.logo
+            "escudos": [ESCUDOS[j.time] for j in inscritos],  # the 16-bit crests (times.GRADE)
         }
 
     # --- entrada ---

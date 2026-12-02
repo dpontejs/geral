@@ -168,6 +168,13 @@ O dev trocou o azul do PES pela cara da Geral, com um toque 16-bit (rascunho apr
 - 16-bit: bordas e sombras em degrau (cantos sem o pixel da quina), seta de pixel e aba 1P/2P em
   Doto ao lado do cartão, `steps()` em tudo (o cartão pula em 2 quadros ao mover, pisca 3 vezes ao
   travar, a ► do "Confirmar" pisca), nada com `prefers-reduced-motion`.
+- **Escudos 16-bit** (pedido do dev): 32×32, até 16 cores, sem pontilhado, com contorno de 1 px
+  cor de papel embutido (some no cartão de papel, segura ABC e Vasco no preto do placar; nada de
+  placa atrás do escudo). Feitos uma vez por `scripts/escudos_16bit.py` e guardados em
+  `static/geral/escudos-16bit/{slug}.png`; `times.GRADE` aponta para eles (seleção e telas do
+  torneio). Sempre em múltiplo inteiro com `image-rendering: pixelated`. ABC vem do site do clube
+  e CSA do escudo de 2026 (Wikimedia Commons), mais novos que os da ESPN; `Team.logo` (newsletter)
+  não mudou. Nome do time sempre embaixo: a 32 px nenhuma letra do escudo sobrevive.
 - **Seleção antes, formulário depois, nunca juntos**: criar sala (Mano e Garrincha, todo modo:
   amigo, bot, torneio) abre na escolha do time sozinha (`criarEscolha`); confirmar leva ao
   formulário, que mostra "Seu time" com "◄ Trocar time" e não tem grade. Entrar num torneio

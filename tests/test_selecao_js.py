@@ -48,14 +48,14 @@ def test_escolha_antes_da_sala_mostra_meu_time_e_a_grade_sem_relogio():
     assert len(re.findall(r'data-sl="time"', html)) == len(GRADE)
     assert re.search(r'class="sl-time foco[^"]*"[^>]*data-valor="vasco"', html)
     assert html.count("sl-time foco") == 1
-    assert "https://a.espncdn.com/i/teamlogos/soccer/500/3454.png" in html  # the real crest
+    assert "/static/geral/escudos-16bit/vasco.png" in html  # the 16-bit crest
     assert 'data-sl="confirmar"' in html and 'data-sl="aleatorio"' in html
 
 
 def test_meu_time_no_formulario_tem_o_caminho_de_volta():
     vasco = json.dumps(next(t for t in GRADE if t["slug"] == "vasco"))
     html = _rodar(f"console.log(JSON.stringify(S.htmlMeuTime({vasco})));")
-    assert "Vasco" in html and "3454.png" in html and 'data-sl="trocar-time"' in html
+    assert "Vasco" in html and "escudos-16bit/vasco.png" in html and 'data-sl="trocar-time"' in html
 
 
 @pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js"])

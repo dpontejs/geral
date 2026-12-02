@@ -11,7 +11,9 @@ ESTATICO = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
 def test_grade_da_selecao_e_a_da_regra():
     """The pages get the selection's grid from GRADE (in the template): the rules' TIMES."""
     assert [(t["slug"], t["nome"]) for t in GRADE] == list(TIMES.items())
-    assert all(t["escudo"].startswith("https://a.espncdn.com/") for t in GRADE)
+    for t in GRADE:  # the 16-bit crest, a committed file: nothing fetched at runtime
+        assert t["escudo"] == f"/static/geral/escudos-16bit/{t['slug']}.png"
+        assert (ESTATICO / "escudos-16bit" / f"{t['slug']}.png").read_bytes()[:4] == b"\x89PNG"
 
 
 def test_cada_time_tem_uniforme_e_cor_de_goleiro():
