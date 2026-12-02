@@ -20,6 +20,7 @@ def isolated_settings(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("MANO_LACO", "false")  # and the Mano a Mano
     monkeypatch.setenv("GARRINCHA_LACO", "false")  # and the Garrincha
     monkeypatch.setenv("MANO_TORNEIO_LACO", "false")  # and the Mano's tournament
+    monkeypatch.setenv("GARRINCHA_TORNEIO_LACO", "false")  # and the Garrincha's
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

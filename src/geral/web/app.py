@@ -77,6 +77,7 @@ from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
+from geral.web.garrincha_torneio import criar_torneio_garrincha
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -425,6 +426,14 @@ def create_app(
         if settings.MANO_TORNEIO
         else None
     )
+    # The Garrincha's tournament: the Mano's with Garrincha matches, behind its own flag.
+    torneio_garrincha = (
+        criar_torneio_garrincha(
+            store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1))
+        )
+        if settings.GARRINCHA_TORNEIO
+        else None
+    )
     catalog = teams if teams is not None else load_teams()
     # Teams people can see and join; unlisted ones (moving in) still work for links and the API.
     listed = {slug: team for slug, team in catalog.items() if team.listed}
@@ -730,8 +739,13 @@ def create_app(
         laco_torneio = (
             asyncio.create_task(torneio.rodar()) if torneio and settings.MANO_TORNEIO_LACO else None
         )
+        laco_torneio_garrincha = (
+            asyncio.create_task(torneio_garrincha.rodar())
+            if torneio_garrincha and settings.GARRINCHA_TORNEIO_LACO
+            else None
+        )
         yield
-        for tarefa in (laco, laco_mano, laco_garrincha, laco_torneio):
+        for tarefa in (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -744,8 +758,10 @@ def create_app(
         app.include_router(garrincha.router)
     if torneio:
         app.include_router(torneio.router)
+    if torneio_garrincha:
+        app.include_router(torneio_garrincha.router)
     # The open rooms list (/jogos and each game's page): any hub with `abertas()` joins it.
-    hubs = (prancheta, mano, garrincha, torneio)
+    hubs = (prancheta, mano, garrincha, torneio, torneio_garrincha)
     app.include_router(rota_abertas([h for h in hubs if h], now))
     app.include_router(
         paginas_prancheta(
