@@ -45,11 +45,25 @@ inteira em cartas. Nome "Garrincha", homenagem ao maior driblador (escolha do de
 Drible = Literal["esquerda", "direita", "caneta"]
 Bote = Literal["esquerda", "direita", "de_pe"]
 Passagem = Literal["rouba", "apertado", "limpo", "estilo"]
-class Duelo(BaseModel): drible: Drible; bote: Bote; passagem: Passagem
-class Posse(BaseModel): atacante: int; duelos: list[Duelo]; chute: Lance | None  # mano.tipos.Lance
+
+
+class Duelo(BaseModel):
+    drible: Drible
+    bote: Bote
+    passagem: Passagem
+
+
+class Posse(BaseModel):
+    atacante: int
+    duelos: list[Duelo]
+    chute: Lance | None  # mano.tipos.Lance
+
+
 # geral/games/garrincha/regras.py
 def duelar(drible: Drible, bote: Bote) -> Passagem: ...
 def finalizar(chute: Chute, lado: Lado, duelos: list[Duelo], rng: Random) -> Lance: ...
+
+
 # geral/games/mano/regras.py: resolver(..., faixa_extra: int = 0)  # padrão = hoje
 ```
 
