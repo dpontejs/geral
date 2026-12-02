@@ -85,7 +85,7 @@ class SalaDeJogo(Protocol):
 
     def entrar(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
     def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]: ...
-    def na_lista(self) -> dict | None: ...  # {"anfitriao", "time"} while open to anyone
+    def na_lista(self) -> dict | None: ...  # {"anfitriao", "time", ...} while open to anyone
     def jogador(self, token: str) -> int: ...  # ErroSala for a bad token
     def cheia(self) -> bool: ...
     def esta(self, jogador: int) -> bool: ...
@@ -140,10 +140,14 @@ class Hub:
         nova: type[BaseModel],
         acao: Any,
         titulo: str = "",
+        jogo: str = "",
+        pagina: str = "s",
     ) -> None:
         self.nome = nome  # in the logs
         self.titulo = titulo or nome  # in the open rooms list
-        self.jogo = prefixo.rstrip("/").rsplit("/", 1)[-1]  # the game's slug: /jogos/<jogo>
+        # the game's slug (/jogos/<jogo>) and its rooms' page (/jogos/<jogo>/<pagina>/<id>)
+        self.jogo = jogo or prefixo.rstrip("/").rsplit("/", 1)[-1]
+        self.pagina = pagina
         self.db_path = Path(db_path)
         self._tabela = tabela
         self._nova = nova
@@ -178,7 +182,8 @@ class Hub:
 
     def abertas(self, agora: datetime) -> list[dict]:
         """The public rooms waiting for someone, newest first (`listar`)."""
-        return listar(self.jogo, self.titulo, (v.sala for v in self._salas.values()), agora)
+        salas = (v.sala for v in self._salas.values())
+        return listar(self.jogo, self.titulo, salas, agora, self.pagina)
 
     def sumula(self, id_: str) -> dict | None:
         """A match's súmula by its own id, or a room's last one by the room's id; else None."""
@@ -401,8 +406,11 @@ class TemSalasAbertas(Protocol):
     def abertas(self, agora: datetime) -> list[dict]: ...
 
 
-def listar(jogo: str, titulo: str, salas: Iterable[Any], agora: datetime) -> list[dict]:
-    """The open rooms list's items for one game's rooms (each one's `na_lista()`)."""
+def listar(
+    jogo: str, titulo: str, salas: Iterable[Any], agora: datetime, pagina: str = "s"
+) -> list[dict]:
+    """The open rooms list's items for one game's rooms (each one's `na_lista()`, whose extra
+    keys, such as the tournament's `tipo` and `inscritos`, go along)."""
     itens = []
     for sala in salas:
         mostra = sala.na_lista()
@@ -412,9 +420,9 @@ def listar(jogo: str, titulo: str, salas: Iterable[Any], agora: datetime) -> lis
                     "jogo": jogo,
                     "titulo": titulo,
                     "id": sala.id,
-                    "link": f"/jogos/{jogo}/s/{sala.id}",
-                    "anfitriao": mostra["anfitriao"],
-                    "time": mostra.get("time"),
+                    "link": f"/jogos/{jogo}/{pagina}/{sala.id}",
+                    "time": None,
+                    **mostra,
                     "aberta_ha": int((agora - sala.criada_em).total_seconds()),
                 }
             )
