@@ -67,8 +67,9 @@ Projeto feito por diversão, sem ligação oficial com nenhum clube.
 
 ## Product Principles
 
-1. **Celular primeiro, numa mão.** O torcedor chega pelo e-mail no celular; o desktop é o caso
-   secundário.
+1. **Ler no celular, jogar nos dois.** O torcedor chega pelo e-mail no celular, então as páginas
+   de ler são celular primeiro. Os jogos com amigos (Prancheta, Mano a Mano, duelo da velha) rolam
+   muito no computador: neles o desktop pesa tanto quanto o celular.
 2. **Ler é rápido, jogar é imersivo.** Páginas de ler priorizam hierarquia e escaneabilidade;
    jogos podem ser expressivos, mas o HUD tem que ser legível e tocável.
 3. **Toda torcida cabe.** Nenhum time é o "padrão"; o hub é de todos e cada time se reconhece
