@@ -1,0 +1,6 @@
+/* Garrincha: what the Mano a Mano's board and buttons (mano.css) do not have. */
+/* Arrived clean: the shot's wider band is said on the board, by the bar (dev, 2026-12-02). */
+.gr-limpo { position: absolute; right: 18px; top: calc(50% - min(31%, 210px) - 44px); font-size: clamp(13px, 1.7vw, 18px); background: rgba(11, 11, 10, .88); border: 2px solid var(--lamp, #FFC21A); padding: 6px 10px; white-space: nowrap; }
+.gr-limpo[hidden] { display: none; }
+.mn-barra.gr-com-limpo { box-shadow: 0 0 0 2px var(--lamp, #FFC21A), 0 0 16px rgba(255, 170, 0, .45); }
+@media (max-height: 430px) { .gr-limpo { top: 8px; right: 70px; } }
