@@ -9,7 +9,7 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, lerp, prender, prontoGoleiro, saiRapido, suave } from "./animacao-3d.js";
 import { cameraReplay, planoReplay, relogioReplay, zoomDoChute } from "./mano-camera.js";
-import { periodoBarra, pressaBarra } from "./mano-faixa.js";
+import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho, relogio } from "./mano-mergulho.js";
 import { aplicarVisual, criarSombras, descansar, EIXO_Z, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
@@ -425,7 +425,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const acoesEl = $(".mn-acoes");
   const prazoEl = $(".mn-prazo");
   const barraEl = $(".mn-barra");
-  const CELULAS = 25;
   $(".mn-celulas").innerHTML = Array.from({ length: CELULAS }, () => "<i></i>").join("");
   const celulas = [...barraEl.querySelectorAll("i")].reverse(); // index 0 at the bottom
 
@@ -567,7 +566,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
         terminar({
           ...(cavadinha ? { cavadinha: true } : {}),
           alvo: alvo && mirado ? alvo.map(Math.round) : [Math.round(acaso(0, 1000)), Math.round(acaso(0, 1000))],
-          barra: Math.round(barraLigada ? barraValor : acaso(0, 1000)),
+          barra: Math.round(barraLigada ? celulaDaBarra(barraValor).valor : acaso(0, 1000)), // the cell shown
           ...(falta ? { trajetoria: escolha.trajetoria ?? sortear(["rasteira", "por_cima", "pelo_lado"]), curva: Math.round(escolha.curva * 100) / 100 } : {}),
         });
       aoFim(contar(segundos, fechar));
@@ -626,10 +625,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
         if (apressada && !avisouPressa()) dica("Mais alto, barra mais rápida: pare na faixa acesa");
         else dica(cavadinha ? "Cavadinha: pare a barra na faixa acesa" : "Pare a barra na faixa acesa");
         const [lo, hi] = cavadinha ? faixaCavadinha() : faixa(alvo);
-        celulas.forEach((c, i) => {
-          const v = ((i + 0.5) / CELULAS) * 1000;
-          c.className = v >= lo && v <= hi ? "boa" : "";
-        });
+        celulas.forEach((c, i) => (c.className = celulaBoa(i, [lo, hi]) ? "boa" : ""));
         barraEl.hidden = false;
         barraLigada = true;
         barraInicio = performance.now();
@@ -638,7 +634,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
           if (parada) return;
           const fase = ((performance.now() - barraInicio) / periodo) % 1;
           barraValor = (fase < 0.5 ? fase * 2 : 2 - fase * 2) * 1000;
-          const k = Math.min(CELULAS - 1, Math.floor((barraValor / 1000) * CELULAS));
+          const k = celulaDaBarra(barraValor).indice;
           celulas.forEach((c, i) => c.classList.toggle("on", i === k));
           requestAnimationFrame(rodar);
         };
