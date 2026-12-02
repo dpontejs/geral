@@ -87,6 +87,24 @@ export function camFinal(papel, b) {
 }
 
 /**
+ * The camera `c` ({pos, olha}) as drawn: in the finish the defender's (the keeper's) head turns
+ * with his dive, `seguir` {k, T} (as the Mano a Mano's). Pure: `fase`, `papel` and `replay` say
+ * whether the turn applies.
+ */
+export function comporCamera(c, { papel, fase, seguir = null, replay = false }) {
+  const pos = [...c.pos];
+  let olha = [...c.olha];
+  // only in the finish: a turn left over from an earlier one once aimed the duels at the goal
+  if (!replay && seguir && papel === "defensor" && fase === "resultado") {
+    const { k, T } = seguir;
+    pos[0] += (T.x * 0.3 - 0.5) * k;
+    const alvo = [T.x * 1.1, Math.min(T.y, 1.6) * 0.6, 3.2];
+    olha = olha.map((v, i) => lerp(v, alvo[i], 0.55 * k));
+  }
+  return { pos, olha };
+}
+
+/**
  * The possession as plans, from the duels already played: where each duel and run starts and
  * ends. `duelos` [{drible, bote, passagem}].
  */
@@ -224,15 +242,9 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const vfov = 2 * Math.atan(Math.tan(hfov / 2) / aspecto);
     camera.fov = (Math.max(vfov, (28 * Math.PI) / 180) * 180) / Math.PI;
     camera.aspect = aspecto;
-    camera.position.fromArray(c.pos);
-    const olha = new THREE.Vector3().fromArray(c.olha);
-    const s = estado.seguir;
-    if (!estado.replay && s && estado.papel === "defensor") {
-      // the keeper's head turns with the dive (as the Mano a Mano's)
-      camera.position.x += (s.T.x * 0.3 - 0.5) * s.k;
-      olha.lerp(new THREE.Vector3(s.T.x * 1.1, Math.min(s.T.y, 1.6) * 0.6, 3.2), 0.55 * s.k);
-    }
-    camera.lookAt(olha);
+    const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, replay: Boolean(estado.replay) });
+    camera.position.fromArray(final.pos);
+    camera.lookAt(new THREE.Vector3().fromArray(final.olha));
     camera.updateProjectionMatrix();
   }
 
@@ -432,6 +444,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (!m) return;
     const rot = estado.rot;
     const rel = t - m.inicio;
+    estado.seguir = null; // the finish sets it again, frame by frame
     estado.tremor = 0;
     estado.zoom = 1;
     estouroChute.visible = estouroGol.visible = false;
