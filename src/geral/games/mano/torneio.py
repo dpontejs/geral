@@ -7,10 +7,13 @@ penalties) with id `{torneio}-{fase}{n}`; a phase's matches run at once and the 
 players (0/1) to its own ids, delivers a match's events only to its two, numbers every event with
 its own `seq` and adds `chave` (the bracket, for everyone) whenever a score or the phase changes.
 It follows the hub's `SalaDeJogo` (`geral.web.salas`), so the hub runs it as any room.
+The game is a `Jogo` (its room, its bots' match, its súmula's score line): the Mano's by default,
+the Garrincha's in `geral.games.garrincha.torneio`.
 """
 
 import random
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -24,6 +27,7 @@ from geral.games.sala_de_dois import (
     AUSENCIA,
     ESPERA_FIM,
     INTERVALO_ACAO,
+    SalaDeDois,
     _Jogador,
     validar_apelido,
 )
@@ -58,12 +62,53 @@ def sortear(pessoas: list[int], rng: random.Random) -> list[tuple[int | None, in
     return confrontos
 
 
+@dataclass(frozen=True)
+class Jogo:
+    """What the tournament needs from its game."""
+
+    # a match's room: (id, the bot's level or None, agora, rng, the bot's nickname, its team)
+    sala: Callable[[str, str | None, datetime, random.Random, str | None, str | None], SalaDeDois]
+    # two medium bots' match at once: its Disputa (player 0 is the first side) and the súmula's
+    # game part, as the room's `_sumula_jogo`
+    simular: Callable[[random.Random], tuple[Disputa, dict]]
+    # a finished match's goals by the room's player, in order, from its súmula
+    serie: Callable[[dict], list[list[bool]]]
+
+
+def _sala_mano(id, nivel, agora, rng, apelido_bot, time_bot) -> Sala:
+    return Sala(id, "penaltis", nivel, agora, rng, apelido_bot=apelido_bot, time_bot=time_bot)
+
+
+def _simular_mano(rng: random.Random) -> tuple[Disputa, dict]:
+    """Two medium bots' shootout: the same rules, no scene."""
+    disputa, lances = Disputa(), []
+    while not disputa.acabou():
+        chute = bot.chutar(NIVEL_BOT, [], rng, barreira=None)
+        lance = resolver(chute, bot.defender(NIVEL_BOT, [], rng), rng)
+        disputa.registrar(lance.resultado == "gol")
+        lances.append(lance)
+    cobrancas = [
+        {"batedor": quem, "resultado": lance.resultado, "onde": list(lance.onde)}
+        for (quem, _), lance in zip(disputa.cobrancas, lances, strict=True)
+    ]
+    return disputa, {"modo": "penaltis", "cobrancas": cobrancas}
+
+
+def _serie_mano(sumula: dict) -> list[list[bool]]:
+    return [
+        [k["resultado"] == "gol" for k in sumula["cobrancas"] if k["batedor"] == i] for i in (0, 1)
+    ]
+
+
+MANO = Jogo(_sala_mano, _simular_mano, _serie_mano)
+
+
 @dataclass
 class _Confronto:
     id: str  # {torneio}-{o|q|s|f}{n}
     fase: str
     lados: tuple[int, int]  # the tournament's ids of its two sides (a, b), bots too
-    sala: Sala | None = None  # None: two bots, simulated at once
+    sala: SalaDeDois | None = None  # None: two bots, simulated at once
     ids: list[int] = field(default_factory=list)  # the room's players 0 and 1, as ours
     sumula: dict | None = None  # the bots' match súmula
 
@@ -73,8 +118,9 @@ class _Confronto:
 
 
 class Torneio:
-    def __init__(self, id: str, agora: datetime, rng: random.Random) -> None:
+    def __init__(self, id: str, agora: datetime, rng: random.Random, jogo: Jogo = MANO) -> None:
         self.id = id
+        self._regras = jogo
         self.criada_em = agora
         self.partida_desde = agora  # when it began (the súmulas' `criada_em`)
         self.encerrada = False
@@ -189,7 +235,7 @@ class Torneio:
             raise ErroSala(409, "no rematch in a tournament")
         if tipo in proprias:
             eventos = proprias[tipo](jogador, dados, agora)
-        else:  # the Mano's own: to the match being played
+        else:  # the game's own: to the match being played
             c = self._jogando(jogador)
             if c is None:
                 raise ErroSala(409, "not playing now")
@@ -375,14 +421,13 @@ class Torneio:
             c.sumula = self._simular(c)
             return [self._evento("fim", {"sumula": c.sumula}, para=NINGUEM)]
         rival = next((j for j in lados if j.bot), None)
-        c.sala = Sala(
+        c.sala = self._regras.sala(
             c.id,
-            "penaltis",
             NIVEL_BOT if rival else None,
             agora,
             self._rng,
-            apelido_bot=rival.apelido if rival else None,
-            time_bot=rival.time if rival else None,
+            rival.apelido if rival else None,
+            rival.time if rival else None,
         )
         c.ids = [j.id for j in pessoas] + ([rival.id] if rival else [])
         eventos: list[Evento] = []
@@ -401,22 +446,13 @@ class Torneio:
         return eventos
 
     def _simular(self, c: _Confronto) -> dict:
-        """Two medium bots' shootout, at once: the same rules, no scene."""
-        disputa, lances = Disputa(), []
-        while not disputa.acabou():
-            chute = bot.chutar(NIVEL_BOT, [], self._rng, barreira=None)
-            lance = resolver(chute, bot.defender(NIVEL_BOT, [], self._rng), self._rng)
-            disputa.registrar(lance.resultado == "gol")
-            lances.append(lance)
+        """Two medium bots' match, at once: the same rules, no scene."""
+        disputa, parte = self._regras.simular(self._rng)
         return {
             "id": f"{c.id}-1",
             "sala": c.id,
             "partida": 1,
-            "modo": "penaltis",
-            "cobrancas": [
-                {"batedor": quem, "resultado": lance.resultado, "onde": list(lance.onde)}
-                for (quem, _), lance in zip(disputa.cobrancas, lances, strict=True)
-            ],
+            **parte,
             "jogadores": [
                 {k: v for k, v in self._lado(i).items() if k != "jogador"} for i in c.ids
             ],
@@ -475,10 +511,7 @@ class Torneio:
             situacao = "alternadas" if sum(map(len, serie)) >= 2 * SERIE else "vivo"
         else:
             placar, vencedor = resultado["placar"], self._vencedor(c)
-            serie = [
-                [k["resultado"] == "gol" for k in resultado["cobrancas"] if k["batedor"] == i]
-                for i in (0, 1)
-            ]
+            serie = self._regras.serie(resultado)
             situacao = "wo" if resultado["wo"] else "fim"
         if c.ids[0] != c.lados[0]:  # the room's order is not the bracket's
             placar, serie = placar[::-1], serie[::-1]
