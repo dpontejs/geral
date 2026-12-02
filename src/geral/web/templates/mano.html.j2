@@ -9,14 +9,15 @@
 {# The screens (create, join, waiting, the end) are drawn by mano.js from the server's `estado`;
    the 3D scene lives in #mn-cena and stays put between kicks. #}
 <section class="jogo wall mano">
-  <div class="wrap" id="mano" data-sala="{{ sala_id }}" data-cheia="{{ "1" if cheia else "" }}" data-faltas="{{ "1" if faltas else "" }}" data-url="{{ public_url }}">
+  <div class="wrap" id="mano" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-cheia="{{ "1" if cheia else "" }}" data-faltas="{{ "1" if faltas else "" }}" data-url="{{ public_url }}">
     {% include "_game_tabs.html.j2" %}
     <div class="game-title"><h1>Mano a Mano</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "mano" %}{% include "_salas_abertas.html.j2" %}{% endif %}
     <div class="mn-palco" id="mn-palco" hidden><div id="mn-cena"></div></div>
     <div class="palco pr" id="palco" aria-live="polite">
       <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Mano a Mano é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
     </div>
-    <p class="credit pr">Sala privada: só entra quem tem o link ou o código.<span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
+    <p class="credit pr"><span id="mn-tipo-sala">{% if not sala_id %}Sala privada por padrão: só entra quem tem o link ou o código.{% elif publica %}Sala pública: aparece nas salas abertas e qualquer um entra.{% else %}Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.{% endif %}</span><span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
     {% set rules_key = "mano" %}{% set rules_alone = false %}{% include "_regras.html.j2" %}
   </div>
 </section>

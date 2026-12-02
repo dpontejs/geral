@@ -43,6 +43,7 @@ class Salas(Protocol):
 
     def viva(self, sala_id: str) -> bool: ...
     def cheia(self, sala_id: str) -> bool: ...
+    def publica(self, sala_id: str) -> bool: ...
     def sumula(self, id_: str) -> dict | None: ...
 
 
@@ -56,6 +57,7 @@ def paginas_mano(mano: Salas, render: Callable[..., Response]) -> APIRouter:
             "mano.html.j2",
             sala_id=sala_id,
             cheia=cheia,
+            publica=bool(sala_id) and mano.publica(sala_id),
             faltas=mano.faltas,
             rules=regras(),
         )

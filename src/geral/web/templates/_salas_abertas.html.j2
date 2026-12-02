@@ -1,0 +1,8 @@
+{# The open rooms list (docs/features/salas-abertas.md): public rooms waiting for someone, polled by
+   salas-abertas.js. `jogo`: only that game's rooms; `vazia`: the line when there is none (without
+   it the box stays hidden while empty). #}
+<section class="salas-abertas board" data-salas-abertas data-jogo="{{ jogo | default("") }}" data-vazia="{{ vazia | default("") }}" aria-labelledby="salas-abertas-tit" hidden>
+  <h2 class="lamp" id="salas-abertas-tit">Salas abertas</h2>
+  <ul aria-live="polite"></ul>
+</section>
+<script src="/static/geral/salas-abertas.js?v={{ asset_version }}" defer></script>

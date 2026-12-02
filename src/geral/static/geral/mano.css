@@ -133,3 +133,7 @@
    "Nova sala" (which leaves this room) steps back from the rematch. */
 .mn-sumula-viva .placar.board { display: none; }
 .mn-sumula-viva .acoes .btn.lamp-btn { background: transparent; color: var(--ink); border: 3px solid var(--ink); }
+
+/* A private room's host answers who asked to join (docs/features/salas-abertas.md). */
+.mano .mn-pedido { margin: 12px 0; padding: 10px 12px; background: var(--ticket); border: 3px solid var(--ink); }
+.mano .mn-pedido p { margin: 0 0 8px; }

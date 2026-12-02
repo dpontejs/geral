@@ -525,3 +525,16 @@ select.chip { appearance: auto; }
 
 /* the games page: the daily ritual, then the ones to play any time */
 .hub-grupo { font-size: clamp(32px, 4vw, 48px); color: #fff; text-shadow: 4px 4px 0 var(--turf); margin: 10px 0 -6px; }
+
+/* Salas abertas (salas-abertas.js): the public rooms waiting for someone, on /jogos and on top of
+   each live game. */
+.salas-abertas { margin: 0 0 18px; padding: 14px 16px 16px; border: 6px solid var(--turf); color: var(--on-board); box-shadow: var(--cartaz); }
+.salas-abertas h2 { margin: 0 0 10px; font-size: 18px; }
+.salas-abertas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.salas-abertas a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 12px; color: inherit; text-decoration: none; border: 2px solid rgba(255, 255, 255, .18); }
+.salas-abertas a:hover, .salas-abertas a:focus-visible { border-color: var(--lamp); outline: none; }
+.salas-abertas .jogo { font: 700 12px/1 var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--lamp); flex-basis: 100%; }
+.salas-abertas .anf { font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.salas-abertas .info { font-size: 14px; opacity: .85; }
+.salas-abertas .go { margin-left: auto; font: 800 16px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--lamp); }
+.salas-abertas .vazia { font-size: 15px; opacity: .85; padding: 4px 0; }

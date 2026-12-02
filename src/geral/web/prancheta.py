@@ -230,6 +230,11 @@ class Prancheta:
         viva = self._salas.get(sala_id)
         return viva is not None and not viva.sala.encerrada
 
+    def publica(self, sala_id: str) -> bool:
+        """A live room listed among the open rooms (its page says so)."""
+        viva = self._salas.get(sala_id)
+        return viva is not None and viva.sala.publica
+
     def abertas(self, agora: datetime) -> list[dict]:
         """The public rooms waiting for their game, newest first (`geral.web.salas.listar`)."""
         return listar("prancheta", "Prancheta", (v.sala for v in self._salas.values()), agora)

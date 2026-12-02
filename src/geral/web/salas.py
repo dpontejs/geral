@@ -166,6 +166,11 @@ class Hub:
         viva = self._salas.get(sala_id)
         return viva is not None and not viva.sala.encerrada
 
+    def publica(self, sala_id: str) -> bool:
+        """A live room listed among the open rooms (its page says so)."""
+        viva = self._salas.get(sala_id)
+        return viva is not None and viva.sala.publica
+
     def cheia(self, sala_id: str) -> bool:
         """A live room with no seat left (two players, or one and the bot)."""
         viva = self._salas.get(sala_id)
