@@ -1,0 +1,488 @@
+// The shared 3D players: the rounded cartoon rig, hair and skin (mano-visual.js), the clubs'
+// kits and the number on the back, and the contact shadows that keep everyone on the grass.
+import * as THREE from "../vendor/three/three.module.js";
+import { COR, claro } from "./campo-3d.js";
+
+// ---------------------------------------------------------------------------------------
+// Players: rounded, in real proportions (dev, 2026-11-26, mockup "A · arredondado"): a capsule
+// torso, cylinder shorts, a sphere head with hair, capsule limbs on hip/knee and shoulder/elbow
+// pivots, soft shading. Faceless. The group's origin is the hip, so a dive is a translation plus
+// a roll around the hip; `corpo` stretches along the body in the cartoon dive.
+
+const QUADRIL = 0.95; // hip height of a standing player at scale 1
+const GOLEIRO_QUADRIL = 0.88; // the keeper's, knees bent in his ready stance
+const EIXO_Z = new THREE.Vector3(0, 0, 1);
+const padrao = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, metalness: 0 });
+
+// The torso's capsule wraps its texture once around (CapsuleGeometry: u = 0 on -x, the chest
+// (+z) at u = 0.25, the back at 0.75; v from the bottom). The chest and back panels are
+// FRENTE_U wide each side of their centre; the rest is the sides, under the sleeves.
+const FRENTE_U = 0.18;
+const TELA_CAMISA = 256;
+
+let GEO = null;
+function geometrias() {
+  if (GEO) return GEO;
+  const cap = (r, l, seg = 10) => new THREE.CapsuleGeometry(r, l, 4, seg);
+  // A cap of hair: the top of a sphere down to `ate` (radians from the crown).
+  const calota = (r, ate) => new THREE.SphereGeometry(r, 16, 7, 0, Math.PI * 2, 0, ate);
+  const bota = cap(0.045, 0.14, 8).rotateX(Math.PI / 2);
+  GEO = {
+    tronco: cap(0.19, 0.32, 16),
+    calcao: new THREE.CylinderGeometry(0.2, 0.22, 0.2, 14),
+    pescoco: new THREE.CylinderGeometry(0.055, 0.065, 0.1, 8),
+    cabeca: new THREE.SphereGeometry(0.13, 16, 12),
+    coxa: cap(0.075, 0.27),
+    canela: cap(0.065, 0.29),
+    bota,
+    braco: cap(0.06, 0.17),
+    ante: cap(0.05, 0.17),
+    mao: new THREE.SphereGeometry(0.05, 10, 8),
+    luva: new THREE.SphereGeometry(0.075, 10, 8),
+    faixa: new THREE.TorusGeometry(0.128, 0.016, 6, 20).rotateX(Math.PI / 2),
+    // hair: the cap on the head and, for some styles, one extra piece
+    curto: calota(0.136, Math.PI / 2.1),
+    raspado: calota(0.1335, Math.PI / 2.5),
+    black: new THREE.SphereGeometry(0.175, 14, 10),
+    topo: cap(0.105, 0.05, 12),
+    moicano: cap(0.03, 0.17, 6).rotateX(Math.PI / 2),
+    coque: new THREE.SphereGeometry(0.055, 10, 8),
+  };
+  return GEO;
+}
+
+// Each style: the cap's geometry, its offset and scale on the head, and the extra piece.
+const ESTILOS = {
+  curto: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02] },
+  raspado: { calota: "raspado", pos: [0, 0.008, -0.004], esc: [0.97, 0.95, 1.02] },
+  black: { calota: "black", pos: [0, 0.055, -0.05], esc: [1, 0.9, 0.9] },
+  topo: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02], extra: ["topo", [0, 0.1, -0.012], [1.08, 1, 1.02]] },
+  careca: null,
+  moicano: { calota: "raspado", pos: [0, 0.008, -0.004], esc: [0.97, 0.95, 1.02], extra: ["moicano", [0, 0.125, -0.01], [1, 1.5, 1]] },
+  coque: { calota: "curto", pos: [0, 0.016, -0.006], esc: [0.95, 0.9, 1.02], extra: ["coque", [0, 0.07, -0.14], [1, 1, 1]] },
+};
+
+function montarJogador({ camisa, calcao, meia, luvas = null, cabelo = COR.tinta }) {
+  const G = geometrias();
+  const grupo = new THREE.Group();
+  const corpo = new THREE.Group(); // everything hangs from the hip (y = 0 here)
+  grupo.add(corpo);
+  // One material per piece of the kit: vestirJogador() swaps colours and maps. `camisa` is the
+  // torso (its own canvas: chest, back with the number, sides); `lado` the sleeves.
+  const mats = {
+    camisa: padrao(camisa),
+    lado: padrao(camisa),
+    calcao: padrao(calcao),
+    meia: padrao(meia),
+    pele: padrao(COR.pele),
+    cabelo: padrao(cabelo),
+    faixa: padrao(COR.giz),
+  };
+  // Only the big pieces cast shadows (torso, shorts, head, legs): fewer draw calls on phones.
+  const add = (pai, geo, mat, x = 0, y = 0, z = 0, s = null, sombra = false) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (s) m.scale.set(...s);
+    m.castShadow = sombra;
+    pai.add(m);
+    return m;
+  };
+  const tronco = add(corpo, G.tronco, mats.camisa, 0, 0.37, 0, [1.18, 1, 0.72], true);
+  add(corpo, G.calcao, mats.calcao, 0, 0.02, 0, [1, 1, 0.75], true);
+  add(corpo, G.pescoco, mats.pele, 0, 0.72, 0);
+  const cabeca = new THREE.Group();
+  cabeca.position.set(0, 0.87, 0);
+  corpo.add(cabeca);
+  add(cabeca, G.cabeca, mats.pele, 0, 0, 0, [0.92, 1.05, 1], true);
+  const calota = add(cabeca, G.curto, mats.cabelo, ...ESTILOS.curto.pos, ESTILOS.curto.esc);
+  const extra = add(cabeca, G.coque, mats.cabelo);
+  extra.visible = false;
+  const faixa = add(cabeca, G.faixa, mats.faixa, 0, 0.045, -0.005, [0.93, 1, 1.03]);
+  faixa.rotation.x = -0.12;
+  faixa.visible = false;
+  // boots and gloves are in `mats` too, so whoever disposes a player frees them all
+  const botas = (mats.botas = padrao(COR.tinta));
+  if (luvas) mats.luvas = padrao(luvas);
+  const perna = (x) => {
+    const quadril = new THREE.Group();
+    quadril.position.set(x, -0.04, 0);
+    corpo.add(quadril);
+    add(quadril, G.coxa, mats.pele, 0, -0.21, 0, null, true);
+    const joelho = new THREE.Group();
+    joelho.position.y = -0.42;
+    quadril.add(joelho);
+    add(joelho, G.canela, mats.meia, 0, -0.21, 0, null, true);
+    add(joelho, G.bota, botas, 0, -0.44, 0.06, [1.1, 1, 1]);
+    return { quadril, joelho };
+  };
+  const braco = (x) => {
+    const ombro = new THREE.Group();
+    ombro.position.set(x, 0.6, 0);
+    corpo.add(ombro);
+    add(ombro, G.braco, mats.lado, 0, -0.145, 0);
+    const cotovelo = new THREE.Group();
+    cotovelo.position.y = -0.29;
+    ombro.add(cotovelo);
+    // A keeper's long sleeves and gloves.
+    add(cotovelo, G.ante, luvas ? mats.lado : mats.pele, 0, -0.135, 0);
+    add(cotovelo, luvas ? G.luva : G.mao, luvas ? mats.luvas : mats.pele, 0, -0.3, 0);
+    return { ombro, cotovelo };
+  };
+  // pernaE/bracoE on -x: the player's right (he faces +z); the kicking leg is pernaE.
+  const pE = perna(-0.1);
+  const pD = perna(0.1);
+  const bE = braco(-0.23);
+  const bD = braco(0.23);
+  const partes = {
+    corpo,
+    tronco,
+    cabeca,
+    pernaE: pE.quadril,
+    pernaD: pD.quadril,
+    joelhoE: pE.joelho,
+    joelhoD: pD.joelho,
+    bracoE: bE.ombro,
+    bracoD: bD.ombro,
+    cotoveloE: bE.cotovelo,
+    cotoveloD: bD.cotovelo,
+  };
+  grupo.position.y = QUADRIL;
+  const j = { grupo, partes, mats, cabelo: { calota, extra, faixa }, quadril: QUADRIL, tela: null, mapa: null };
+  descansar(j);
+  return j;
+}
+
+const ARTICULACOES = ["corpo", "pernaE", "pernaD", "joelhoE", "joelhoD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
+
+/** Standing at ease: every joint straight but the elbows, arms a little off the torso. */
+function descansar(j) {
+  const p = j.partes;
+  for (const k of ARTICULACOES) p[k].rotation.set(0, 0, 0);
+  p.corpo.scale.set(1, 1, 1);
+  p.cabeca.rotation.set(0, 0, 0);
+  j.cabelo.calota.rotation.set(0, 0, 0);
+  j.cabelo.extra.rotation.set(0, 0, 0);
+  p.bracoE.rotation.z = -0.12;
+  p.bracoD.rotation.z = 0.12;
+  p.cotoveloE.rotation.x = -0.25;
+  p.cotoveloD.rotation.x = -0.25;
+}
+
+/** A player's look ({pele, cabelo, corCabelo, faixa, escala}, mano-visual.js). */
+function aplicarVisual(j, v) {
+  if (!v) return;
+  j.mats.pele.color.set(v.pele);
+  j.mats.cabelo.color.set(v.corCabelo);
+  const { calota, extra, faixa } = j.cabelo;
+  const e = ESTILOS[v.cabelo] ?? null;
+  calota.visible = Boolean(e);
+  extra.visible = Boolean(e?.extra);
+  if (e) {
+    calota.geometry = GEO[e.calota];
+    calota.position.set(...e.pos);
+    calota.scale.set(...e.esc);
+    if (e.extra) {
+      const [geo, pos, esc] = e.extra;
+      extra.geometry = GEO[geo];
+      extra.position.set(...pos);
+      extra.scale.set(...esc);
+    }
+  }
+  // A headband sits over short hair only; an afro or a high top would swallow it.
+  faixa.visible = Boolean(v.faixa) && ["curto", "raspado", "careca", "moicano", "coque"].includes(v.cabelo);
+  if (v.faixa) j.mats.faixa.color.set(v.faixa);
+  j.quadril = QUADRIL * (v.escala ?? 1);
+  j.grupo.scale.setScalar(v.escala ?? 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Kits: each club's pattern on the shirt's chest and back (small canvas textures), the sides
+// and sleeves plain or wrapped by the same hoops, plain shorts and socks. No crests, no logos
+// (docs/features/identidade-visual-times.md). Two players of the same team: the one who joined
+// second wears the away kit ("fora"). Keepers wear their club's usual goalkeeper colour (dev,
+// 2026-11-26): Flamengo yellow, Vasco orange, Palmeiras sky blue, Náutico black, CSA yellow
+// and blue; ABC's is a guess (green), no source found.
+
+const BRANCO = "#FFFFFF";
+const PRETO = "#141414";
+const KIT_COR = { flamengo: "#B3121B", vasco: PRETO, palmeiras: "#006437", abc: PRETO, nautico: "#C60000", csa: "#1B4B9B" };
+
+/** Shirt patterns, drawn in a w×h box; x runs left to right as you look at that panel. */
+const ESTAMPAS = {
+  // horizontal hoops, `cores` repeating from the collar down
+  aros: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect(0, (h * i) / n, w, h / n + 1))),
+  // vertical stripes
+  listras: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h))),
+  // a sash from the wearer's right shoulder to his left hip: on the chest it runs from your
+  // top-left to your bottom-right, on the back (`costas`) from your top-right to bottom-left
+  faixa: (g, { base, cor, costas = false }, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = cor;
+    g.beginPath();
+    for (const [x, y] of [[0, 0.1], [0.3, 0.1], [1, 0.9], [0.7, 0.9]]) g.lineTo((costas ? 1 - x : x) * w, y * h);
+    g.closePath();
+    g.fill();
+  },
+  // plain, with an optional band of a detail colour across the chest
+  liso: (g, { base, cor = base, peito = false }, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = cor;
+    if (peito) g.fillRect(0, h * 0.3, w, h * 0.12);
+  },
+  // white with a band of hoops across the chest
+  peito: (g, { base, cores }, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    cores.forEach((c, i) => ((g.fillStyle = c), g.fillRect(0, h * (0.28 + i * 0.07), w, h * 0.07 + 1)));
+  },
+};
+
+// `camisa`: the chest's pattern (the back mirrors a sash); `lado`: sides and sleeves, a colour
+// or "estampa" for the same pattern wrapping around (hoops).
+const UNIFORMES = {
+  flamengo: {
+    casa: { camisa: ["aros", { cores: [KIT_COR.flamengo, PRETO], n: 8 }], lado: "estampa", calcao: BRANCO, meia: PRETO },
+    fora: { camisa: ["peito", { base: BRANCO, cores: [KIT_COR.flamengo, PRETO, KIT_COR.flamengo] }], lado: BRANCO, calcao: BRANCO, meia: BRANCO },
+  },
+  vasco: {
+    casa: { camisa: ["faixa", { base: BRANCO, cor: PRETO }], lado: BRANCO, calcao: PRETO, meia: BRANCO },
+    fora: { camisa: ["faixa", { base: PRETO, cor: BRANCO }], lado: PRETO, calcao: BRANCO, meia: PRETO },
+  },
+  palmeiras: {
+    casa: { camisa: ["liso", { base: KIT_COR.palmeiras }], lado: KIT_COR.palmeiras, calcao: BRANCO, meia: KIT_COR.palmeiras },
+    fora: { camisa: ["liso", { base: BRANCO }], lado: BRANCO, calcao: KIT_COR.palmeiras, meia: BRANCO },
+  },
+  abc: {
+    // home: black and white vertical stripes; away: all white (dev, 2026-11-26)
+    casa: { camisa: ["listras", { cores: [PRETO, BRANCO], n: 7 }], lado: BRANCO, calcao: PRETO, meia: BRANCO },
+    fora: { camisa: ["liso", { base: BRANCO }], lado: BRANCO, calcao: BRANCO, meia: BRANCO },
+  },
+  nautico: {
+    casa: { camisa: ["listras", { cores: [KIT_COR.nautico, BRANCO], n: 7 }], lado: KIT_COR.nautico, calcao: BRANCO, meia: KIT_COR.nautico },
+    fora: { camisa: ["liso", { base: BRANCO, cor: KIT_COR.nautico, peito: true }], lado: BRANCO, calcao: KIT_COR.nautico, meia: BRANCO },
+  },
+  csa: {
+    casa: { camisa: ["listras", { cores: [KIT_COR.csa, BRANCO], n: 7 }], lado: KIT_COR.csa, calcao: KIT_COR.csa, meia: BRANCO },
+    fora: { camisa: ["liso", { base: BRANCO, cor: KIT_COR.csa, peito: true }], lado: BRANCO, calcao: BRANCO, meia: KIT_COR.csa },
+  },
+};
+// Each club's keeper: the shirt's colour, a band across the chest, the shorts.
+const GOLEIROS = {
+  flamengo: { base: "#F2C200", cor: PRETO, calcao: PRETO },
+  vasco: { base: "#F07A1A", cor: PRETO, calcao: PRETO },
+  palmeiras: { base: "#6EC1E4", cor: BRANCO, calcao: "#2C6E9B" },
+  abc: { base: "#2E9B4A", cor: BRANCO, calcao: PRETO },
+  nautico: { base: "#1E1E1E", cor: KIT_COR.nautico, calcao: "#1E1E1E" },
+  csa: { base: "#F2C200", cor: KIT_COR.csa, calcao: KIT_COR.csa },
+};
+
+const texturas = new Map();
+/** A small cached 64×64 texture of one pattern: a hooped kit's sleeves. */
+function textura(chave, [estampa, params]) {
+  if (!texturas.has(chave)) {
+    const tela = document.createElement("canvas");
+    tela.width = tela.height = 64;
+    ESTAMPAS[estampa](tela.getContext("2d"), params, 64, 64);
+    const t = new THREE.CanvasTexture(tela);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    texturas.set(chave, t);
+  }
+  return texturas.get(chave);
+}
+
+/**
+ * The kit for `{time, uniforme}` in a role: {camisa: [estampa, params] for the chest, costas:
+ * the same for the back (a sash mirrored), lado: colour or Texture (hoops) for the sides and
+ * sleeves, aros: true when the sides take the chest's hoops, calcao, meia} (colours as CSS).
+ */
+function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
+  if (!UNIFORMES[time]) return null;
+  if (papel === "goleiro") {
+    const { base, cor, calcao } = GOLEIROS[time];
+    // the band across the chest only: the back is plain under the 1
+    return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base };
+  }
+  const kit = UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
+  const [estampa, params] = kit.camisa;
+  // The back: a sash mirrored, a chest band left out (plain under the number), else the same.
+  const costas =
+    estampa === "faixa"
+      ? [estampa, { ...params, costas: true }]
+      : estampa === "peito" || params.peito
+        ? ["liso", { base: params.base }]
+        : kit.camisa;
+  const aros = kit.lado === "estampa";
+  return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia };
+}
+
+/**
+ * Paint a player's torso canvas: the sides plain (or the hoops all round), the chest and the
+ * back panels with the club's pattern, the number big on the back.
+ */
+function pintarCamisa(tela, kit, numero) {
+  const g = tela.getContext("2d");
+  const W = tela.width;
+  const H = tela.height;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (kit.aros) ESTAMPAS[kit.camisa[0]](g, kit.camisa[1], W, H);
+  else {
+    g.fillStyle = typeof kit.lado === "string" ? kit.lado : BRANCO;
+    g.fillRect(0, 0, W, H);
+  }
+  const largura = 2 * FRENTE_U * W;
+  for (const [centro, [estampa, params]] of [[0.25, kit.camisa], [0.75, kit.costas]]) {
+    g.save();
+    g.translate(centro * W - largura / 2, 0);
+    g.beginPath();
+    g.rect(0, 0, largura, H);
+    g.clip();
+    ESTAMPAS[estampa](g, params, largura, H);
+    g.restore();
+  }
+  if (!numero) return;
+  const [estampa, params] = kit.costas;
+  const fundo = params.base ?? (estampa === "aros" ? params.cores[0] : params.cores[1]);
+  const escuro = claro(fundo);
+  g.save();
+  g.translate(0.75 * W, H * 0.47);
+  g.scale(1, 0.95);
+  g.font = `900 ${Math.round(H * 0.3)}px "Arial Black", Impact, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.lineWidth = H * 0.035;
+  g.strokeStyle = escuro ? BRANCO : PRETO;
+  g.fillStyle = escuro ? PRETO : BRANCO;
+  g.strokeText(String(numero), 0, 0, largura * 0.9);
+  g.fillText(String(numero), 0, 0, largura * 0.9);
+  g.restore();
+}
+
+function vestir(mat, tinta) {
+  const mapa = typeof tinta === "string" ? null : tinta;
+  if (mat.map !== mapa) {
+    mat.map = mapa;
+    mat.needsUpdate = true;
+  }
+  mat.color.set(mapa ? 0xffffff : tinta);
+}
+
+/** Dress a player: the kit (from uniforme()) and the number on his back. */
+function vestirJogador(j, kit, numero = null) {
+  if (!j.tela) {
+    j.tela = document.createElement("canvas");
+    j.tela.width = j.tela.height = TELA_CAMISA;
+    j.mapa = new THREE.CanvasTexture(j.tela);
+    j.mapa.colorSpace = THREE.SRGBColorSpace;
+    j.mapa.anisotropy = 4;
+  }
+  pintarCamisa(j.tela, kit, numero);
+  j.mapa.needsUpdate = true;
+  vestir(j.mats.camisa, j.mapa);
+  for (const peca of ["lado", "calcao", "meia"]) vestir(j.mats[peca], kit[peca]);
+}
+
+// ---------------------------------------------------------------------------------------
+// Contact shadows: they keep everyone on the grass.
+
+const PE = new THREE.Vector3(0, -0.44, 0.06); // the sole, in the knee's frame
+const TRONCO = new THREE.Vector3(0, 0.3, 0); // the middle of the torso, in the hip's frame
+
+/**
+ * Soft dark blobs on the grass under each foot, under the body and under the ball: one
+ * instanced quad and a tiny shader, one draw call. They follow whatever the animation did
+ * (read from the world matrices once a frame), fading and spreading as a part leaves the ground.
+ */
+function criarSombras(cena) {
+  const MAX = 64;
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const forca = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+  forca.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("forca", forca);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `attribute float forca; varying vec2 vUv; varying float vForca;
+      void main() { vUv = uv; vForca = forca; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 vUv; varying float vForca;
+      void main() { float r = length(vUv - 0.5) * 2.0; float a = 1.0 - smoothstep(0.2, 1.0, r);
+        gl_FragColor = vec4(0.0, 0.03, 0.01, a * vForca); }`,
+  });
+  const malha = new THREE.InstancedMesh(geo, mat, MAX);
+  malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  malha.frustumCulled = false;
+  malha.renderOrder = 1; // over the lines, under the players' transparent bits
+  malha.count = 0;
+  cena.add(malha);
+  const jogadores = new Set();
+  let bola = null;
+  const [m, p, q, e, eixo] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3()];
+  const Y = new THREE.Vector3(0, 1, 0);
+  let n = 0;
+  const marcar = (x, z, sx, sz, ang, f) => {
+    if (n >= MAX || f <= 0.01) return;
+    q.setFromAxisAngle(Y, ang);
+    m.compose(p.set(x, 0.02, z), q, e.set(sx, 1, sz));
+    malha.setMatrixAt(n, m);
+    forca.array[n++] = f;
+  };
+  const presente = (o) => {
+    for (; o; o = o.parent) {
+      if (!o.visible) return false;
+      if (o === cena) return true;
+    }
+    return false;
+  };
+  const sat = (v) => Math.min(1, Math.max(0, v));
+  return {
+    seguir(j) {
+      jogadores.add(j);
+    },
+    bola(o) {
+      bola = o;
+    },
+    atualizar() {
+      n = 0;
+      for (const j of jogadores) {
+        if (!presente(j.grupo)) {
+          if (j.sombraVista && !j.grupo.parent) jogadores.delete(j); // a celebration's, gone
+          continue;
+        }
+        j.sombraVista = true;
+        j.grupo.updateMatrixWorld(true);
+        const s = j.grupo.scale.y;
+        for (const joelho of [j.partes.joelhoE, j.partes.joelhoD]) {
+          p.copy(PE).applyMatrix4(joelho.matrixWorld);
+          const h = Math.max(0, p.y - 0.05);
+          const r = 0.34 * s * (1 + h * 1.2);
+          marcar(p.x, p.z, r, r * 1.25, j.grupo.rotation.y, 0.8 * sat(1 - h / 0.5));
+        }
+        // The body: an ellipse along the torso's lean, darker the closer it is (a dive).
+        const corpo = j.partes.corpo.matrixWorld;
+        p.copy(TRONCO).applyMatrix4(corpo);
+        const h = Math.max(0, p.y - 0.25);
+        eixo.setFromMatrixColumn(corpo, 1);
+        const deitado = Math.hypot(eixo.x, eixo.z) / Math.max(1e-6, eixo.length());
+        const [x, z] = [p.x, p.z];
+        const r = 0.62 * s * (1 + h * 0.35);
+        marcar(x, z, r * (1 + deitado * 1.3), r, Math.atan2(-eixo.z, eixo.x), 0.55 * sat(1 - h / 1.8));
+      }
+      if (bola && presente(bola)) {
+        bola.getWorldPosition(p);
+        const h = Math.max(0, p.y - 0.13);
+        const r = 0.36 * (1 + h * 0.6);
+        marcar(p.x, p.z, r, r, 0, 0.7 * sat(1 - h / 2.5));
+      }
+      malha.count = n;
+      malha.instanceMatrix.needsUpdate = true;
+      forca.needsUpdate = true;
+    },
+  };
+}
+
+export { EIXO_Z, GOLEIRO_QUADRIL, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };

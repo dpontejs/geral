@@ -29,10 +29,13 @@ def test_vendor_bate_com_o_pacote_do_npm():
 
 
 def test_cena_e_rascunho_importam_do_vendor_sem_cdn():
-    cena = SCENE.read_text()
-    assert re.search(r"from ['\"]\.\./vendor/three/three\.module\.js['\"]", cena)
+    modulos = [SCENE.read_text()] + [
+        (SCENE.parent / m).read_text() for m in ("campo-3d.js", "boneco-3d.js")
+    ]
+    for texto in modulos:
+        assert re.search(r"from ['\"]\.\./vendor/three/three\.module\.js['\"]", texto)
     rascunho = DRAFT.read_text()
     assert "../../src/geral/static/geral/mano-cena.js" in rascunho
-    for texto in (cena, rascunho):
+    for texto in (*modulos, rascunho):
         for cdn in ("cdn.", "unpkg", "jsdelivr", "esm.sh", "skypack"):
             assert cdn not in texto

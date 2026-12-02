@@ -203,11 +203,28 @@ def test_cena_importada_com_a_versao_dos_arquivos(store, mailer, clock):
 
     html = make_client(store, mailer, clock).get("/jogos/mano").text
     assert '<script type="importmap">' in html
-    assert '"/static/geral/mano-cena.js": "/static/geral/mano-cena.js?v=' in html
-    # both browsers must derive the same kicker: the look's module is pinned too
-    assert '"/static/geral/mano-visual.js": "/static/geral/mano-visual.js?v=' in html
-    # and the winners' celebration, imported by the scene and by mano.js (dev, 2026-11-26)
-    assert '"/static/geral/mano-festa.js": "/static/geral/mano-festa.js?v=' in html
+    # every module mano.js pulls in, however deep (the scene, the shared 3D set and players,
+    # the look both browsers derive the kicker from...): a stale one would mix two deploys
+    for nome in _modulos_de("mano.js"):
+        assert f'"/static/geral/{nome}": "/static/geral/{nome}?v=' in html, nome
+
+
+def _modulos_de(inicio: str) -> set[str]:
+    """The Geral modules `inicio` imports, directly or through others (not the vendored ones)."""
+    import re
+    from pathlib import Path
+
+    estatico = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
+    vistos: set[str] = set()
+    fila = [inicio]
+    while fila:
+        texto = (estatico / fila.pop()).read_text(encoding="utf-8")
+        for nome in re.findall(r'from "(?:\./|/static/geral/)([\w-]+\.js)"', texto):
+            if nome not in vistos:
+                vistos.add(nome)
+                fila.append(nome)
+    assert {"mano-cena.js", "campo-3d.js", "boneco-3d.js", "mano-visual.js"} <= vistos
+    return vistos
 
 
 def test_sem_faltas_a_pagina_nem_oferece_nem_explica(cliente):
