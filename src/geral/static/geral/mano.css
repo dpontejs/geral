@@ -137,3 +137,109 @@
 /* A private room's host answers who asked to join (docs/features/salas-abertas.md). */
 .mano .mn-pedido { margin: 12px 0; padding: 10px 12px; background: var(--ticket); border: 3px solid var(--ink); }
 .mano .mn-pedido p { margin: 0 0 8px; }
+
+/* The tournament (mano-torneio.js; draft docs/features/mano-torneio-rascunho.html): sign-ups, the
+   live bracket and the champion, under the scene. The crests are the real ones (Team.logo), with
+   the team's initials under the image for when ESPN's fails. */
+.tn[hidden] { display: none; }
+.tn { margin: 0 0 18px; display: grid; gap: 16px; }
+.tn .lamp { font-family: var(--dots); font-weight: 900; text-transform: uppercase; color: var(--lamp); letter-spacing: .1em; line-height: 1; text-shadow: 0 0 6px rgba(255, 194, 26, .55), 0 0 18px rgba(255, 170, 0, .25); }
+.tn .lamp.apagada { color: #4A473F; text-shadow: none; }
+.tn-esc { position: relative; display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; }
+.tn-esc::before { content: attr(data-sigla); font: 800 11px/1 var(--display); letter-spacing: .04em; color: var(--concrete-lt); }
+.tn-esc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tn-esc.grande { width: 64px; height: 64px; }
+.tn-esc.gigante { width: clamp(96px, 16vw, 140px); height: clamp(96px, 16vw, 140px); }
+.tn-esc.grande::before, .tn-esc.gigante::before { font-size: 22px; }
+
+.tn-cab { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; }
+.tn-cab .lamp { font-size: clamp(18px, 2.6vw, 26px); }
+.tn-cab .tn-fase { font-size: clamp(14px, 2vw, 20px); }
+.tn-sua { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 14px; }
+.tn-sua b { font: 900 22px/1.05 var(--display); text-transform: uppercase; }
+.tn-dobra > summary { cursor: pointer; font: 900 20px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; padding: 12px 14px; background: var(--board); color: var(--lamp); border: 3px solid #000; min-height: 44px; }
+.tn-dobra[open] > summary { margin-bottom: 14px; }
+.tn-dobra { display: grid; gap: 14px; }
+
+/* the bracket: one column per phase, the cup at the end */
+.tn-chave { display: grid; grid-template-columns: repeat(var(--tn-colunas, 3), minmax(0, 1fr)) minmax(0, .8fr); gap: 0 22px; padding-top: 30px; }
+.tn-rodada { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; min-width: 0; }
+.tn-rodada > h3 { position: absolute; top: -30px; left: 0; margin: 0; font: 900 20px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--paper); text-shadow: 2px 2px 0 rgba(0, 0, 0, .45); }
+/* the notes under the bracket sit on the pitch wall: paper, not ink */
+.tn > .fine, .tn-dobra > .fine { margin: 0; color: var(--paper); text-shadow: 1px 1px 0 rgba(0, 0, 0, .5); }
+.tn > .fine a, .tn-dobra > .fine a { color: var(--lamp); }
+.tn-jogo { position: relative; padding: 6px 8px; box-shadow: 0 0 0 2px #3A3833, var(--cartaz); }
+.tn-linha { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 40px; }
+.tn-linha + .tn-linha { border-top: 1px solid #2A2924; }
+.tn-nome { font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--on-board); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tn-nome small { display: block; font: 700 11px/1.15 var(--body); letter-spacing: .08em; color: #8A8578; overflow: hidden; text-overflow: ellipsis; }
+.tn-gols { font-size: 24px; min-width: 1.3ch; text-align: right; }
+.tn-bolas { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; max-width: 90px; }
+.tn-bolas i { width: 7px; height: 7px; border-radius: 50%; background: var(--lamp-off); box-shadow: inset 0 0 0 1px #3A3833; }
+.tn-bolas i.g { background: var(--lamp); box-shadow: 0 0 5px rgba(255, 194, 26, .7); }
+.tn-bolas i.x { background: #3A3833; }
+.tn-linha.venceu .tn-nome { color: var(--lamp); }
+.tn-linha.caiu { opacity: .42; }
+.tn-linha.voce { outline: 2px solid var(--ticket); outline-offset: -2px; }
+.tn-linha.vaga .tn-nome { color: #5A574F; }
+.tn-rotulo { position: absolute; top: -9px; right: 8px; font: 800 11px/1 var(--display); letter-spacing: .1em; padding: 3px 6px; text-transform: uppercase; text-decoration: none; }
+.tn-rotulo.vivo { background: var(--lamp); color: var(--ink); animation: tn-pisca 1.2s steps(2) infinite; }
+.tn-rotulo.fim { background: #3A3833; color: var(--on-board); }
+a.tn-rotulo.fim:hover, a.tn-rotulo.fim:focus-visible { background: var(--paper); color: var(--ink); }
+.tn-rotulo.alt { background: var(--vermelho); color: #fff; }
+@keyframes tn-pisca { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .tn-rotulo.vivo { animation: none; } }
+.tn-taca { display: grid; place-items: center; text-align: center; gap: 8px; padding: 14px 8px; color: var(--on-board); box-shadow: 0 0 0 2px #3A3833, var(--cartaz); }
+.tn-taca .lamp { font-size: 20px; }
+.tn-taca small { font-size: 14px; }
+
+/* the champion */
+.tn-campeao { padding: 26px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; box-shadow: 0 0 0 2px #3A3833, var(--cartaz); }
+.tn-campeao .tn-grande { font-size: clamp(30px, 6vw, 64px); }
+.tn-campeao p { margin: 0; color: var(--on-board); font: 700 18px/1.3 var(--body); }
+.tn-campeao .acoes { justify-content: center; }
+.tn-link { overflow-wrap: anywhere; }
+
+/* the sign-ups: who is in on the left, my team on the right */
+.tn-insc { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+.tn-convite { padding: 0 !important; gap: 0 !important; overflow: hidden; }
+.tn-faixa { background: var(--ticket); border-bottom: 3px dashed var(--ink); padding: 16px 18px; display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; }
+.tn-faixa h2 { margin: 0; font-size: clamp(30px, 4.4vw, 46px) !important; }
+.tn-faixa span { font-size: 14px; }
+.tn-codigo { font: 800 clamp(28px, 4vw, 40px)/1 var(--stencil); letter-spacing: .14em; }
+.tn-corpo { padding: 16px 18px; display: grid; gap: 12px; }
+.tn-inscritos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tn-inscritos li { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, .5); border: 2px solid var(--ink); padding: 6px 10px; min-height: 48px; }
+.tn-inscritos li .tn-esc { width: 34px; height: 34px; }
+.tn-inscritos li .tn-esc::before { color: var(--ink-soft); }
+.tn-inscritos li b { font-weight: 600; overflow-wrap: anywhere; }
+.tn-inscritos li small { margin-left: auto; font: 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); text-align: right; }
+.tn-inscritos li.bot { border-style: dashed; color: var(--ink-soft); background: transparent; }
+.tn-inscritos li.bot .tn-esc::before { font-size: 20px; }
+.tn-dono, .tn-voce { font: 800 12px/1 var(--display); padding: 3px 6px; letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: var(--lamp); }
+.tn-voce { background: transparent; color: var(--ink); border: 2px solid var(--ink); padding: 1px 5px; }
+.tn-contagem { padding: 14px 16px; box-shadow: 0 0 0 2px #3A3833; }
+.tn-contagem .lamp { font-size: clamp(17px, 2vw, 24px); }
+.tn-contagem p { margin: 6px 0 0 !important; color: var(--on-board); font-size: 15px; }
+.tn-pedidos { display: grid; gap: 8px; }
+.tn-time { margin: 0; padding-bottom: 12px; }
+fieldset.tn-time { padding: 12px 0; }
+fieldset.tn-time legend { padding: 4px 10px; background: var(--lamp); color: var(--ink); font: 900 16px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.tn-grade { padding: 14px 18px; gap: 10px; }
+.tn-nota { margin: 0; padding: 0 18px; font-size: 14px; color: rgba(255, 255, 255, .8); }
+
+/* the tournament's súmula */
+.tn-titulo { margin: 0; font-size: 18px; }
+.tn-titulo b { font: 900 24px/1 var(--display); text-transform: uppercase; }
+.tn-sub { margin: 8px 0 0; font-size: 24px; }
+.tn-sumulas { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+@media (max-width: 760px) {
+  .tn-insc { grid-template-columns: 1fr; }
+  .tn-chave { display: flex; flex-direction: column; gap: 16px; padding-top: 0; }
+  .tn-rodada { gap: 12px; }
+  .tn-rodada > h3 { position: static; }
+  .tn-sua { flex-direction: column !important; align-items: stretch; }
+  .tn-grade { grid-template-columns: repeat(3, 1fr); padding: 12px; }
+  .tn-contagem .lamp { font-size: 15px; letter-spacing: .06em; }
+}
