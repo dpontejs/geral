@@ -21,11 +21,12 @@ from typing import TYPE_CHECKING, Annotated, Literal
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.prancheta import palavras
 from geral.games.prancheta.sala import ErroSala, Evento, Sala
 from geral.games.prancheta.tipos import Banco
+from geral.web.salas import listar
 from geral.web.sse import SEM_TOKEN as _SEM_TOKEN
 from geral.web.sse import Fluxo as _Fluxo
 from geral.web.sse import SemToken as SemToken  # re-exported: the tests look for it here
@@ -66,6 +67,7 @@ INDICE_SALA = "CREATE INDEX IF NOT EXISTS prancheta_sumulas_sala ON prancheta_su
 class NovaSala(BaseModel):
     apelido: str = Field(max_length=64)
     rodadas: int = Field(ge=1, le=3)
+    publica: StrictBool = False  # listed among the open rooms; private: the host approves
 
 
 class Entrada(BaseModel):
@@ -228,6 +230,10 @@ class Prancheta:
         viva = self._salas.get(sala_id)
         return viva is not None and not viva.sala.encerrada
 
+    def abertas(self, agora: datetime) -> list[dict]:
+        """The public rooms waiting for their game, newest first (`geral.web.salas.listar`)."""
+        return listar("prancheta", "Prancheta", (v.sala for v in self._salas.values()), agora)
+
     def sumula(self, id_: str) -> dict | None:
         """A game's súmula by its own id, or a room's last one by the room's id; else None."""
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db:
@@ -384,7 +390,9 @@ class Prancheta:
             if not self._limite.allow(network(ip), self._now()):
                 return _erro(429, "too many rooms, try later")
             agora = self._now()
-            sala = Sala(self._novo_id(), corpo.rodadas, self._banco, self._rng, agora)
+            sala = Sala(
+                self._novo_id(), corpo.rodadas, self._banco, self._rng, agora, corpo.publica
+            )
             try:
                 jogador, token, _ = sala.entrar(corpo.apelido, agora)
             except ErroSala as erro:
@@ -394,16 +402,18 @@ class Prancheta:
 
         @router.post("/salas/{sala_id}/entrar")
         async def entrar(sala_id: str, corpo: Entrada):
-            """Asks the host to join: the token listens for the answer, then plays if accepted."""
+            """Joins a public room; in a private one, asks the host (the token waits to play)."""
             viva = self._salas.get(sala_id)
             if viva is None:
                 return _erro(404, "room not found")
+            sala = viva.sala
+            chegar = sala.entrar if sala.publica else sala.pedir
             try:
-                pedido, token, eventos = viva.sala.pedir(corpo.apelido, self._now())
+                jogador, token, eventos = chegar(corpo.apelido, self._now())
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
             self._entregar(viva, eventos)
-            return {"jogador": pedido, "token": token, "pendente": True}
+            return {"jogador": jogador, "token": token, "pendente": not sala.publica}
 
         @router.post("/salas/{sala_id}/acao", status_code=204)
         async def agir(sala_id: str, corpo: Annotated[Acao, Body()]):

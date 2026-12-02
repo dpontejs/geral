@@ -20,7 +20,7 @@ from sse_kit import Ouvinte, Relogio, assincrono
 from geral.games.salas import ErroSala, Evento
 from geral.web.app import RateLimiter
 from geral.web.mano import criar_mano
-from geral.web.salas import Hub
+from geral.web.salas import Hub, rota_abertas
 
 API = "/api/jogos/moeda"
 T0 = datetime(2026, 12, 2, 20, 0, tzinfo=UTC)
@@ -28,6 +28,14 @@ T0 = datetime(2026, 12, 2, 20, 0, tzinfo=UTC)
 
 class Moeda:
     """Player 0 hides a side, player 1 guesses it; a right guess ends the match."""
+
+    publica = True  # joined at once: this toy has no approval (`pedir`) nor list (`na_lista`)
+
+    def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]:
+        raise ErroSala(409, "no requests here")
+
+    def na_lista(self) -> dict | None:
+        return None
 
     def __init__(self, sala_id: str, agora: datetime) -> None:
         self.id = sala_id
@@ -208,3 +216,38 @@ async def test_erro_da_sala_vira_resposta(tmp_path):
         assert fora_da_vez.status_code == 409
         assert fora_da_vez.json() == {"erro": "not your turn"}
         assert (await m.lado(sala, tokens[0], "lado-nenhum")).status_code == 422
+
+
+@assincrono
+async def test_rota_das_salas_abertas_junta_os_jogos(tmp_path):
+    async with mesa(tmp_path) as m:
+
+        class Torneio:  # anything with `abertas()` joins the list, unchanged
+            def abertas(self, agora: datetime) -> list[dict]:
+                return [{"jogo": "torneio", "id": "t", "aberta_ha": 999}]
+
+        m.app.include_router(rota_abertas([m.moeda, m.mano, Torneio()], m.relogio))
+        criada = await m.post(
+            "/api/jogos/mano/salas", apelido="Ana", time="vasco", modo="penaltis", publica=True
+        )
+        await m.post("/api/jogos/mano/salas", apelido="Bia", time="abc", modo="penaltis")
+        m.relogio.andar(5)
+        transporte = httpx.ASGITransport(m.app)
+        async with httpx.AsyncClient(transport=transporte, base_url="http://geral.test") as c:
+            todas = (await c.get("/api/jogos/salas-abertas")).json()["salas"]
+            so_mano = (await c.get("/api/jogos/salas-abertas?jogo=mano")).json()["salas"]
+        assert [(s["jogo"], s["id"]) for s in todas] == [
+            ("mano", criada.json()["id"]),
+            ("torneio", "t"),
+        ]
+        assert so_mano == [
+            {
+                "jogo": "mano",
+                "titulo": "Mano a Mano",
+                "id": criada.json()["id"],
+                "link": f"/jogos/mano/s/{criada.json()['id']}",
+                "anfitriao": "Ana",
+                "time": "Vasco",
+                "aberta_ha": 5,
+            }
+        ]

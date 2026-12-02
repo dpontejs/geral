@@ -77,7 +77,7 @@ async def test_partida_contra_o_bot_pela_api(tmp_path):
 @assincrono
 async def test_dois_jogadores_pela_api(tmp_path):
     async with mesa(tmp_path) as m:
-        criada = (await m.post("/salas", apelido="Ana", time="flamengo")).json()
+        criada = (await m.post("/salas", apelido="Ana", time="flamengo", publica=True)).json()
         sala = criada["id"]
         entrou = await m.post(f"/salas/{sala}/entrar", apelido="Bia", time="flamengo")
         tokens = [criada["token"], entrou.json()["token"]]
@@ -114,3 +114,20 @@ def test_flag_desligada_esconde(store, mailer, clock):
     assert desligada.post(f"{API}/salas", json=corpo).status_code == 404
     ligada = make_client(store, mailer, clock, GARRINCHA=True)
     assert ligada.post(f"{API}/salas", json=corpo).status_code == 201
+
+
+@assincrono
+async def test_privada_pede_ao_anfitriao_e_publica_aparece_nas_abertas(tmp_path):
+    async with mesa(tmp_path) as m:
+        privada = (await m.post("/salas", apelido="Ana", time="flamengo")).json()
+        pediu = await m.post(f"/salas/{privada['id']}/entrar", apelido="Bia", time="abc")
+        assert pediu.json()["pendente"] is True
+        aceitou = await m.post(
+            f"/salas/{privada['id']}/acao", token=privada["token"], tipo="aceitar"
+        )
+        assert aceitou.status_code == 204 and m.hub.cheia(privada["id"])
+        publica = (await m.post("/salas", apelido="Cris", time="abc", publica=True)).json()
+        abertas = m.hub.abertas(m.relogio())
+        assert [(s["jogo"], s["id"], s["anfitriao"]) for s in abertas] == [
+            ("garrincha", publica["id"], "Cris")
+        ]

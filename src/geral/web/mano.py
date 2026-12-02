@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.mano.sala import ErroSala, Sala
 from geral.games.mano.tipos import Modo, Nivel
-from geral.web.salas import Hub
+from geral.web.salas import AcaoAceitar, AcaoRecusar, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -29,6 +29,7 @@ class NovaSala(BaseModel):
     time: str = Field(max_length=16)
     modo: Modo
     bot: Nivel | None = None
+    publica: StrictBool = False  # listed among the open rooms; private: the host approves
 
 
 class _ComToken(BaseModel):
@@ -68,7 +69,14 @@ class AcaoSair(_ComToken):
 
 
 Acao = Annotated[
-    AcaoBarreira | AcaoChute | AcaoDefesa | AcaoSaida | AcaoRevanche | AcaoSair,
+    AcaoBarreira
+    | AcaoChute
+    | AcaoDefesa
+    | AcaoSaida
+    | AcaoRevanche
+    | AcaoSair
+    | AcaoAceitar
+    | AcaoRecusar,
     Field(discriminator="tipo"),
 ]
 
@@ -96,6 +104,7 @@ class Mano(Hub):
             sleep,
             rng,
             nome="Mano",
+            titulo="Mano a Mano",
             prefixo="/api/jogos/mano",
             tabela="mano_sumulas",
             nova=NovaSala,
@@ -105,7 +114,9 @@ class Mano(Hub):
     def _nova_sala(self, sala_id: str, corpo: NovaSala, agora: datetime) -> Sala:
         if corpo.modo == "faltas" and not self.faltas:
             raise ErroSala(422, "free kicks are off")
-        return Sala(sala_id, corpo.modo, corpo.bot, agora, self._rng)
+        sala = Sala(sala_id, corpo.modo, corpo.bot, agora, self._rng)
+        sala.publica = corpo.publica
+        return sala
 
 
 def criar_mano(
