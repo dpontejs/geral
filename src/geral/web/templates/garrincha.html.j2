@@ -1,0 +1,26 @@
+{% extends "base.html.j2" %}
+{% block title %}Garrincha · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/garrincha.css?v={{ asset_version }}">
+{# garrincha.js imports the scene by its plain path: this pins every module to the deploy's version. #}
+<script type="importmap">{"imports": {"/static/geral/animacao-3d.js": "/static/geral/animacao-3d.js?v={{ asset_version }}", "/static/geral/animacao-drible-3d.js": "/static/geral/animacao-drible-3d.js?v={{ asset_version }}", "/static/geral/bola-3d.js": "/static/geral/bola-3d.js?v={{ asset_version }}", "/static/geral/boneco-3d.js": "/static/geral/boneco-3d.js?v={{ asset_version }}", "/static/geral/campo-3d.js": "/static/geral/campo-3d.js?v={{ asset_version }}", "/static/geral/garrincha-cena.js": "/static/geral/garrincha-cena.js?v={{ asset_version }}", "/static/geral/mano-camera.js": "/static/geral/mano-camera.js?v={{ asset_version }}", "/static/geral/mano-faixa.js": "/static/geral/mano-faixa.js?v={{ asset_version }}", "/static/geral/mano-festa.js": "/static/geral/mano-festa.js?v={{ asset_version }}", "/static/geral/mano-mergulho.js": "/static/geral/mano-mergulho.js?v={{ asset_version }}", "/static/geral/mano-visual.js": "/static/geral/mano-visual.js?v={{ asset_version }}"}}</script>{% endblock %}
+{% block content %}
+{# The screens (create, join, waiting, the end) are drawn by garrincha.js from the server's
+   `estado`; the 3D scene lives in #mn-cena and stays put between possessions. #}
+<section class="jogo wall mano garrincha">
+  <div class="wrap" id="garrincha" data-sala="{{ sala_id }}" data-cheia="{{ "1" if cheia else "" }}" data-url="{{ public_url }}">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Garrincha</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    <div class="mn-palco" id="mn-palco" hidden><div id="mn-cena"></div></div>
+    <div class="palco pr" id="palco" aria-live="polite">
+      <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Garrincha é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
+    </div>
+    <p class="credit pr">Sala privada: só entra quem tem o link ou o código.<span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
+    {% set rules_key = "garrincha" %}{% set rules_alone = false %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script type="module" src="/static/geral/garrincha.js?v={{ asset_version }}"></script>
+{% endblock %}
