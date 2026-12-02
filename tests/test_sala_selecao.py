@@ -234,3 +234,41 @@ def test_sem_selecao_entra_direto_como_antes():
     with pytest.raises(ErroSala) as erro:
         Mano("t2", "penaltis", None, T0, random.Random(3)).entrar("Ana", T0)
     assert erro.value.status == 422  # no selection: the team is required
+
+
+def test_quem_cria_com_time_chega_com_ele_travado(nova):
+    """Selection first, room after: the creator already confirmed a team on the create screen."""
+    sala = nova()
+    sala.publica = True
+    sala.entrar("Ana", T0, "vasco")
+    sala.entrar("Bia", T0, "abc")
+    ana, bia = _sel(sala)["lados"]
+    assert ana["time"] == ana["cursor"] == "vasco"
+    assert bia["time"] is None and bia["cursor"] == "abc"  # who joins picks live
+    assert _sel(sala)["etapa"] == "time"
+    sala.agir(0, {"tipo": "time", "time": None}, T0)  # "Trocar" inside the 60 s
+    assert _sel(sala)["lados"][0]["time"] is None
+
+
+def test_quem_cria_com_time_contra_o_bot_vai_direto_ao_uniforme(nova):
+    sala = nova("facil")
+    sala.entrar("Ana", T0, "flamengo")
+    sel = _sel(sala)
+    assert sel["etapa"] == "uniforme"
+    assert sel["lados"][0]["time"] == "flamengo" and sel["lados"][0]["uniforme"] == "casa"
+    assert sel["lados"][1]["uniforme"] in ("casa", "fora")
+
+
+def test_revanche_nao_trava_o_time_de_quem_criou(nova):
+    sala = nova("facil")
+    sala.entrar("Ana", T0, "csa")
+    sala.conectou(0, T0)
+    sala.agir(0, {"tipo": "pronto"}, T0)
+    agora = T0
+    while sala.sumula() is None:
+        agora += PRAZO_ESCOLHA
+        sala.avancar(agora)
+    agora += PASSO
+    sala.agir(0, {"tipo": "revanche"}, agora)
+    ana = sala.foto(0, agora)["selecao"]["lados"][0]
+    assert ana["cursor"] == "csa" and ana["time"] is None
