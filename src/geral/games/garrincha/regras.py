@@ -27,6 +27,8 @@ def duelar(drible: Drible, bote: Bote) -> Passagem:
 
 def fase_da_posse(duelos: list[Duelo]) -> Literal["duelo", "chute", "fim"]:
     """What comes next in a possession: another duel, the finish, or its end (ball lost)."""
+    if len(duelos) > DUELOS:
+        raise ValueError(f"a posse has at most {DUELOS} duels")
     if any(d.passagem == "rouba" for d in duelos):
         return "fim"
     return "duelo" if len(duelos) < DUELOS else "chute"
@@ -40,7 +42,7 @@ def finalizar(chute: Chute, lado: Lado, duelos: list[Duelo], rng: Random) -> Lan
     """The finish: an aimed penalty against the keeper's side, no chip and no exit."""
     if chute.cavadinha:
         raise ValueError("no cavadinha in the Garrincha's finish")
-    if fase_da_posse(duelos) != "chute":
+    if len(duelos) > DUELOS or fase_da_posse(duelos) != "chute":
         raise ValueError("the posse has not reached the finish")
     extra = FAIXA_LIMPO if chegou_limpo(duelos) else 0
     return resolver(chute, Defesa(lado=lado, saida=False), rng, faixa_extra=extra)

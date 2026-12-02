@@ -86,7 +86,9 @@ def test_finalizar_recusa_cavadinha():
         )
 
 
-@pytest.mark.parametrize("passagens", [[], ["limpo"], ["rouba"], ["limpo", "rouba"]])
+@pytest.mark.parametrize(
+    "passagens", [[], ["limpo"], ["rouba"], ["limpo", "rouba"], ["limpo", "limpo", "limpo"]]
+)
 def test_finalizar_recusa_posse_incompleta(passagens):
     with pytest.raises(ValueError, match="posse"):
         finalizar(
@@ -111,3 +113,8 @@ def test_calibragem_aleatoria():
             lado = rng.choice(("esquerda", "fica", "direita"))
             gols += finalizar(chute, lado, duelos, rng).resultado == "gol"
     assert 0.20 <= gols / posses <= 0.30
+
+
+def test_posse_com_duelos_demais_e_invalida():
+    with pytest.raises(ValueError, match="posse"):
+        fase_da_posse([_duelo("limpo")] * 3)
