@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     GARRINCHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_TORNEIO: bool = False  # the Mano's tournament (docs/features/mano-torneio.md)
     MANO_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
+    GARRINCHA_TORNEIO: bool = (
+        False  # the Garrincha's tournament (the Mano's, docs/features/mano-torneio.md)
+    )
+    GARRINCHA_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_FALTAS: bool = (
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)
     )

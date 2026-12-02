@@ -44,6 +44,8 @@ class Sala(SalaDeDois):
         agora: datetime,
         rng: random.Random,
         selecao: bool = False,
+        apelido_bot: str | None = None,
+        time_bot: str | None = None,
     ) -> None:
         self._posses: list[Posse] = []  # the match's finished possessions, in order
         self._atacante = 0  # the room's player attacking in the current possession
@@ -54,7 +56,7 @@ class Sala(SalaDeDois):
         self._lado: Lado | None = None
         self._lance: Lance | None = None  # the current possession's finish
         self._chute_em: datetime | None = None
-        super().__init__(id, bot, agora, rng, selecao=selecao)
+        super().__init__(id, bot, agora, rng, apelido_bot, time_bot, selecao)
 
     def _acoes(self) -> dict[str, Callable[[int, dict, datetime], list[Evento]]]:
         return {
