@@ -8,8 +8,8 @@ import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { visual } from "/static/geral/mano-visual.js";
-import { criarTorneio, htmlGrade } from "/static/geral/mano-torneio.js";
-import { criarSelecao, timeGuardado } from "/static/geral/selecao.js";
+import { criarTorneio } from "/static/geral/mano-torneio.js";
+import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("mano");
 // The room's API and page: a match (/s/) or a tournament (/t/, docs/features/mano-torneio.md).
@@ -153,18 +153,34 @@ function formCodigo(jogo) {
     </form>`;
 }
 
+// Selection first, the form after, never both on screen: the club is picked alone (`telaEscolha`),
+// then the room's form shows it with the way back. Creating (every mode) and joining a tournament.
+let meuTime = null;
+const escolha = criarEscolha({ jogo: SALA ? "Mano a Mano · Torneio" : "Mano a Mano · Nova sala", times: TIMES, aoConfirmar: (slug) => ((meuTime = slug), SALA ? telaEntrar() : telaCriar()) });
+const TIME = Object.fromEntries(TIMES.map((t) => [t.slug, t]));
+function telaEscolha() {
+  tela = "escolha";
+  palcoCena.hidden = true;
+  palco.innerHTML = `<div id="mn-escolha"></div>${SALA ? "" : `<div class="espera so">${formCodigo("mano")}</div>`}`;
+  escolha.mostrar($("#mn-escolha"), meuTime || timeGuardado(TIMES));
+}
+function trocarTime(form) {
+  form.querySelector('[data-sl="trocar-time"]').addEventListener("click", telaEscolha);
+}
+
 function telaCriar(erro = "") {
+  if (!meuTime) return telaEscolha();
   tela = "criar";
   palcoCena.hidden = true;
   palco.innerHTML = `<div class="espera so">
     <form class="ticket" id="mn-criar">
       <h2>Nova sala</h2>
+      ${htmlMeuTime(TIME[meuTime])}
       <p>Batedor contra goleiro. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"${raiz.dataset.faltas ? "" : " hidden"}><legend>Modo</legend><div class="chips" id="mn-modo">${chips("modo", MODOS_OFERTA, "penaltis")}</div></fieldset>
       <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS, ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
-      <fieldset class="campo-f sl tn-time" id="mn-time-campo" hidden><legend>Seu time no torneio</legend>${htmlGrade(TIMES, timeGuardado(TIMES) || TIMES[0].slug)}
-        <p class="tn-nota">Torneio de 3 a 16 pessoas, mata-mata nos pênaltis. Vagas que sobram viram bots.</p></fieldset>
+      <p class="fine" id="mn-torneio-nota" hidden>Torneio de 3 a 16 pessoas, mata-mata nos pênaltis. Vagas que sobram viram bots.</p>
       <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
         <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
@@ -180,9 +196,10 @@ function telaCriar(erro = "") {
   escolherChip(contra, () => {
     const c = marcado(contra, "contra");
     $("#mn-tipo-campo").hidden = c !== "amigo" && c !== "torneio";
-    $("#mn-time-campo").hidden = c !== "torneio";
+    $("#mn-torneio-nota").hidden = c !== "torneio";
+    $("#mn-criar [type=submit]").textContent = c === "torneio" ? "Criar torneio" : "Criar sala";
   });
-  escolherTime($("#mn-time-campo"));
+  trocarTime($("#mn-criar"));
   escolherChip(tipo);
   $("#mn-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -191,13 +208,13 @@ function telaCriar(erro = "") {
     const c = marcado(contra, "contra");
     const publica = (c === "amigo" || c === "torneio") && marcado(tipo, "tipo") === "publica";
     if (c === "torneio") {
-      const id = await criarTorneioNovo(botao, { apelido: $("#mn-apelido").value.trim(), time: timeEscolhido(), publica });
+      const id = await criarTorneioNovo(botao, { apelido: $("#mn-apelido").value.trim(), time: meuTime, publica });
       if (id) location.href = `/jogos/mano/t/${id}`;
       return;
     }
     const { status, dados } = await postar("/salas", {
       apelido: $("#mn-apelido").value.trim(),
-      time: timeGuardado(TIMES),
+      time: meuTime,
       modo: marcado(modo, "modo"),
       bot: c === "amigo" ? null : c,
       publica,
@@ -222,24 +239,25 @@ function telaCriar(erro = "") {
 }
 
 function telaEntrar(erro = "") {
+  if (TORNEIO && !meuTime) return telaEscolha();
   tela = "entrar";
   palcoCena.hidden = true;
   palco.innerHTML = `<div class="espera so">
     <form class="ticket" id="mn-entrar">
       <h2>${TORNEIO ? "Entrar no torneio" : "Entrar na sala"}</h2>
-      <p>${TORNEIO ? (PUBLICA ? "Torneio público do Mano a Mano: escolha apelido e time e entre." : "Te chamaram para um torneio do Mano a Mano. Escolha apelido e time e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Mano a Mano. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
+      ${TORNEIO ? htmlMeuTime(TIME[meuTime]) : ""}
+      <p>${TORNEIO ? (PUBLICA ? "Torneio público do Mano a Mano: escolha um apelido e entre." : "Te chamaram para um torneio do Mano a Mano. Escolha um apelido e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Mano a Mano. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
-      ${TORNEIO ? `<fieldset class="campo-f sl tn-time" id="mn-time-campo"><legend>Seu time (pode repetir)</legend>${htmlGrade(TIMES, timeGuardado(TIMES) || TIMES[0].slug)}</fieldset>` : ""}
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
       <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
     </form>
   </div>`;
-  if (TORNEIO) escolherTime($("#mn-time-campo"));
+  if (TORNEIO) trocarTime($("#mn-entrar"));
   $("#mn-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
-    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: TORNEIO ? timeEscolhido() : timeGuardado(TIMES) });
+    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: TORNEIO ? meuTime : timeGuardado(TIMES) });
     if (status === 200) {
       eu = { jogador: dados.jogador, token: dados.token };
       gravar(SALA, eu);
@@ -635,22 +653,6 @@ async function criarTorneioNovo(botao, corpo) {
   gravar(dados.id, { jogador: dados.jogador, token: dados.token });
   return dados.id;
 }
-// The team picked on a form's grid (create or join a tournament).
-let timeMarcado = timeGuardado(TIMES) || TIMES[0].slug;
-const timeEscolhido = () => timeMarcado;
-function escolherTime(campo) {
-  campo?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-valor]");
-    if (!b) return;
-    timeMarcado = b.dataset.valor;
-    for (const x of campo.querySelectorAll("[data-valor]")) {
-      const sim = x === b;
-      x.setAttribute("aria-pressed", String(sim));
-      x.classList.toggle("foco", sim);
-      x.classList.toggle("travado", sim);
-    }
-  });
-}
 // The owner's "Novo torneio": another one, with the same nickname and team; the others get a
 // button to it (`novo_torneio`).
 async function novoTorneio(botao) {
@@ -786,7 +788,7 @@ if (TORNEIO) {
   $("#mn-tipo-sala").textContent = PUBLICA ? "Torneio público: aparece nas salas abertas e qualquer um entra." : "Torneio privado: só entra quem tem o link ou o código, e o dono aprova.";
   $("#mn-sair").textContent = "Sair do torneio";
 }
-if (!SALA) telaCriar();
+if (!SALA) telaEscolha();
 else if (!eu && raiz.dataset.cheia && TORNEIO) aviso("O torneio já começou", "Não dá mais para entrar neste torneio. Crie o seu e chame a turma.");
 else if (!eu && raiz.dataset.cheia) aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
 else if (!eu) telaEntrar();

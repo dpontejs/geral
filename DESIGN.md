@@ -238,6 +238,13 @@ campos; 8–10 px em turf para molduras de placar; tracejado de 3 px para o pico
 - **Style:** papel com borda de 3 px em ink, escudo de 32 px, nome em Big Shoulders.
 - **State:** marcado ganha a cor do clube no fundo e na borda, texto branco.
 
+### Seleção de times (Mano a Mano e Garrincha)
+- **Style:** folha de papel com faixa de lâmpadas; o confronto é um placar; cartões de papel do
+  mesmo tamanho com o escudo real. Amarelo é "meu" (cursor, cartão aceso); o outro é tracejado.
+- **16-bit:** exceção pedida pelo dev, só em `selecao.css`: bordas e sombras em degrau de 3 px,
+  seta de pixel, rótulos curtos (1P/2P, OK, estados) em Doto fora do painel, animações só com
+  `steps()` e nenhuma com `prefers-reduced-motion`.
+
 ### Cards / Containers
 - **Corner Style:** reto.
 - **Background:** paper.

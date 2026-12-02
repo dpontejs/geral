@@ -8,7 +8,7 @@ import { criarCena } from "/static/geral/garrincha-cena.js";
 import { larguraFaixa } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { visual } from "/static/geral/mano-visual.js";
-import { criarSelecao, timeGuardado } from "/static/geral/selecao.js";
+import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("garrincha");
 const API = "/api/jogos/garrincha";
@@ -134,12 +134,26 @@ function formCodigo() {
     </form>`;
 }
 
+// Selection first, the form after, never both on screen: the club is picked alone (`telaEscolha`),
+// then the room's form shows it with the way back.
+let meuTime = null;
+const escolha = criarEscolha({ jogo: "Garrincha · Nova sala", times: TIMES, aoConfirmar: (slug) => ((meuTime = slug), telaCriar()) });
+const TIME = Object.fromEntries(TIMES.map((t) => [t.slug, t]));
+function telaEscolha() {
+  tela = "escolha";
+  palcoCena.hidden = true;
+  palco.innerHTML = `<div id="mn-escolha"></div><div class="espera so">${formCodigo()}</div>`;
+  escolha.mostrar($("#mn-escolha"), meuTime || timeGuardado(TIMES));
+}
+
 function telaCriar() {
+  if (!meuTime) return telaEscolha();
   tela = "criar";
   palcoCena.hidden = true;
   palco.innerHTML = `<div class="espera so">
     <form class="ticket" id="mn-criar">
       <h2>Nova sala</h2>
+      ${htmlMeuTime(TIME[meuTime])}
       <p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS }, "amigo")}</div></fieldset>
@@ -155,13 +169,14 @@ function telaCriar() {
   const tipo = $("#mn-tipo");
   escolherChip(contra, () => ($("#mn-tipo-campo").hidden = marcado(contra, "contra") !== "amigo"));
   escolherChip(tipo);
+  $('#mn-criar [data-sl="trocar-time"]').addEventListener("click", telaEscolha);
   $("#mn-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
     const publica = c === "amigo" && marcado(tipo, "tipo") === "publica";
-    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time: timeGuardado(TIMES), bot: c === "amigo" ? null : c, publica });
+    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time: meuTime, bot: c === "amigo" ? null : c, publica });
     if (status !== 201) {
       botao.disabled = false;
       const p = $(".pr-erro");
@@ -600,7 +615,7 @@ document.getElementById("mn-sair").addEventListener("click", async (e) => {
   location.href = "/jogos/garrincha";
 });
 
-if (!SALA) telaCriar();
+if (!SALA) telaEscolha();
 else if (!eu && raiz.dataset.cheia) aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
 else if (!eu) telaEntrar();
 else conectar();

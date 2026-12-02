@@ -223,10 +223,7 @@ a.tn-rotulo.fim:hover, a.tn-rotulo.fim:focus-visible { background: var(--paper);
 .tn-contagem p { margin: 6px 0 0 !important; color: var(--on-board); font-size: 15px; }
 .tn-pedidos { display: grid; gap: 8px; }
 .tn-time { margin: 0; padding-bottom: 12px; }
-fieldset.tn-time { padding: 12px 0; }
-fieldset.tn-time legend { padding: 4px 10px; background: var(--lamp); color: var(--ink); font: 900 16px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
-.tn-grade { padding: 14px 18px; gap: 10px; }
-.tn-nota { margin: 0; padding: 0 18px; font-size: 14px; color: rgba(255, 255, 255, .8); }
+.tn-nota { margin: 0; padding: 0 18px; font-size: 14px; color: var(--ink-soft); }
 
 /* the tournament's súmula */
 .tn-titulo { margin: 0; font-size: 18px; }
@@ -240,6 +237,5 @@ fieldset.tn-time legend { padding: 4px 10px; background: var(--lamp); color: var
   .tn-rodada { gap: 12px; }
   .tn-rodada > h3 { position: static; }
   .tn-sua { flex-direction: column !important; align-items: stretch; }
-  .tn-grade { grid-template-columns: repeat(3, 1fr); padding: 12px; }
   .tn-contagem .lamp { font-size: 15px; letter-spacing: .06em; }
 }
