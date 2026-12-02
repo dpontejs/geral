@@ -8,7 +8,7 @@
 // it: x = 0 is the kicker's left (world -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
 import { animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, lerp, prender, prontoGoleiro, saiRapido } from "./animacao-3d.js";
-import { cameraReplay, planoReplay, relogioReplay, zoomDoChute } from "./mano-camera.js";
+import { cameraReplay, planoReplay, relogioReplay, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
@@ -150,6 +150,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   });
   const estado = {
     tremor: 0, // the camera's shake (m), set by the goal
+    cobranca: null, // the kick being drawn live (its timeline), for the board's wait
     zoom: 1, // the kicker camera's push-in at the strike (mano-camera.js)
     replay: null, // {posicao, olhar}: the goal's replay camera, while it runs
     replayAte: null, // when the next kick's phase begins (page clock): the replay ends before
@@ -332,6 +333,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
+      soltarPlacar();
       sombras.atualizar();
       // The goal's shake: the camera jolts for a moment, then goes back where it was.
       const tremor = calmo ? 0 : estado.tremor;
@@ -738,7 +740,19 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const letreiroEl = $(".mn-letreiro");
   /** nomes: [a, b] (a name, or {time, apelido}: the team big, the nickname under it);
    * series: [[...], [...]] with "g" (goal) | "e" (missed); gols: [ga, gb]. */
-  function placar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
+  // A new score waits for the kick's sign (mano-camera.js): the goal is not on the board
+  // while the ball is still in the air. quadro() lets it through.
+  let placarPendente = null;
+  function placar(dados) {
+    placarPendente = dados ?? {};
+    soltarPlacar();
+  }
+  function soltarPlacar() {
+    if (!placarPendente || segurarPlacar(performance.now(), estado.cobranca)) return;
+    desenharPlacar(placarPendente);
+    placarPendente = null;
+  }
+  function desenharPlacar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
     const vagas = Math.max(5, series[0].length, series[1].length);
     const conta = gols ?? series.map((s) => s.filter((v) => v === "g").length);
     seriesEl.innerHTML = [0, 1]
@@ -883,7 +897,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       plantio: estado.bolaEm.clone().addScaledVector(d, -0.14).addScaledVector(direita, -0.1),
       saidaLocal: null,
       letreiro: false,
+      fimVoo: Infinity, // the ball's landing, once the lance is known
     };
+    if (!replay) estado.cobranca = tl;
     tl.antecipa = Math.min(320 * lento, (tl.tChute - tl.t0) * 0.3);
     tl.tArma = Math.max(tl.tChute, chute_em + (JANELA - 230) * lento);
     let parado = false;
@@ -945,6 +961,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       for (const f of soltar) f();
       if (estado.animacao === aplicar) estado.animacao = aplicarFinal;
       if (cobrancaAtual === controle) cobrancaAtual = null;
+      if (estado.cobranca === tl) estado.cobranca = null;
     }
     const aplicarFinal = () => {}; // the scene keeps the last frame until the next kick
     const receber = (l) => {
@@ -969,6 +986,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       tl.contato = l.resultado === "defesa" ? luvaNoToque(tl) : null;
       // A late result never brings the wind-up into the run, at most its last steps.
       tl.tArma = Math.max(tl.t0 + tl.antecipa, tl.tChute - 120 * lento, Math.min(tl.tArma, tl.tGolpe - 230 * lento));
+      tl.fimVoo = tl.tGolpe + msDeVoo(l) * voo.fim * lento;
       tl.fim = tl.tGolpe + (msDeVoo(l) * tl.voo.fim + DEPOIS) * lento;
       ultimo = { lance: l, modo: estado.modo, falta: estado.falta ? { ...estado.falta } : null };
       relogio = setTimeout(fechar, tl.fim - performance.now() + 20);

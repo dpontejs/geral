@@ -431,9 +431,9 @@ function telaJogo() {
   sairBox.hidden = false;
   const strip = faixaStrip();
   if (palco.__html !== strip) palco.innerHTML = palco.__html = strip;
-  placar();
   vestir();
-  cena.mostrar(momento());
+  cena.mostrar(momento()); // first: the board waits for the kick it sets up
+  placar();
   const fase = est.fase;
   const k = `${posseDe(est)}:${est.duelos.length}:${fase}`;
   if (fase === "duelo" || fase === "chute") {

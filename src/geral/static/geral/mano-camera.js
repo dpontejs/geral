@@ -19,6 +19,16 @@ export function zoomDoChute(t, { tGolpe, fimVoo, lento = 1 }) {
   return 1 + (ZOOM_CHUTE - 1) * entra * (1 - sai);
 }
 
+/** ms after the ball lands that the result's sign comes up (both scenes). */
+export const LETREIRO_APOS = 80;
+
+/**
+ * Whether the board keeps the old score at `t`: while the kick `tl` ({fimVoo, lento}) is
+ * running and its sign has not come up (fimVoo is Infinity until the lance is known), so a
+ * goal never shows on the board before the ball is in. No kick running: it updates at once.
+ */
+export const segurarPlacar = (t, tl) => Boolean(tl) && t < tl.fimVoo + LETREIRO_APOS * (tl.lento ?? 1);
+
 // The replay: from just before the strike to the ball in the net, slowed by a factor that fits
 // what is left of the result's 3 s (RESULTADO in sala.py) before the next kick.
 const ANTES = 250; // ms of the kick before the strike

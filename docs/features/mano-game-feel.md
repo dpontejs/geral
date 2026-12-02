@@ -20,7 +20,7 @@ concreto, lâmpadas amarelas) ficam.
 - Bonecos com esqueleto/glTF (recusado em 27/11), dependência nova, imagens grandes.
 - Escudos em pixel (`static/geral/escudos-16bit/`, outra sessão).
 
-## Fatias (um PR cada, nesta ordem, worktree própria a partir do main)
+## Fatias (nesta ordem, um commit por fatia na branch `feat/mano-game-feel`; um PR só no fim, decisão do dev em 02/12 para não rodar CI a cada fatia)
 
 0. **Bugs** (fix, teste red/green): placar do Garrincha atualiza antes da bola entrar; no replay
    o goleiro começa no fim da defesa em vez da posição inicial.

@@ -89,3 +89,15 @@ def test_camera_do_replay_fica_do_lado_do_chute():
         assert abs(x) > 3.66 + 1  # outside the posts: the net never fills the picture
         assert 1 < y < 5
         assert cam["olhar"][2] > 0  # looking out to the pitch: the kicker is in the picture
+
+
+def test_placar_espera_a_bola_chegar():
+    # The board keeps the old score while the kick's ball is in the air and only takes the
+    # new one with the result's sign (fimVoo + 80 ms); with no kick running it updates at once.
+    vals = _rodar(
+        "[[0, {fimVoo: 1600, lento: 1}], [1600, {fimVoo: 1600, lento: 1}],"
+        " [1679, {fimVoo: 1600, lento: 1}], [1680, {fimVoo: 1600, lento: 1}],"
+        " [1000, {fimVoo: Infinity, lento: 1}], [1000, null]]"
+        ".map(([t, tl]) => c.segurarPlacar(t, tl))"
+    )
+    assert vals == [True, True, True, False, True, False]

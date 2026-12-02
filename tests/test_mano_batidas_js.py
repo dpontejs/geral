@@ -139,3 +139,26 @@ def test_chega_na_bola_sem_parar_de_supetao():
     # slowing down over the last stride, to nothing at the plant (m/ms)
     assert v[0] > v[1] > v[2] > v[3]
     assert v[3] < 0.2 * v[0]
+
+
+def test_replay_goleiro_comeca_na_posicao_inicial():
+    # The replay runs the keeper's frames again from before the strike: after the dive, a frame
+    # before it must stand him up again, not leave him lying as the dive ended.
+    girado, de_pe = _rodar("""
+    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const g = b3.montarJogador({ camisa: 0xffff00, calcao: 0, meia: 0xffff00, luvas: 0xffffff });
+    const tl = {
+      t0: 0, tChute: 1500, tGolpe: 2100, antecipa: 320, tArma: 1870, lento: 1, d,
+      lance: { resultado: "gol", defesa: { lado: "esquerda" } },
+      alvoGoleiro: new THREE.Vector3(-2.4, 0.9, 0.2),
+    };
+    tl.mergulho = mg.planoMergulho({ tGolpe: 2100, chegada: 2700 });
+    const rot = () =>
+      g.grupo.rotation.toArray().slice(0, 3).map((v) => Math.round(v * 1000) / 1000);
+    a3.animarGoleiro(g, 3500, tl, { bolaEm: bola });
+    const fim = rot();
+    a3.animarGoleiro(g, 1850, tl, { bolaEm: bola });
+    return [fim, rot()];
+    """)
+    assert girado != [0, 0, 0]  # the dive did turn him
+    assert de_pe == [0, 0, 0]

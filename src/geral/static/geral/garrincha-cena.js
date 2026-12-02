@@ -41,7 +41,7 @@ import {
 import { alvoDoGoleiro, bolaDepois, criarBola, golParaMundo, mundoParaGol, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
-import { cameraReplay, planoReplay, relogioReplay, zoomDoChute } from "./mano-camera.js";
+import { cameraReplay, planoReplay, relogioReplay, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
@@ -287,6 +287,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
+      soltarPlacar();
       sombras.atualizar();
       const tremor = calmo ? 0 : estado.tremor;
       const fov = camera.fov;
@@ -646,7 +647,19 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** nomes: [{time, apelido} | name, ...]; series [[bool...], [bool...]] per possession; gols. */
-  function placar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
+  // A new score waits for the kick's sign (mano-camera.js): the goal is not on the board
+  // while the ball is still in the air. quadro() lets it through.
+  let placarPendente = null;
+  function placar(dados) {
+    placarPendente = dados ?? {};
+    soltarPlacar();
+  }
+  function soltarPlacar() {
+    if (!placarPendente || segurarPlacar(performance.now(), estado.tl)) return;
+    desenharPlacar(placarPendente);
+    placarPendente = null;
+  }
+  function desenharPlacar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
     const vagas = Math.max(5, series[0].length, series[1].length);
     const conta = gols ?? series.map((s) => s.filter(Boolean).length);
     seriesEl.innerHTML = [0, 1]

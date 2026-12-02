@@ -452,6 +452,8 @@ export function animarGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null }
   const passo = tSaida != null ? suave(entre(t, tSaida, tSaida + 200 * lento)) * 0.6 : 0;
   H0.z += passo;
   const tG = tl.tGolpe;
+  // Upright, facing the ball: a replay draws the stance again after the dive turned him over.
+  g.grupo.rotation.set(0, Math.atan2(bolaEm.x, bolaEm.z) * 0.6, 0);
   if (!tl.lance || t < tG - 40 * lento) {
     goleiroPronto(g, t, tl, H0, { calmo });
     return;
