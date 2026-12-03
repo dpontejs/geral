@@ -4,6 +4,7 @@
 // screen from it: the duel being chosen or played, the shot, the end. The 3D scene is
 // garrincha-cena.js; the screens around it (create, join, waiting, the end) are drawn here, as
 // the Mano a Mano's (mano.js). My token for the room stays in localStorage (`garrincha:<id>`).
+import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
 import { criarCena } from "/static/geral/garrincha-cena.js";
 import { larguraFaixa } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
@@ -32,6 +33,8 @@ const DUELO_MS = 10000; // the choice's seconds (sala_de_dois.py PRAZO_ESCOLHA)
 const DRIBLE_MS = 2500; // a duel on screen (garrincha/sala.py DRIBLE)
 const TIPOS = { privada: "Só com o link", publica: "Sala pública" };
 const PUBLICA = !!raiz.dataset.publica; // this room is public: joining needs no approval
+// Came to watch (the open rooms' "Assistir", docs/features/espectador.md): the stands' form.
+const QUER_ASSISTIR = new URLSearchParams(location.search).has("assistir");
 const PRIVADA_TXT = "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
 const PUBLICA_TXT = "Sala pública: aparece nas salas abertas e qualquer um entra.";
 const NIVEIS = { facil: "Fácil", medio: "Médio", dificil: "Difícil" };
@@ -108,13 +111,16 @@ let pedido = ""; // the choice the scene is asking for
 const local = (iso) => recebido + (Date.parse(iso) - Date.parse(est.agora));
 const restam = () => (est && est.prazo ? Math.max(0, (local(est.prazo) - performance.now()) / 1000) : 0);
 const outro = () => (est ? est.jogadores[1 - est.voce] : null);
+// In the stands (docs/features/espectador.md): the room with nothing secret, no role of mine.
+const assistindo = () => Boolean(est?.espectador);
+const papelDaCena = () => (assistindo() ? "espectador" : est.papel);
 const nome = (i) => (est && est.jogadores[i] ? est.jogadores[i].apelido : "");
 const posseDe = (e) => `${e.partida}:${e.posse}`;
 
 function garantirCena() {
   palcoCena.hidden = false;
   if (cena) return cena;
-  cena = criarCena(cenaEl, { papel: est.papel || "atacante" });
+  cena = criarCena(cenaEl, { papel: papelDaCena() || "atacante" });
   palcoCena.scrollIntoView({ block: "start", behavior: suave() });
   return cena;
 }
@@ -255,7 +261,7 @@ function telaEntrar(erro = "") {
       return;
     }
     if (status === 409 && TORNEIO) return aviso("O torneio já começou", ERROS[dados?.erro] || "Não dá mais para entrar neste torneio.");
-    if (status === 409) return aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
+    if (status === 409) return telaAssistir("A sala já tem dois jogadores. Dá para assistir da arquibancada.");
     if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
     botao.disabled = false;
     const p = $(".pr-erro");
@@ -263,6 +269,44 @@ function telaEntrar(erro = "") {
     p.hidden = false;
   });
 }
+
+// The stands (arquibancada.js): a nickname, and a private room's link is enough; a public room
+// asks the players.
+function telaAssistir(nota = "") {
+  tela = "assistir";
+  palcoCena.hidden = true;
+  palco.innerHTML = palco.__html = htmlAssistir({ publica: PUBLICA, nota });
+  $("#mn-assistir").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const botao = e.target.querySelector("[type=submit]");
+    botao.disabled = true;
+    const { status, dados } = await postar(`/salas/${SALA}/assistir`, { apelido: $("#mn-apelido").value.trim() });
+    if (status === 200) {
+      eu = { jogador: dados.espectador, token: dados.token, espectador: true };
+      gravar(SALA, eu);
+      return conectar();
+    }
+    if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
+    if (dados?.erro === "too many spectators") return aviso("Arquibancada lotada", "Já tem 20 pessoas assistindo essa partida.");
+    botao.disabled = false;
+    const p = $(".pr-erro");
+    p.textContent = erroAssistir(dados);
+    p.hidden = false;
+  });
+}
+function telaPedidoEspectador() {
+  tela = "pedido";
+  palcoCena.hidden = true;
+  if (palco.__html !== HTML_PEDIDO) palco.innerHTML = palco.__html = HTML_PEDIDO;
+}
+function telaArquibancada(titulo, texto) {
+  tela = "arquibancada";
+  palcoCena.hidden = true;
+  sairBox.hidden = false;
+  const html = htmlEntrePartidas(titulo, texto);
+  if (palco.__html !== html) palco.innerHTML = palco.__html = html;
+}
+const arquibancada = criarCaixa(palco, acao);
 
 function aviso(titulo, texto) {
   tela = "aviso";
@@ -337,6 +381,7 @@ const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "a
 
 // ---- the match ---------------------------------------------------------------------------------
 function faixaStrip() {
+  if (assistindo()) return `<div class="mn-strip board"><span class="lamp">Arquibancada · Posse ${est.posse}</span><span class="lamp mn-contra">${esc(nome(0))} × ${esc(nome(1))}</span></div>`;
   const voce = est.papel === "atacante" ? "Você ataca" : est.papel === "defensor" ? "Você defende" : "";
   const o = outro();
   const linhas = [];
@@ -386,7 +431,7 @@ function vestir() {
 function momento() {
   const fase = est.fase;
   const dur = fase === "drible" ? DRIBLE_MS : DUELO_MS;
-  const m = { chave: posseDe(est), papel: est.papel, duelos: est.duelos, bloqueio: est.bloqueio ?? [], fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
+  const m = { chave: posseDe(est), papel: papelDaCena(), duelos: est.duelos, bloqueio: est.bloqueio ?? [], fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
   if (fase === "resultado") {
     m.chute_em = est.chute_em ? local(est.chute_em) : performance.now();
     m.lance = est.ultimo;
@@ -455,7 +500,7 @@ function telaJogo() {
     const ate = local(est.prazo);
     cena.estadio(estadio(est.partida));
     const lados = est.jogadores.map((j) => ({ escudo: TIME[j.time]?.escudo, nome: j.time_nome || j.apelido, apelido: j.time_nome ? j.apelido : "" }));
-    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, lados, estadio: NOMES_ESTADIO[estadio(est.partida).forma], papel: est.papel });
+    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, lados, estadio: NOMES_ESTADIO[estadio(est.partida).forma], papel: papelDaCena() });
     placar();
     return;
   }
@@ -463,7 +508,11 @@ function telaJogo() {
   placar();
   const fase = est.fase;
   const k = `${posseDe(est)}:${est.duelos.length}:${fase}`;
-  if (fase === "duelo" || fase === "chute") {
+  if (assistindo()) {
+    const a = nome(est.atacante);
+    const d = nome(1 - est.atacante);
+    cena.dica(fase === "duelo" ? `${a} contra a marcação de ${d}` : fase === "chute" ? `${a} na cara do gol` : "");
+  } else if (fase === "duelo" || fase === "chute") {
     if (!est.travou.voce) {
       if (pedido !== k) pedirEscolha(k);
     } else {
@@ -543,7 +592,8 @@ function revanche() {
   if (!box || !est) return;
   const o = outro();
   let html;
-  if (o && o.saiu) html = `<span class="lamp">${esc(o.apelido)} saiu da sala</span>`;
+  if (assistindo()) html = `<span class="lamp">Arquibancada · fim de jogo</span>`;
+  else if (o && o.saiu) html = `<span class="lamp">${esc(o.apelido)} saiu da sala</span>`;
   else if (est.revanche.voce) html = `<span class="lamp">Esperando ${esc(o.apelido)} topar a revanche</span>`;
   else {
     const chamada = est.revanche.outro && !o.bot ? `${esc(o.apelido)} quer revanche!` : "Mais uma?";
@@ -559,7 +609,7 @@ function revanche() {
 }
 async function irParaNovaSala(e) {
   e.preventDefault();
-  await acao("sair");
+  if (!eu?.espectador) await acao("sair");
   esquecer();
   location.href = "/jogos/garrincha";
 }
@@ -567,6 +617,7 @@ async function irParaNovaSala(e) {
 // ---- the team selection (selecao.js): both in the room, before each match --------------------
 const selecao = criarSelecao({ el: palco, jogo: "Garrincha", sala: () => SALA, times: TIMES, acao, restam });
 function telaSelecao() {
+  if (assistindo()) return telaArquibancada("Escolha dos times", "Os jogadores estão escolhendo os times e os uniformes. A partida começa já.");
   const primeira = tela !== "selecao";
   tela = "selecao";
   palcoCena.hidden = true;
@@ -636,8 +687,9 @@ function render() {
   if (est.fase !== "selecao") selecao.esconder();
   if (est.fase === "selecao") return telaSelecao();
   if (est.fase === "pedido") return telaPedido();
+  if (est.fase === "espectador_pedido") return telaPedidoEspectador();
   if (est.fase === "fim") return telaFim();
-  if (est.jogadores.length < 2 || est.fase === "espera") return telaEspera();
+  if (est.jogadores.length < 2 || est.fase === "espera") return assistindo() ? telaArquibancada("Esperando o adversário", "A partida começa quando o segundo jogador entrar.") : telaEspera();
   sumulaCarregada = "";
   telaJogo();
 }
@@ -646,6 +698,7 @@ function receber(tipo, d) {
   if (tipo === "chat") return chat.receber(d);
   if (tipo === "recusado") {
     esquecer();
+    if (eu?.espectador) return aviso("Pedido recusado", "Os jogadores preferiram jogar sem plateia desta vez.");
     return aviso("Pedido recusado", "Quem criou a sala não aceitou desta vez. Sem problema: crie a sua sala e chame alguém.");
   }
   if (tipo === "chave") {
@@ -659,6 +712,8 @@ function receber(tipo, d) {
   if (est.jogadores?.[1 - est.voce]?.bot) $("#mn-tipo-sala").textContent = "Partida contra o bot."; // not "private"
   recebido = performance.now();
   tentativas = 0;
+  arquibancada.mostrar(est);
+  if (assistindo()) chat.mostrar(est.fase !== "espectador_pedido"); // talks once let in
   render();
 }
 
@@ -701,7 +756,9 @@ function reconectar() {
 // A cheap authenticated call with no effect: an empty side is refused (409 or 422) while my
 // token is good, 403 when it is gone, 404 with the room.
 async function meuToken() {
-  const { status } = await postar(`/salas/${SALA}/acao`, { token: eu.token, tipo: "defesa", lado: "" });
+  // (the stands only talk: an empty message is refused the same way)
+  const corpo = eu.espectador ? { tipo: "chat", texto: "" } : { tipo: "defesa", lado: "" };
+  const { status } = await postar(`/salas/${SALA}/acao`, { token: eu.token, ...corpo });
   return status;
 }
 async function caiu() {
@@ -718,10 +775,12 @@ async function caiu() {
       esquecer();
       location.reload();
     } else if (r.ok && (await meuToken()) === 403) {
+      const eraEspectador = eu?.espectador;
       esquecer();
       eu = null;
       est = null;
-      telaEntrar("Seu lugar na sala caiu. Entre de novo com um apelido.");
+      if (eraEspectador) telaAssistir("Seu lugar na arquibancada caiu.");
+      else telaEntrar("Seu lugar na sala caiu. Entre de novo com um apelido.");
     } else return reconectar();
   } catch {
     return reconectar();
@@ -730,9 +789,9 @@ async function caiu() {
 }
 
 document.getElementById("mn-sair").addEventListener("click", async (e) => {
-  const emJogo = est && !["espera", "fim", "torneio"].includes(est.fase);
+  const emJogo = est && !assistindo() && !["espera", "fim", "torneio"].includes(est.fase);
   if (emJogo && !geral.confirmado(e.currentTarget, "Sair é W.O. Toque de novo")) return;
-  await acao("sair");
+  if (!eu?.espectador) await acao("sair");
   esquecer();
   location.href = "/jogos/garrincha";
 });
@@ -742,7 +801,7 @@ if (TORNEIO) {
   $("#mn-sair").textContent = "Sair do torneio";
 }
 if (!SALA) telaEscolha();
+else if (!eu && !TORNEIO && (QUER_ASSISTIR || raiz.dataset.cheia)) telaAssistir();
 else if (!eu && raiz.dataset.cheia && TORNEIO) aviso("O torneio já começou", "Não dá mais para entrar neste torneio. Crie o seu e chame a turma.");
-else if (!eu && raiz.dataset.cheia) aviso("Sala cheia", "Essa sala já tem dois jogadores, ou é uma partida contra o bot. Crie a sua e chame alguém.");
 else if (!eu) telaEntrar();
 else conectar();
