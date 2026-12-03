@@ -231,3 +231,52 @@ def test_publica_na_lista_so_na_espera():
     assert s.na_lista() == {"anfitriao": "Jog0", "time": None, "jogadores": 2}
     comecar(s)
     assert s.na_lista() is None
+
+
+class Quebrado(Fantasmas):
+    def buscar(self, rodada):
+        raise RuntimeError("database is locked")
+
+    def guardar(self, rodada, time):
+        raise RuntimeError("database is locked")
+
+
+def test_fantasmas_com_erro_nao_aplicam_a_rodada_duas_vezes():
+    s, _, _ = com(3, Quebrado())
+    comecar(s)
+    for j in range(3):
+        acao(s, j, tipo="comprar", i=0)
+        acao(s, j, 2, tipo="mover", de=["banco", 0], para=["time", 0])
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "partida"
+
+    assert sum(5 - j["vidas"] for j in foto["jogadores"]) == 2  # two matches, one loser each
+
+
+def test_anfitriao_sai_na_espera_e_passa_a_vez():
+    s, _, _ = com(3)
+    s.publica = True
+    acao(s, 0, tipo="sair")
+    assert s.na_lista() == {"anfitriao": "Jog1", "time": None, "jogadores": 2}
+    s.agir(1, {"tipo": "comecar"}, T0)
+    foto = s.foto(1, T0)
+    assert foto["fase"] == "loja" and foto["jogadores"][0]["vidas"] == 0
+
+
+def test_quem_saiu_na_espera_nao_conta_para_comecar():
+    s, _, _ = com(2)
+    acao(s, 1, tipo="sair")
+    with pytest.raises(ErroSala):
+        comecar(s)
+
+
+def test_quem_saiu_nao_vira_fantasma_de_novo():
+    s, _, f = com(2)
+    comecar(s)
+    for j in (0, 1):
+        acao(s, j, tipo="comprar", i=0)
+        acao(s, j, 2, tipo="mover", de=["banco", 0], para=["time", 0])
+    acao(s, 1, 3, tipo="sair")
+    s.avancar(T0 + PRAZO_LOJA)
+    assert len(f.novos) == 1

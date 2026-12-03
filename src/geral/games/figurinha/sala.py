@@ -8,6 +8,7 @@ round (`fim`, with the súmula). Who leaves or drops keeps playing with the team
 events the hub delivers (`geral.web.salas`); each player sees only their own table.
 """
 
+import logging
 import random
 import secrets
 from collections.abc import Callable
@@ -26,7 +27,10 @@ from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.sala_de_dois import validar_apelido
 from geral.games.salas import CHAT_INTERVALO, ErroSala, Evento, texto_do_chat
 
+logger = logging.getLogger(__name__)
+
 MAX_JOGADORES = 8
+MAX_ENTRADAS = 2 * MAX_JOGADORES  # seats ever taken while waiting (who leaves keeps the id)
 PRAZO_LOJA = timedelta(seconds=30)
 PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
@@ -67,7 +71,7 @@ class Sala:
         rng: random.Random,
         baralho: Baralho,
         buscar_fantasma: Callable[[int], list[Escalado] | None],
-        guardar_fantasma: Callable[[int, list[Escalado]], None],
+        guardar_fantasma: Callable[[int, list[Escalado | None]], None],
     ) -> None:
         if bot not in (None, "facil", "dificil"):
             raise ErroSala(422, "unknown bot level")
@@ -94,6 +98,7 @@ class Sala:
         self._resultados: list[dict] = []
         self._rodadas: list[list[dict]] = []  # every round's results, for the súmula
         self._campeao: int | None = None
+        self._anfitriao = 0  # who starts and asks for the rematch: passes on when they leave
 
     # --- entrada e identidade ---
 
@@ -125,9 +130,9 @@ class Sala:
         if not self.publica or self.encerrada or self._fase != "espera" or self.cheia():
             return None
         return {
-            "anfitriao": self._jogadores[0].apelido,
+            "anfitriao": self._jogadores[self._anfitriao].apelido,
             "time": None,
-            "jogadores": len(self._jogadores),
+            "jogadores": len(self._tokens),
         }
 
     def jogador(self, token: str) -> int:
@@ -136,11 +141,9 @@ class Sala:
         return self._tokens[token]
 
     def cheia(self) -> bool:
-        return (
-            len(self._jogadores) >= MAX_JOGADORES
-            or self._nivel is not None
-            and bool(self._jogadores)
-        )
+        if self._nivel is not None:
+            return bool(self._jogadores)
+        return len(self._tokens) >= MAX_JOGADORES or len(self._jogadores) >= MAX_ENTRADAS
 
     def esta(self, jogador: int) -> bool:
         return jogador in self._tokens.values()
@@ -186,10 +189,13 @@ class Sala:
         return [evento]
 
     def _comecar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
-        if j.id != 0 or self._fase != "espera":
+        if j.id != self._anfitriao or self._fase != "espera":
             raise ErroSala(409, "only the host starts, while waiting")
-        if len(self._jogadores) < 2:
+        if len(self._tokens) < 2:
             raise ErroSala(409, "waiting for a second player")
+        for k in self._jogadores:  # who left while waiting is not in the game
+            if k.token not in self._tokens:
+                k.vidas = 0
         return self._nova_loja(agora)
 
     def _na_loja(self, j: _Jogador) -> None:
@@ -235,7 +241,7 @@ class Sala:
         return self._estados(agora)
 
     def _revanche(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
-        if j.id != 0 or self._fase != "fim":
+        if j.id != self._anfitriao or self._fase != "fim":
             raise ErroSala(409, "only the host asks for a rematch, at the end")
         self._partida += 1
         self.partida_desde = agora
@@ -255,6 +261,8 @@ class Sala:
         """Leaves for good; the team keeps playing until eliminated (no W.O.)."""
         assert j.token is not None
         del self._tokens[j.token]
+        if j.id == self._anfitriao and self._tokens:
+            self._anfitriao = min(self._tokens.values())
         if not self._tokens:  # no human left: nobody to play for
             eventos = self._fim(agora) if self._fase in ("loja", "partida") else []
             self.encerrada = True
@@ -292,7 +300,11 @@ class Sala:
 
     def _fantasma(self) -> list[Escalado | None]:
         """A stored team of this round, or a hard bot that shopped every round until now."""
-        guardado = self._buscar(self._rodada)
+        try:
+            guardado = self._buscar(self._rodada)
+        except Exception:  # the store failing must not stop the round: a bot plays
+            logger.exception("Figurinha %s: reading a ghost failed", self.id)
+            guardado = None
         if guardado:
             return (list(guardado) + [None] * m.TIME)[: m.TIME]
         mesa = nova_mesa()
@@ -338,10 +350,12 @@ class Sala:
         self._anterior = {a: b for a, b in jogos if b is not None} | {
             b: a for a, b in jogos if b is not None
         }
-        for j in self._jogadores:
-            time = [e for e in j.mesa.time if e is not None]
-            if not j.bot and j.id in vivos and time:
-                self._guardar(self._rodada, list(j.mesa.time))  # type: ignore[arg-type]
+        for j in self._jogadores:  # who left keeps a frozen team: not a ghost again
+            if j.token in self._tokens and j.id in vivos and any(j.mesa.time):
+                try:
+                    self._guardar(self._rodada, list(j.mesa.time))
+                except Exception:  # losing a ghost is fine; the round goes on
+                    logger.exception("Figurinha %s: storing a ghost failed", self.id)
         self._resultados = resultados
         self._rodadas.append(resultados)
         self._fase = "partida"
