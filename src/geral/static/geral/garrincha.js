@@ -34,7 +34,7 @@ const TIPOS = { privada: "Só com o link", publica: "Sala pública" };
 const PUBLICA = !!raiz.dataset.publica; // this room is public: joining needs no approval
 const PRIVADA_TXT = "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
 const PUBLICA_TXT = "Sala pública: aparece nas salas abertas e qualquer um entra.";
-const BOTS = { facil: "Bot fácil", medio: "Bot médio", dificil: "Bot difícil" };
+const NIVEIS = { facil: "Fácil", medio: "Médio", dificil: "Difícil" };
 // The clubs with their crests (Team.logo), from the template: the selection's grid.
 const TIMES = JSON.parse(document.getElementById("mn-times").textContent);
 const APRESENTACAO_MS = 5000; // the match's presentation (games/sala_de_dois.py APRESENTACAO)
@@ -168,7 +168,8 @@ function telaCriar() {
       ${htmlMeuTime(TIME[meuTime])}
       <p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
-      <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS, ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Online", bot: "Contra o bot", ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f" id="mn-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="mn-nivel">${chips("nivel", NIVEIS, "medio")}</div></fieldset>
       <p class="fine" id="mn-torneio-nota" hidden>Torneio de 3 a 16 pessoas, mata-mata no Garrincha. Vagas que sobram viram bots.</p>
       <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
         <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
@@ -180,9 +181,11 @@ function telaCriar() {
   </div>`;
   const contra = $("#mn-contra");
   const tipo = $("#mn-tipo");
+  escolherChip($("#mn-nivel"));
   escolherChip(contra, () => {
     const c = marcado(contra, "contra");
-    $("#mn-tipo-campo").hidden = c !== "amigo" && c !== "torneio";
+    $("#mn-tipo-campo").hidden = c === "bot";
+    $("#mn-nivel-campo").hidden = c !== "bot";
     $("#mn-torneio-nota").hidden = c !== "torneio";
     $("#mn-criar [type=submit]").textContent = c === "torneio" ? "Criar torneio" : "Criar sala";
   });
@@ -193,13 +196,13 @@ function telaCriar() {
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
-    const publica = (c === "amigo" || c === "torneio") && marcado(tipo, "tipo") === "publica";
+    const publica = c !== "bot" && marcado(tipo, "tipo") === "publica";
     if (c === "torneio") {
       const id = await criarTorneioNovo(botao, { apelido: $("#mn-apelido").value.trim(), time: meuTime, publica });
       if (id) location.href = `/jogos/garrincha/t/${id}`;
       return;
     }
-    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time: meuTime, bot: c === "amigo" ? null : c, publica });
+    const { status, dados } = await postar("/salas", { apelido: $("#mn-apelido").value.trim(), time: meuTime, bot: c === "bot" ? marcado($("#mn-nivel"), "nivel") : null, publica });
     if (status !== 201) {
       botao.disabled = false;
       const p = $(".pr-erro");
