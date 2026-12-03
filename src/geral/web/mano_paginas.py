@@ -22,8 +22,7 @@ REGRAS = [
     "alcança mais longe.",
     "No pênalti dá para bater de cavadinha: a bola vai no meio, com uma faixa mais estreita. "
     "Contra goleiro que pula é gol; contra quem fica, defesa.",
-    "Quem defende escolhe às escondidas: pular para um lado ou ficar. Na hora do chute, aperte "
-    "espaço, Enter ou toque na tela: saindo no tempo, o goleiro alcança mais longe.",
+    "Quem defende escolhe às escondidas: pular para um lado ou ficar.",
     "Na falta, o goleiro arma a barreira antes; o batedor escolhe rasteira, por cima ou pelo "
     "lado, e a curva.",
     "Cinco cobranças para cada um, alternando; empatou, alternadas até alguém errar. Cada "

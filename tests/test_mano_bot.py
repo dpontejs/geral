@@ -3,7 +3,7 @@ from random import Random
 
 import pytest
 
-from geral.games.mano.bot import ACERTO_SAIDA, armar, chutar, defender
+from geral.games.mano.bot import armar, chutar, defender
 from geral.games.mano.regras import cobertura, resolver
 from geral.games.mano.tipos import Barreira, Chute, Defesa, Posicao
 
@@ -30,13 +30,6 @@ def test_bot_facil_nao_le_padrao():
     assert _gols_contra("facil") > 0.50
 
 
-@pytest.mark.parametrize("nivel", ["facil", "medio", "dificil"])
-def test_saida_do_bot_por_nivel(nivel):
-    rng = Random(9)
-    saidas = sum(defender(nivel, [], rng).saida for _ in range(5000))
-    assert abs(saidas / 5000 - ACERTO_SAIDA[nivel]) <= 0.03
-
-
 def test_dificil_sem_historico_nao_quebra():
     assert isinstance(defender("dificil", [], Random(0)), Defesa)
     assert isinstance(chutar("dificil", [], Random(0), barreira=None), Chute)
@@ -52,9 +45,7 @@ def test_armar_dentro_dos_limites():
 
 
 def test_bot_dificil_mira_onde_o_humano_nao_pula():
-    historico = [
-        resolver(REPETIDO, Defesa(lado="esquerda", saida=False), Random(s)) for s in range(3)
-    ]
+    historico = [resolver(REPETIDO, Defesa(lado="esquerda"), Random(s)) for s in range(3)]
     rng = Random(2)
     for _ in range(300):
         chute = chutar("dificil", historico, rng, barreira=None)
@@ -75,16 +66,14 @@ def test_bot_na_falta_escolhe_trajetoria():
         for _ in range(100):
             chute = chutar(nivel, [], rng, barreira=barreira)
             assert chute.trajetoria is not None
-            resolver(chute, Defesa(lado="fica", saida=False), rng, barreira=barreira)
+            resolver(chute, Defesa(lado="fica"), rng, barreira=barreira)
         assert chutar(nivel, [], rng, barreira=None).trajetoria is None
 
 
 def test_bot_dificil_contorna_a_barreira():
     barreira = Barreira(n=5, x=500)
     inicio, fim = cobertura(barreira)
-    historico = [
-        resolver(REPETIDO, Defesa(lado="direita", saida=False), Random(s)) for s in range(3)
-    ]
+    historico = [resolver(REPETIDO, Defesa(lado="direita"), Random(s)) for s in range(3)]
     rng = Random(8)
     for _ in range(200):
         chute = chutar("dificil", historico, rng, barreira=barreira)
@@ -95,9 +84,7 @@ def test_bot_dificil_contorna_a_barreira():
 @pytest.mark.parametrize("desvio", [-80, 0, 80])
 def test_bot_dificil_compensa_a_posicao_e_nao_bate_na_barreira(desvio):
     posicao = Posicao(nome="entrada_esquerda", desvio=desvio)
-    historico = [
-        resolver(REPETIDO, Defesa(lado="esquerda", saida=False), Random(s)) for s in range(3)
-    ]
+    historico = [resolver(REPETIDO, Defesa(lado="esquerda"), Random(s)) for s in range(3)]
     rng = Random(10)
     for x in (150, 400, 500, 600, 850):
         barreira = Barreira(n=5, x=x)
@@ -105,7 +92,7 @@ def test_bot_dificil_compensa_a_posicao_e_nao_bate_na_barreira(desvio):
             chute = chutar("dificil", historico, rng, barreira=barreira, posicao=posicao)
             chega = chute.alvo[0] + desvio
             assert 333 <= chega <= 850  # the third the human never dived to (fica/direita)
-            defesa = Defesa(lado="esquerda", saida=False)
+            defesa = Defesa(lado="esquerda")
             lance = resolver(chute, defesa, rng, barreira=barreira, posicao=posicao)
             assert lance.resultado != "barreira"
 
@@ -128,7 +115,7 @@ def test_bot_dificil_fica_contra_quem_repete_a_cavadinha():
 @pytest.mark.parametrize("nivel", ["medio", "dificil"])
 def test_bot_bate_cavadinha_de_vez_em_quando(nivel):
     rng = Random(11)
-    historico = [resolver(REPETIDO, Defesa(lado="esquerda", saida=False), Random(1))]
+    historico = [resolver(REPETIDO, Defesa(lado="esquerda"), Random(1))]
     chutes = [chutar(nivel, historico if i % 2 else [], rng, barreira=None) for i in range(4000)]
     cavadinhas = [c for c in chutes if c.cavadinha]
     assert 0.02 <= len(cavadinhas) / 4000 <= 0.10

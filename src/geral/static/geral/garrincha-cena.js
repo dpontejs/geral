@@ -577,7 +577,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       d,
       inicio: new THREE.Vector3(a.parado.x, atacante.quadril, a.parado.z),
       plantio: bolaEm.clone().addScaledVector(d, -0.14).addScaledVector(direita, -0.1),
-      saidaLocal: null,
       voo,
       alvoGoleiro: alvoDoGoleiro(m.lance, voo),
       bolaEm,

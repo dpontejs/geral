@@ -5,7 +5,6 @@ from pydantic import ValidationError
 
 from geral.games.mano.regras import (
     ALCANCE_FRACO,
-    ALCANCE_SAIDA,
     ALTURA_BARREIRA,
     ALTURA_PULO,
     FAIXA_CAVADINHA,
@@ -24,7 +23,7 @@ from geral.games.mano.regras import (
 )
 from geral.games.mano.tipos import Barreira, Chute, Defesa, Posicao
 
-LONGE = Defesa(lado="direita", saida=False)
+LONGE = Defesa(lado="direita")
 
 
 def test_faixa_estreita_perto_da_trave():
@@ -73,7 +72,7 @@ def test_abaixo_da_faixa_e_chute_fraco_que_o_goleiro_alcanca():
     # aimed at the middle third, near the left: in the band the left dive misses it
     alvo = (333 + 40, 300)
     base = 500 - faixa_boa(alvo, False) // 2
-    esquerda = Defesa(lado="esquerda", saida=False)
+    esquerda = Defesa(lado="esquerda")
     assert resolver(Chute(alvo=alvo, barra=base), esquerda, Random(1)).resultado == "gol"
     fraco = resolver(Chute(alvo=alvo, barra=base - 70), esquerda, Random(1))
     assert fraco.resultado == "defesa"
@@ -82,21 +81,19 @@ def test_abaixo_da_faixa_e_chute_fraco_que_o_goleiro_alcanca():
 
 
 def test_chute_fraco_nao_e_defesa_automatica():
-    # the weak shot's extra reach stops at about the exit's: the far corner is still a goal
+    # the weak shot's extra reach stops at ALCANCE_FRACO: the far corner is still a goal
     for s in range(50):
-        lance = resolver(
-            Chute(alvo=(900, 300), barra=0), Defesa(lado="esquerda", saida=True), Random(s)
-        )
+        lance = resolver(Chute(alvo=(900, 300), barra=0), Defesa(lado="esquerda"), Random(s))
         assert lance.resultado == "gol"
-    perto = (333 + ALCANCE_SAIDA + ALCANCE_FRACO + 30, 300)
-    lance = resolver(Chute(alvo=perto, barra=0), Defesa(lado="esquerda", saida=True), Random(1))
+    perto = (333 + ALCANCE_FRACO + 30, 300)
+    lance = resolver(Chute(alvo=perto, barra=0), Defesa(lado="esquerda"), Random(1))
     assert lance.resultado == "gol"
 
 
 def test_chute_fraco_no_alto_cai_e_o_goleiro_pega():
     # a weak ball does not reach the top corner: it drops, and the extra reach has no height limit
     def defesas(barra: int) -> float:
-        direita = Defesa(lado="direita", saida=False)
+        direita = Defesa(lado="direita")
         lances = [
             resolver(Chute(alvo=(950, 950), barra=barra), direita, Random(s)) for s in range(500)
         ]
@@ -111,7 +108,7 @@ def test_chute_fraco_no_alto_cai_e_o_goleiro_pega():
 def test_chute_fraco_alto_no_vizinho_tambem_e_alcancado():
     alvo = (333 + 40, 700)
     base = 500 - faixa_boa(alvo, False) // 2
-    esquerda = Defesa(lado="esquerda", saida=False)
+    esquerda = Defesa(lado="esquerda")
     lance = resolver(Chute(alvo=alvo, barra=base - 70), esquerda, Random(1))
     assert lance.resultado == "defesa"
 
@@ -124,16 +121,15 @@ def test_cavadinha_mira_o_meio():
 def test_cavadinha_contra_quem_fica_e_defesa_e_contra_quem_pula_e_gol():
     chute = Chute(alvo=(500, 500), barra=500, cavadinha=True)
     for s in range(20):
-        assert resolver(chute, Defesa(lado="fica", saida=False), Random(s)).resultado == "defesa"
+        assert resolver(chute, Defesa(lado="fica"), Random(s)).resultado == "defesa"
         for lado in ("esquerda", "direita"):
-            for saida in (False, True):
-                lance = resolver(chute, Defesa(lado=lado, saida=saida), Random(s))
-                assert lance.resultado == "gol"
+            lance = resolver(chute, Defesa(lado=lado), Random(s))
+            assert lance.resultado == "gol"
 
 
 def test_cavadinha_tem_faixa_mais_estreita():
     assert FAIXA_CAVADINHA < faixa_boa((500, 500), falta=False)
-    pula = Defesa(lado="direita", saida=False)
+    pula = Defesa(lado="direita")
     alta = Chute(alvo=(500, 500), barra=500 + FAIXA_CAVADINHA // 2 + 20, cavadinha=True)
     baixa = Chute(alvo=(500, 500), barra=500 - FAIXA_CAVADINHA // 2 - 20, cavadinha=True)
     lance = resolver(alta, pula, Random(1))
@@ -156,15 +152,13 @@ def test_barra_nos_extremos_nao_quebra():
 def test_goleiro_no_lado_certo_defende_ate_meia_altura():
     for y in (0, 300, ALTURA_PULO):
         chute = Chute(alvo=(150, y), barra=500)
-        lance = resolver(chute, Defesa(lado="esquerda", saida=False), Random(2))
+        lance = resolver(chute, Defesa(lado="esquerda"), Random(2))
         assert lance.resultado == "defesa"
 
 
 def test_angulo_so_em_parte():
     defesas = sum(
-        resolver(
-            Chute(alvo=(120, 900), barra=500), Defesa(lado="esquerda", saida=False), Random(s)
-        ).resultado
+        resolver(Chute(alvo=(120, 900), barra=500), Defesa(lado="esquerda"), Random(s)).resultado
         == "defesa"
         for s in range(2000)
     )
@@ -172,14 +166,16 @@ def test_angulo_so_em_parte():
 
 
 def test_fica_cobre_o_centro_inteiro():
-    lance = resolver(Chute(alvo=(500, 950), barra=500), Defesa(lado="fica", saida=False), Random(5))
+    lance = resolver(Chute(alvo=(500, 950), barra=500), Defesa(lado="fica"), Random(5))
     assert lance.resultado == "defesa"
 
 
-def test_saida_no_tempo_alcanca_o_vizinho():
-    chute = Chute(alvo=(333 + ALCANCE_SAIDA - 20, 300), barra=500)
-    assert resolver(chute, Defesa(lado="esquerda", saida=True), Random(3)).resultado == "defesa"
-    assert resolver(chute, Defesa(lado="esquerda", saida=False), Random(3)).resultado == "gol"
+def test_goleiro_nao_alcanca_o_terco_vizinho():
+    # dev, 2026-12-03: no early exit (illegal at a penalty), so no reach past his third on a
+    # good shot: just inside the next third is a goal
+    chute = Chute(alvo=(333 + 70, 300), barra=500)
+    for s in range(50):
+        assert resolver(chute, Defesa(lado="esquerda"), Random(s)).resultado == "gol"
 
 
 def test_alvo_no_poste_e_trave_ou_fora():
@@ -286,13 +282,13 @@ def test_penalti_ignora_trajetoria_curva_e_posicao():
 def test_na_falta_o_goleiro_e_o_do_penalti():
     longe = Barreira(n=2, x=900)
     casos = [
-        (Chute(alvo=(150, ALTURA_PULO - 2 * RUIDO), barra=500), "esquerda", False),
-        (Chute(alvo=(120, 900), barra=500), "esquerda", False),
-        (Chute(alvo=(333 + ALCANCE_SAIDA - 2 * RUIDO, 300), barra=500), "esquerda", True),
-        (Chute(alvo=(500, 950), barra=500), "fica", False),
+        (Chute(alvo=(150, ALTURA_PULO - 2 * RUIDO), barra=500), "esquerda"),
+        (Chute(alvo=(120, 900), barra=500), "esquerda"),
+        (Chute(alvo=(333 + 70, 300), barra=500), "esquerda"),
+        (Chute(alvo=(500, 950), barra=500), "fica"),
     ]
-    for chute, lado, saida in casos:
-        defesa = Defesa(lado=lado, saida=saida)
+    for chute, lado in casos:
+        defesa = Defesa(lado=lado)
         falta = chute.model_copy(update={"trajetoria": "por_cima"})
         for s in range(200):
             penalti = resolver(chute, defesa, Random(s))
@@ -309,7 +305,7 @@ def test_faixa_extra_alarga_o_penalti():
     chute = Chute(alvo=mira, barra=barra)
     assert _erro(chute, False) > 0
     assert _erro(chute, False, faixa_extra=60) == 0
-    defesa = Defesa(lado="direita", saida=False)
+    defesa = Defesa(lado="direita")
     lance = resolver(chute, defesa, Random(1), faixa_extra=60)
     assert abs(lance.onde[1] - mira[1]) <= RUIDO + 1  # in the band: it does not rise
 
@@ -319,7 +315,7 @@ def test_sem_faixa_extra_os_lances_de_sempre():
     chutes = [
         (
             Chute(alvo=(rng.randint(0, 1000), rng.randint(0, 1000)), barra=rng.randint(0, 1000)),
-            Defesa(lado=rng.choice(("esquerda", "fica", "direita")), saida=rng.random() < 0.5),
+            Defesa(lado=rng.choice(("esquerda", "fica", "direita"))),
         )
         for _ in range(2000)
     ]

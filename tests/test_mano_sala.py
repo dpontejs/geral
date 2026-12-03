@@ -84,17 +84,14 @@ class Jogo:
     def batedor(self) -> int:
         return 0 if self.foto(0)["papel"] == "batedor" else 1
 
-    def cobrar(self, chute: dict, lado: str, saida: float | None = None) -> dict:
+    def cobrar(self, chute: dict, lado: str) -> dict:
         """One kick by whoever kicks now; returns the `cobranca` event's data."""
         batedor = self.batedor()
         goleiro = 1 - batedor
         self.agir(batedor, "chute", **chute)
         self.agir(goleiro, "defesa", lado=lado)
         self.andar(_s(CORRIDA))
-        if saida is not None:
-            self.andar(saida)
-            self.agir(goleiro, "saida")
-        self.andar(_s(JANELA + FOLGA) - (saida or 0))
+        self.andar(_s(JANELA + FOLGA))
         cobrancas = [e for e in self.eventos if e.tipo == "cobranca"]
         return cobrancas[-1].dados
 
@@ -208,74 +205,6 @@ def test_cobranca_inicio_marca_o_chute():
     assert len(inicio) == 1 and inicio[0].para is None
     assert inicio[0].dados["chute_em"] == (jogo.agora + CORRIDA).isoformat()
     assert jogo.foto(0)["fase"] == "corrida"
-
-
-def test_saida_dentro_da_janela_conta():
-    jogo = Jogo()
-    cobranca = jogo.cobrar(SAIDA, "esquerda", saida=0.1)
-    assert cobranca["lance"]["defesa"]["saida"] is True
-    assert cobranca["lance"]["resultado"] == "defesa"
-
-
-def test_saida_no_fim_da_folga_ainda_conta():
-    jogo = Jogo()
-    jogo.agir(0, "chute", **SAIDA)
-    jogo.agir(1, "defesa", lado="esquerda")
-    jogo.andar(_s(CORRIDA))
-    jogo.t += _s(JANELA + FOLGA)  # arrives right at the edge, before the loop resolves
-    jogo.agir(1, "saida")
-    jogo.andar(0)
-    cobranca = [e for e in jogo.eventos if e.tipo == "cobranca"][0].dados
-    assert cobranca["lance"]["defesa"]["saida"] is True
-
-
-def test_saida_fora_da_janela_nao_conta():
-    jogo = Jogo()
-    jogo.agir(0, "chute", **SAIDA)
-    jogo.agir(1, "defesa", lado="esquerda")
-    jogo.andar(_s(CORRIDA))
-    jogo.t += _s(JANELA + FOLGA) + 0.01  # too late, the loop has not resolved yet
-    assert jogo.agir(1, "saida") == []
-    jogo.andar(0)
-    cobranca = [e for e in jogo.eventos if e.tipo == "cobranca"][0].dados
-    assert cobranca["lance"]["defesa"]["saida"] is False
-    assert cobranca["lance"]["resultado"] == "gol"
-
-
-def test_saida_antes_do_chute_nao_conta_e_gasta_a_vez():
-    jogo = Jogo()
-    jogo.agir(0, "chute", **SAIDA)
-    jogo.agir(1, "defesa", lado="esquerda")
-    jogo.andar(_s(CORRIDA) - 0.5)
-    assert jogo.agir(1, "saida") == []  # too early: the first press decides
-    jogo.andar(0.6)  # now inside the window
-    assert jogo.agir(1, "saida") == []
-    jogo.andar(_s(JANELA + FOLGA))
-    cobranca = [e for e in jogo.eventos if e.tipo == "cobranca"][0].dados
-    assert cobranca["lance"]["defesa"]["saida"] is False
-
-
-def test_saida_repetida_vale_a_primeira():
-    jogo = Jogo()
-    jogo.agir(0, "chute", **SAIDA)
-    jogo.agir(1, "defesa", lado="esquerda")
-    jogo.andar(_s(CORRIDA) + 0.1)
-    jogo.agir(1, "saida")
-    jogo.t += _s(JANELA + FOLGA)  # a second press, late: changes nothing
-    assert jogo.agir(1, "saida") == []
-    jogo.andar(0)
-    cobranca = [e for e in jogo.eventos if e.tipo == "cobranca"][0].dados
-    assert cobranca["lance"]["defesa"]["saida"] is True
-
-
-def test_saida_do_batedor_409():
-    jogo = Jogo()
-    jogo.agir(0, "chute", **SAIDA)
-    jogo.agir(1, "defesa", lado="esquerda")
-    jogo.andar(_s(CORRIDA) + 0.1)
-    with pytest.raises(ErroSala) as erro:
-        jogo.agir(0, "saida")
-    assert erro.value.status == 409
 
 
 def test_prazo_estourado_escolhe_ao_acaso():
@@ -601,13 +530,6 @@ def test_encerrar_na_espera_nao_grava():
     sala.entrar("Ana", T0, "vasco")
     assert _fins(sala.encerrar(T0)) == []
     assert sala.encerrada
-
-
-def test_saida_depois_de_resolvida_e_sem_efeito():
-    jogo = Jogo()
-    jogo.cobrar(SAIDA, "esquerda")
-    assert jogo.foto(1)["fase"] == "resultado"
-    assert jogo.agir(1, "saida") == []  # the late press of a slow network: 204, no effect
 
 
 def test_os_dois_ausentes_perde_quem_saiu_primeiro():

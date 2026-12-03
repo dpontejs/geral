@@ -24,7 +24,6 @@ from geral.games.mano.tipos import (
     Trajetoria,
 )
 
-ACERTO_SAIDA: dict[Nivel, float] = {"facil": 0.3, "medio": 0.5, "dificil": 0.7}
 P_MANIA = 0.6
 P_LEITURA = 0.75
 JANELA_LEITURA = 3
@@ -74,7 +73,7 @@ def defender(nivel: Nivel, historico: list[Lance], rng: random.Random) -> Defesa
     elif nivel == "dificil" and historico and rng.random() < P_LEITURA:
         recentes = Counter(_terco(lance.chute.alvo[0]) for lance in historico[-JANELA_LEITURA:])
         lado = recentes.most_common(1)[0][0]
-    return Defesa(lado=lado, saida=rng.random() < ACERTO_SAIDA[nivel])
+    return Defesa(lado=lado)
 
 
 def _menos_pulado(historico: list[Lance], rng: random.Random) -> Lado:

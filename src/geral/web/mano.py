@@ -1,8 +1,7 @@
 """The Mano a Mano server: its request bodies and its rooms on the shared hub (`geral.web.salas`).
 
 The hub holds the rooms in memory, runs the loop, the API routes and the live events (SSE); the
-rules are the `Sala` (`geral.games.mano.sala`). The keeper's exit (`saida`) is stamped with the
-hub's clock when it arrives.
+rules are the `Sala` (`geral.games.mano.sala`).
 """
 
 import asyncio
@@ -64,10 +63,6 @@ class AcaoDefesa(_ComToken):
     lado: str = Field(max_length=16)
 
 
-class AcaoSaida(_ComToken):
-    tipo: Literal["saida"]  # anything else the client sends (its own clock) is ignored
-
-
 class AcaoRevanche(_ComToken):
     tipo: Literal["revanche"]
 
@@ -80,7 +75,6 @@ Acao = Annotated[
     AcaoBarreira
     | AcaoChute
     | AcaoDefesa
-    | AcaoSaida
     | AcaoRevanche
     | AcaoSair
     | AcaoAceitar

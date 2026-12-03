@@ -688,10 +688,6 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   const { lento } = tl;
   const ef = calmo ? 0 : 1;
   const H0 = new THREE.Vector3(0, GOLEIRO_QUADRIL, 0.35);
-  // The exit: a step off the line, from the local press or from the result.
-  const tSaida = tl.saidaLocal ?? (tl.lance?.defesa?.saida ? tl.tGolpe - 220 * lento : null);
-  const passo = tSaida != null ? suave(entre(t, tSaida, tSaida + 200 * lento)) * 0.6 : 0;
-  H0.z += passo;
   const tG = tl.tGolpe;
   // Upright, facing the ball: a replay draws the stance again after the dive turned him over.
   g.grupo.rotation.set(0, Math.atan2(bolaEm.x, bolaEm.z) * 0.6, 0);

@@ -106,7 +106,6 @@ let barreiraMontada = ""; // the wall the scene shows, as JSON
 let pedido = ""; // `${lance}:${fase}` of the choice the scene is asking for
 let cobrando = ""; // the kick being animated
 let entregarLance = null; // resolves the animated kick's Promise with the real lance
-let saidaEnviada = false;
 let letreiroDe = ""; // the kick whose sign was put up without its animation
 
 /** A server time (ISO) as this page's performance.now(), by the clocks of the last `estado`. */
@@ -119,11 +118,6 @@ function garantirCena() {
   palcoCena.hidden = false;
   if (cena) return cena;
   cena = criarCena(cenaEl, { papel: est.papel || "batedor", modo: est.modo });
-  cena.onSaida(() => {
-    if (saidaEnviada) return;
-    saidaEnviada = true;
-    acao("saida");
-  });
   palcoCena.scrollIntoView({ block: "start", behavior: suave() });
   return cena;
 }
@@ -454,7 +448,6 @@ async function pedirEscolha(k) {
 function rodarCobranca(k, chuteEmIso, agoraIso, base) {
   cobrando = k;
   pedido = "";
-  saidaEnviada = false;
   entregarLance = null; // a kick that never got its lance: reiniciar() below stops it
   const lance = new Promise((resolve, reject) => {
     entregarLance = (l) => {

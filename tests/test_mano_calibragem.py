@@ -12,7 +12,7 @@ POSICOES = ("meia_lua", "entrada_esquerda", "entrada_direita")
 
 def _lance_aleatorio(modo: str, rng: Random):
     chute = Chute(alvo=(rng.randint(0, 1000), rng.randint(0, 1000)), barra=rng.randint(0, 1000))
-    defesa = Defesa(lado=rng.choice(("esquerda", "fica", "direita")), saida=rng.random() < 0.5)
+    defesa = Defesa(lado=rng.choice(("esquerda", "fica", "direita")))
     if modo == "penaltis":
         if rng.random() < P_CAVADINHA_ALEATORIA:
             chute = chute.model_copy(update={"alvo": (500, 500), "cavadinha": True})
@@ -55,7 +55,7 @@ def test_quem_acerta_a_barra_no_canto_ainda_perde_alguns():
         certo = "esquerda" if x < 500 else "direita"
         outros = [lado for lado in ("esquerda", "fica", "direita") if lado != certo]
         lado = certo if rng.random() < 0.5 else rng.choice(outros)
-        defesa = Defesa(lado=lado, saida=rng.random() < 0.5)
+        defesa = Defesa(lado=lado)
         gols += resolver(Chute(alvo=alvo, barra=barra), defesa, rng).resultado == "gol"
         erros_de_barra += abs(barra - 500) > faixa_boa(alvo, False) / 2
     taxa = gols / LANCES
