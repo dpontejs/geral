@@ -19,6 +19,12 @@ import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import {
   ARRUMAR_MS,
   CHEGADA_MS,
+  quandoPedir,
+  pesoBolaSolta,
+  fintaDo,
+  fintar,
+  LETREIROS_FINTA,
+  matarNoPeito,
   DRIBLE_MS,
   INICIO,
   LETREIROS_DUELO,
@@ -62,7 +68,7 @@ export function letreiroDoLance(lance) {
 }
 
 /** The board's sign for a duel's passagem. */
-export const letreiroDoDuelo = (passagem) => LETREIROS_DUELO[passagem] ?? "";
+export const letreiroDoDuelo = (passagem, finta = null) => (passagem === "estilo" && LETREIROS_FINTA[finta]) || (LETREIROS_DUELO[passagem] ?? "");
 
 const misturar = (a, b, k) => ({ pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), olha: a.olha.map((v, i) => lerp(v, b.olha[i], k)), hfov: lerp(a.hfov, b.hfov, k) });
 
@@ -111,7 +117,7 @@ export function comporCamera(c, { papel, fase, seguir = null, tv = false }) {
  * The possession as plans, from the duels already played: where each duel and run starts and
  * ends. `duelos` [{drible, bote, passagem}].
  */
-export function roteiro(duelos) {
+export function roteiro(duelos, chave = "") {
   const chegadas = [];
   const planos = [];
   let de = INICIO;
@@ -119,7 +125,7 @@ export function roteiro(duelos) {
     const c = planoChegada(i, de);
     chegadas.push(c);
     if (!duelos[i]) break;
-    const d = planoDuelo(i, c.fim, duelos[i]);
+    const d = planoDuelo(i, c.fim, duelos[i], fintaDo(chave, i));
     planos.push(d);
     de = d.fim;
   }
@@ -362,12 +368,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       z: p.z + Math.cos(yawA) * frente + Math.sin(yawA) * ladoBola,
     };
     const b = bolaLivre ? { x: lerp(pe.x, bolaLivre.p.x, bolaLivre.w), z: lerp(pe.z, bolaLivre.p.z, bolaLivre.w) } : pe;
-    porBolaNoChao(b, yawA, dist);
+    porBolaNoChao(b, yawA, dist, bolaLivre ? lerp(0.11, bolaLivre.y, bolaLivre.w) : 0.11);
     return { p, yaw: yawA, dist };
   }
 
-  function porBolaNoChao(b, yaw, rolou) {
-    bola.position.set(b.x, 0.11, b.z);
+  function porBolaNoChao(b, yaw, rolou, y = 0.11) {
+    bola.position.set(b.x, y, b.z);
     bola.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     bola.scale.set(1, 1, 1);
     bolaMalha.rotation.set(-rolou / 0.13, 0, 0);
@@ -405,9 +411,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       altura = b.altura;
     } else if (s === 0) {
       // on his feet against the nutmeg: the knees close, the ball stops, he takes it away
-      const fecha = suave(entre(t, 700, 920));
-      const toca = entre(t, 1250, 1650);
-      dePe(j, t, { fecha, toca, calmo });
+      if (d.matar) matarNoPeito(j, t, entre(t, d.matar.de, d.matar.ate), { calmo });
+      else dePe(j, t, { fecha: suave(entre(t, 700, 920)), toca: entre(t, 1250, 1650), calmo });
       altura -= 0.13 * j.grupo.scale.y;
       if (t > 1350) {
         const r = rumo(d.zagueiro, t, 0);
@@ -431,12 +436,14 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const sol = d.bolaSolta;
     let bolaLivre = null;
     if (sol && d.bola) {
-      const w = suave(entre(t, sol.de - 150, sol.de)) * (1 - suave(entre(t, sol.ate, sol.ate + 150)));
-      if (w > 0) bolaLivre = { p: d.bola(t), w };
+      const w = pesoBolaSolta(t, sol);
+      if (w > 0) bolaLivre = { p: d.bola(t), y: d.alturaBola?.(t) ?? 0.11, w };
     }
     const r = correndoComBola(d.atacante, t, { bolaLivre, ginga: t > 2200 ? t : null });
     const { s } = d.lados;
-    if (t < 1150 && t > 600) driblar(atacante, entre(t, 650, 1150), s, { calmo });
+    if (d.toque != null) {
+      if (t > d.toque - 260 && t < d.toque + 200) fintar(atacante, entre(t, d.toque - 260, d.toque + 200), d.finta, { calmo });
+    } else if (t < 1150 && t > 600) driblar(atacante, entre(t, 650, 1150), s, { calmo });
     if (d.quedas.atacante != null && t >= d.quedas.atacante) {
       // over the slide: down on his chest, the yaw kept from the cut
       const k = entre(t, d.quedas.atacante, d.quedas.atacante + 650);
@@ -513,7 +520,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       const atras = d.atacante(Math.max(0, ate - 220));
       const segue = { x: (agora.x + atras.x) / 2, z: (agora.z + atras.z) / 2 };
       estado.cam = camDoDuelo(i, segue, continua ? 1 - suave(entre(rel, 1800, DRIBLE_MS)) : 1);
-      if (rel >= 1150 && !estado.letreiro) mostrarLetreiro(letreiroDoDuelo(m.duelos.at(-1)?.passagem));
+      if (rel >= 1150 && !estado.letreiro) mostrarLetreiro(letreiroDoDuelo(m.duelos.at(-1)?.passagem, d.finta));
     } else if (m.fase === "chute" && rot.arrumar) {
       const a = rot.arrumar;
       const p = a.atacante(rel);
@@ -842,6 +849,15 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     });
   }
 
+  /** Runs `f` once the phase's animation is over (quandoPedir); the clock already runs. */
+  function depoisDaAnimacao({ aoFim }, f) {
+    const m = estado.m;
+    const espera = m ? quandoPedir(m.fase, m.inicio) - performance.now() : 0;
+    if (espera <= 0) return f();
+    const id = setTimeout(f, espera);
+    aoFim(() => clearTimeout(id));
+  }
+
   /** Three big buttons in screen order, the arrow keys too; `opcoes` [[valor, rótulo]] x3. */
   function tresBotoes({ terminar, ouvir }, chaveDado, opcoes, pergunta) {
     dica(pergunta);
@@ -867,10 +883,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     return comecarPedido((ctx) => {
       if (estado.papel === "atacante") {
         ctx.aoFim(contar(segundos, () => ctx.terminar({ drible: sortear(["esquerda", "direita", "caneta"]) })));
-        tresBotoes(ctx, "drible", [["esquerda", "◀ Esquerda"], ["caneta", "Caneta"], ["direita", "Direita ▶"]], "Pra onde você leva a bola?");
+        depoisDaAnimacao(ctx, () => tresBotoes(ctx, "drible", [["esquerda", "◀ Esquerda"], ["caneta", "Finta"], ["direita", "Direita ▶"]], "Pra onde você leva a bola?"));
       } else {
         ctx.aoFim(contar(segundos, () => ctx.terminar({ bote: sortear(["esquerda", "direita", "de_pe"]) })));
-        tresBotoes(ctx, "bote", [["direita", "◀ Bote"], ["de_pe", "De pé"], ["esquerda", "Bote ▶"]], "Bote em que lado, ou fica de pé?");
+        depoisDaAnimacao(ctx, () => tresBotoes(ctx, "bote", [["direita", "◀ Bote"], ["de_pe", "De pé"], ["esquerda", "Bote ▶"]], "Bote em que lado, ou fica de pé?"));
       }
     });
   }
@@ -892,10 +908,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
           barra: Math.round(barraLigada ? celulaDaBarra(barraValor).valor : acaso(0, 1000)),
         });
       aoFim(contar(segundos, fechar));
-      limpoEl.hidden = !limpo;
-      dica(matchMedia("(pointer: coarse)").matches ? "Toque no gol pra mirar" : "Mire no gol e clique");
-      mira.visible = true;
-      porMira(alvo);
       const mirar = (ev) => {
         const p = noGol(ev);
         if (!p) return;
@@ -904,12 +916,19 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         mirado = true;
         porMira(alvo);
       };
-      ouvir(canvas, "pointermove", (ev) => !travado && mirar(ev));
-      ouvir(canvas, "pointerup", (ev) => {
-        if (travado) return;
-        mirar(ev);
-        travado = true;
-        ligarBarra();
+      // the aim comes up once the ball is set (the clock already runs)
+      depoisDaAnimacao({ aoFim }, () => {
+        limpoEl.hidden = !limpo;
+        dica(matchMedia("(pointer: coarse)").matches ? "Toque no gol pra mirar" : "Mire no gol e clique");
+        mira.visible = true;
+        porMira(alvo);
+        ouvir(canvas, "pointermove", (ev) => !travado && mirar(ev));
+        ouvir(canvas, "pointerup", (ev) => {
+          if (travado) return;
+          mirar(ev);
+          travado = true;
+          ligarBarra();
+        });
       });
       const ligarBarra = () => {
         const periodo = periodoBarra(alvo);
@@ -951,7 +970,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   function pedirDefesa({ segundos = 10 } = {}) {
     return comecarPedido((ctx) => {
       ctx.aoFim(contar(segundos, () => ctx.terminar({ lado: sortear(["esquerda", "fica", "direita"]) })));
-      tresBotoes(ctx, "lado", [["direita", "◀ Esquerda"], ["fica", "Ficar"], ["esquerda", "Direita ▶"]], "Pra onde o goleiro pula?");
+      depoisDaAnimacao(ctx, () => tresBotoes(ctx, "lado", [["direita", "◀ Esquerda"], ["fica", "Ficar"], ["esquerda", "Direita ▶"]], "Pra onde o goleiro pula?"));
     });
   }
 
@@ -981,7 +1000,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     estado.papel = m.papel;
     el.dataset.papel = m.papel;
     estado.m = m;
-    estado.rot = roteiro(m.duelos);
+    estado.rot = roteiro(m.duelos, m.chave);
     if (m.fase === "resultado" && (outraFase || !estado.tl)) estado.tl = planejarFinal();
     if (m.fase !== "resultado") estado.tl = null;
     estado.animacao = aplicarComAtraso;

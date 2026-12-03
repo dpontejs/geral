@@ -17,10 +17,11 @@ REGRAS = [
     "Atacante contra a defesa, uma posse de cada vez: crie a sala e mande o link para um amigo, "
     "ou jogue contra o bot.",
     "Quem ataca sai do meio-campo e encara dois zagueiros. Em cada duelo os dois escolhem às "
-    "escondidas: o atacante leva a bola pela esquerda, pela direita ou tenta a caneta; o "
+    "escondidas: o atacante leva a bola pela esquerda, pela direita ou tenta a finta (caneta, "
+    "chapéu ou lambreta); o "
     "zagueiro dá o bote num lado ou fica de pé.",
     "Bote no lado do drible rouba a bola; no outro lado, o atacante passa limpo. De pé, o "
-    "zagueiro aperta quem vai pro lado, mas rouba a caneta. Contra qualquer bote, a caneta passa.",
+    "zagueiro aperta quem vai pro lado, mas rouba a finta. Contra qualquer bote, a finta passa.",
     "Passou pelos dois, é o chute: mire no gol e pare a barra na faixa acesa, enquanto quem "
     "defende escolhe o lado do goleiro. Chegou limpo nos dois duelos, a faixa fica maior.",
     "Cinco posses para cada um, alternando; empatou, alternadas até um marcar e o outro não. "
@@ -36,7 +37,7 @@ class Salas(Protocol):
 
 
 def resenha(sumula: dict) -> list[dict]:
-    """Each player's possessions in numbers: shots reached, goals, dribbles won, nutmegs."""
+    """Each player's possessions in numbers: shots reached, goals, dribbles, feints (`canetas`)."""
     linhas = [{"posses": 0, "chutes": 0, "gols": 0, "dribles": 0, "canetas": 0} for _ in range(2)]
     for posse in sumula.get("posses", []):
         linha = linhas[posse["atacante"]]

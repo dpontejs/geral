@@ -18,7 +18,7 @@ concreto, lâmpadas amarelas) ficam.
 
 - Qualquer mudança de regra, de faixa, de probabilidade ou do protocolo com o servidor.
 - Bonecos com esqueleto/glTF (recusado em 27/11), dependência nova, imagens grandes.
-- Escudos em pixel (`static/geral/escudos-16bit/`, outra sessão).
+- Redesenhar os escudos em pixel (`static/geral/escudos-16bit/`, outra sessão); aqui só são usados.
 
 ## Fatias (nesta ordem, um commit por fatia na branch `feat/mano-game-feel`; um PR só no fim, decisão do dev em 02/12 para não rodar CI a cada fatia)
 
@@ -70,6 +70,13 @@ concreto, lâmpadas amarelas) ficam.
    tremendo com estouro de papel (`tremorDaTrave`), rebote da barreira com semente. Movimento
    reduzido: sem hit-stop, partículas, tremor, estouro na trave e torcida parada. O alívio do
    goleiro virou as mãos na cabeça.
+
+6. **Pedidos finais do dev (02/12)**: no Garrincha o botão "Caneta" virou "Finta", que sorteia
+   chapéu, lambreta ou caneta por duelo (`fintaDo`, só animação; a regra segue `caneta`); contra
+   quem fica de pé, o zagueiro mata no peito o chapéu e a lambreta. Botões, mira e goleiro só
+   aparecem quando a corrida/arrumação acaba (`quandoPedir`; prazo do servidor igual). Escudo 16-bit
+   no peito de todos os uniformes; número azul no Náutico. Bug: bola roubada nunca saía do pé
+   (`pesoBolaSolta`, `ate` infinito dava NaN).
 
 ## Contratos
 

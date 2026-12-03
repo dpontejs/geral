@@ -223,8 +223,8 @@ function aplicarVisual(j, v) {
 
 // ---------------------------------------------------------------------------------------
 // Kits: each club's pattern on the shirt's chest and back (small canvas textures), the sides
-// and sleeves plain or wrapped by the same hoops, plain shorts and socks. No crests, no logos
-// (docs/features/identidade-visual-times.md). Two players of the same team: the one who joined
+// and sleeves plain or wrapped by the same hoops, plain shorts and socks; the club's 16-bit
+// crest on the chest (dev, 2026-12-02; before, no crests: docs/features/identidade-visual-times.md). Two players of the same team: the one who joined
 // second wears the away kit ("fora"). Keepers wear their club's usual goalkeeper colour (dev,
 // 2026-11-26): Flamengo yellow, Vasco orange, Palmeiras sky blue, Náutico black, CSA yellow
 // and blue; ABC's is a guess (green), no source found.
@@ -286,8 +286,9 @@ const UNIFORMES = {
     fora: { camisa: ["liso", { base: BRANCO }], lado: BRANCO, calcao: BRANCO, meia: BRANCO },
   },
   nautico: {
-    casa: { camisa: ["listras", { cores: [KIT_COR.nautico, BRANCO], n: 7 }], lado: KIT_COR.nautico, calcao: BRANCO, meia: KIT_COR.nautico },
-    fora: { camisa: ["liso", { base: BRANCO, cor: KIT_COR.nautico, peito: true }], lado: BRANCO, calcao: KIT_COR.nautico, meia: BRANCO },
+    // the numbers are blue on both (dev, 2026-12-02)
+    casa: { camisa: ["listras", { cores: [KIT_COR.nautico, BRANCO], n: 7 }], lado: KIT_COR.nautico, calcao: BRANCO, meia: KIT_COR.nautico, numero: "#1F3C88" },
+    fora: { camisa: ["liso", { base: BRANCO, cor: KIT_COR.nautico, peito: true }], lado: BRANCO, calcao: KIT_COR.nautico, meia: BRANCO, numero: "#1F3C88" },
   },
   csa: {
     casa: { camisa: ["listras", { cores: [KIT_COR.csa, BRANCO], n: 7 }], lado: KIT_COR.csa, calcao: KIT_COR.csa, meia: BRANCO },
@@ -331,7 +332,7 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
   if (papel === "goleiro") {
     const { base, cor, calcao } = GOLEIROS[time];
     // the band across the chest only: the back is plain under the 1
-    return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base };
+    return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base, escudo: time };
   }
   const kit = UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
   const [estampa, params] = kit.camisa;
@@ -343,7 +344,7 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
         ? ["liso", { base: params.base }]
         : kit.camisa;
   const aros = kit.lado === "estampa";
-  return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia };
+  return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia, numero: kit.numero ?? null, escudo: time };
 }
 
 /**
@@ -370,6 +371,16 @@ function pintarCamisa(tela, kit, numero) {
     ESTAMPAS[estampa](g, params, largura, H);
     g.restore();
   }
+  // The crest on the wearer's left breast (your right, on the chest panel), its pixels kept sharp
+  // and drawn narrow like the digits (the canvas stretches 1.6× round the torso).
+  const escudo = kit.escudo && escudoCarregado(kit.escudo);
+  if (escudo) {
+    const alto = H * 0.15;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(escudo, 0.25 * W + largura * 0.15 - (alto * 0.62) / 2, H * 0.2, alto * 0.62, alto);
+    g.restore();
+  }
   if (!numero) return;
   const [estampa, params] = kit.costas;
   const fundo = params.base ?? (estampa === "aros" ? params.cores[0] : params.cores[1]);
@@ -384,8 +395,8 @@ function pintarCamisa(tela, kit, numero) {
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = H * 0.035;
-  g.strokeStyle = escuro ? BRANCO : PRETO;
-  g.fillStyle = escuro ? PRETO : BRANCO;
+  g.strokeStyle = kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
+  g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
   g.strokeText(String(numero), 0, 0, (largura * 0.9) / 0.62);
   g.fillText(String(numero), 0, 0, (largura * 0.9) / 0.62);
   g.restore();
@@ -400,7 +411,24 @@ function vestir(mat, tinta) {
   mat.color.set(mapa ? 0xffffff : tinta);
 }
 
-/** Dress a player: the kit (from uniforme()) and the number on his back. */
+// The 16-bit crests (static/geral/escudos-16bit/), loaded once each; a shirt painted before its
+// crest came is painted again when it does.
+const escudos = new Map();
+function escudoCarregado(time) {
+  const e = escudos.get(time);
+  return e?.complete && e.naturalWidth ? e : null;
+}
+function carregarEscudo(time) {
+  if (!escudos.has(time)) {
+    const img = new Image();
+    img.src = new URL(`./escudos-16bit/${time}.png`, import.meta.url).href;
+    escudos.set(time, img);
+  }
+  const img = escudos.get(time);
+  return img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true }));
+}
+
+/** Dress a player: the kit (from uniforme()), the crest on his chest and the number on his back. */
 function vestirJogador(j, kit, numero = null) {
   if (!j.tela) {
     j.tela = document.createElement("canvas");
@@ -416,6 +444,12 @@ function vestirJogador(j, kit, numero = null) {
   const vestido = (j.vestido = [kit, numero]);
   if (numero && document.fonts && !document.fonts.check(fonte))
     document.fonts.load(fonte).then(() => {
+      if (j.vestido !== vestido) return;
+      pintarCamisa(j.tela, kit, numero);
+      j.mapa.needsUpdate = true;
+    });
+  if (kit.escudo && !escudoCarregado(kit.escudo) && typeof Image !== "undefined")
+    carregarEscudo(kit.escudo).then(() => {
       if (j.vestido !== vestido) return;
       pintarCamisa(j.tela, kit, numero);
       j.mapa.needsUpdate = true;

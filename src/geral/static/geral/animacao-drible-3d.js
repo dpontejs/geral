@@ -14,6 +14,27 @@ import { entre, lerp, saiRapido, suave } from "./animacao-3d.js";
 export const DRIBLE_MS = 2500; // a duel on screen (sala.py DRIBLE)
 export const CHEGADA_MS = 1300; // the run from the last duel (or midfield) to the next man
 export const ARRUMAR_MS = 1300; // the last touches setting the ball for the shot
+
+/**
+ * When the choice's buttons come up in phase `fase` that began at `inicio` (ms): once the run
+ * to the man (or the setting of the ball) is over and the camera has settled (dev, 2026-12-02:
+ * never over the animation). The deadline itself does not move.
+ */
+/**
+ * How far the ball follows its own path instead of the attacker's foot at `t` (0-1): it leaves
+ * the foot over 150 ms up to `de` and comes back over 150 ms from `ate`.
+ */
+export function pesoBolaSolta(t, { de, ate }) {
+  // (a stolen ball is never handed back: `ate` is Infinity, and Infinity - Infinity is NaN)
+  const devolve = Number.isFinite(ate) ? suave(entre(t, ate, ate + 150)) : 0;
+  return suave(entre(t, de - 150, de)) * (1 - devolve);
+}
+
+export function quandoPedir(fase, inicio) {
+  if (fase === "duelo") return inicio + CHEGADA_MS + 200;
+  if (fase === "chute") return inicio + ARRUMAR_MS + 300;
+  return inicio;
+}
 export const PASSADA = 0.95; // m per step at full speed
 export const INICIO = { x: 0, z: 34 }; // where a possession starts (the stadium hides midfield)
 export const ZAGUEIROS = [
@@ -26,6 +47,27 @@ const CONTATO = 1.0; // ms into the duel (×1000) when the feet meet
 const LADO = { esquerda: -1, direita: 1 };
 
 export const LETREIROS_DUELO = { rouba: "ROUBOU", apertado: "PASSOU", limpo: "DRIBLOU", estilo: "CANETA!" };
+
+// The feint (dev, 2026-12-02: the "Finta" button; the rule's "caneta" underneath): which one
+// is played is drawn per duel, the same in both browsers. It only changes the animation.
+export const FINTAS = ["caneta", "chapeu", "lambreta"];
+export const LETREIROS_FINTA = { caneta: "CANETA!", chapeu: "CHAPÉU!", lambreta: "LAMBRETA!" };
+
+/** The feint of duel `i` of possession `chave` (FNV-1a of the two). */
+export function fintaDo(chave, i) {
+  let h = 0x811c9dc5;
+  for (const c of `${chave}#finta#${i}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return FINTAS[h % FINTAS.length];
+}
+
+/** The ball's height over a flick: from the ground at `de` up to `alto` and down at `ate` (ms). */
+const arco = (de, ate, alto, y0 = 0.11, y1 = 0.11) => (t) => {
+  if (t <= de || t >= ate) return t <= de ? y0 : y1;
+  const u = (t - de) / (ate - de);
+  // a parabola through y0, the top `alto`, y1
+  const c = alto - (y0 + y1) / 2;
+  return y0 + (y1 - y0) * u + 4 * c * u * (1 - u);
+};
 
 // ---- paths -----------------------------------------------------------------------------------
 
@@ -100,7 +142,7 @@ export function planoChegada(i, de) {
  * zagueiro: when each goes down, if he does}, fim: the attacker's spot at the end, bolaSolta:
  * the ball is not at the attacker's feet from that time on}.
  */
-export function planoDuelo(i, de, { drible, bote, passagem }) {
+export function planoDuelo(i, de, { drible, bote, passagem }, finta = "caneta") {
   const zg = ZAGUEIROS[i];
   const s = LADO[drible] ?? 0; // the cut's side (0: the nutmeg)
   const sb = LADO[bote] ?? 0; // the tackle's side (0: on his feet)
@@ -113,7 +155,11 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
   const botes = {}; // when a man lunges on his feet (garrincha-cena.js: boteEmPe)
   let fim;
   let bolaSolta = null;
+  let alturaBola = null; // a flick's ball off the ground (chapéu, lambreta): t -> y
+  let toque = null; // when the flick leaves the foot
+  let matar = null; // the defender chesting the flick down: {de, ate}
   const pegaBola = 1400;
+  const levanta = s === 0 && finta !== "caneta";
   if (passagem === "limpo" || passagem === "apertado") {
     const largo = passagem === "limpo" ? 1.35 : 0.95;
     a.push({ t: C + 150, x: zg.x + s * largo, z: zg.z });
@@ -127,6 +173,25 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
       // on his feet, shuffling into the cut: shoulder to shoulder
       z.push({ t: 600, ...zg }, { t: C + 100, x: zg.x + s * 0.55, z: zg.z }, { t: DRIBLE_MS, x: zg.x + s * 0.45, z: zg.z - 0.4 });
     }
+  } else if (passagem === "estilo" && levanta) {
+    // the chapéu or the lambreta over a man who committed (lunging on his feet, as for the
+    // nutmeg): the ball up over his head, the attacker round him, collecting it behind
+    const volta = sb === 0 ? 1 : -sb;
+    a.push({ t: C + 150, x: zg.x + volta * 1.0, z: zg.z + 0.1 });
+    fim = { x: zg.x + volta * 0.25, z: zg.z - 2.6 };
+    a.push({ t: 2050, ...fim }, { t: DRIBLE_MS, ...fim });
+    const bote = { x: zg.x + sb * 0.45, z: zg.z + 0.3 };
+    z.push({ t: 700, ...zg }, { t: 875, ...bote, parado: true }, { t: 1100, ...bote, parado: true }, { t: 1400, x: bote.x - sb * 0.15, z: bote.z - 0.25 }, { t: DRIBLE_MS, x: bote.x - sb * 0.15, z: bote.z - 0.3 });
+    botes.zagueiro = 700;
+    toque = finta === "lambreta" ? C - 260 : C - 200;
+    // the lambreta's ball is rolled up behind him first: it leaves from his heel
+    const pe = finta === "lambreta" ? { t: toque, x: perto.x, z: perto.z + 0.35 } : { t: toque, x: lerp(de.x, zg.x, 0.7), z: zg.z + 1.15 };
+    const cai = { t: 1500, x: zg.x - volta * 0.1, z: zg.z - 1.5 };
+    bola = trajeto([{ t: 0, ...de }, { t: pe.t - 150, x: lerp(de.x, pe.x, 0.8), z: pe.z + 0.6 }, pe, cai, { t: 2050, x: fim.x, z: fim.z - 0.4 }, { t: DRIBLE_MS, x: fim.x, z: fim.z - 0.45 }]);
+    const sobe = arco(pe.t, cai.t, finta === "lambreta" ? 2.7 : 2.4);
+    const quica = arco(cai.t, cai.t + 320, 0.45);
+    alturaBola = (t) => (t < cai.t ? sobe(t) : quica(t));
+    bolaSolta = { de: pe.t, ate: 2050 };
   } else if (passagem === "estilo") {
     // the nutmeg past a man who committed: the ball through, the attacker round the other side
     const volta = sb === 0 ? 1 : -sb;
@@ -156,6 +221,21 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
       quedas.atacante = C + 60;
       const toque = { t: C, x: zg.x + s * 1.05, z: zg.z + 0.55 };
       bola = trajeto([{ t: 0, ...de }, { t: 650, x: perto.x, z: perto.z - 0.5 }, { ...toque, parado: true }, { t: 1700, x: zg.x - ladoRoubo * 0.6, z: zg.z + 2.2 }, { t: DRIBLE_MS, x: zg.x - ladoRoubo * 0.8, z: zg.z + 2.9 }]);
+    } else if (levanta) {
+      // on his feet against the flick: he stays tall, takes it on his chest, drops it to his
+      // feet and goes (dev, 2026-12-02)
+      a.push({ t: C + 200, x: zg.x + 0.15, z: zg.z + 0.9, parado: true });
+      fim = { x: zg.x + 0.15, z: zg.z + 1.0 };
+      a.push({ t: DRIBLE_MS, ...fim });
+      z.push({ t: 1350, ...zg, parado: true }, { t: 2100, x: zg.x - 0.6, z: zg.z - 0.8 }, { t: DRIBLE_MS, x: zg.x - 0.7, z: zg.z - 1.0 });
+      toque = finta === "lambreta" ? C - 260 : C - 200;
+      const pe = finta === "lambreta" ? { t: toque, x: perto.x, z: perto.z + 0.35 } : { t: toque, x: zg.x + 0.05, z: zg.z + 1.15 };
+      const peito = { t: 1180, x: zg.x, z: zg.z + 0.22 };
+      bola = trajeto([{ t: 0, ...de }, { t: pe.t - 150, x: lerp(de.x, pe.x, 0.8), z: pe.z + 0.7 }, pe, { ...peito, parado: true }, { t: 1400, x: zg.x, z: zg.z + 0.32, parado: true }, { t: 2100, x: zg.x - 0.9, z: zg.z - 1.5 }, { t: DRIBLE_MS, x: zg.x - 1.0, z: zg.z - 1.75 }]);
+      const sobe = arco(pe.t, peito.t, 1.75, 0.11, 1.3);
+      const desce = arco(peito.t, 1400, 1.35, 1.3, 0.11);
+      alturaBola = (t) => (t < peito.t ? sobe(t) : desce(t));
+      matar = { de: peito.t - 250, ate: 1450 };
     } else {
       // on his feet against the nutmeg: the legs close, the ball stops on his shins
       a.push({ t: C + 200, x: zg.x + 0.15, z: zg.z + 0.9, parado: true });
@@ -169,7 +249,7 @@ export function planoDuelo(i, de, { drible, bote, passagem }) {
   }
   if (!z.at(-1) || z.at(-1).t < DRIBLE_MS) z.push({ t: DRIBLE_MS, ...(z.at(-1) ?? zg) });
   const atacante = trajeto(a);
-  return { atacante, bola, zagueiro: trajeto(z), quedas, botes, fim, bolaSolta, lados: { s, sb }, pegaBola };
+  return { atacante, bola, zagueiro: trajeto(z), quedas, botes, fim, bolaSolta, lados: { s, sb }, pegaBola, finta: s === 0 ? finta : null, alturaBola, toque, matar };
 }
 
 /** The last touches before the shot: from `de` (after the 2nd duel) the ball goes to the spot. */
@@ -372,6 +452,42 @@ export function dePe(j, t, { s = 0, aperto = 0, fecha = 0, toca = 0, calmo = fal
     p.pernaE.rotation.x = lerp(p.pernaE.rotation.x, -1.0, k);
     p.joelhoE.rotation.x = lerp(p.joelhoE.rotation.x, 0.3, k);
   }
+}
+
+/**
+ * The flick, `k` 0-1 through it: the chapéu scoops the ball up with the toe (the leg forward
+ * and high, the body back); the lambreta holds it between the feet and the heel throws it up
+ * behind, over his head (the back leg folded high, the body forward). Over the run's pose.
+ */
+export function fintar(j, k, tipo, { calmo = false } = {}) {
+  const p = j.partes;
+  const w = Math.sin(Math.PI * k) * (calmo ? 0.6 : 1);
+  if (tipo === "chapeu") {
+    p.pernaD.rotation.x = lerp(p.pernaD.rotation.x, -1.25, w);
+    p.joelhoD.rotation.x = lerp(p.joelhoD.rotation.x, 0.35, w);
+    p.corpo.rotation.x -= 0.2 * w;
+  } else if (tipo === "lambreta") {
+    p.pernaD.rotation.x = lerp(p.pernaD.rotation.x, 0.6, w);
+    p.joelhoD.rotation.x = lerp(p.joelhoD.rotation.x, 2.1, w);
+    p.pernaE.rotation.x = lerp(p.pernaE.rotation.x, -0.15, w);
+    p.joelhoE.rotation.x = lerp(p.joelhoE.rotation.x, 0.35, w);
+    p.corpo.rotation.x += 0.28 * w;
+  } else return;
+  p.bracoE.rotation.z = lerp(p.bracoE.rotation.z, -0.85, w);
+  p.bracoD.rotation.z = lerp(p.bracoD.rotation.z, 0.85, w);
+}
+
+/** The defender taking a flick on his chest, `k` 0-1: tall, chest out and back, arms open. */
+export function matarNoPeito(j, t, k, { calmo = false } = {}) {
+  const p = j.partes;
+  marcar(j, t, { calmo });
+  const w = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (calmo ? 0.6 : 1);
+  p.corpo.rotation.x = lerp(p.corpo.rotation.x, -0.32, w);
+  p.joelhoE.rotation.x = lerp(p.joelhoE.rotation.x, 0.25, w);
+  p.joelhoD.rotation.x = lerp(p.joelhoD.rotation.x, 0.25, w);
+  p.bracoE.rotation.set(lerp(p.bracoE.rotation.x, 0.35, w), 0, lerp(p.bracoE.rotation.z, -0.75, w));
+  p.bracoD.rotation.set(lerp(p.bracoD.rotation.x, 0.35, w), 0, lerp(p.bracoD.rotation.z, 0.75, w));
+  p.cabeca.rotation.x = 0.4 * w; // eyes down on it
 }
 
 /** The shoulder bump felt by the attacker: a roll away from side `s`'s man and back. */
