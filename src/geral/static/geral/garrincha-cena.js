@@ -1050,9 +1050,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
    * camera flying round the stadium down to the first possession's (mano-camera.js), the board
    * with both crests, teams and nicknames (`lados`). Less motion asked: no flight, the board.
    */
-  function apresentar({ inicio, ate, lados, estadio = "" }) {
+  function apresentar({ inicio, ate, lados, estadio = "", papel = estado.papel }) {
     if (estado.apresenta?.inicio === inicio) return;
     estado.apresenta = { inicio, ate };
+    // the first possession's side (the server says who attacks first): the flight lands on it
+    estado.papel = papel;
+    el.dataset.papel = papel;
     el.querySelector(".mn-apresenta").innerHTML = htmlDaApresentacao(lados, estadio);
     letreiro("");
     mostrarParado();

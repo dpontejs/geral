@@ -160,7 +160,7 @@ const CORRIDA = {
   recomeco: { dist: 2.6, abre: 0.3, passos: [0.9, 1, 1, 1, 1.1, 1.3], ms: 2100, perfil: [[0, 0], [0.3, 0.46], [0.62, 0.46], [1, 1]], olha: [[0.3, 0.64]] },
   // Bruno Fernandes: a brisk run, then a hop off the last stride that lands on the plant foot,
   // straight into the strike (dev, 2026-12-02: the hop goes with the kick), eyes on the keeper in the air
-  bruno: { dist: 2.6, abre: 0.3, passos: [0.9, 1, 1, 1.1, 1.3, 1.6], ms: 1300, perfil: [[0, 0], [0.55, 0.62], [1, 1]], pulo: { h: [0.84, 1], alto: 0.17 }, olha: [[0.6, 0.97]], inclina: 0.04 },
+  bruno: { dist: 2.6, abre: 0.3, passos: [0.9, 1, 1, 1.1, 1.3, 1.6], ms: 1300, perfil: [[0, 0], [0.55, 0.62], [1, 1]], pulo: { h: [0.8, 1], alto: 0.3 }, olha: [[0.6, 0.97]], inclina: 0.04 },
   // very short, slow steps all the way, upright, arms quiet; then the strike
   rene: { dist: 2.1, abre: 0.28, passos: [0.45, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.55, 0.8], ms: 1900, perfil: [[0, 0], [0.08, 0.05], [0.9, 0.93], [1, 1]], inclina: -0.05, bracos: 0.5 },
 };
@@ -648,7 +648,10 @@ export function goleiroPronto(g, t, tl, H0, { calmo = false } = {}) {
   const ritmo = jg.ritmo ?? 1;
   const fase = jg.fase ?? 0;
   const onda = (f) => 0.75 * Math.sin((rel / f) * ritmo + fase) + 0.25 * Math.sin((rel / (f * 0.41)) * ritmo + 2.3 * fase);
-  const livre = 1 - agacha;
+  // ...which eases in from the still stance he held while the kick was chosen (dev, 2026-12-03:
+  // it began mid-swing, a jump)
+  const entra = suave(entre(rel, 0, 450));
+  const livre = (1 - agacha) * entra;
   const s = onda(140) * livre;
   const lado = { balanca: 0.2, quica: 0.05, firme: 0.02 }[jg.espera] ?? 0.04;
   const quica = jg.espera === "quica" ? ef * livre * Math.abs(Math.sin((rel / 95) * ritmo + fase)) : 0;

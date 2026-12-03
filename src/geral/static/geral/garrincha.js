@@ -449,7 +449,7 @@ function telaJogo() {
     const ate = local(est.prazo);
     cena.estadio(estadio(est.partida));
     const lados = est.jogadores.map((j) => ({ escudo: TIME[j.time]?.escudo, nome: j.time_nome || j.apelido, apelido: j.time_nome ? j.apelido : "" }));
-    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, lados, estadio: NOMES_ESTADIO[estadio(est.partida).forma] });
+    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, lados, estadio: NOMES_ESTADIO[estadio(est.partida).forma], papel: est.papel });
     placar();
     return;
   }
