@@ -69,8 +69,8 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 ## Contratos
 
 ```python
-# geral/games/figurinha/tipos.py
-class Carta(BaseModel):  # geral/games/figurinha/modelos.py (fatia 1)
+# geral/games/figurinha/modelos.py (fatia 1)
+class Carta(BaseModel):
     id: str
     nome: str
     clube: str
@@ -81,34 +81,40 @@ class Carta(BaseModel):  # geral/games/figurinha/modelos.py (fatia 1)
     habilidade: Habilidade | None  # gatilho + efeito + valor + texto
 
 
+# geral/games/figurinha/mesa.py (fatia 2): Mesa = moedas, loja, trocas, time (5), banco (3)
 class Escalado(BaseModel):
     carta: str
     estrelas: Literal[1, 2, 3]
 
 
+# geral/games/figurinha/partida.py (fatia 2); ~10 lances por partida, a cena mostra 3–4
 class Lance(BaseModel):
     minuto: int
-    tipo: Literal["gol", "defesa", "trave", "falta", "penalti"]
-    autor: str
-    goleiro: str
-    lado: Lado
+    time: Literal[0, 1]  # quem ataca
+    tipo: Literal["gol", "defesa", "trave"]
+    origem: Literal["jogada", "falta", "penalti"]
+    autor: str | None
+    goleiro: str | None
     habilidade: str | None
 
 
 class Partida(BaseModel):
-    a: int
-    b: int
     placar: tuple[int, int]
     lances: list[Lance]
+    penaltis: tuple[int, int] | None
+    vencedor: Literal[0, 1]
 
 
-# geral/games/figurinha/motor.py (puro, reproduzível pela semente, como carreira/setea0)
-def loja(semente: int, rodada: int, jogador: int, trocas: int) -> list[Carta]: ...
-def simular(a: list[Escalado], b: list[Escalado], rng: Random) -> Partida: ...
+# puros e reproduzíveis pela semente; erro de jogada = JogadaInvalida (409)
+def oferta(baralho, semente: str, rodada: int, jogador: int, trocas: int) -> list[str]: ...
+def comprar(mesa, i) / vender(mesa, vaga) / trocar_loja(...) / mover(mesa, de, para) -> Mesa: ...
+def simular(a, b, baralho, rng) -> Partida: ...
+def parear(vivos, anterior, rng) / aplicar(vidas, jogos, partidas) / campeao(vidas, rodada, saldos): ...
+def jogar_loja(mesa, baralho, nivel, rng, semente, rodada, jogador) -> Mesa: ...  # bots
 ```
 
 - **API** `/api/jogos/figurinha`: `POST /salas` (201), `POST /salas/{id}/entrar`, `POST
-  /salas/{id}/acao` (204; `comprar {i}`, `vender {carta}`, `escalar {ordem}`, `trocar_loja`,
+  /salas/{id}/acao` (204; `comprar {i}`, `vender {vaga}`, `mover {de, para}`, `trocar_loja`,
   `pronto`, `revanche`, `sair`), `GET /salas/{id}/eventos` (SSE). Erros como no Mano: 409 fase
   errada / sem moeda, 422 ação inválida, 404 sala.
 - **Páginas:** `/jogos/figurinha`, `/jogos/figurinha/s/{id}` (viva → jogo, encerrada → súmula).
