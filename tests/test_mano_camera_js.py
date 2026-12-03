@@ -66,7 +66,9 @@ def test_camera_da_comemoracao_enquadra_quem_comemora():
     assert 3 < ((x - 1) ** 2 + (z - 10) ** 2) ** 0.5 < 6  # close, like TV's shot of the scorer
     assert x > 1  # in front of him, on the side he faces
     assert 1 < y < 2.5
-    assert cam["olhar"] == [1, 1, 10]
+    assert cam["olhar"][0] == 1 and cam["olhar"][2] == 10  # on him
+    # aimed at his chest, not his hips: his head sits under the board (dev, 2026-12-03)
+    assert cam["olhar"][1] >= 1.4
 
 
 def test_placar_espera_a_bola_chegar():

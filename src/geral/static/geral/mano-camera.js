@@ -49,13 +49,14 @@ export function planoComemoracao({ fimVoo, ate }) {
 
 /**
  * TV's shot of the celebration: a few metres in front of whoever celebrates at `[x, z]` (world),
- * facing `[fx, fz]`, a little to his left, at chest height; `k` (0-1) through it: it eases in.
+ * facing `[fx, fz]`, a little to his left, aimed at his chest; `k` (0-1) through it: it eases in.
  */
 export function cameraDaComemoracao([x, z], [fx, fz], k = 0) {
   const lx = -fz; // his left
   const lz = fx;
-  const d = 4.4 - 0.7 * k;
-  return { posicao: [x + fx * d + lx * 1.4, 1.6 - 0.15 * k, z + fz * d + lz * 1.4], olhar: [x, 1, z] };
+  // a step back and the aim at his chest: his head stays under the score board (dev, 2026-12-03)
+  const d = 5.4 - 0.6 * k;
+  return { posicao: [x + fx * d + lx * 1.5, 1.75 - 0.1 * k, z + fz * d + lz * 1.5], olhar: [x, 1.5, z] };
 }
 
 // The match's presentation (dev, 2026-12-02: the stadium and who plays whom, before the first
