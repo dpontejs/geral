@@ -530,7 +530,55 @@ const FORMA = {
   arruda: { R0: 45, oval: 1.45, aneis: [[20, 1.15, 0.8]], teto: "nenhum", luzes: "torres", concreto: 0x6a665e },
   sao_januario: { R0: 39, oval: 1.55, aneis: [[13, 1.0, 0.72]], teto: "nenhum", luzes: "torres", concreto: 0x7a746a },
   moderno: { R0: 42, oval: 1.4, aneis: [[14, 0.95, 0.72], [13, 0.95, 0.88]], teto: "anel", luzes: "teto", concreto: 0x3e4046 },
+  // (dev, 2026-12-03, from photos on Wikimedia Commons) the Frasqueirão: four low straight stands
+  // close to the pitch, white steps, the ABC crest painted big on the side, towers, flats round it
+  frasqueirao: { R0: 38.5, oval: 1.5, aneis: [[12, 0.9, 0.6]], teto: "nenhum", luzes: "torres", concreto: 0xd6d2c8, quadrado: 4, pintura: "escudo", predios: true },
+  // the Rei Pelé (Trapichão): an open oval with a running track round the pitch
+  rei_pele: { R0: 47.5, oval: 1.37, aneis: [[16, 1.05, 0.72]], teto: "nenhum", luzes: "torres", concreto: 0x8a8378, pista: true },
+  // the Aflitos: straight stands right on the pitch, painted red, NÁUTICO in white across the
+  // side one with white stripes either side; floodlight poles and tall flats all round
+  aflitos: { R0: 38, oval: 1.52, aneis: [[14, 0.88, 0.62]], teto: "nenhum", luzes: "torres", concreto: 0xb23a30, quadrado: 4, pintura: "nome", predios: true },
 };
+// Stands straight along the sides (F.quadrado: a superellipse's power) instead of an oval: how
+// far out the ring reaches at angle `ang`, as a factor of the oval's radius.
+const quina = (F, ang) => {
+  const n = F.quadrado ?? 2;
+  return n === 2 ? 1 : (Math.abs(Math.cos(ang)) ** n + Math.abs(Math.sin(ang)) ** n) ** (-1 / n);
+};
+
+/** The painting on the side stand (F.pintura), drawn on `c` (w×h, the tier's slope). */
+function pintarArquibancada(ctx, w, h, tipo, escudo) {
+  if (tipo === "nome") {
+    ctx.fillStyle = "#B23A30";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#F4EEE6";
+    // the white stripes, rising to the middle from both ends
+    for (const lado of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.translate(w / 2 + lado * w * 0.36, h * (0.32 + i * 0.16));
+        ctx.rotate(lado * -0.12);
+        ctx.fillRect(-w * 0.13, -h * 0.045, w * 0.26, h * 0.09);
+        ctx.restore();
+      }
+    }
+    ctx.font = `bold ${Math.round(h * 0.62)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("NÁUTICO", w / 2, h * 0.55, w * 0.5);
+  } else {
+    // white steps with black ones between, the crest in the middle
+    ctx.fillStyle = "#E4E0D8";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#1A1A1A";
+    for (let i = 0; i < 6; i++) ctx.fillRect(0, h * (0.08 + i * 0.16), w, h * 0.07);
+    if (escudo?.complete && escudo.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      const a = h * 0.92;
+      ctx.drawImage(escudo, w * 0.3 - (a * 0.45) / 2, h * 0.04, a * 0.45, a);
+    }
+  }
+}
 // Each sky: the background (and a gradient dome for daylight), the fog, the three lights
 // (hemisphere, key, rim: colour and strength) and how much the lamps glow.
 const CEU = {
@@ -725,16 +773,32 @@ function montarEstadio(cena, cfg = {}) {
   else if (F.teto === "anel") perfil.push([dist + 2, topo], [dist + 2, topo + 6], [dist - 16, topo + 8], [dist - 16, topo + 7.3]);
   else perfil.push([dist + 1.5, topo], [dist + 1.5, topo + 1.2]);
   const pts = perfil.map(([d, h]) => new THREE.Vector2(R0 + d, h));
-  const anel = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), new THREE.MeshLambertMaterial({ color: F.concreto, flatShading: true, side: THREE.DoubleSide }));
+  const casca = new THREE.LatheGeometry(pts, 96);
+  if (F.quadrado) {
+    // straight sides: each vertex pushed out along its angle (noAnel does the same)
+    const pos = casca.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const k = quina(F, Math.atan2(pos.getZ(i), pos.getX(i)));
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
+    }
+    casca.computeVertexNormals();
+  }
+  const anel = new THREE.Mesh(casca, new THREE.MeshLambertMaterial({ color: F.concreto, flatShading: true, side: THREE.DoubleSide }));
   anel.scale.set(1, 1, oval);
   anel.position.set(cx, 0, cz);
   g.add(anel);
-  const noAnel = (ang, d, h) => new THREE.Vector3(cx + Math.cos(ang) * (R0 + d), h, cz + Math.sin(ang) * (R0 + d) * oval);
+  const noAnel = (ang, d, h) => {
+    const k = quina(F, ang);
+    return new THREE.Vector3(cx + Math.cos(ang) * (R0 + d) * k, h, cz + Math.sin(ang) * (R0 + d) * oval * k);
+  };
   // Behind the goal (the goal line is at z = 0, the bowl's far end from its centre).
   const ATRAS = -Math.PI / 2;
   const festa = cfg.festa && cfg.festa !== "faixas" ? cfg.festa : null;
   const MEIA = 0.3; // rad each side of behind the goal that the home end's show covers
   const naFesta = (ang, h) => festa && Math.abs(Math.atan2(Math.sin(ang - ATRAS), Math.cos(ang - ATRAS))) < MEIA && h < fimPrimeiro;
+  // the painted side stand (F.pintura) is left bare, as in the photos, on the side at angle 0
+  const PINTA = 0.42;
+  const naPintura = (ang, h) => F.pintura && Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) < PINTA && h < fimPrimeiro;
 
   // The crowd: small blocks on the steps, the clubs' colours among the paper, concrete and ink;
   // behind the goal mostly the home side's.
@@ -758,7 +822,7 @@ function montarEstadio(cena, cfg = {}) {
     const ang = r() * Math.PI * 2;
     const i = Math.floor(r() * (degraus.length / 2 - 1)) * 2 + 1;
     const [d, h] = degraus[i];
-    if (h > topo - 0.5 || naFesta(ang, h)) continue;
+    if (h > topo - 0.5 || naFesta(ang, h) || naPintura(ang, h)) continue;
     const p = noAnel(ang, d + 0.25 + r() * 0.6, h + 0.31);
     sc.set(1, 0.85 + r() * 0.35, 1);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang + Math.PI / 2);
@@ -836,6 +900,61 @@ function montarEstadio(cena, cfg = {}) {
   }
   bulbos.count = nb;
   g.add(bulbos);
+
+  // The running track round the pitch (F.pista): a dirt band from behind the goal's net out to
+  // the boards.
+  if (F.pista) {
+    const pos = [];
+    const N = 120;
+    for (let i = 0; i < N; i++) {
+      const [a0, a1] = [(i / N) * Math.PI * 2, ((i + 1) / N) * Math.PI * 2];
+      const [i0, i1, o0, o1] = [noAnel(a0, -6.5, 0.008), noAnel(a1, -6.5, 0.008), noAnel(a0, -0.9, 0.008), noAnel(a1, -0.9, 0.008)];
+      pos.push(...i0.toArray(), ...o0.toArray(), ...o1.toArray(), ...i0.toArray(), ...o1.toArray(), ...i1.toArray());
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const pista = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x8c5a3a, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }));
+    pista.receiveShadow = true;
+    g.add(pista);
+  }
+  // The painted side stand (F.pintura): the first tier's slope at angle 0, in the club's paint.
+  if (F.pintura) {
+    const a = noAnel(0, 5, 2.4);
+    const b = noAnel(0, F.aneis[0][0] * F.aneis[0][1] + 5, fimPrimeiro);
+    const largo = 2 * (R0 + 5) * quina(F, 0) * Math.tan(PINTA) * 0.95;
+    const inclinado = Math.hypot(b.x - a.x, b.y - a.y);
+    const textura = tela(1024, 256, (ctx, w, h) => pintarArquibancada(ctx, w, h, F.pintura, null));
+    const quadro = new THREE.Mesh(new THREE.PlaneGeometry(largo, inclinado), new THREE.MeshLambertMaterial({ map: textura }));
+    // lying on the steps' noses (a little off them), facing the pitch (-x), leaning back
+    const alfa = Math.atan2(b.y - a.y, b.x - a.x);
+    quadro.position.set((a.x + b.x) / 2 - 0.4 * Math.sin(alfa), (a.y + b.y) / 2 + 0.4 * Math.cos(alfa), (a.z + b.z) / 2);
+    quadro.rotation.set(0, -Math.PI / 2, 0);
+    quadro.rotateX(-(Math.PI / 2 - alfa));
+    g.add(quadro);
+    if (F.pintura === "escudo") {
+      const img = new Image();
+      img.onload = () => {
+        pintarArquibancada(textura.image.getContext("2d"), 1024, 256, "escudo", img);
+        textura.needsUpdate = true;
+      };
+      img.src = new URL("./escudos-16bit/abc.png", import.meta.url).href;
+    }
+  }
+  // Flats round the ground (F.predios), as in Recife and Natal: pale towers past the stands.
+  if (F.predios) {
+    const rp = sorteio((cfg.semente ?? 52) + 23);
+    const cores = [0xd8d2c4, 0xe6e1d6, 0xc9c2b2, 0xb7b0a2, 0xd9b9a0];
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + rp() * 0.25;
+      const p = noAnel(ang, dist + 14 + rp() * 22, 0);
+      const alto = 22 + rp() * 30;
+      const [w, d] = [8 + rp() * 8, 8 + rp() * 6];
+      const predio = caixa(w, alto, d, lambert(cores[i % cores.length]), p.x, alto / 2, p.z);
+      predio.rotation.y = rp() * Math.PI;
+      g.add(predio);
+    }
+  }
 
   // Behind the goal: the lamp board over the stand, and the home fans' show.
   const fundo = noAnel(ATRAS, dist + 1, topo + (F.teto === "nenhum" ? 6 : 1));

@@ -102,14 +102,39 @@ def test_estadio_da_partida_igual_nos_dois_e_varia_entre_partidas():
     assert feito.returncode == 0, feito.stderr
     s = json.loads(feito.stdout)
     assert s["a"] == s["b"]
-    assert {e["forma"] for e in s["a"]} == set(s["formas"])
+    # at the home side's ground (dev, 2026-12-03): the first player's club, Flamengo here
+    assert {e["forma"] for e in s["a"]} == {"maracana"}
     ceus = [e["ceu"] for e in s["a"]]
     assert ceus.count("noite") > ceus.count("tarde") > 0 and ceus.count("dia") > 0
     for e in s["a"]:
-        assert e["dono"] in ("flamengo", "abc")
+        assert e["dono"] == "flamengo"  # the home fans behind the goal
         assert e["cores"] == s["cores"][e["dono"]]
         assert not (e["chuva"] and e["ceu"] == "dia")
         assert e["festa"] in ("mosaico", "bandeirao", "faixas")
     # the grass too (dev, 2026-12-02): how it was mown and its tone vary from match to match
     assert {e["corte"] for e in s["a"]} == {"listras", "xadrez", "diagonal"}
     assert {e["tom"] for e in s["a"]} == {"verde", "viva", "seca", "escura"}
+
+
+def test_cada_time_joga_no_seu_estadio_e_sem_time_sorteia():
+    modulo = json.dumps(MODULO.as_uri())
+    script = (
+        f"const m = await import({modulo});"
+        "const times = Object.keys(m.ESTADIO_DO_TIME);"
+        "const casa = times.map((t) => [t, m.estadioDaPartida('s:1', [t, 'vasco']).forma]);"
+        "const sem = [...Array(300).keys()].map((i) => m.estadioDaPartida(`s${i}:1`).forma);"
+        "console.log(JSON.stringify({ casa, sem, mapa: m.ESTADIO_DO_TIME, formas: m.FORMAS,"
+        " nomes: m.NOMES_ESTADIO }));"
+    )
+    feito = subprocess.run(
+        [shutil.which("node"), "--input-type=module", "-e", script],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert feito.returncode == 0, feito.stderr
+    s = json.loads(feito.stdout)
+    assert {t: f for t, f in s["casa"]} == s["mapa"]
+    assert set(s["mapa"]) == {"flamengo", "vasco", "palmeiras", "abc", "csa", "nautico"}
+    assert set(s["sem"]) == set(s["formas"])  # no clubs (a draft): any of them
+    assert set(s["formas"]) <= set(s["nomes"])

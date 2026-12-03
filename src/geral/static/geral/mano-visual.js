@@ -99,9 +99,12 @@ export function jeito(semente, indice = 0, papel = "batedor") {
 // Shapes after Brazil's grounds (dev, 2026-12-02): the Maracanã's two tiers under a roof edge,
 // the Mineirão's steep bowl under a full roof ring, the Arruda open with floodlight towers,
 // São Januário small and tight on the pitch, a modern arena roofed all round.
-export const FORMAS = ["maracana", "mineirao", "arruda", "sao_januario", "moderno"];
+export const FORMAS = ["maracana", "mineirao", "arruda", "sao_januario", "moderno", "frasqueirao", "rei_pele", "aflitos"];
+// Each club's home ground (dev, 2026-12-03: the match is at the home side's, the one on the
+// left, who made the room): Maracanã, São Januário, the Palestra, Frasqueirão, Rei Pelé, Aflitos.
+export const ESTADIO_DO_TIME = { flamengo: "maracana", vasco: "sao_januario", palmeiras: "moderno", abc: "frasqueirao", csa: "rei_pele", nautico: "aflitos" };
 // Each shape's name on the presentation's board (dev, 2026-12-02: where the match is played).
-export const NOMES_ESTADIO = { maracana: "MARACANÃ", mineirao: "MINEIRÃO", arruda: "ARRUDA", sao_januario: "SÃO JANUÁRIO", moderno: "ARENA" };
+export const NOMES_ESTADIO = { maracana: "MARACANÃ", mineirao: "MINEIRÃO", arruda: "ARRUDA", sao_januario: "SÃO JANUÁRIO", moderno: "PALESTRA ITÁLIA", frasqueirao: "FRASQUEIRÃO", rei_pele: "REI PELÉ", aflitos: "AFLITOS" };
 // Each club's two colours, for its fans behind the goal (mosaic, flag, scarves in the crowd).
 export const CORES_TIME = {
   flamengo: ["#B3121B", "#141414"],
@@ -122,12 +125,15 @@ export const CORES_TIME = {
 export function estadioDaPartida(semente, times = []) {
   const n = hash(`${semente}#estadio`);
   const r = gerador(n);
-  const forma = FORMAS[Math.floor(r() * FORMAS.length)];
+  const sorteada = FORMAS[Math.floor(r() * FORMAS.length)];
   const x = r();
   const ceu = x < 0.6 ? "noite" : x < 0.85 ? "tarde" : "dia";
   const chuva = ceu !== "dia" && r() < 0.2;
   const validos = times.filter((t) => CORES_TIME[t]);
-  const dono = validos.length ? validos[Math.floor(r() * validos.length)] : null;
+  // the home side: the first player's club (the room's maker, on the left), at their ground
+  const sorteio = validos.length ? validos[Math.floor(r() * validos.length)] : null;
+  const dono = CORES_TIME[times[0]] ? times[0] : sorteio;
+  const forma = ESTADIO_DO_TIME[dono] ?? sorteada;
   return {
     forma,
     ceu,
