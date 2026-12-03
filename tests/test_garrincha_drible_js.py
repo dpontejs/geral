@@ -278,3 +278,12 @@ def test_bola_bloqueada_bate_no_zagueiro_mais_perto_de_onde_ia():
     perto, longe = {"x": 300, "d": 7}, {"x": 700, "d": 4}
     assert _rodar(f"c.zagueiroAtingido({json.dumps([perto, longe])}, [320, 200])") == perto
     assert _rodar(f"c.zagueiroAtingido({json.dumps([perto, longe])}, [650, 200])") == longe
+
+
+def test_espectador_fica_sentado_atras_do_gol_e_aproxima_o_lance_longe():
+    longe, perto = _rodar("[c.camEspectador({x: 2, z: 40}), c.camEspectador({x: -3, z: 12})]")
+    assert longe["pos"] == perto["pos"] and longe["pos"][2] < -10  # one seat, behind the goal
+    assert longe["olha"][2] == 40 and perto["olha"][2] == 12  # on the attacker
+    assert longe["hfov"] < perto["hfov"]  # far off: the binoculars
+    final = _rodar("c.camFinal('espectador', {x: 0, z: 11})")
+    assert final["pos"] == longe["pos"]  # the finish from the same seat

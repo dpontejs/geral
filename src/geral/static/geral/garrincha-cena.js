@@ -89,8 +89,20 @@ export const camAlta = (a, papel = "atacante") =>
   papel === "atacante"
     ? { pos: [a.x * 0.5, 9.5, a.z + 13], olha: [a.x * 0.3, 0, a.z - 10], hfov: 62 }
     : { pos: [a.x * 0.5, 9.5, a.z - 14], olha: [a.x * 0.3, 0, a.z + 9], hfov: 62 };
-/** The finish, as the Mano a Mano: behind the ball, or inside the goal. */
+/** The stands behind the goal (docs/features/espectador.md): one seat, as the Mano a Mano's. */
+const ASSENTO = [1.4, 8.5, -17];
+/**
+ * The spectator's camera on the run: from the seat, on the attacker, the lens closing in as he
+ * is farther (a run from midfield is 60 m off: the binoculars).
+ */
+export function camEspectador(a) {
+  const longe = Math.hypot(a.x - ASSENTO[0], a.z - ASSENTO[2]);
+  const hfov = Math.min(60, Math.max(22, (2 * Math.atan(16 / longe) * 180) / Math.PI));
+  return { pos: [...ASSENTO], olha: [a.x * 0.7, 0.8, a.z], hfov };
+}
+/** The finish, as the Mano a Mano: behind the ball, inside the goal, or from the stands. */
 export function camFinal(papel, b) {
+  if (papel === "espectador") return { pos: [...ASSENTO], olha: [b.x * 0.5, 0.2, b.z * 0.55], hfov: 60 };
   if (papel === "atacante") {
     const n = Math.hypot(b.x, b.z) || 1;
     const d = { x: -b.x / n, z: -b.z / n };
@@ -137,7 +149,7 @@ export function roteiro(duelos, chave = "") {
 }
 
 /**
- * Build the scene inside `el`. `papel`: "atacante" | "defensor" (the camera's side).
+ * Build the scene inside `el`. `papel`: "atacante" | "defensor" | "espectador" (the camera's side).
  */
 export function criarCena(el, { papel = "atacante" } = {}) {
   el.classList.add("mn", "gr");
@@ -273,7 +285,9 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const c = estado.tv ? { pos: estado.tv.posicao, olha: estado.tv.olhar, hfov: 50 } : estado.cam;
     const hfov = (c.hfov * Math.PI) / 180;
     const vfov = 2 * Math.atan(Math.tan(hfov / 2) / aspecto);
-    camera.fov = (Math.max(vfov, (28 * Math.PI) / 180) * 180) / Math.PI;
+    // (the stands' binoculars may go narrower than a player's floor of 28°)
+    const piso = estado.papel === "espectador" && !estado.tv ? 10 : 28;
+    camera.fov = (Math.max(vfov, (piso * Math.PI) / 180) * 180) / Math.PI;
     camera.aspect = aspecto;
     const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, tv: Boolean(estado.tv) });
     camera.position.fromArray(final.pos);
@@ -477,6 +491,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
 
   /** The cameras blended for this moment: `k` 0 = the high one, 1 = the player's own. */
   function camDoDuelo(i, a, k) {
+    if (estado.papel === "espectador") return camEspectador(a); // the stands don't fly about
     const propria = estado.papel === "atacante" ? camAtacante(a) : camDefensor(ZAGUEIROS[i], a);
     return misturar(camAlta(a, estado.papel), propria, calmo ? 1 : k);
   }
@@ -549,7 +564,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       goleiroParado(t);
       const fim = camFinal(estado.papel, a.marca);
       const alta = camAlta(p, estado.papel);
-      if (estado.papel === "atacante") estado.cam = misturar(alta, fim, calmo ? 1 : suave(entre(rel, 200, ARRUMAR_MS + 300)));
+      if (estado.papel === "espectador") estado.cam = misturar(camEspectador(p), fim, calmo ? 1 : suave(entre(rel, 200, ARRUMAR_MS + 300)));
+      else if (estado.papel === "atacante") estado.cam = misturar(alta, fim, calmo ? 1 : suave(entre(rel, 200, ARRUMAR_MS + 300)));
       else {
         // the defender goes into his goal by a cut (flying there would cross the net)
         const dentro = calmo || rel >= 750;
