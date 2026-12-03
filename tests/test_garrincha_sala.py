@@ -224,3 +224,36 @@ def test_bot_dificil_le_os_chutes_do_humano():
                 agora += PRAZO_ESCOLHA
     assert sum(lados.values()) >= 20
     assert lados["esquerda"] >= 0.65 * sum(lados.values())
+
+
+@pytest.mark.apresentacao
+def test_apresentacao_ja_diz_quem_ataca_para_vestir_os_bonecos():
+    # bug (dev, 2026-12-03): in the presentation the men wore white or the last match's kits:
+    # the photo had no attacker, so the page could not dress them
+    from geral.games.sala_de_dois import APRESENTACAO
+
+    jogo = Jogo()
+    foto = jogo.sala.foto(0, jogo.agora)
+    assert foto["fase"] == "apresentacao"
+    assert foto["atacante"] == 0  # Ana attacks first (ana_ataca_primeiro)
+    assert foto["posse"] == 1
+    jogo.andar(APRESENTACAO + timedelta(milliseconds=100))
+    depois = jogo.sala.foto(0, jogo.agora)
+    assert depois["fase"] == "duelo"
+    assert (depois["atacante"], depois["posse"]) == (foto["atacante"], foto["posse"])
+
+
+@pytest.mark.apresentacao
+def test_apresentacao_mostra_a_posse_de_quem_ataca_primeiro(monkeypatch):
+    # bug (dev, 2026-12-03): the presentation showed the ball with the wrong man; Bia first
+    from geral.games.sala_de_dois import APRESENTACAO
+
+    monkeypatch.setattr(Sala, "_sortear_primeiro", lambda self: 1)
+    jogo = Jogo()
+    antes = [jogo.sala.foto(j, jogo.agora) for j in (0, 1)]
+    assert antes[0]["fase"] == "apresentacao"
+    jogo.andar(APRESENTACAO + timedelta(milliseconds=100))
+    depois = [jogo.sala.foto(j, jogo.agora) for j in (0, 1)]
+    assert depois[1]["papel"] == "atacante"
+    assert [f["papel"] for f in antes] == [f["papel"] for f in depois]
+    assert antes[0]["atacante"] == depois[0]["atacante"] == 1

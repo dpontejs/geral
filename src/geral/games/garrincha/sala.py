@@ -73,6 +73,11 @@ class Sala(SalaDeDois):
 
     # --- posse ---
 
+    def _apresentar(self, agora: datetime) -> list[Evento]:
+        # who attacks first, already: the presentation shows him with the ball, dressed
+        self._atacante = self._da_vez()
+        return super()._apresentar(agora)
+
     def _comecar_jogada(self, agora: datetime) -> list[Evento]:
         self._atacante = self._da_vez()
         self._duelos = []
@@ -257,9 +262,11 @@ class Sala(SalaDeDois):
             travou = {"voce": meu is not None, "outro": dele is not None}
             escolha = meu
         em_posse = self._fase in EM_JOGO
+        # (in the presentation too: the page dresses the men and gives the ball before the pan)
+        atacante = self._atacante if em_posse or self._fase == "apresentacao" else None
         return {
             "posse": len(self._posses) + (0 if self._fase in ("resultado", "fim") else 1),
-            "atacante": self._atacante if em_posse else None,
+            "atacante": atacante,
             "duelos": [d.model_dump() for d in self._duelos] if em_posse else [],
             "limpo": chegou_limpo(self._duelos) if self._fase in ("chute", "resultado") else None,
             "chute_em": self._chute_em.isoformat() if self._chute_em else None,
