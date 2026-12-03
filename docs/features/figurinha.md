@@ -1,0 +1,123 @@
+# Figurinha: monte o time com figurinhas, rodada a rodada, contra os amigos
+
+- **Data:** 2026-12-03
+- **Status:** proposta (aguardando aprovação do dev)
+- **ADRs:** —
+
+## Objetivo
+
+Terceiro jogo online da Geral e o primeiro que não é 1×1: um *auto battler* (Super Auto Pets, TFT)
+de futebol. De 2 a 8 amigos numa sala compram cartas de jogadores reais dos 6 clubes, escalam 5 e
+veem o time jogar sozinho; quem perde perde vida, o último de pé é campeão. Sozinho, contra bots e
+fantasmas. Escolhido pelo dev em 2026-12-03 depois de pesquisar jogos em alta fora do futebol.
+Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
+
+## Fora de escopo
+
+- Futebol de botão 3D e corrida de um toque (guardados), campo inteiro com 10 bonecos se mexendo,
+  narração em texto, ranking, modo diário, torneio, habilidade para cartas que não são lendas.
+
+## Regras (decididas com o dev em 2026-12-03; números são calibragem minha)
+
+- **Sala:** 2 a 8 por link/código; sala nova de N jogadores sobre `Hub`/`SalaDeJogo` de
+  `web/salas.py` (lista de jogadores e entrada como a da Prancheta, `web/prancheta.py`); sozinho =
+  você + 3 adversários entre bots e fantasmas (só bots enquanto não houver fantasma guardado).
+  Quem sai ou cai continua com o último time, jogando sozinho até ser eliminado; `revanche` abre
+  sala nova com os mesmos jogadores. Lista de salas abertas como nos outros jogos. *(minha decisão)*
+- **Rodada:** loja de 30 s em paralelo, depois a partida (~30 s). 5 vidas; perder custa 1; até
+  sobrar um ou 8 rodadas (aí vence quem tem mais vida; empate → saldo de gols).
+- **Loja:** 10 moedas por rodada (sobra não acumula); 5 cartas sorteadas. Preços: toda carta
+  custa 3, vender devolve 1, trocar a loja custa 1; sem limite de vezes. Banco de até 3. Três
+  cartas iguais viram uma ★2 (três ★2, uma ★3). *(minha decisão)*
+- **Time:** 5 fixos, goleiro + 4 de linha (dev). Sem vagas por setor: a posição de cada carta
+  (ZAG/LAT → defesa, MEI → meio, ATA → ataque) soma no seu setor; o 1º da `ordem` é o goleiro, e
+  só ali há castigo fora de posição (de linha no gol vale pouco). *(minha decisão)*
+- **Entrosamento:** 3+ do mesmo clube, ou 3+ da mesma época (lenda / atual), dão bônus de setor.
+- **Partida:** força de defesa, meio e ataque a partir das cartas; o motor sorteia 3–4 lances
+  decisivos (gol, defesa, trave, falta) e o placar sai deles. Empate: pênaltis do motor.
+- **Habilidades:** as 48 lendas e os ídolos ainda em atividade, escritas por mim e revisadas pelo dev; vocabulário
+  fechado de gatilho + efeito em `habilidades.toml` (ex.: Zico, "falta vira lance extra"; Dida,
+  "defende o 1º pênalti"). A lista completa vem no PR do baralho.
+- **Pareamento:** sorteado evitando repetir a rodada anterior; número ímpar → um fantasma.
+- **Bot:** `facil` compra ao acaso; `dificil` fecha num clube e segura goleiro. Fantasma = time
+  guardado de uma sala real na mesma rodada, mostrado sem apelido ("Fantasma · 3 do Vasco"):
+  `figurinha_fantasmas` guarda só rodada, cartas e estrelas.
+
+## Estética (dev, 2026-12-03: seguir a figurinha)
+
+- Cada carta é uma figurinha de álbum antigo: moldura, retrato do boneco 3D do jogador (pele,
+  cabelo, uniforme do clube), nome e clube embaixo; ★ como figurinha brilhante. Sem imitar marca
+  real de álbum (nada de Panini).
+- A loja é o pacotinho da rodada (abrir o pacote revela as 5); juntar 3 repetidas é a fusão.
+- Visual decidido por mockups com o dev na fatia 4.
+
+## Baralho (dev: 6 clubes num só, lendas + últimas 3–4 temporadas, 2025/26 primeiro)
+
+- Lendas: **8 por clube, 48 no total** (dev, 2026-12-03), escolhidas por mim entre
+  `setea0/idolos.toml` e `carreira/lendas.toml`, todas com habilidade; o dev revisa a lista.
+  Ídolo que jogou no clube de 2023 em diante (Arrascaeta, Coutinho, Wallyson…) é uma carta só,
+  **atual com habilidade**; a época da carta é `lenda` só se a última passagem acabou antes de 2023.
+- Atuais de Flamengo, Vasco, Palmeiras, Náutico: passagem de 2023 a 2026 no `setea0.json`; peso
+  maior na loja para 2025/26. O resto do elenco histórico fica fora.
+- Atuais de ABC e CSA (e completar o Náutico): titulares em ≥ N jogos da Série C 2025 e Série D
+  2026 (conferir no import a série de cada um) pela API da CBF. O endpoint de jogos por rodada que
+  `stats/cbf.py` já chama (só para gols) traz `atletas` com `apelido`, `goleiro` e
+  `entrou_jogando`: conferido num jogo da Série D 2026 em 03/12.
+  Posição de linha pela Wikipédia ou por `figurinha/posicoes.toml` revisado à mão.
+- Força da carta comparável entre clubes (a do 7a0 é relativa ao clube): calibrada no PR do baralho.
+
+## Contratos
+
+```python
+# geral/games/figurinha/tipos.py
+class Carta(BaseModel):  id: str; nome: str; clube: str; posicao: Posicao; epoca: Literal["lenda", "atual"]; forca: int; habilidade: str | None
+class Escalado(BaseModel):  carta: str; estrelas: Literal[1, 2, 3]
+class Lance(BaseModel):  minuto: int; tipo: Literal["gol", "defesa", "trave", "falta", "penalti"]; autor: str; goleiro: str; lado: Lado; habilidade: str | None
+class Partida(BaseModel):  a: int; b: int; placar: tuple[int, int]; lances: list[Lance]
+# geral/games/figurinha/motor.py (puro, reproduzível pela semente, como carreira/setea0)
+def loja(semente: int, rodada: int, jogador: int, trocas: int) -> list[Carta]: ...
+def simular(a: list[Escalado], b: list[Escalado], rng: Random) -> Partida: ...
+```
+
+- **API** `/api/jogos/figurinha`: `POST /salas` (201), `POST /salas/{id}/entrar`, `POST
+  /salas/{id}/acao` (204; `comprar {i}`, `vender {carta}`, `escalar {ordem}`, `trocar_loja`,
+  `pronto`, `revanche`, `sair`), `GET /salas/{id}/eventos` (SSE). Erros como no Mano: 409 fase
+  errada / sem moeda, 422 ação inválida, 404 sala.
+- **Páginas:** `/jogos/figurinha`, `/jogos/figurinha/s/{id}` (viva → jogo, encerrada → súmula).
+  Flag `FIGURINHA` (padrão `False`) até a última fatia.
+- **Banco:** `figurinha_sumulas` e `figurinha_fantasmas` (time por rodada), só `CREATE`.
+- **Cena:** `figurinha-cena.js` sobre `palco-3d.js` (fatia 0) e as peças comuns; chute e goleiro do Mano.
+
+## Critérios de aceite (como testes)
+
+- [ ] `test_loja_reproduzivel`: mesma semente/rodada/jogador/trocas → mesmas 5 cartas.
+- [ ] `test_tres_iguais_viram_estrela`: comprar a 3ª igual funde em ★2 e libera as vagas.
+- [ ] `test_compra_sem_moeda_409` e `test_acao_fora_da_loja_409`.
+- [ ] `test_loja_dos_outros_e_secreta`: nenhum evento entrega a loja ou o banco de outro jogador.
+- [ ] `test_sem_goleiro_leva_mais_gol`: 10 mil partidas → time sem goleiro sofre bem mais.
+- [ ] `test_calibragem`: times iguais → 1–4 gols por partida, ~50% de vitórias para cada lado.
+- [ ] `test_habilidade_dispara`: Dida no gol e um pênalti → o 1º é defendido.
+- [ ] `test_habilidades_validas`: todo id de `habilidades.toml` existe no baralho e usa gatilho/efeito conhecido.
+- [ ] `test_impar_ganha_fantasma`, `test_ultimo_de_pe_campeao`, `test_oito_rodadas_mais_vida`.
+- [ ] `test_baralho_abc_csa_atuais`: ABC e CSA têm ≥ 15 atuais cada, todos com posição.
+- [ ] `test_flag_desligada_esconde`: com `FIGURINHA=False`, páginas e API dão 404.
+
+## Fatias (um PR cada)
+
+0. `palco-3d.js` extraído de `mano-cena.js`/`garrincha-cena.js` e `mano-*` comuns renomeados, sem mudar pixel (fotos antes/depois).
+1. Baralho: import (setea0 + lendas + CBF), `posicoes.toml`, força comparável, `habilidades.toml` para o dev revisar.
+2. Motor: loja, fusão, simulação, habilidades, bots, calibragem (Python puro).
+3. Sala N jogadores, API, SSE, fantasmas, súmula atrás da flag.
+4. Tela da loja e lances 3D no rascunho, com fotos para o dev.
+5. Cola (`figurinha.js`), entrada na lista de jogos; flag ligada.
+
+## Verificação ponta a ponta
+
+Portões do AGENTS.md; 3 abas e 1 bot jogando uma sala inteira até o campeão; uma sala sozinho;
+fotos da loja no celular (360 px) e de cada tipo de lance.
+
+## Riscos e dúvidas abertas
+
+- Equilíbrio entre lenda e atual (o Zico não pode ganhar sozinho): calibrar no motor e jogando.
+- CBF sem escalação em alguma rodada de 2025: o corte de N jogos se ajusta ao que vier.
+- 8 rodadas × ~1 min ≈ 8–10 min por sala; se ficar longo, 6 rodadas.
