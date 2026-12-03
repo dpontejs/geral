@@ -453,7 +453,9 @@ class Hub:
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
             self._entregar(viva, eventos)
-            return {"jogador": jogador, "token": token, "pendente": not sala.publica}
+            # a room whose private link lets anyone in (`aprova_entrada = False`) has no request
+            pendente = not sala.publica and getattr(sala, "aprova_entrada", True)
+            return {"jogador": jogador, "token": token, "pendente": pendente}
 
         @router.post("/salas/{sala_id}/assistir")
         async def assistir(sala_id: str, corpo: Assistir):

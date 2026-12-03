@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     MANO_LACO: bool = True  # the Mano a Mano's rooms loop in the web app (off in the tests)
     GARRINCHA: bool = True  # the Garrincha (docs/features/garrincha.md); False hides it
     GARRINCHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
+    FIGURINHA: bool = False  # the Figurinha (docs/features/figurinha.md), off until playable
+    FIGURINHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_TORNEIO: bool = False  # the Mano's tournament (docs/features/mano-torneio.md)
     MANO_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     GARRINCHA_TORNEIO: bool = (

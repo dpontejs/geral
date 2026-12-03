@@ -76,6 +76,7 @@ class Sala:
         self.partida_desde = agora
         self.encerrada = False
         self.publica = False
+        self.aprova_entrada = False  # a private room's link lets in whoever has it
         self._nivel = bot
         self._rng = rng
         self._baralho = baralho

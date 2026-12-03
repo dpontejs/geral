@@ -22,8 +22,10 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 - **Sala:** 2 a 8 por link/código; sala nova de N jogadores sobre `Hub`/`SalaDeJogo` de
   `web/salas.py` (lista de jogadores e entrada como a da Prancheta, `web/prancheta.py`); sozinho =
   você + 3 adversários entre bots e fantasmas (só bots enquanto não houver fantasma guardado).
-  Quem sai ou cai continua com o último time, jogando sozinho até ser eliminado; `revanche` abre
-  sala nova com os mesmos jogadores. Lista de salas abertas como nos outros jogos. *(minha decisão)*
+  Quem sai ou cai continua com o último time, jogando sozinho até ser eliminado; `revanche` do
+  anfitrião recomeça na mesma sala com quem ficou. O anfitrião começa com ≥ 2; depois ninguém
+  entra. Sala privada: quem tem o link entra direto, sem aprovação (dev, 2026-12-03). Lista de
+  salas abertas como nos outros jogos.
 - **Rodada:** loja de 30 s em paralelo, depois a partida (~30 s). 5 vidas; perder custa 1; até
   sobrar um ou 8 rodadas (aí vence quem tem mais vida; empate → saldo de gols).
 - **Loja:** 10 moedas por rodada (sobra não acumula); 5 cartas sorteadas. Preços: toda carta
@@ -118,8 +120,9 @@ def jogar_loja(mesa, baralho, nivel, rng, semente, rodada, jogador) -> Mesa: ...
   /salas/{id}/acao` (204; `comprar {i}`, `vender {vaga}`, `mover {de, para}`, `trocar_loja`,
   `pronto`, `revanche`, `sair`), `GET /salas/{id}/eventos` (SSE). Erros como no Mano: 409 fase
   errada / sem moeda, 422 ação inválida, 404 sala.
-- **Páginas:** `/jogos/figurinha`, `/jogos/figurinha/s/{id}` (viva → jogo, encerrada → súmula).
-  Flag `FIGURINHA` (padrão `False`) até a última fatia.
+- **Páginas:** `/jogos/figurinha`, `/jogos/figurinha/s/{id}` (viva → jogo, encerrada → súmula),
+  nas fatias 4–5; a fatia 3 é só a API (`comecar` do anfitrião). Flag `FIGURINHA` (padrão `False`)
+  até a última fatia.
 - **Banco:** `figurinha_sumulas` e `figurinha_fantasmas` (time por rodada), só `CREATE`.
 - **Cena:** `figurinha-cena.js` sobre `palco-3d.js` (fatia 0) e as peças comuns; chute e goleiro do Mano.
 
