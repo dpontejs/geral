@@ -793,6 +793,8 @@ class SalaDeDois:
             "revanche": {"voce": False, "outro": False},
             "pedido": None,
             "selecao": {**foto["selecao"], "bloqueado": None} if foto["selecao"] else None,
+            # each player's role in the turn (the scene puts each man in his place)
+            "papeis": [self._papel(j.id) for j in self._jogadores],
         }
 
     def _estados(self, agora: datetime) -> list[Evento]:

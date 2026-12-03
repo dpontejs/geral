@@ -78,6 +78,7 @@ async def test_espectador_nao_ve_escolha_antes_do_resultado(tmp_path):
         await m.agir(sala, criada["token"], **acao)
         visto = await m.foto(sala, caio)
         assert visto["escolha"] is None and "789" not in json.dumps(visto)
+        assert sorted(visto["papeis"]) == ["batedor", "goleiro"]
         m.andar(CORRIDA.total_seconds())
         m.andar((JANELA + FOLGA).total_seconds())
         lidos = await ouvinte.ate(lambda tipo, _: tipo == "cobranca")
