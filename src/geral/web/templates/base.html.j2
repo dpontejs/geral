@@ -93,7 +93,7 @@ nav a.cta:hover { background: var(--lamp); color: var(--ink); }
 .wall > .wrap { position: relative; }
 .hero .wrap { display: flex; flex-direction: column; gap: 24px; padding-block: 40px 48px; }
 .hero h1 { font-size: clamp(52px, 9vw, 124px); color: #fff; text-shadow: 5px 5px 0 var(--turf); }
-.hero .lead { margin: 0; max-width: none; font-size: 19px; background: var(--paper); padding: 14px 18px; border: 3px solid var(--turf); }
+.hero .lead { margin: 0; max-width: none; color: #fff; font-weight: 700; font-size: 19px; text-shadow: var(--on-grass); }
 .scoreboard { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .5fr) minmax(0, 1.4fr); border: 10px solid var(--turf); box-shadow: inset 0 0 0 3px #000, var(--cartaz); }
 .scoreboard > div { min-width: 0; border-right: 6px solid #000; }
 .scoreboard > div:last-child { border-right: 0; }
@@ -197,8 +197,8 @@ section.block .wrap { padding-block: 8px 52px; }
 .intervalo.wall .wrap { padding-bottom: 64px; }
 .intervalo.wall::before { display: none; } /* the circle would cross the intro text */
 .intervalo.wall h2 { color: #fff; text-shadow: 4px 4px 0 var(--turf); }
-/* small text on paper, as the hero's lead: light text on the stripes failed contrast */
-.intervalo.wall .head p { background: var(--paper); color: var(--ink); border: 3px solid var(--turf); padding: 10px 14px; }
+/* text on the stripes: white, bold and 19px (large text, 3:1); white on the light stripe is 4.4:1 */
+.intervalo.wall .head p { color: #fff; font-weight: 700; font-size: 19px; text-shadow: var(--on-grass); }
 .intervalo .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
 .mini { padding: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--on-board); border: 8px solid var(--turf); min-width: 0; }
 .mini .lamp.tag { font-size: 15px; opacity: .75; }
@@ -206,7 +206,7 @@ section.block .wrap { padding-block: 8px 52px; }
 .mini p { margin: 0; font-size: 15px; flex: 1; }
 .play-card { text-decoration: none; }
 .play-card:hover { border-color: var(--ticket); }
-.intervalo .head .more { color: var(--turf); font-weight: 700; white-space: nowrap; }
+.intervalo .head .more { color: #fff; text-decoration: underline; font-weight: 700; white-space: nowrap; }
 .mini .go { margin-top: auto; font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--lamp); }
 
 footer { background: var(--turf); color: var(--on-turf); }
@@ -245,14 +245,13 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
   nav a[href="/"], nav a[href="/pedir"] { display: none; }
   .edition-head .wrap { gap: 12px; padding-block: 12px 24px; }
   .edition-head h1 { font-size: 40px; }
-  .edition-head .lead { font-size: 16px; padding: 10px 12px; }
   .edition-body .wrap { padding-block: 16px 40px; }
 }
 
 /* página da edição */
 .edition-head .wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding-block: 28px 44px; }
 .edition-head h1 { font-size: clamp(44px, 7vw, 88px); color: #fff; text-shadow: 5px 5px 0 var(--turf); }
-.edition-head .lead { margin: 0; align-self: stretch; max-width: none; font-size: 18px; background: var(--paper); padding: 12px 16px; border: 3px solid var(--turf); }
+.edition-head .lead { margin: 0; max-width: none; color: #fff; font-weight: 700; font-size: 19px; text-shadow: var(--on-grass); align-self: stretch; }
 .edition-head .btn { background: var(--ticket); color: var(--ink); }
 .back { font: 800 17px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; color: #fff; text-decoration: none; padding: 10px 0; text-shadow: var(--on-grass); }
 .back:hover { color: var(--lamp); }

@@ -22,7 +22,7 @@ from geral.games.mano.times import TIMES
 from geral.games.mano.tipos import Nivel
 from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.prancheta.tipos import normalizar
-from geral.games.salas import ErroSala, Evento
+from geral.games.salas import CHAT_INTERVALO, ErroSala, Evento, texto_do_chat
 
 PRAZO_ESCOLHA = timedelta(seconds=10)  # to lock each choice
 AUSENCIA = timedelta(seconds=30)  # with no events connection for this long: loses by W.O.
@@ -69,6 +69,7 @@ class _Jogador:
     conexoes: int = 0
     ultima_acao: datetime | None = None
     ultimo_cursor: datetime | None = None
+    ultimo_chat: datetime | None = None
     revanche: bool = False
     escolheu: bool = True  # the selection: the team is locked
     pronto: bool = True  # the selection: the kit too, ready to play
@@ -268,6 +269,8 @@ class SalaDeDois:
             raise ErroSala(409, "room is over")
         if jogador >= len(self._jogadores):
             raise ErroSala(409, "waiting for the host")
+        if acao.get("tipo") == "chat":  # its own limit: talking never costs a move
+            return self._chat(self._jogadores[jogador], acao, agora)
         acoes = {
             **self._acoes(),
             "revanche": self._revanche,
@@ -296,6 +299,18 @@ class SalaDeDois:
         else:
             j.ultima_acao = agora
         return eventos
+
+    def _chat(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        texto = texto_do_chat(acao.get("texto"))
+        if texto is None:
+            raise ErroSala(422, "message must have 1 to 200 characters")
+        if j.ultimo_chat and agora - j.ultimo_chat < CHAT_INTERVALO:
+            raise ErroSala(429, "talking too fast")
+        j.ultimo_chat = agora
+        evento = self._evento("chat", {"jogador": j.id, "apelido": j.apelido, "texto": texto})
+        if tem_palavrao(texto):  # like the Prancheta's guesses: only who sent it sees it
+            evento.para = j.id
+        return [evento]
 
     def _exigir(self, jogador: int, fase: str, papel: str) -> None:
         if self._fase != fase:

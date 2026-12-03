@@ -135,3 +135,15 @@ async def test_privada_pede_ao_anfitriao_e_publica_aparece_nas_abertas(tmp_path)
         assert [(s["jogo"], s["id"], s["anfitriao"]) for s in abertas] == [
             ("garrincha", publica["id"], "Cris")
         ]
+
+
+@assincrono
+async def test_chat_pela_api(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana", time="flamengo", bot="facil")).json()
+        ouvinte = await m.ouvir(criada["id"], criada["token"])
+        sala, token = criada["id"], criada["token"]
+        r = await m.post(f"/salas/{sala}/acao", token=token, tipo="chat", texto="vai")
+        assert r.status_code == 204
+        lidos = await ouvinte.ate(lambda tipo, _: tipo == "chat")
+        assert lidos[-1][1]["texto"] == "vai"

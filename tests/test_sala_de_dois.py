@@ -198,3 +198,44 @@ def test_na_lista_so_publica_esperando_gente():
     com_bot.publica = True
     com_bot.entrar("Ana", T0, "flamengo")
     assert com_bot.na_lista() is None
+
+
+# --- chat ---
+
+
+def _dupla() -> Par:
+    sala = _sala()
+    sala.entrar("Ana", T0, "flamengo")
+    sala.entrar("Bia", T0, "abc")
+    return sala
+
+
+def test_chat_vai_para_todos_com_apelido():
+    sala = _dupla()
+    eventos = sala.agir(1, {"tipo": "chat", "texto": "  boa sorte "}, T0)
+    assert [(e.tipo, e.para) for e in eventos] == [("chat", None)]
+    assert eventos[0].dados["jogador"] == 1 and eventos[0].dados["apelido"] == "Bia"
+    assert eventos[0].dados["texto"] == "boa sorte"
+
+
+def test_chat_nao_gasta_a_vez_de_agir():
+    sala = _dupla()
+    sala.agir(0, {"tipo": "chat", "texto": "vai"}, T0)
+    with pytest.raises(ErroSala) as erro:  # the chat's own limit
+        sala.agir(0, {"tipo": "chat", "texto": "de novo"}, T0 + timedelta(seconds=0.5))
+    assert erro.value.status == 429
+    sala.agir(0, {"tipo": "chat", "texto": "agora sim"}, T0 + timedelta(seconds=1))
+
+
+def test_chat_com_palavrao_so_volta_para_quem_mandou():
+    sala = _dupla()
+    eventos = sala.agir(0, {"tipo": "chat", "texto": "que merda"}, T0)
+    assert [(e.tipo, e.para) for e in eventos] == [("chat", 0)]
+
+
+@pytest.mark.parametrize("texto", ["", "   ", "x" * 201, None])
+def test_chat_invalido_422(texto):
+    sala = _dupla()
+    with pytest.raises(ErroSala) as erro:
+        sala.agir(0, {"tipo": "chat", "texto": texto}, T0)
+    assert erro.value.status == 422

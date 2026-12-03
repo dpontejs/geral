@@ -1341,3 +1341,38 @@ def test_partida_sem_ninguem_fecha_com_a_sumula():
     assert not sala.encerrada
     sala.agir(1, SAIR, em(3))
     assert sala.encerrada
+
+
+# --- chat ---
+
+
+def chat(texto: str) -> dict:
+    return {"tipo": "chat", "texto": texto}
+
+
+def test_chat_no_lobby_vai_para_todos():
+    sala, _ = sala_com(3)
+    eventos = sala.agir(2, chat("bora"), em(0))
+    assert [(e.tipo, e.para, e.exceto) for e in eventos] == [("chat", None, None)]
+    assert eventos[0].dados["jogador"] == 2 and eventos[0].dados["texto"] == "bora"
+
+
+def test_chat_com_a_palavra_ou_palavrao_so_volta_para_quem_mandou():
+    sala, _ = em_desenho()
+    for i, texto in enumerate(["é bicicleta de costas!", "que merda", "BICICLETA"]):
+        eventos = sala.agir(1, chat(texto), em(2 + 2 * i))  # even who draws can't give it away
+        assert [(e.tipo, e.para) for e in eventos] == [("chat", 1)]
+    eventos = sala.agir(2, chat("sei não"), em(10))
+    assert [(e.tipo, e.para) for e in eventos] == [("chat", None)]
+
+
+def test_chat_invalido_ou_rapido_demais():
+    sala, _ = sala_com(3)
+    for acao in [chat("x" * 201), chat("  "), {"tipo": "chat"}]:
+        with pytest.raises(ErroSala) as excinfo:
+            sala.agir(2, acao, em(0))
+        assert _status(excinfo) == 422
+    sala.agir(2, chat("oi"), em(0))
+    with pytest.raises(ErroSala) as excinfo:
+        sala.agir(2, chat("oi de novo"), em(0.5))
+    assert _status(excinfo) == 429

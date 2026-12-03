@@ -17,6 +17,7 @@ from geral.games.garrincha.sala import Sala
 from geral.games.mano.tipos import Nivel
 from geral.web.salas import (
     AcaoAceitar,
+    AcaoChat,
     AcaoCursor,
     AcaoPronto,
     AcaoRecusar,
@@ -80,7 +81,8 @@ Acao = Annotated[
     | AcaoCursor
     | AcaoTime
     | AcaoUniforme
-    | AcaoPronto,
+    | AcaoPronto
+    | AcaoChat,
     Field(discriminator="tipo"),
 ]
 
