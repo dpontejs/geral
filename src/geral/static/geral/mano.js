@@ -4,6 +4,7 @@
 // screen from it: the kick being chosen, the run-up already under way, the end. The 3D scene is
 // mano-cena.js; the screens around it (create, join, waiting, the end) are drawn here. My token
 // for the room stays in localStorage (`mano:<id>`).
+import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
 import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
@@ -292,20 +293,12 @@ function telaEntrar(erro = "") {
   });
 }
 
-// The stands (docs/features/espectador.md): a nickname, and a private room's link is enough;
-// a public room asks the players.
+// The stands (arquibancada.js): a nickname, and a private room's link is enough; a public room
+// asks the players.
 function telaAssistir(nota = "") {
   tela = "assistir";
   palcoCena.hidden = true;
-  palco.innerHTML = palco.__html = `<div class="espera so">
-    <form class="ticket" id="mn-assistir">
-      <h2>Assistir da arquibancada</h2>
-      <p>${nota ? `${esc(nota)} ` : ""}${PUBLICA ? "Escolha um apelido e peça um lugar: um dos jogadores deixa." : "Escolha um apelido e sente atrás do gol."} Dá para falar no chat.</p>
-      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
-      <p class="pr-erro" role="alert" hidden></p>
-      <button class="btn lamp-btn" type="submit">${PUBLICA ? "Pedir para assistir" : "Assistir"}</button>
-    </form>
-  </div>`;
+  palco.innerHTML = palco.__html = htmlAssistir({ publica: PUBLICA, nota });
   $("#mn-assistir").addEventListener("submit", async (e) => {
     e.preventDefault();
     const botao = e.target.querySelector("[type=submit]");
@@ -320,55 +313,23 @@ function telaAssistir(nota = "") {
     if (dados?.erro === "too many spectators") return aviso("Arquibancada lotada", "Já tem 20 pessoas assistindo essa partida.");
     botao.disabled = false;
     const p = $(".pr-erro");
-    p.textContent = ERROS[dados?.erro] || (dados?.erro === "room is over" ? "A partida já acabou." : "Não deu para entrar. Tente de novo.");
+    p.textContent = erroAssistir(dados);
     p.hidden = false;
   });
 }
-// Asked to watch a public room: waiting for one of the players.
 function telaPedidoEspectador() {
   tela = "pedido";
   palcoCena.hidden = true;
-  const html = `<div class="espera so"><div class="ticket mn-espera" role="status">
-    <h2>Pedido enviado</h2>
-    <p>Você pediu para assistir. Quando um dos jogadores deixar, você senta na arquibancada.</p>
-    <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
-    <p class="fine">Deixe esta página aberta.</p>
-  </div></div>`;
-  if (palco.__html !== html) palco.innerHTML = palco.__html = html;
+  if (palco.__html !== HTML_PEDIDO) palco.innerHTML = palco.__html = HTML_PEDIDO;
 }
-// The stands between matches: the players are picking teams, or waiting for the second one.
 function telaArquibancada(titulo, texto) {
   tela = "arquibancada";
   palcoCena.hidden = true;
   sairBox.hidden = false;
-  const html = `<div class="espera so"><div class="ticket mn-espera" role="status"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p></div></div>`;
+  const html = htmlEntrePartidas(titulo, texto);
   if (palco.__html !== html) palco.innerHTML = palco.__html = html;
 }
-
-// The players' side of the stands: who asks to watch (a public room) and how many watch.
-const arquibancada = document.createElement("div");
-arquibancada.className = "mn-arquibancada";
-palco.after(arquibancada);
-function caixaEspectadores() {
-  const lista = est?.espectadores || [];
-  const vendo = lista.filter((e) => !e.pendente).length;
-  const pedidos = assistindo() ? [] : lista.filter((e) => e.pendente);
-  const html =
-    (vendo ? `<p class="fine">${vendo === 1 ? "1 pessoa" : `${vendo} pessoas`} na arquibancada</p>` : "") +
-    pedidos
-      .map(
-        (e) => `<div class="mn-pedido" role="group" aria-label="Pedido para assistir"><p><b>${esc(e.apelido)}</b> quer assistir.</p>
-        <div class="acoes"><button class="btn lamp-btn" type="button" data-esp="${e.id}" data-resposta="aceitar_espectador">Deixar</button><button class="btn secondary" type="button" data-esp="${e.id}" data-resposta="recusar_espectador">Não</button></div></div>`,
-      )
-      .join("");
-  if (arquibancada.__html !== html) arquibancada.innerHTML = arquibancada.__html = html;
-}
-arquibancada.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-resposta]");
-  if (!b) return;
-  b.disabled = true;
-  await acao(b.dataset.resposta, { espectador: Number(b.dataset.esp) });
-});
+const arquibancada = criarCaixa(palco, acao);
 
 function aviso(titulo, texto) {
   tela = "aviso";
@@ -805,7 +766,7 @@ function receber(tipo, d) {
     if (est.jogadores?.[1 - est.voce]?.bot) $("#mn-tipo-sala").textContent = "Partida contra o bot."; // not "private"
     recebido = performance.now();
     tentativas = 0;
-    caixaEspectadores();
+    arquibancada.mostrar(est);
     if (assistindo()) chat.mostrar(est.fase !== "espectador_pedido"); // talks once let in
     return render();
   }
