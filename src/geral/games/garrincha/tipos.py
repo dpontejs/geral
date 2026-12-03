@@ -21,3 +21,11 @@ class Posse(BaseModel):
     atacante: int  # the room's player 0 or 1
     duelos: list[Duelo]
     chute: Lance | None = None  # the finish, when the attacker got past both
+
+
+class Zagueiro(BaseModel):
+    """A man in front of the finish: ``x`` of the goal his stretch is centred on, ``d`` metres
+    off the goal line (the ball is 16 m out)."""
+
+    x: int
+    d: int

@@ -8,6 +8,7 @@ import pytest
 
 from geral.games.garrincha import sala as sala_mod
 from geral.games.garrincha.sala import CORRIDA, DRIBLE, RESULTADO_GOL, VOO, Sala
+from geral.games.garrincha.tipos import Zagueiro
 from geral.games.sala_de_dois import AUSENCIA, PRAZO_ESCOLHA
 from geral.games.salas import ErroSala
 
@@ -25,7 +26,9 @@ def ana_ataca_primeiro(monkeypatch):
 def zagueiros_longe_do_gol(monkeypatch):
     """The defenders at the finish stand on the right, away from GOL's low left aim."""
     monkeypatch.setattr(
-        sala_mod, "zagueiros_no_chute", lambda duelos, rng: [850] * (len(duelos) - 1)
+        sala_mod,
+        "zagueiros_no_chute",
+        lambda duelos, rng: [Zagueiro(x=850, d=5)] * (len(duelos) - 1),
     )
 
 
@@ -97,11 +100,11 @@ def test_chute_tem_zagueiros_na_foto():
     assert j.foto(0)["bloqueio"] == []
     j.duelo("esquerda", "direita")
     j.duelo("caneta", "direita")
-    assert j.foto(0)["bloqueio"] == j.foto(1)["bloqueio"] == [850]
+    assert j.foto(0)["bloqueio"] == j.foto(1)["bloqueio"] == [{"x": 850, "d": 5}]
     j.agir(0, "chute", alvo=[850, 100], barra=500)
     fin = next(e for e in j.agir(1, "defesa", lado="esquerda") if e.tipo == "finalizacao")
     assert fin.dados["lance"]["resultado"] == "barreira"
-    assert j.foto(0)["fase"] == "resultado" and j.foto(0)["bloqueio"] == [850]
+    assert j.foto(0)["fase"] == "resultado" and j.foto(0)["bloqueio"] == [{"x": 850, "d": 5}]
 
 
 def test_roubo_passa_a_vez():
