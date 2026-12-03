@@ -54,7 +54,7 @@
     function receber(d) {
       const li = document.createElement("li");
       const quem = document.createElement("b");
-      quem.textContent = souEu(d.jogador) ? "Você" : d.apelido;
+      quem.textContent = `${souEu(d.jogador) ? "Você" : d.apelido}${d.espectador ? " (arquibancada)" : ""}`;
       li.append(quem, `: ${d.texto}`);
       const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
       lista.append(li);

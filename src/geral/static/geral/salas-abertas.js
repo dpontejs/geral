@@ -1,5 +1,5 @@
 // The open rooms list (docs/features/salas-abertas.md): the public rooms of the live games that
-// wait for someone. A light poll while the tab is visible; no live events of its own.
+// wait for someone, and their matches on to watch. A light poll while the tab is visible; no live events of its own.
 (() => {
   const caixa = document.querySelector("[data-salas-abertas]");
   if (!caixa) return;
@@ -22,8 +22,8 @@
       : `<li><a href="${esc(s.link)}">
       ${jogo ? "" : `<span class="jogo">${esc(s.titulo)}</span>`}
       <b class="anf">${esc(s.anfitriao)}</b>
-      <span class="info">${s.time ? `${esc(s.time)} · ` : ""}${ha(s.aberta_ha)}</span>
-      <span class="go">Entrar →</span></a></li>`;
+      <span class="info">${s.time ? `${esc(s.time)} · ` : ""}${s.assistir ? "partida rolando" : ha(s.aberta_ha)}</span>
+      <span class="go">${s.assistir ? "Assistir →" : "Entrar →"}</span></a></li>`;
   async function buscar() {
     if (document.hidden) return;
     try {
