@@ -272,3 +272,9 @@ def test_bola_roubada_sai_do_pe_e_nao_volta():
     )
     assert r[0] == [0, 1, 1, 1]
     assert r[1][0] == 0 and r[1][1] == 1 and r[1][2] < 1 and r[1][3] == 0
+
+
+def test_bola_bloqueada_bate_no_zagueiro_mais_perto_de_onde_ia():
+    perto, longe = {"x": 300, "d": 7}, {"x": 700, "d": 4}
+    assert _rodar(f"c.zagueiroAtingido({json.dumps([perto, longe])}, [320, 200])") == perto
+    assert _rodar(f"c.zagueiroAtingido({json.dumps([perto, longe])}, [650, 200])") == longe

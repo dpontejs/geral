@@ -5,6 +5,7 @@ from random import Random
 import pytest
 
 from geral.games.garrincha.regras import (
+    COBERTURA,
     FAIXA_LIMPO,
     chegou_limpo,
     duelar,
@@ -12,7 +13,7 @@ from geral.games.garrincha.regras import (
     finalizar,
     zagueiros_no_chute,
 )
-from geral.games.garrincha.tipos import Duelo
+from geral.games.garrincha.tipos import Duelo, Zagueiro
 from geral.games.mano.regras import faixa_boa
 from geral.games.mano.tipos import Chute
 
@@ -79,29 +80,48 @@ def test_zagueiros_um_se_limpo_dois_se_apertado():
         um = zagueiros_no_chute(LIMPO, Random(semente))
         dois = zagueiros_no_chute([_duelo("limpo"), _duelo("apertado")], Random(semente))
         assert len(um) == 1 and len(dois) == 2
-        assert all(100 <= x <= 900 for x in um + dois)
+
+
+def test_zagueiros_variam_de_lugar_sem_um_dentro_do_outro():
+    apertado = [_duelo("limpo"), _duelo("apertado")]
+    todos = [zagueiros_no_chute(apertado, Random(s)) for s in range(300)]
+    for a, b in todos:
+        assert abs(a.x - b.x) > COBERTURA[a.d][0] + COBERTURA[b.d][0]
+    zs = [z for par in todos for z in par]
+    assert all(60 <= z.x <= 940 and z.d in COBERTURA for z in zs)
+    assert {z.d for z in zs} == set(COBERTURA)  # sometimes nearer the ball, sometimes the line
+    assert any(z.x < 150 for z in zs) and any(z.x > 850 for z in zs)  # by the posts too
+
+
+def _no_meio(d: int) -> list[Zagueiro]:
+    return [Zagueiro(x=500, d=d)]
 
 
 def test_chute_baixo_no_trecho_bate_no_zagueiro():
     for semente in range(20):
         lance = finalizar(
-            Chute(alvo=(500, 100), barra=500), "esquerda", LIMPO, Random(semente), [500]
+            Chute(alvo=(500, 100), barra=500), "esquerda", LIMPO, Random(semente), _no_meio(5)
         )
         assert lance.resultado == "barreira"
 
 
-def test_chute_alto_passa_por_cima():
+def test_chute_alto_passa_por_cima_so_do_zagueiro_perto_da_linha():
     for semente in range(20):
-        lance = finalizar(
-            Chute(alvo=(500, 900), barra=500), "esquerda", LIMPO, Random(semente), [500]
+        alto = Chute(alvo=(500, 920), barra=500)
+        assert finalizar(alto, "esquerda", LIMPO, Random(semente), _no_meio(5)).resultado == "gol"
+        assert (
+            finalizar(alto, "esquerda", LIMPO, Random(semente), _no_meio(8)).resultado == "barreira"
         )
-        assert lance.resultado == "gol"
 
 
 def test_chute_fora_do_trecho_segue():
     for semente in range(20):
         lance = finalizar(
-            Chute(alvo=(150, 100), barra=500), "direita", LIMPO, Random(semente), [700]
+            Chute(alvo=(150, 100), barra=500),
+            "direita",
+            LIMPO,
+            Random(semente),
+            [Zagueiro(x=700, d=5)],
         )
         assert lance.resultado == "gol"
 

@@ -23,7 +23,7 @@ from geral.games.garrincha.regras import (
     finalizar,
     zagueiros_no_chute,
 )
-from geral.games.garrincha.tipos import Bote, Drible, Duelo, Posse
+from geral.games.garrincha.tipos import Bote, Drible, Duelo, Posse, Zagueiro
 from geral.games.mano.tipos import Chute, Lado, Lance, Nivel
 from geral.games.sala_de_dois import PRAZO_ESCOLHA, SalaDeDois
 from geral.games.salas import ErroSala, Evento
@@ -64,7 +64,7 @@ class Sala(SalaDeDois):
         self._lado: Lado | None = None
         self._lance: Lance | None = None  # the current possession's finish
         self._chute_em: datetime | None = None
-        self._bloqueio: list[int] = []  # the defenders in front of the finish (x of the goal)
+        self._bloqueio: list[Zagueiro] = []  # the defenders in front of the finish
         super().__init__(id, bot, agora, rng, apelido_bot, time_bot, selecao)
 
     def _acoes(self) -> dict[str, Callable[[int, dict, datetime], list[Evento]]]:
@@ -279,7 +279,11 @@ class Sala(SalaDeDois):
             "duelos": [d.model_dump() for d in self._duelos] if em_posse else [],
             "limpo": chegou_limpo(self._duelos) if self._fase in ("chute", "resultado") else None,
             "chute_em": self._chute_em.isoformat() if self._chute_em else None,
-            "bloqueio": self._bloqueio if self._fase in ("chute", "resultado") else [],
+            "bloqueio": (
+                [z.model_dump() for z in self._bloqueio]
+                if self._fase in ("chute", "resultado")
+                else []
+            ),
             "travou": travou,
             "escolha": escolha,
             "ultimo": (

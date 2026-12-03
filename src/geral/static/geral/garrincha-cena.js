@@ -60,8 +60,10 @@ const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
 const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
 
 const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA", barreira: "BLOQUEADO" };
-// The men in front of the finish (regras.py zagueiros_no_chute), 5 m off the line.
-const Z_BLOQUEIO = 5;
+// The men in front of the finish (regras.py zagueiros_no_chute): {x, d}, d metres off the line.
+
+/** The man a blocked shot hits: the one whose stretch is nearest where it was going. */
+export const zagueiroAtingido = (bloqueio, onde) => bloqueio.reduce((a, z) => (Math.abs(z.x - onde[0]) < Math.abs(a.x - onde[0]) ? z : a));
 
 /** The board's sign for a finish: over the crossbar (y past it) is "ISOLOU". */
 export function letreiroDoLance(lance) {
@@ -564,16 +566,16 @@ export function criarCena(el, { papel = "atacante" } = {}) {
 
   /** The men in front of the finish, standing on the line from the ball to their stretch. */
   function porBloqueio(m, marca) {
-    const xs = marca && (m.fase === "chute" || m.fase === "resultado") ? m.bloqueio ?? [] : [];
+    const lista = marca && (m.fase === "chute" || m.fase === "resultado") ? m.bloqueio ?? [] : [];
     bloqueadores.forEach((j, i) => {
-      const c = xs[i];
-      j.grupo.visible = c != null;
-      if (c == null) return;
-      const k = (marca.z - Z_BLOQUEIO) / marca.z;
-      const x = marca.x + (golParaMundo(c, 0).x - marca.x) * k;
+      const z = lista[i];
+      j.grupo.visible = Boolean(z);
+      if (!z) return;
+      const k = (marca.z - z.d) / marca.z;
+      const x = marca.x + (golParaMundo(z.x, 0).x - marca.x) * k;
       descansar(j);
-      j.grupo.position.set(x, j.quadril, Z_BLOQUEIO);
-      j.grupo.rotation.set(0, Math.atan2(marca.x - x, marca.z - Z_BLOQUEIO), 0);
+      j.grupo.position.set(x, j.quadril, z.d);
+      j.grupo.rotation.set(0, Math.atan2(marca.x - x, marca.z - z.d), 0);
     });
   }
 
@@ -588,7 +590,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const tGolpe = m.chute_em;
     const t0 = tGolpe - CORRIDA;
     const tChute = tGolpe - 250;
-    const voo = planejarVoo(m.lance, bolaEm, { ms: VOO, zParede: Z_BLOQUEIO + 0.25 });
+    const parede = m.lance.resultado === "barreira" && m.bloqueio?.length ? zagueiroAtingido(m.bloqueio, m.lance.onde).d + 0.25 : null;
+    const voo = planejarVoo(m.lance, bolaEm, { ms: VOO, zParede: parede });
     const tl = {
       t0,
       tChute,
