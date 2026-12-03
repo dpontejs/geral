@@ -63,6 +63,7 @@ function gravar(id, valor) {
   }
 }
 function esquecer() {
+  chat.mostrar(false);
   try {
     localStorage.removeItem(chave(SALA));
   } catch {
@@ -70,6 +71,7 @@ function esquecer() {
   }
 }
 let eu = SALA ? ler(SALA) : null; // {jogador, token}
+const chat = geralChat({ enviar: (texto) => acao("chat", { texto }), souEu: (id) => id === eu?.jogador });
 
 async function postar(caminho, corpo) {
   try {
@@ -695,6 +697,7 @@ function render() {
 }
 
 function receber(tipo, d) {
+  if (tipo === "chat") return chat.receber(d);
   if (tipo === "estado") {
     est = d;
     recebido = performance.now();
@@ -723,9 +726,10 @@ function receber(tipo, d) {
   }
 }
 
-const EVENTOS = ["estado", "cobranca_inicio", "cobranca", "fim", "recusado", "chave", "novo_torneio"];
+const EVENTOS = ["chat", "estado", "cobranca_inicio", "cobranca", "fim", "recusado", "chave", "novo_torneio"];
 function conectar() {
   pararFonte();
+  chat.mostrar(true);
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
   for (const t of EVENTOS) {
     fonte.addEventListener(t, (e) => {

@@ -44,6 +44,7 @@
     }
   };
   const esquecer = () => {
+    chat.mostrar(false);
     try {
       localStorage.removeItem(CHAVE);
     } catch {
@@ -51,6 +52,7 @@
     }
   };
   let eu = SALA ? ler() : null; // {jogador, token}
+  const chat = geralChat({ enviar: (texto) => acao("chat", { texto }), souEu: (id) => id === eu?.jogador, dica: "Fale com a sala. Mensagem com palavrão ou com a palavra do desenho só você vê." });
 
   async function postar(caminho, corpo) {
     try {
@@ -1028,6 +1030,7 @@
   function receber(tipoEvento, d) {
     if (tipoEvento === "estado") return receberEstado(d);
     if (tipoEvento === "recusado") return recusado();
+    if (tipoEvento === "chat") return chat.receber(d);
     if (!est || d.seq <= seq) return; // already in the last `estado`
     seq = d.seq;
     if (tipoEvento === "fim") return; // the `estado` just before it already shows the end
@@ -1049,9 +1052,10 @@
       return telaAoVivo();
     }
   }
-  const EVENTOS = ["estado", "traco", "balde", "desfazer", "limpar", "chute", "acerto", "trave", "dica", "pulou", "recusado", "fim"];
+  const EVENTOS = ["chat", "estado", "traco", "balde", "desfazer", "limpar", "chute", "acerto", "trave", "dica", "pulou", "recusado", "fim"];
   function conectar() {
     pararFonte();
+    chat.mostrar(true);
     fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
     for (const t of EVENTOS) {
       fonte.addEventListener(t, (e) => {

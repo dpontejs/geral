@@ -576,3 +576,14 @@ async def test_criar_sem_dizer_e_privada(tmp_path):
         r = await m.post("/salas", apelido="Ana", time="flamengo", modo="penaltis")
         foto = await m.foto(r.json()["id"], r.json()["token"])
         assert foto["publica"] is False
+
+
+@assincrono
+async def test_chat_chega_aos_dois(tmp_path):
+    async with mesa(tmp_path) as m:
+        sala, tokens = await m.dupla(presentes=False)
+        bia = await m.ouvir(sala, tokens[1])
+        assert (await m.agir(sala, tokens[0], "chat", texto="boa sorte")).status_code == 204
+        lidos = await bia.ate(lambda tipo, _: tipo == "chat")
+        assert lidos[-1][1]["apelido"] == "Ana" and lidos[-1][1]["texto"] == "boa sorte"
+        assert (await m.agir(sala, tokens[0], "chat", texto="x" * 201)).status_code == 422

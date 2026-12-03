@@ -541,3 +541,22 @@ select.chip { appearance: auto; }
 .salas-abertas .escudos { display: inline-flex; gap: 4px; align-self: center; }
 .salas-abertas .escudos img { width: 48px; height: 48px; image-rendering: pixelated; } /* the 16-bit crests, 1:1 */
 .salas-abertas .vazia { font-size: 15px; opacity: .85; padding: 4px 0; }
+
+/* the online rooms' chat (chat.js): a button in the corner, the panel above it */
+.chat { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.chat[hidden] { display: none; }
+.chat-abrir { font: 900 18px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; background: var(--ticket); color: var(--ink); border: 3px solid var(--ink); padding: 10px 16px; min-height: 44px; cursor: pointer; box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); display: inline-flex; align-items: center; gap: 8px; }
+.chat-novas { background: var(--ink); color: var(--lamp); font: 900 14px/1 var(--display); padding: 4px 6px 3px; min-width: 1.4em; text-align: center; }
+.chat-novas[hidden] { display: none; }
+.chat-painel { width: min(340px, calc(100vw - 32px)); height: min(380px, 55vh); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, .35); }
+.chat-painel[hidden] { display: none; }
+.chat-painel h3 { margin: 0; font: 900 16px/1 var(--display); text-transform: uppercase; letter-spacing: .1em; padding: 6px 6px 5px 10px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; align-items: center; }
+.chat-fechar { border: 0; background: none; color: var(--ink); font: 900 24px/1 var(--display); width: 32px; height: 32px; cursor: pointer; }
+.chat-painel ol { list-style: none; margin: 0; padding: 6px 10px 8px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.chat-painel ol::before { content: ""; margin-top: auto; } /* newest at the bottom */
+.chat-painel li.sis { color: var(--ink-soft); font-style: italic; font-size: 14px; }
+.chat-painel form { display: flex; gap: 6px; padding: 6px; border-top: 2px solid var(--ink); }
+.chat-painel input { flex: 1; min-width: 0; font: 16px var(--body); padding: 8px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+.chat-painel .btn { font-size: 16px; padding: 8px 12px; min-height: 40px; }
+.chat-aviso { margin: 0; padding: 0 10px; font-size: 13px; color: var(--ink-soft); }
+.chat-aviso:empty { display: none; }

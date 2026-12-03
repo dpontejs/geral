@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field, StrictBool
 from geral.games.prancheta import palavras
 from geral.games.prancheta.sala import ErroSala, Evento, Sala
 from geral.games.prancheta.tipos import Banco
-from geral.web.salas import listar
+from geral.web.salas import AcaoChat, listar
 from geral.web.sse import SEM_TOKEN as _SEM_TOKEN
 from geral.web.sse import Fluxo as _Fluxo
 from geral.web.sse import SemToken as SemToken  # re-exported: the tests look for it here
@@ -169,7 +169,8 @@ Acao = Annotated[
     | Recusar
     | Dica
     | Pular
-    | NovaPartida,
+    | NovaPartida
+    | AcaoChat,
     Field(discriminator="tipo"),
 ]
 

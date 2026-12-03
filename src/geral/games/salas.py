@@ -1,6 +1,17 @@
 """What every online game's room hands to the rooms hub (`geral.web.salas`)."""
 
 from dataclasses import dataclass
+from datetime import timedelta
+
+CHAT_MAX = 200  # characters in one chat message
+CHAT_INTERVALO = timedelta(seconds=1)  # one chat message per player every this long
+
+
+def texto_do_chat(cru: object) -> str | None:
+    """A chat message stripped, or None when it is not text, empty or too long."""
+    if not isinstance(cru, str) or not 0 < len(cru.strip()) <= CHAT_MAX:
+        return None
+    return cru.strip()
 
 
 @dataclass

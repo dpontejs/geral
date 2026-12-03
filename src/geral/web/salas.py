@@ -100,6 +100,14 @@ class AcaoPronto(BaseModel):
     tipo: Literal["pronto"]
 
 
+class AcaoChat(BaseModel):
+    """The room's chat, in every online game: the room trims it and allows 200 characters."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["chat"]
+    texto: str = Field(max_length=1000)
+
+
 class SalaDeJogo(Protocol):
     """What a game's room offers the hub (the Mano a Mano's `Sala` is the reference)."""
 

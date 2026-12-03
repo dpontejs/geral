@@ -873,3 +873,13 @@ async def test_privada_continua_pedindo_e_nao_aparece(tmp_path):
         pedido = await _post(m, f"/salas/{criada['id']}/entrar", apelido="Bia")
         assert pedido.json()["pendente"] is True
         assert m.prancheta.abertas(m.relogio()) == []
+
+
+@assincrono
+async def test_chat_pela_api(tmp_path):
+    async with mesa(tmp_path) as m:
+        sala, tokens = await m.sala_com(2)
+        bia = await m.ouvir(sala, tokens[2])
+        assert (await m.agir(sala, tokens[1], "chat", texto="bora")).status_code == 204
+        lidos = await bia.ate(lambda tipo, _: tipo == "chat")
+        assert lidos[-1][1] == {**lidos[-1][1], "jogador": 1, "texto": "bora"}

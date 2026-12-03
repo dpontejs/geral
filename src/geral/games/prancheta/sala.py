@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.prancheta.tipos import Banco, Palavra, normalizar
+from geral.games.salas import CHAT_INTERVALO, texto_do_chat
 
 MAX_JOGADORES = 10
 MAX_PEDIDOS = 10  # requests waiting for the host's answer
@@ -69,6 +70,7 @@ class _Jogador:
     presente: bool = True
     acertou: bool = False
     ultimo_chute: datetime | None = None
+    ultimo_chat: datetime | None = None
     pedacos: deque = field(default_factory=deque)
 
 
@@ -242,6 +244,7 @@ class Sala:
             "desfazer": self._desfazer,
             "limpar": self._limpar,
             "chute": self._chute,
+            "chat": self._chat,
             "cartao": self._cartao,
             "tirar": self._tirar,
             "sair": self._sair,
@@ -367,11 +370,27 @@ class Sala:
         if veredito == "trave":
             return [self._evento("trave", {"texto": texto}, para=jogador.id)]
         dados = {"jogador": jogador.id, "texto": texto}
+        return [self._evento("chute", dados, para=jogador.id if self._entrega(texto) else None)]
+
+    def _entrega(self, texto: str) -> bool:
+        """A swear word, or the word being drawn (or an accepted form) inside the text."""
+        if tem_palavrao(texto):
+            return True
+        if self._fase != "desenho" or self._palavra is None:
+            return False
         normal = normalizar(texto)
-        entrega = tem_palavrao(texto) or any(
-            normalizar(alvo) in normal for alvo in (self._palavra.texto, *self._palavra.aceita)
-        )
-        return [self._evento("chute", dados, para=jogador.id if entrega else None)]
+        alvos = (self._palavra.texto, *self._palavra.aceita)
+        return any(normalizar(alvo) in normal for alvo in alvos)
+
+    def _chat(self, jogador: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        texto = texto_do_chat(acao.get("texto"))
+        if texto is None:
+            raise ErroSala(422, "message must have 1 to 200 characters")
+        if jogador.ultimo_chat and agora - jogador.ultimo_chat < CHAT_INTERVALO:
+            raise ErroSala(429, "talking too fast")
+        jogador.ultimo_chat = agora
+        dados = {"jogador": jogador.id, "apelido": jogador.apelido, "texto": texto}
+        return [self._evento("chat", dados, para=jogador.id if self._entrega(texto) else None)]
 
     def _acerto(self, jogador: _Jogador, agora: datetime) -> list[Evento]:
         assert self._palavra is not None
