@@ -498,10 +498,15 @@ class SalaDeDois:
         return self._estados(agora)
 
     def _uniforme(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        """A player's kit; `do_bot`: the bot's, picked by who plays against it."""
         self._na_selecao("uniforme")
-        j = self._jogadores[jogador]
-        if j.pronto:
+        if self._jogadores[jogador].pronto:
             raise ErroSala(409, "already ready")
+        if dados.get("do_bot"):
+            jogador = 1 - jogador
+            if not self._jogadores[jogador].bot:
+                raise ErroSala(409, "the other is not a bot")
+        j = self._jogadores[jogador]
         uniforme = dados.get("uniforme")
         if uniforme not in UNIFORMES:
             raise ErroSala(422, "unknown kit")

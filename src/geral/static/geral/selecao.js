@@ -223,6 +223,13 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     if (meu.pronto || lado === est.selecao.bloqueado || lado === meu.uniforme) return;
     enviar("uniforme", { uniforme: lado });
   }
+  // the bot's kit is picked by who plays against it, not on the same club's kit
+  const bloqueadoDoBot = (bot) => (lados()[eu()].time === bot.time ? lados()[eu()].uniforme : null);
+  function vestirBot(u) {
+    const bot = lados()[1 - eu()];
+    if (lados()[eu()].pronto || u === bloqueadoDoBot(bot) || u === bot.uniforme) return;
+    enviar("uniforme", { uniforme: u, do_bot: true });
+  }
 
   function tecla(e) {
     if (!ativo || e.target.closest("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -258,7 +265,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     } else if (sl === "confirmar") confirmar();
     else if (sl === "trocar" || sl === "voltar") destravar();
     else if (sl === "aleatorio") aleatorio();
-    else if (sl === "kit") vestir(valor);
+    else if (sl === "kit") (b.dataset.bot ? vestirBot(valor) : vestir(valor));
     else if (sl === "pronto") enviar("pronto");
   });
 
@@ -320,8 +327,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
 
   function kits(i) {
     const lado = lados()[i];
-    const meu = i === eu() && !lado.pronto;
-    const bloqueado = i === eu() ? est.selecao.bloqueado : null;
+    const doBot = lado.bot && !lados()[eu()].pronto; // the bot's kit: mine to pick
+    const meu = (i === eu() && !lado.pronto) || doBot;
+    const bloqueado = i === eu() ? est.selecao.bloqueado : doBot ? bloqueadoDoBot(lado) : null;
     return `<div class="sl-kits" role="group" aria-label="Uniforme">${["casa", "fora"]
       .map((u) => {
         const foco = u === lado.uniforme;
@@ -331,7 +339,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
         const classe = `sl-kit${aceso ? " foco" : ""}`;
         const travado = u === bloqueado ? ' aria-disabled="true" title="O outro já veste essa"' : "";
         return meu
-          ? `<button type="button" class="${classe}" data-sl="kit" data-valor="${u}" aria-pressed="${foco}"${travado}>${dentro}</button>`
+          ? `<button type="button" class="${classe}" data-sl="kit" data-valor="${u}"${doBot ? ' data-bot="1"' : ""} aria-pressed="${foco}"${travado}>${dentro}</button>`
           : `<div class="${classe}"${travado}>${dentro}</div>`;
       })
       .join("")}</div>`;

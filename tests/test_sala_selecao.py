@@ -272,3 +272,31 @@ def test_revanche_nao_trava_o_time_de_quem_criou(nova):
     sala.agir(0, {"tipo": "revanche"}, agora)
     ana = sala.foto(0, agora)["selecao"]["lados"][0]
     assert ana["cursor"] == "csa" and ana["time"] is None
+
+
+def test_quem_joga_contra_o_bot_escolhe_a_camisa_dele(nova):
+    sala = nova("facil")
+    sala.entrar("Ana", T0)
+    bot = _sel(sala)["lados"][1]["time"]
+    sala.agir(0, {"tipo": "time", "time": "csa" if bot != "csa" else "abc"}, T0)
+    assert _sel(sala)["lados"][1]["uniforme"] == "casa"
+    sala.agir(0, {"tipo": "uniforme", "uniforme": "fora", "do_bot": True}, T0 + PASSO)
+    assert [lado["uniforme"] for lado in _sel(sala)["lados"]] == ["casa", "fora"]
+    sala.agir(0, {"tipo": "pronto"}, T0 + PASSO * 2)  # ready: the kits are set
+    assert sala.foto(0, T0 + PASSO * 2)["fase"] in sala.EM_JOGO
+
+
+def test_camisa_do_bot_respeita_o_mesmo_clube(nova):
+    sala = nova("facil")
+    sala.entrar("Ana", T0)
+    sala.agir(0, {"tipo": "time", "time": _sel(sala)["lados"][1]["time"]}, T0)  # same club
+    acao = {"tipo": "uniforme", "uniforme": "casa", "do_bot": True}
+    assert _erro(sala, 0, acao, T0 + PASSO) == 409  # Ana wears it
+
+
+def test_camisa_do_outro_so_contra_o_bot(nova):
+    sala = _dupla(nova)
+    for jogador in (0, 1):
+        sala.agir(jogador, {"tipo": "time", "time": ("abc", "csa")[jogador]}, T0)
+    acao = {"tipo": "uniforme", "uniforme": "fora", "do_bot": True}
+    assert _erro(sala, 0, acao, T0 + PASSO) == 409
