@@ -63,9 +63,13 @@ concreto, lâmpadas amarelas) ficam.
    no gol a bola segue até o fundo, afunda um bolsão (`naRede`, `sacudirRede`) e cai por dentro
    apoiada na rede; com movimento reduzido o bolsão é menor. Traves redondas com cantos e o ferro
    do chão atrás.
-5. **Física cosmética e juice**: giro da bola, quique, bola na trave que volta, poeira/grama na
-   pisada e no chute, linhas de impacto, hit-stop/squash refinados, torcida reagindo. Rebote da
-   barreira com semente (hoje `Math.random` em `bola-3d.js`).
+5. **Física cosmética e juice** (`juice-3d.js`): bola com gomos e giro puro do relógio
+   (`giroDaBola`, no referencial do mundo), squash em pulso, hit-stop no batedor
+   (`tempoDoBatedor`: 25% por 50 ms, alcança em 200 ms; bola e goleiro intactos), torrões no chute
+   e poeira na pisada e na queda do goleiro, torcida pulando no shader (`reacaoDaTorcida`), trave
+   tremendo com estouro de papel (`tremorDaTrave`), rebote da barreira com semente. Movimento
+   reduzido: sem hit-stop, partículas, tremor, estouro na trave e torcida parada. O alívio do
+   goleiro virou as mãos na cabeça.
 
 ## Contratos
 

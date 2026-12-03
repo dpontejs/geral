@@ -16,6 +16,7 @@ import { planoMergulho } from "./mano-mergulho.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { aplicarCeu, COR, estouro, GOL, MARCA_PENALTI, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
 import { visual } from "./mano-visual.js";
+import { criarTorroes, nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
 import { alvoDoGoleiro, caminho, criarBola, DIST_BARREIRA, golParaMundo, mundoParaGol, naRede, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
 
 export { caminho, GOL, golParaMundo, mundoParaGol, prender, uniforme };
@@ -111,7 +112,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const gramado = montarGramado(cena, anisotropia);
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede } = montarGol(cena, anisotropia);
+  const { rede, gol: golMalha } = montarGol(cena, anisotropia);
+  const torroes = criarTorroes(cena);
   // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
   let estadio = montarEstadio(cena);
   let estadioChave = "{}";
@@ -254,6 +256,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     bolaMalha.rotation.set(0, 0, 0);
     estouroChute.visible = estouroGol.visible = false;
     estado.tremor = 0;
+    estado.reacao = null;
+    estado.nuvens = [];
+    golMalha.position.x = 0;
     ponharBatedor(d);
     rede.geometry.attributes.position.array.set(rede.userData.base);
     rede.geometry.attributes.position.needsUpdate = true;
@@ -363,7 +368,10 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
-      estadio.atualizar(performance.now()); // the flag, the flares, the rain
+      const agora = performance.now();
+      const r = estado.reacao;
+      estadio.atualizar(agora, r ? reacaoDaTorcida((agora - r.t0) / r.lento, r.resultado, { calmo }) : 0); // the flag, the flares, the rain, the crowd
+      torroes.mostrar(agora, estado.nuvens, camera);
       soltarPlacar();
       sombras.atualizar();
       // The goal's shake: the camera jolts for a moment, then goes back where it was.
@@ -835,7 +843,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
 
   // ---- the players' motion (animacao-3d.js) -----------------------------------------------
 
-  const animarBatedor = (t, tl) => moverBatedor(batedor, t, tl, { calmo });
+  // (the hit-stop: his pose all but stops on the ball for a beat; juice-3d.js)
+  const animarBatedor = (t, tl) => moverBatedor(batedor, tempoDoBatedor(t, tl.tGolpe, { calmo, lento: tl.lento }), tl, { calmo });
   const seguirMergulho = (k, T) => {
     estado.seguir = { k, T };
     posicionarCamera();
@@ -874,9 +883,30 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       estouroChute.scale.setScalar(0.22 + 0.3 * kf);
       estouroChute.material.opacity = 1 - kf * kf;
     }
+    if (!tl.nuvens) estado.nuvens = tl.nuvens = nuvensDoChute(tl, estado.bolaEm, { calmo });
     if (pose.fase === "depois") {
       const { dt } = pose;
       sacudirRede(voo, tl.lance.resultado, dt);
+      estado.reacao ??= { t0: fimVoo, resultado: tl.lance.resultado, lento };
+      if (!tl.caiu && quandoCai(tl) && t >= quandoCai(tl)) {
+        tl.caiu = true;
+        const q = nuvemDaQueda(tl, goleiro.grupo.position, { calmo });
+        if (q) tl.nuvens.push(q);
+      }
+      if (tl.lance.resultado === "trave") {
+        // the post rings, the picture jolts, paper lines where it hit
+        const tr = tremorDaTrave(dt, { calmo });
+        golMalha.position.x = tr.desvio;
+        estado.tremor = tr.camera;
+        const kt = entre(dt, 0, 0.35);
+        estouroGol.visible = !calmo && kt < 1; // (less motion: the shake and the burst go)
+        if (estouroGol.visible) {
+          estouroGol.position.copy(voo.chegada);
+          estouroGol.quaternion.copy(camera.quaternion);
+          estouroGol.scale.setScalar(0.25 + 0.5 * saiRapido(kt));
+          estouroGol.material.opacity = 1 - kt * kt;
+        }
+      }
       if (tl.lance.resultado === "gol") {
         // The goal: lamp lines burst where the ball hits the net, and the picture shakes.
         const kg = entre(dt, 0.1, 0.65);

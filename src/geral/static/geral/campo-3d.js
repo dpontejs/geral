@@ -497,7 +497,7 @@ function montarGol(cena, anisotropia = 1) {
   rede.renderOrder = 1;
   g.add(rede);
   cena.add(g);
-  return { rede };
+  return { rede, gol: g };
 }
 
 /** A radial glow (white centre, soft falloff) for the lamps' halos. */
@@ -761,6 +761,17 @@ function montarEstadio(cena, cfg = {}) {
   });
   povo.count = k;
   g.add(povo);
+  // The crowd jumps (juice-3d.js reacaoDaTorcida): each fan on his own beat, moved in the
+  // vertex shader, so 14 000 of them cost two numbers a frame.
+  const fases = sorteio(0x70c1da);
+  povo.geometry.setAttribute("aFase", new THREE.InstancedBufferAttribute(Float32Array.from({ length: n + nMosaico }, () => fases() * 6.283), 1));
+  const pulos = { uPulo: { value: 0 }, uT: { value: 0 } };
+  povo.material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, pulos);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aFase;\nuniform float uPulo;\nuniform float uT;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += uPulo * abs(sin(uT * 0.0105 + aFase)) / 0.85;");
+  };
 
   // The lights: rigs on the roof's edge, or four towers at the corners. One instanced mesh for
   // every bulb keeps the draw calls down on phones; they and their halos skip the fog.
@@ -888,7 +899,12 @@ function montarEstadio(cena, cfg = {}) {
   return {
     grupo: g,
     ceu,
-    atualizar: (t) => moveis.forEach((f) => f(t)),
+    /** What moves at `t`: the flag, the flares, the rain; the crowd `pulo` m off its feet. */
+    atualizar: (t, pulo = 0) => {
+      moveis.forEach((f) => f(t));
+      pulos.uPulo.value = pulo;
+      pulos.uT.value = t;
+    },
     descartar() {
       cena.remove(g);
       g.traverse((o) => {

@@ -5,6 +5,7 @@ moves on any other result. Cosmetic: the ball's arrival (voo.chegada) is not tou
 import json
 import shutil
 import subprocess
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,30 @@ def test_rede_presa_na_armacao():
     assert r["canto"] == pytest.approx(-r["fundo"])
     assert r["topo"] == pytest.approx(-r["fundo"])
     assert r["meio"] < -r["fundo"] - 0.05
+
+
+@pytest.mark.parametrize("chute", [{}, {"cavadinha": True}, {"curva": 0.8}])
+def test_giro_da_bola_continuo_do_voo_ao_fim(chute):
+    # pure of the clock (it used to add a turn per frame): no frame rate shows in it
+    r = _rodar(f"""
+      const l = {{ chute: {json.dumps(chute)} }};
+      const voo = [...Array(101).keys()].map((i) => b3.giroDaBola(l, i / 100, 0));
+      const depois = [...Array(100).keys()].map((i) => b3.giroDaBola(l, 1, i * 0.03));
+      return {{ voo, depois, zero: b3.giroDaBola(l, 0, 0) }};
+    """)
+    seq = r["voo"] + r["depois"]
+    assert r["zero"] == [0, 0, 0]
+    assert max(abs(b[0] - a[0]) for a, b in pairwise(seq)) < 0.2
+    assert abs(seq[-1][0] - seq[-2][0]) < 0.01  # it stops
+    assert (seq[-1][0] > 0) == bool(chute.get("cavadinha"))  # a chip turns back
+
+
+def test_rebote_da_barreira_igual_nos_dois():
+    r = _rodar("""
+      const plano = b3.planejarVoo({ onde: [500, 600], resultado: "barreira", chute: {} },
+        new THREE.Vector3(0, 0.11, 20), { falta: true, ms: 700 });
+      return [0.2, 0.6].map((dt) => [b3.bolaDepois(plano, "barreira", dt).toArray(),
+                                     b3.bolaDepois(plano, "barreira", dt).toArray()]);
+    """)
+    for a, b in r:
+        assert a == b

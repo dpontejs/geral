@@ -52,7 +52,21 @@ export function caminho(origem, destino, { trajetoria = null, curva = 0, cavadin
 /** The ball: `bola` is placed, squashed and stretched along its flight; `malha` spins inside. */
 export function criarBola() {
   const bola = new THREE.Group();
-  const malha = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 2), new THREE.MeshStandardMaterial({ color: COR.giz, roughness: 0.55, flatShading: true }));
+  // Dark patches round the icosahedron's twelve corners (a classic ball): the spin reads.
+  const geo = new THREE.IcosahedronGeometry(0.13, 2);
+  const cantos = new THREE.IcosahedronGeometry(1, 0);
+  const pos = geo.attributes.position;
+  const quinas = [];
+  for (let i = 0; i < cantos.attributes.position.count; i++) quinas.push(new THREE.Vector3().fromBufferAttribute(cantos.attributes.position, i).normalize());
+  const cores = new Float32Array(pos.count * 3);
+  const [a, b, c, centro] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let f = 0; f < pos.count; f += 3) {
+    centro.addVectors(a.fromBufferAttribute(pos, f), b.fromBufferAttribute(pos, f + 1)).add(c.fromBufferAttribute(pos, f + 2)).normalize();
+    const gomo = quinas.some((q) => q.dot(centro) > 0.95);
+    for (let k = 0; k < 3; k++) cores.set(gomo ? [0.12, 0.12, 0.13] : [1, 1, 1], (f + k) * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(cores, 3));
+  const malha = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: COR.giz, roughness: 0.55, flatShading: true, vertexColors: true }));
   malha.castShadow = true;
   bola.add(malha);
   return { bola, malha };
@@ -117,7 +131,8 @@ export function bolaDepois(plano, resultado, dt, calmo = false) {
   const rebote = {
     defesa: [lado * 4.2, 3.2, 9], // off the glove at once: a save is a hit, not a drop
     trave: [c.y > GOL.altura - 0.1 ? lado * 0.6 : -lado * 2.4, c.y > GOL.altura - 0.1 ? 3.2 : 0.8, 8.5],
-    barreira: [(Math.random() - 0.5) * 2, 2.6, 0],
+    // which way off the wall: drawn from where the ball hit it, the same in both browsers
+    barreira: [(((Math.sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453) % 1) + 1) % 1 * 2 - 1, 2.6, 0],
   }[resultado];
   if (resultado === "barreira") {
     const volta = plano.origem.clone().sub(c).setY(0).normalize().multiplyScalar(4.5);
@@ -215,6 +230,30 @@ export function alvoDoGoleiro(lance, plano) {
   return new THREE.Vector3(s * alcance, bolaDoLado ? Math.min(Math.max(plano.chegada.y, 0.4), 2.1) : 1.0, 0.45);
 }
 
+const GIRO = 9; // rad over the flight: a turn and a half, slow enough to read (a real one blurs)
+
+/**
+ * The ball's spin (its mesh's Euler x, y, z) `k` (0-1) through the flight and `dt` s after it
+ * lands: topspin on a drive, backspin on a chip, sidespin with the bend; after, it rolls on a
+ * little and stops. Pure, so no frame rate shows in it.
+ */
+export function giroDaBola(lance, k, dt = 0) {
+  const sentido = lance?.chute?.cavadinha ? 0.6 : -1;
+  const lado = (lance?.chute?.curva ?? 0.15) * 0.6;
+  const depois = 2.5 * (1 - Math.exp(-2 * Math.max(0, dt)));
+  return [sentido * (GIRO * k + depois), 0, lado * (GIRO * k + depois * 0.3)];
+}
+
+// The spin in the world's frame: the mesh undoes the group's turn along the flight (that
+// turn jumps at release and landing, and rolls the ball over the arc's top).
+const eulerGiro = new THREE.Euler();
+const qGiro = new THREE.Quaternion();
+function girar(malha, bola, lance, k, dt) {
+  bola.updateMatrix();
+  qGiro.setFromEuler(eulerGiro.set(...(lance ? giroDaBola(lance, k, dt) : [0, 0, 0])));
+  malha.quaternion.copy(bola.quaternion).invert().multiply(qGiro);
+}
+
 /**
  * The ball `{bola, malha}` at `t` (ms) of a kick's timeline `tl` ({lance, tGolpe, voo, lento,
  * contato, mergulho}), kicked from `bolaEm` and arriving at `fimVoo`. Returns the phase it is
@@ -225,6 +264,7 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
   if (!tl.lance || t < tl.tGolpe) {
     bola.position.copy(bolaEm);
     bola.quaternion.identity();
+    girar(malha, bola, null, 0, 0);
     bola.scale.set(1, 1, 1);
     return { fase: "antes" };
   }
@@ -235,12 +275,11 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
   if (t < tSai) {
     bola.position.copy(bolaEm);
     bola.quaternion.identity();
+    girar(malha, bola, null, 0, 0);
     // (less motion asked: no squash; the same moment on the boot)
-    if (calmo) bola.scale.set(1, 1, 1);
-    else {
-      bola.position.y -= 0.035;
-      bola.scale.set(1.35, 0.68, 1.35);
-    }
+    const e = calmo ? 0 : Math.sin(Math.PI * Math.min(1, (t - tl.tGolpe) / Math.max(1, tSai - tl.tGolpe)));
+    bola.position.y -= 0.035 * e;
+    bola.scale.set(1 + 0.35 * e, 1 - 0.32 * e, 1 + 0.35 * e);
     return { fase: "golpe" };
   }
   if (t <= fimVoo) {
@@ -252,8 +291,7 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
     bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
     const e = calmo ? 1 : 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
     bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
-    malha.rotation.x -= 0.5;
-    malha.rotation.y += (tl.lance?.chute?.curva || 0.1) * 0.4;
+    girar(malha, bola, tl.lance, k, 0);
     return { fase: "voo" };
   }
   // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off.
@@ -261,6 +299,6 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
   bola.quaternion.identity();
   bola.scale.set(1, 1, 1);
   bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt, calmo));
-  if (dt > 0) malha.rotation.x -= 0.2 * Math.exp(-dt);
+  girar(malha, bola, tl.lance, 1, dt);
   return { fase: "depois", dt };
 }

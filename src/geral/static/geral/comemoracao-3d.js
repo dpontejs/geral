@@ -191,12 +191,13 @@ const FESTAS = {
     if (ms > 800) pose.bEx -= 0.26 * Math.max(0, onda(ms - 800, 400));
     return { pose: { ...pose, ...vivo(ms, calmo) }, anda: 0, ar: 0 };
   }),
-  // the ball went wide: a glove on the middle of his chest, the head back, the shoulders
-  // letting go, breathing out
+  // the ball went wide: both gloves to the top of his head, the head back, breathing out
+  // (the hands measured on the rig: a glove's width off the head, elbows forward)
   alivio: goleiro((ms, calmo) => {
-    const solta = suave(entre(ms, 0, 600));
+    const solta = suave(entre(ms, 0, 500));
     const respira = calmo ? 0 : onda(ms, 1400);
-    const pose = { ...agacha(0.02 + 0.015 * respira), px: 0.12 * solta + 0.04 * respira, cab: -0.35, bDx: -0.4, bDz: -0.8, kD: -1.9, bEz: -0.25 };
+    const maos = { bEx: -2.3, bEz: 0.1, kE: -1.65, bDx: -2.3, bDz: -0.1, kD: -1.65 };
+    const pose = mistura({ ...REPOUSO, ...agacha(0.02) }, { ...agacha(0.02 + 0.015 * respira), ...maos, cab: -0.3, px: -0.04 + 0.03 * respira }, solta);
     return { pose, anda: 0, ar: 0 };
   }),
   // a short "yes" once standing: the fist from head height to the hip in 180 ms, crouching and

@@ -730,6 +730,7 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   // jumping in the middle), and the landing.
   const yChao = fica ? H1.y : 0.3;
   const chao = chegaAoChao(m, H1.y, QA.y, yChao);
+  tl.pouso = fica ? null : chao; // the landing (keeper clock), for the scene's dust (juice-3d.js)
   const q = fica ? 0 : suave(entre(t, m.toque, chao));
   const pouso = entre(t, chao, chao + 270 * lento);
   const queda = -lider * 1.42; // lying on his side, facing the pitch

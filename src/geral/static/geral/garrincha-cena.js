@@ -47,6 +47,7 @@ import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoCom
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
+import { criarTorroes, nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
 const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
@@ -186,7 +187,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const gramado = montarGramado(cena, anisotropia);
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede } = montarGol(cena, anisotropia);
+  const { rede, gol: golMalha } = montarGol(cena, anisotropia);
+  const torroes = criarTorroes(cena);
   // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
   let estadio = montarEstadio(cena);
   let estadioChave = "{}";
@@ -302,7 +304,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
-      estadio.atualizar(performance.now()); // the flag, the flares, the rain
+      const agora = performance.now();
+      const r = estado.reacao;
+      estadio.atualizar(agora, r ? reacaoDaTorcida(agora - r.t0, r.resultado, { calmo }) : 0); // the flag, the flares, the rain, the crowd
+      torroes.mostrar(agora, estado.nuvens, camera);
       soltarPlacar();
       sombras.atualizar();
       const tremor = calmo ? 0 : estado.tremor;
@@ -622,7 +627,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const t = tAgora;
     estado.cam = camFinal(estado.papel, tl.bolaEm);
     estado.seguir = null;
-    animarBatedor(atacante, t, tl, { calmo });
+    animarBatedor(atacante, tempoDoBatedor(t, tl.tGolpe, { calmo }), tl, { calmo }); // with the hit-stop
     moverGoleiro(t, tl);
     const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
     if (pose.fase !== "antes") {
@@ -635,9 +640,29 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         estouroChute.material.opacity = 1 - kf * kf;
       }
     }
+    if (pose.fase !== "antes" && !tl.nuvens) estado.nuvens = tl.nuvens = nuvensDoChute(tl, tl.bolaEm, { calmo });
     if (pose.fase === "depois") {
       const { dt } = pose;
       sacudirRede(rede, tl.voo, tl.lance.resultado, dt, { calmo });
+      estado.reacao ??= { t0: tl.fimVoo, resultado: tl.lance.resultado };
+      if (!tl.caiu && quandoCai(tl) && t >= quandoCai(tl)) {
+        tl.caiu = true;
+        const q = nuvemDaQueda(tl, goleiro.grupo.position, { calmo });
+        if (q) tl.nuvens.push(q);
+      }
+      if (tl.lance.resultado === "trave") {
+        const tr = tremorDaTrave(dt, { calmo });
+        golMalha.position.x = tr.desvio;
+        estado.tremor = tr.camera;
+        const kt = entre(dt, 0, 0.35);
+        estouroGol.visible = !calmo && kt < 1; // (less motion: the shake and the burst go)
+        if (estouroGol.visible) {
+          estouroGol.position.copy(tl.voo.chegada);
+          estouroGol.quaternion.copy(camera.quaternion);
+          estouroGol.scale.setScalar(0.25 + 0.5 * saiRapido(kt));
+          estouroGol.material.opacity = 1 - kt * kt;
+        }
+      }
       if (tl.lance.resultado === "gol") {
         const kg = entre(dt, 0.1, 0.65);
         estouroGol.visible = kg > 0 && kg < 1;
@@ -947,6 +972,9 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       el.classList.remove("mn-na-tv");
       rede.geometry.attributes.position.array.set(rede.userData.base);
       rede.geometry.attributes.position.needsUpdate = true;
+      estado.reacao = null;
+      estado.nuvens = [];
+      golMalha.position.x = 0;
     }
     if (outraFase) estado.corteGol = null; // a cut seen from its start blinks, a reload does not
     if (estado.corteGol === null && m.fase === "chute" && performance.now() - m.inicio < 750) estado.corteGol = false;
