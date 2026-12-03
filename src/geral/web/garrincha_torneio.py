@@ -25,7 +25,7 @@ from geral.web.mano_torneio import (
     AcaoTrocarTime,
     NovoTorneio,
 )
-from geral.web.salas import Hub
+from geral.web.salas import AcaoChat, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -41,7 +41,8 @@ Acao = Annotated[
     | AcaoDrible
     | AcaoBote
     | AcaoChute
-    | AcaoDefesa,
+    | AcaoDefesa
+    | AcaoChat,
     Field(discriminator="tipo"),
 ]
 

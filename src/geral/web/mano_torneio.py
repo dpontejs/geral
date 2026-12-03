@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.mano.torneio import Torneio
 from geral.web.mano import AcaoChute, AcaoDefesa, AcaoRevanche, AcaoSair
-from geral.web.salas import Entrada, Hub
+from geral.web.salas import AcaoChat, Entrada, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -63,7 +63,8 @@ Acao = Annotated[
     | AcaoSair
     | AcaoRevanche
     | AcaoChute
-    | AcaoDefesa,
+    | AcaoDefesa
+    | AcaoChat,
     Field(discriminator="tipo"),
 ]
 

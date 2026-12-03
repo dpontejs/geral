@@ -173,3 +173,17 @@ def test_flag_desligada_404(store, mailer, clock):
     criado = ligada.post(f"{API}/salas", json=corpo)
     assert criado.status_code == 201
     assert ligada.get("/api/jogos/salas-abertas").json()["salas"] == []  # private by default
+
+
+@assincrono
+async def test_chat_chega_a_todo_o_torneio(tmp_path):
+    async with mesa(tmp_path) as m:
+        torneio, tokens = await tres(m)
+        cris = await m.ouvir(torneio, tokens[2])
+        falou = await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="chat", texto="boa")
+        assert falou.status_code == 204, falou.text
+        lidos = await cris.ate(lambda tipo, _: tipo == "chat")
+        assert lidos[-1][1]["apelido"] == "Ana" and lidos[-1][1]["texto"] == "boa"
+        acao = f"/salas/{torneio}/acao"
+        longo = await m.post(acao, token=tokens[0], tipo="chat", texto="x" * 201)
+        assert longo.status_code == 422

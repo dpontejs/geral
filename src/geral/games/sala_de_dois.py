@@ -94,6 +94,22 @@ class _Pedido:
 PEDIDO = 1  # a request's id is the seat it gets if accepted: its events tab carries on
 
 
+def chat(
+    j: _Jogador, acao: dict, agora: datetime, evento: Callable[[str, dict], Evento]
+) -> list[Evento]:
+    """A player's chat message to the room (a 1x1 room, or the whole tournament)."""
+    texto = texto_do_chat(acao.get("texto"))
+    if texto is None:
+        raise ErroSala(422, "message must have 1 to 200 characters")
+    if j.ultimo_chat and agora - j.ultimo_chat < CHAT_INTERVALO:
+        raise ErroSala(429, "talking too fast")
+    j.ultimo_chat = agora
+    falou = evento("chat", {"jogador": j.id, "apelido": j.apelido, "texto": texto})
+    if tem_palavrao(texto):  # like the Prancheta's guesses: only who sent it sees it
+        falou.para = j.id
+    return [falou]
+
+
 class SalaDeDois:
     EM_JOGO: tuple[str, ...] = ()  # the game's phases where a match is on (W.O. counts)
 
@@ -301,16 +317,7 @@ class SalaDeDois:
         return eventos
 
     def _chat(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
-        texto = texto_do_chat(acao.get("texto"))
-        if texto is None:
-            raise ErroSala(422, "message must have 1 to 200 characters")
-        if j.ultimo_chat and agora - j.ultimo_chat < CHAT_INTERVALO:
-            raise ErroSala(429, "talking too fast")
-        j.ultimo_chat = agora
-        evento = self._evento("chat", {"jogador": j.id, "apelido": j.apelido, "texto": texto})
-        if tem_palavrao(texto):  # like the Prancheta's guesses: only who sent it sees it
-            evento.para = j.id
-        return [evento]
+        return chat(j, acao, agora, self._evento)
 
     def _exigir(self, jogador: int, fase: str, papel: str) -> None:
         if self._fase != fase:
