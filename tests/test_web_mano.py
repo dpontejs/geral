@@ -18,7 +18,7 @@ from sse_kit import Ouvinte, Relogio, assincrono
 from webkit import make_client
 
 from geral.games.mano import sala as sala_mod
-from geral.games.mano.sala import CORRIDA, FOLGA, JANELA, PRAZO_ESCOLHA, RESULTADO
+from geral.games.mano.sala import CORRIDA, FOLGA, JANELA, PRAZO_ESCOLHA, RESULTADO_GOL
 from geral.web.app import RateLimiter
 from geral.web.mano import criar_mano
 from geral.web.sse import SemToken
@@ -290,7 +290,7 @@ async def _jogar_3_a_0(m: Mesa, sala: str, tokens: dict[int, str]) -> None:
             assert (await m.agir(sala, tokens[1 - batedor], "defesa", lado=lado)).status_code == 204
             m.andar(CORRIDA.total_seconds())
             m.andar((JANELA + FOLGA).total_seconds())
-            m.andar(RESULTADO.total_seconds())
+            m.andar(RESULTADO_GOL.total_seconds())
 
 
 def _sumulas(tmp_path) -> list[tuple]:
@@ -402,7 +402,7 @@ async def test_partida_inteira_contra_o_bot_pela_api(tmp_path):
                 assert (await m.agir(sala, token, "defesa", lado="fica")).status_code == 204
             m.andar(CORRIDA.total_seconds())
             m.andar((JANELA + FOLGA).total_seconds())
-            m.andar(RESULTADO.total_seconds())
+            m.andar(RESULTADO_GOL.total_seconds())
         lidos = await ouvinte.ate(lambda tipo, _: tipo == "fim")
         assert lidos[-1][1]["sumula"]["jogadores"][1]["bot"] is True
         assert m.mano.sumula(sala) is not None

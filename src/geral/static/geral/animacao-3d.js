@@ -856,4 +856,4 @@ export function prontoGoleiro(g, s, abre = 1) {
   p.cotoveloD.rotation.x = -0.5;
 }
 
-export { emEntra, entre, lerp, prender, saiRapido, suave };
+export { acimaDoChao, emEntra, entre, lerp, prender, saiRapido, suave };

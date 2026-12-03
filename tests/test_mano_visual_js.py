@@ -77,6 +77,9 @@ def test_jeito_de_correr_e_de_esperar_muda_por_cobranca_e_e_o_mesmo_nos_dois():
         assert 0.6 <= j["bracos"] <= 1.3 and -0.05 <= j["inclina"] <= 0.1
     for antes, depois in zip(s["g"], s["g"][1:], strict=False):
         assert antes["espera"] != depois["espera"]
+    for antes, depois in zip(s["a"], s["a"][1:], strict=False):
+        assert antes["festa"] % 5 != depois["festa"] % 5  # a different celebration next kick
     for g in s["g"]:
         assert g["espera"] in s["esperas"]
+        assert isinstance(g["festa"], int)
         assert 0.8 <= g["bracos"] <= 1.25 and 0.8 <= g["ritmo"] <= 1.25

@@ -40,7 +40,9 @@ from geral.games.salas import ErroSala, Evento
 CORRIDA = timedelta(seconds=2.5)  # from both locked to `chute_em`
 JANELA = timedelta(milliseconds=600)  # the keeper's exit counts from `chute_em` for this long
 FOLGA = timedelta(milliseconds=150)  # plus this, for the network
-RESULTADO = timedelta(seconds=3)  # the replay before the next kick
+RESULTADO = timedelta(seconds=3)  # the result on screen before the next kick
+# after a goal, longer: the scorer's celebration (dev, 2026-12-02: it took the replay's place)
+RESULTADO_GOL = timedelta(seconds=4)
 # the cavadinha's flight is longer on screen (1150 ms against 600): the next kick waits for it
 VOO_CAVADINHA_A_MAIS = timedelta(milliseconds=550)
 LADOS: tuple[Lado, ...] = ("esquerda", "fica", "direita")
@@ -265,7 +267,7 @@ class Sala(SalaDeDois):
         self._disputa.registrar(lance.resultado == "gol")
         self._lances.append(lance)
         self._fase = "resultado"
-        self._prazo = agora + RESULTADO
+        self._prazo = agora + (RESULTADO_GOL if lance.resultado == "gol" else RESULTADO)
         if lance.chute.cavadinha:
             self._prazo += VOO_CAVADINHA_A_MAIS
         return [

@@ -11,10 +11,11 @@
 // The camera moves (dev, 2026-12-02): in a duel each player sees from behind his own man (the
 // attacker low, as the Mano's kicker; the defender higher and to the side, so his man does not
 // hide the attacker); between duels it rises high behind the run; the finish is the Mano a
-// Mano's (the attacker behind the ball, the defender from inside the goal); a goal is replayed
-// from TV's camera on the side (mano-camera.js). With less motion asked, the camera cuts.
+// Mano's (the attacker behind the ball, the defender from inside the goal); then TV's shot of
+// the celebration (mano-camera.js, comemoracao-3d.js). With less motion asked, the camera cuts.
 import * as THREE from "../vendor/three/three.module.js";
-import { animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
+import { acimaDoChao, animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
+import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import {
   ARRUMAR_MS,
   CHEGADA_MS,
@@ -42,14 +43,14 @@ import {
 import { alvoDoGoleiro, bolaDepois, criarBola, golParaMundo, mundoParaGol, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
-import { cameraReplay, planoReplay, relogioReplay, segurarPlacar, zoomDoChute } from "./mano-camera.js";
+import { cameraDaComemoracao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
 const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
-const FIM_REPLAY = 220; // ms: the curtain closes over the replay's last moments
+const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
 
 const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA" };
 
@@ -89,14 +90,14 @@ export function camFinal(papel, b) {
 
 /**
  * The camera `c` ({pos, olha}) as drawn: in the finish the defender's (the keeper's) head turns
- * with his dive, `seguir` {k, T} (as the Mano a Mano's). Pure: `fase`, `papel` and `replay` say
- * whether the turn applies.
+ * with his dive, `seguir` {k, T} (as the Mano a Mano's). Pure: `fase`, `papel` and `tv` (TV's
+ * shot of the celebration) say whether the turn applies.
  */
-export function comporCamera(c, { papel, fase, seguir = null, replay = false }) {
+export function comporCamera(c, { papel, fase, seguir = null, tv = false }) {
   const pos = [...c.pos];
   let olha = [...c.olha];
   // only in the finish: a turn left over from an earlier one once aimed the duels at the goal
-  if (!replay && seguir && papel === "defensor" && fase === "resultado") {
+  if (!tv && seguir && papel === "defensor" && fase === "resultado") {
     const { k, T } = seguir;
     pos[0] += (T.x * 0.3 - 0.5) * k;
     const alvo = [T.x * 1.1, Math.min(T.y, 1.6) * 0.6, 3.2];
@@ -226,7 +227,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     cam: camAlta(INICIO),
     tremor: 0,
     zoom: 1,
-    replay: null,
+    tv: null, // {posicao, olhar}: TV's shot of the celebration (mano-camera.js)
     seguir: null,
     letreiro: "", // the sign the current moment put up
     animacao: null,
@@ -238,12 +239,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const w = el.clientWidth || 16;
     const h = el.clientHeight || 9;
     const aspecto = w / h;
-    const c = estado.replay ? { pos: estado.replay.posicao, olha: estado.replay.olhar, hfov: 58 } : estado.cam;
+    const c = estado.tv ? { pos: estado.tv.posicao, olha: estado.tv.olhar, hfov: 50 } : estado.cam;
     const hfov = (c.hfov * Math.PI) / 180;
     const vfov = 2 * Math.atan(Math.tan(hfov / 2) / aspecto);
     camera.fov = (Math.max(vfov, (28 * Math.PI) / 180) * 180) / Math.PI;
     camera.aspect = aspecto;
-    const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, replay: Boolean(estado.replay) });
+    const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, tv: Boolean(estado.tv) });
     camera.position.fromArray(final.pos);
     camera.lookAt(new THREE.Vector3().fromArray(final.olha));
     camera.updateProjectionMatrix();
@@ -558,7 +559,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     tl.mergulho = planoMergulho({ tGolpe, chegada: tGolpe + VOO * voo.fim, lento: 1, defesa: m.lance.resultado === "defesa" });
     tl.contato = m.lance.resultado === "defesa" ? luvaNoToque(tl) : null;
     tl.fimVoo = tGolpe + VOO * voo.fim;
-    tl.replay = m.lance.resultado === "gol" ? planoReplay({ tGolpe, fimVoo: tl.fimVoo, ate: m.ate }) : null;
     return tl;
   }
 
@@ -575,24 +575,38 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     return e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada) ? e : d;
   }
 
+  /**
+   * The celebration (dev, 2026-12-02: in the goal's replay's place), as the Mano a Mano's: the
+   * scorer after a goal, the keeper after a save or a miss (the attacker lamenting), from where
+   * the finish left them (comemoracao-3d.js), on TV's shot (mano-camera.js).
+   */
+  function comemorarNaCena(t, tl, festa) {
+    const res = tl.lance.resultado;
+    const gol = res === "gol";
+    const quem = gol ? atacante : goleiro;
+    const outro = gol ? null : atacante;
+    if (!tl.base || tl.base.inicio !== festa.inicio) {
+      animarBatedor(atacante, festa.inicio, tl, { calmo });
+      moverGoleiro(festa.inicio, tl);
+      tl.base = { inicio: festa.inicio, xz: [quem.grupo.position.x, quem.grupo.position.z] };
+      animarBatedor(atacante, t, tl, { calmo });
+      moverGoleiro(t, tl);
+    }
+    const ms = t - festa.inicio; // (on past its end until the cut: never a frozen pose)
+    const frente = gol ? [1, 0] : [0, 1];
+    const { alvo } = comemorarJogador({ quem, outro, antes: capturar(quem), antesOutro: outro && capturar(outro), resultado: res, festa: quem.jeito?.festa ?? 0, ms, base: tl.base.xz, frente, calmo });
+    acimaDoChao(quem);
+    estado.tv = cameraDaComemoracao(alvo, frente, calmo ? 0 : suave(ms / (festa.fim - festa.inicio)));
+    el.classList.add("mn-na-tv");
+    estado.zoom = 1;
+    estado.tremor = 0;
+    if (festa.fim - t < FIM_FESTA) fecharCortina();
+  }
+
   function chutar(tAgora) {
     const tl = estado.tl;
-    let t = tAgora;
-    const r = relogioReplay(tl.replay, tAgora);
+    const t = tAgora;
     estado.cam = camFinal(estado.papel, tl.bolaEm);
-    if (r != null) {
-      const k = (r - tl.replay.de) / (tl.replay.ate - tl.replay.de);
-      if ((tl.replay.ate - r) * tl.replay.fator < FIM_REPLAY) fecharCortina();
-      estado.replay = cameraReplay(tl.voo.chegada.x, k);
-      el.classList.add("mn-em-replay");
-      t = r;
-    } else if (estado.replay) {
-      estado.replay = null;
-      el.classList.remove("mn-em-replay");
-      fecharCortina();
-      tl.semLetreiro = true;
-      mostrarLetreiro("");
-    }
     estado.seguir = null;
     animarBatedor(atacante, t, tl, { calmo });
     moverGoleiro(t, tl);
@@ -614,20 +628,27 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         const kg = entre(dt, 0.1, 0.65);
         estouroGol.visible = kg > 0 && kg < 1;
         if (estouroGol.visible) {
-          const dentro = estado.papel === "defensor" && !estado.replay;
+          const dentro = estado.papel === "defensor";
           const ponto = dentro ? tl.voo.chegada : bolaDepois(tl.voo, "gol", 0.5);
           estouroGol.position.copy(ponto);
           estouroGol.quaternion.copy(camera.quaternion);
           estouroGol.scale.setScalar((0.35 + 0.95 * saiRapido(kg)) * (dentro ? 0.55 : 1));
           estouroGol.material.opacity = 1 - kg * kg;
         }
-        estado.tremor = !estado.replay && dt > 0.1 && dt < 0.45 ? 0.1 * ((0.45 - dt) / 0.35) : 0;
+        estado.tremor = dt > 0.1 && dt < 0.45 ? 0.1 * ((0.45 - dt) / 0.35) : 0;
       }
     } else sacudirRede(rede, tl.voo, "fora", 0);
-    if (!tl.semLetreiro && !estado.replay && t >= tl.fimVoo + 80) {
+    if (!tl.semLetreiro && t >= tl.fimVoo + 80) {
       if (!estado.letreiro) mostrarLetreiro(letreiroDoLance(tl.lance));
     }
-    if (!calmo && estado.papel === "atacante" && !estado.replay) estado.zoom = zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo: tl.fimVoo });
+    if (!calmo && estado.papel === "atacante") estado.zoom = zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo: tl.fimVoo });
+    // after the sign and the shake, the celebration, done before the next possession
+    const festa = planoComemoracao({ fimVoo: tl.fimVoo, ate: estado.m?.ate });
+    if (festa && t >= festa.inicio) comemorarNaCena(t, tl, festa);
+    else if (estado.tv) {
+      estado.tv = null;
+      el.classList.remove("mn-na-tv");
+    }
   }
 
   // ---- HUD: board, hint, actions, bar --------------------------------------------------------
@@ -637,7 +658,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       <div class="mn-prazo lamp" aria-live="off"></div>
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
-    <div class="mn-replay lamp" aria-hidden="true">Replay</div>
     <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="gr-limpo lamp" hidden>Chegou limpo! Faixa maior</div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
@@ -899,7 +919,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /**
    * The possession's moment: {chave, papel, duelos, fase, inicio, chute_em, lance, ate}. Times
    * on this page's clock: `inicio` when the phase began, `chute_em` the strike, `ate` the next
-   * possession (a goal's replay ends before it). A new `chave` is a new possession: a cut.
+   * possession (the celebration ends before it). A new `chave` is a new possession: a cut.
    */
   function mostrar(m) {
     const nova = !estado.m || estado.m.chave !== m.chave;
@@ -907,8 +927,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (nova && estado.m) piscarCortina();
     if (outraFase) {
       mostrarLetreiro("");
-      estado.replay = null;
-      el.classList.remove("mn-em-replay");
+      estado.tv = null;
+      el.classList.remove("mn-na-tv");
       rede.geometry.attributes.position.array.set(rede.userData.base);
       rede.geometry.attributes.position.needsUpdate = true;
     }
@@ -920,11 +940,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     estado.rot = roteiro(m.duelos);
     if (m.fase === "resultado" && (outraFase || !estado.tl)) estado.tl = planejarFinal();
     if (m.fase !== "resultado") estado.tl = null;
-    if (estado.tl && m.ate !== estado.tl.ateVisto) {
-      estado.tl.ateVisto = m.ate;
-      const { tGolpe, fimVoo } = estado.tl;
-      estado.tl.replay = m.lance?.resultado === "gol" ? planoReplay({ tGolpe, fimVoo, ate: m.ate }) : null;
-    }
     estado.animacao = aplicarComAtraso;
     aplicarComAtraso(performance.now());
   }
@@ -951,8 +966,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     barraEl.hidden = true;
     estado.tremor = 0;
     estado.zoom = 1;
-    estado.replay = null;
-    el.classList.remove("mn-em-replay");
+    estado.tv = null;
+    el.classList.remove("mn-na-tv");
     for (const o of [atacante.grupo, goleiro.grupo, bola, estouroChute, estouroGol, mira, ...zagueiros.map((z) => z.grupo)]) o.visible = false;
     festa.comecar(dados);
     estado.animacao = festa.aplicar;
@@ -972,8 +987,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     acabarFesta();
     estado.m = null;
     estado.tl = null;
-    estado.replay = null;
-    el.classList.remove("mn-em-replay");
+    estado.tv = null;
+    el.classList.remove("mn-na-tv");
     letreiro("");
     estado.animacao = null;
     mostrarParado();

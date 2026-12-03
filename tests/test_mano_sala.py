@@ -17,6 +17,7 @@ from geral.games.mano.sala import (
     JANELA,
     PRAZO_ESCOLHA,
     RESULTADO,
+    RESULTADO_GOL,
     VOO_CAVADINHA_A_MAIS,
     ErroSala,
     Evento,
@@ -97,7 +98,7 @@ class Jogo:
         return cobrancas[-1].dados
 
     def depois(self) -> list[Evento]:
-        return self.andar(_s(RESULTADO))
+        return self.andar(_s(RESULTADO_GOL))  # the longer pause (a goal's), whatever it was
 
     def jogar_3_a_0(self) -> None:
         """Ana scores three, Bia misses three: Bia can no longer catch up."""
@@ -761,8 +762,8 @@ def test_falta_descarta_cavadinha():
 def test_cavadinha_segura_o_resultado_ate_a_bola_chegar():
     # the chip flies longer: the next kick waits for it (the slack stays the same)
     jogo = Jogo()
-    jogo.cobrar({"alvo": [500, 500], "barra": 500, "cavadinha": True}, "direita")
-    jogo.andar(_s(RESULTADO))
+    lance = jogo.cobrar({"alvo": [500, 500], "barra": 500, "cavadinha": True}, "direita")
+    jogo.andar(_s(RESULTADO_GOL if lance["lance"]["resultado"] == "gol" else RESULTADO))
     assert jogo.foto(0)["fase"] == "resultado"
     jogo.andar(_s(VOO_CAVADINHA_A_MAIS))
     assert jogo.foto(0)["fase"] == "escolha"
@@ -771,6 +772,23 @@ def test_cavadinha_segura_o_resultado_ate_a_bola_chegar():
 def test_chute_normal_nao_ganha_tempo_a_mais():
     jogo = Jogo()
     jogo.cobrar(GOL_ESQUERDA, "direita")
+    jogo.andar(_s(RESULTADO_GOL))
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+def test_depois_do_gol_espera_a_comemoracao():
+    # the replay gave way to the scorer's celebration (dev, 2026-12-02): a goal holds 4 s
+    jogo = Jogo()
+    assert jogo.cobrar(GOL_ESQUERDA, "direita")["lance"]["resultado"] == "gol"
+    jogo.andar(_s(RESULTADO))
+    assert jogo.foto(0)["fase"] == "resultado"
+    jogo.andar(_s(RESULTADO_GOL - RESULTADO))
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+def test_defesa_segue_com_o_tempo_de_sempre():
+    jogo = Jogo()
+    assert jogo.cobrar(GOL_ESQUERDA, "esquerda")["lance"]["resultado"] == "defesa"
     jogo.andar(_s(RESULTADO))
     assert jogo.foto(0)["fase"] == "escolha"
 

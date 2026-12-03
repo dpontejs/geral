@@ -43,8 +43,11 @@ concreto, lâmpadas amarelas) ficam.
    (`estilo`) o zagueiro não dá carrinho, dá o bote em pé, abre as pernas no passo e toma a caneta;
    contra quem fica de pé (`rouba`) segue fechando as pernas. Carrinho só nos dribles de lado
    (bote certo rouba, bote errado no vazio).
-2. **Comemoração curta pós-pênalti**: batedor no gol; goleiro na defesa ou no erro (trave/fora).
-   Algumas variações sorteadas pela mesma semente; cabe no tempo de RESULTADO, não atrasa a próxima.
+2. **Comemoração no lugar do replay** (dev, 02/12: o replay saiu, nos dois jogos): batedor no gol
+   (aviãozinho, soco, joelhada, mão na orelha, polegares nas costas); goleiro na defesa (levanta e
+   vibra, grita no batedor, "aqui não") ou no erro (alívio, "ufa"), o batedor lamentando. Sorteada
+   pelo `jeito` da cobrança (`festa`), plano de TV no comemorante (`cameraDaComemoracao`), módulo
+   `comemoracao-3d.js`. Depois do gol o resultado dura 4 s (`RESULTADO_GOL`); o resto, 3 s.
 3. **Estádios por partida** (`estadioDaPartida(semente)`): silhuetas inspiradas em estádios
    brasileiros, bandeirão/mosaico e faixas atrás do gol, placar, refletores, céu (noite, tarde,
    dia — minha proposta: noite mais frequente), chuva leve opcional. Torcida com semente (hoje

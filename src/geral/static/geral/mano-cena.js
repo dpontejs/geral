@@ -7,8 +7,9 @@
 // the pitch runs towards +z. Contract coordinates (0-1000) are the goal as the kicker sees
 // it: x = 0 is the kicker's left (world -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
-import { animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, inicioDaCorrida, lerp, prender, prontoGoleiro, saiRapido } from "./animacao-3d.js";
-import { cameraReplay, planoReplay, relogioReplay, segurarPlacar, zoomDoChute } from "./mano-camera.js";
+import { acimaDoChao, animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, inicioDaCorrida, lerp, prender, prontoGoleiro, saiRapido, suave } from "./animacao-3d.js";
+import { cameraDaComemoracao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
+import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
@@ -66,8 +67,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     <button type="button" class="mn-tela" aria-label="Tela cheia">⛶ tela cheia</button>
     <div class="mn-gire" role="status"><span class="lamp">Gire o celular</span></div>`;
   const canvas = el.querySelector(".mn-canvas");
-  // The fade out of the goal's replay and into the next kick (dev, 2026-11-27): the picture goes
-  // dark at the replay's end and comes back once the next kick is set (or soon after, anyway).
+  // The fade out of the celebration and into the next kick (dev, 2026-11-27): the picture goes
+  // dark at its end and comes back once the next kick is set (or soon after, anyway).
   const cortina = el.querySelector(".mn-cortina");
   let cortinaRelogio = null;
   function fecharCortina() {
@@ -152,8 +153,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     tremor: 0, // the camera's shake (m), set by the goal
     cobranca: null, // the kick being drawn live (its timeline), for the board's wait
     zoom: 1, // the kicker camera's push-in at the strike (mano-camera.js)
-    replay: null, // {posicao, olhar}: the goal's replay camera, while it runs
-    replayAte: null, // when the next kick's phase begins (page clock): the replay ends before
+    tv: null, // {posicao, olhar}: TV's shot of the celebration, while it runs (mano-camera.js)
+    proximaEm: null, // when the next kick's phase begins (page clock): the celebration ends before
     papel,
     modo,
     falta: null, // {nome, x, z, barreira: {n, x} | null}
@@ -255,7 +256,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const LENTE = {
     batedor: { hfov: 58 },
     goleiro: { hfov: 76 },
-    replay: { hfov: 58 },
+    tv: { hfov: 50 },
   };
 
   function posicionarCamera() {
@@ -267,11 +268,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     camera.fov = (Math.max(vfov, (28 * Math.PI) / 180) * 180) / Math.PI;
     camera.aspect = aspecto;
     const bz = estado.bolaEm;
-    if (estado.replay) {
-      // The goal's replay, from TV's camera behind the goal (mano-camera.js).
-      camera.fov = 2 * Math.atan(Math.tan(((LENTE.replay.hfov / 2) * Math.PI) / 180) / aspecto) * (180 / Math.PI);
-      camera.position.fromArray(estado.replay.posicao);
-      camera.lookAt(new THREE.Vector3().fromArray(estado.replay.olhar));
+    if (estado.tv) {
+      // TV's shot of whoever celebrates (mano-camera.js), the same for both players.
+      camera.fov = 2 * Math.atan(Math.tan(((LENTE.tv.hfov / 2) * Math.PI) / 180) / aspecto) * (180 / Math.PI);
+      camera.position.fromArray(estado.tv.posicao);
+      camera.lookAt(new THREE.Vector3().fromArray(estado.tv.olhar));
     } else if (estado.papel === "batedor") {
       const d = direcaoAoGol();
       // Behind the ball and a step to the right, so the kicker never hides the goal.
@@ -383,7 +384,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       <div class="mn-prazo lamp" aria-live="off"></div>
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
-    <div class="mn-replay lamp" aria-hidden="true">Replay</div>
     <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
     <div class="mn-barra mn-board" hidden><div class="mn-celulas"></div></div>`;
@@ -798,9 +798,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const VOO = { penaltis: 600, faltas: 800, cavadinha: 1150 };
   const msDeVoo = (lance) => (lance?.chute?.cavadinha ? VOO.cavadinha : VOO[estado.modo]);
   const DEPOIS = 1700;
-  const FIM_REPLAY = 220; // ms: the curtain closes over the replay's last moments
+  const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
   const ouvintesSaida = new Set();
-  let ultimo = null; // {lance, modo, falta} of the last kick, for the replay
   let cobrancaAtual = null;
 
 
@@ -872,15 +871,46 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     }
   }
 
-  function sairDoReplay() {
-    estado.replay = null;
-    el.classList.remove("mn-em-replay");
+  function sairDaTv() {
+    estado.tv = null;
+    el.classList.remove("mn-na-tv");
     posicionarCamera();
   }
 
-  function rodarCobranca({ chute_em, lance, lento = 1, replay = false }) {
+  /**
+   * The celebration (dev, 2026-12-02: in the goal's replay's place): the scorer after a goal,
+   * the keeper after a save or a miss (the kicker lamenting), from where the kick left them
+   * (comemoracao-3d.js), on TV's shot (mano-camera.js). Pure of the clock, as the kick.
+   */
+  function comemorarNaCena(t, tl, festa) {
+    const res = tl.lance.resultado;
+    const gol = res === "gol";
+    const quem = gol ? batedor : goleiro;
+    const outro = gol ? null : batedor;
+    // where the kick left him when it began (the same frames, at that moment)
+    if (!tl.base || tl.base.inicio !== festa.inicio) {
+      animarBatedor(festa.inicio, tl);
+      animarGoleiro(festa.inicio, tl);
+      tl.base = { inicio: festa.inicio, xz: [quem.grupo.position.x, quem.grupo.position.z] };
+      animarBatedor(t, tl);
+      animarGoleiro(t, tl);
+    }
+    const ms = t - festa.inicio; // (on past its end until the cut: never a frozen pose)
+    // the scorer turns to TV's camera on the touchline; the keeper faces the pitch
+    const frente = gol ? [1, 0] : [0, 1];
+    const { alvo } = comemorarJogador({ quem, outro, antes: capturar(quem), antesOutro: outro && capturar(outro), resultado: res, festa: quem.jeito?.festa ?? 0, ms, base: tl.base.xz, frente, calmo });
+    acimaDoChao(quem);
+    estado.tv = cameraDaComemoracao(alvo, frente, calmo ? 0 : suave(ms / (festa.fim - festa.inicio)));
+    el.classList.add("mn-na-tv");
+    estado.zoom = 1;
+    estado.tremor = 0;
+    if (estado.proximaEm != null && festa.fim - t < FIM_FESTA) fecharCortina();
+    posicionarCamera();
+  }
+
+  function rodarCobranca({ chute_em, lance, lento = 1 }) {
     cobrancaAtual?.parar();
-    if (!replay) estado.replayAte = null; // the next kick's start comes with this kick's result
+    estado.proximaEm = null; // the next kick's start comes with this kick's result
     posicionarJogadores();
     letreiro("");
     estado.seguir = null;
@@ -907,7 +937,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       letreiro: false,
       fimVoo: Infinity, // the ball's landing, once the lance is known
     };
-    if (!replay) estado.cobranca = tl;
+    estado.cobranca = tl;
     tl.antecipa = Math.min(320 * lento, (tl.tChute - tl.t0) * 0.3);
     // the run aims at the earliest strike the server allows (animacao-3d.js runs up to it)
     tl.tPrevisto = Math.max(chute_em + RESOLVE * lento, tl.tChute);
@@ -923,49 +953,19 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       resolver();
     };
     const aplicar = (t) => {
-      if (!replay) planejarReplay();
-      // The goal's replay: the same pure frames, on a slower clock, from TV's camera.
-      const r = relogioReplay(tl.replay, t);
-      if (r != null) {
-        const k = (r - tl.replay.de) / (tl.replay.ate - tl.replay.de);
-        if ((tl.replay.ate - r) * tl.replay.fator < FIM_REPLAY) fecharCortina();
-        estado.replay = cameraReplay(tl.voo.chegada.x, k);
-        el.classList.add("mn-em-replay");
-        estado.zoom = 1;
-        animarBatedor(r, tl);
-        animarGoleiro(r, tl);
-        animarBola(r, tl);
-        estado.tremor = 0;
-        posicionarCamera();
-        return;
-      }
-      if (estado.replay) {
-        // Behind the closed curtain: the live picture without the sign, for the next kick.
-        sairDoReplay();
-        fecharCortina();
-        letreiro("");
-        tl.semLetreiro = true;
-      }
       animarBatedor(t, tl);
       animarGoleiro(t, tl);
       animarBola(t, tl);
       const fimVoo = tl.lance ? tl.tGolpe + msDeVoo(tl.lance) * tl.voo.fim * tl.lento : Infinity;
-      estado.zoom = calmo || replay || estado.papel !== "batedor" ? 1 : zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo, lento: tl.lento });
-    };
-    // Once the lance and the next kick's start are both known: a goal gets its replay, the
-    // kick's end pushed past it.
-    const planejarReplay = () => {
-      if (tl.replay !== undefined || !tl.lance || estado.replayAte == null) return;
-      const fimVoo = tl.tGolpe + msDeVoo(tl.lance) * tl.voo.fim * tl.lento;
-      tl.replay = tl.lance.resultado === "gol" ? planoReplay({ tGolpe: tl.tGolpe, fimVoo, ate: estado.replayAte }) : null;
-      if (!tl.replay) return;
-      tl.fim = Math.max(tl.fim, tl.replay.inicio + (tl.replay.ate - tl.replay.de) * tl.replay.fator + 50);
-      clearTimeout(relogio);
-      relogio = setTimeout(fechar, tl.fim - performance.now() + 20);
+      estado.zoom = calmo || estado.papel !== "batedor" ? 1 : zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo, lento: tl.lento });
+      // after the sign and the shake, the celebration, done before the next kick's phase
+      const festa = tl.lance ? planoComemoracao({ fimVoo, ate: estado.proximaEm }) : null;
+      if (festa && t >= festa.inicio) comemorarNaCena(t, tl, festa);
+      else if (estado.tv) sairDaTv();
     };
     function parar() {
       parado = true;
-      if (estado.replay) sairDoReplay();
+      if (estado.tv) sairDaTv();
       estado.zoom = 1;
       clearTimeout(relogio);
       for (const f of soltar) f();
@@ -999,14 +999,14 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       // A late result never brings the wind-up into the run, at most its last steps.
       tl.tArma = Math.max(tl.t0 + tl.antecipa, tl.tChute - 120 * lento, Math.min(tl.tArma, tl.tGolpe - 230 * lento));
       tl.fimVoo = tl.tGolpe + msDeVoo(l) * voo.fim * lento;
-      tl.fim = tl.tGolpe + (msDeVoo(l) * tl.voo.fim + DEPOIS) * lento;
-      ultimo = { lance: l, modo: estado.modo, falta: estado.falta ? { ...estado.falta } : null };
+      // the kick ends after its celebration (cut short, frame by frame, by the next kick's phase)
+      tl.fim = Math.max(tl.tGolpe + (msDeVoo(l) * tl.voo.fim + DEPOIS) * lento, (planoComemoracao({ fimVoo: tl.fimVoo, ate: null })?.fim ?? 0) + 50);
       relogio = setTimeout(fechar, tl.fim - performance.now() + 20);
     };
     // The keeper's exit: space, Enter or a tap on the scene, once, from the run-up to the end
     // of the flight.
     const soltar = [];
-    if (!replay && estado.papel === "goleiro") {
+    if (estado.papel === "goleiro") {
       const sair = (ev) => {
         if (ev.type === "keydown") {
           if (!["Space", "Enter", "NumpadEnter"].includes(ev.code)) return;
@@ -1049,21 +1049,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     return rodarCobranca({ chute_em, lance });
   }
 
-  /** The last kick again, slower, on the current camera. */
-  function replay() {
-    if (!ultimo) return Promise.resolve();
-    estado.modo = ultimo.modo;
-    estado.falta = ultimo.modo === "faltas" && ultimo.falta ? { ...ultimo.falta } : null;
-    arrumar();
-    const lento = 1.8;
-    return rodarCobranca({ chute_em: performance.now() + 700 * lento, lance: ultimo.lance, lento, replay: true });
-  }
-
   /** Back to the set position, sign and controls cleared. */
   function reiniciar() {
     pedidoAtual?.();
-    // Mid-replay (a late result): dark at once, then the same fade in as after a whole one.
-    if (estado.replay) {
+    // Mid-celebration (a late result): dark at once, then the same fade in as after a whole one.
+    if (estado.tv) {
       cortina.classList.add("fechada", "ja");
       void cortina.offsetWidth;
       cortina.classList.remove("ja");
@@ -1134,11 +1124,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       return estado.modo;
     },
     /**
-     * When the next kick's phase begins (page clock): a goal is shown again, slower, before it
-     * (mano-camera.js). Sent with the result's state; null or never sent, no replay.
+     * When the next kick's phase begins (page clock): the celebration ends before it
+     * (mano-camera.js). Sent with the result's state; never sent, it runs whole.
      */
-    replayAte(ate) {
-      estado.replayAte = ate;
+    proximaEm(ate) {
+      estado.proximaEm = ate;
     },
     trocarPapel(novo) {
       estado.papel = novo;
@@ -1161,7 +1151,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     pedirDefesa,
     pedirBarreira,
     cobrar,
-    replay,
     reiniciar,
     placar,
     letreiro,
