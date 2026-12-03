@@ -19,6 +19,8 @@ B = baralho(
     carta("paredao", "c", "GOL", 70, habilidade=hab("penalti", "defende_penalti", 1)),
     carta("cobrador", "d", "ATA", 70, habilidade=hab("penalti", "lance_extra", 3)),
     carta("zico", "d", "MEI", 70, habilidade=hab("falta", "lance_extra", 2)),
+    carta("folego", "f", "MEI", 70, habilidade=hab("segundo_tempo", "meio", 20)),
+    carta("fMEI", "f", "MEI", 70),
     carta("guru", "e", "MEI", 70, habilidade=hab("sempre", "contagia", 20)),
     carta("guru2", "e", "MEI", 70, habilidade=hab("sempre", "contagia", 20)),
     *[
@@ -112,3 +114,24 @@ def test_goleiro_estrela_tres_nao_quebra():
     deles = [e("bGOL0"), e("bZAG0"), e("bLAT0"), e("bMEI0"), e("cobrador")]
     for s in range(100):
         simular(deles, muralha, B, Random(s))
+
+
+def test_segundo_tempo_no_meio_da_mais_lances_no_fim():
+    com = [e("aGOL0"), e("aZAG0"), e("aLAT0"), e("folego"), e("aATA0")]
+    sem = [e("aGOL0"), e("aZAG0"), e("aLAT0"), e("fMEI"), e("aATA0")]
+
+    def no_fim(time):
+        return sum(
+            x.time == 0 and x.minuto > 45
+            for s in range(2_000)
+            for x in simular(time, BB, B, Random(s)).lances
+        )
+
+    assert no_fim(com) > 1.05 * no_fim(sem)  # +20 de meio: ~9% mais lances no 2º tempo
+
+
+def test_autor_do_lance_extra_e_quem_tem_a_habilidade():
+    deles = [e("bGOL0"), e("bZAG0"), e("bLAT0"), e("zico"), e("bATA0")]
+    for s in range(30):
+        extras = [x for x in simular(A, deles, B, Random(s)).lances if x.habilidade == "zico"]
+        assert extras and all(x.autor == "zico" for x in extras)

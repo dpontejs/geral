@@ -22,7 +22,7 @@ def parear(vivos: list[int], anterior: dict[int, int], rng: Random) -> list[Jogo
         if len(ordem) % 2:
             jogos.append((ordem[-1], None))
         melhor = jogos
-        if all(b is None or anterior.get(a) != b for a, b in jogos):
+        if all(b is None or (anterior.get(a) != b and anterior.get(b) != a) for a, b in jogos):
             break
     return melhor
 

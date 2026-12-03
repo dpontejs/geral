@@ -49,7 +49,7 @@ class Partida(BaseModel):
 
 class _Momento(BaseModel):
     minuto: int
-    time: Literal[0, 1]
+    time: Literal[0, 1] | None  # None: the midfields decide, at that minute
     origem: Origem
     habilidade: str | None = None
     so_perdendo: bool = False
@@ -73,13 +73,10 @@ def _gatilho_vale(carta: Carta, minuto: int, perdendo: bool, clubes: set[str]) -
 def _momentos(
     campos: list[list[tuple[int, Carta]]], s: list[Setores], clubes: list[set[str]], rng: Random
 ) -> list[_Momento]:
-    vivos = [bool(c) for c in campos]
-    if not any(vivos):
+    if not any(campos):
         return []
-    meio = [s[t].meio + MEIO_MINIMO if vivos[t] else 0.0 for t in (0, 1)]
     momentos = []
     for _ in range(MOMENTOS):
-        time: Literal[0, 1] = 0 if rng.random() < meio[0] / (meio[0] + meio[1]) else 1
         sorte = rng.random()
         origem: Origem = (
             "penalti"
@@ -88,7 +85,7 @@ def _momentos(
             if sorte < CHANCE_PENALTI + CHANCE_FALTA
             else "jogada"
         )
-        momentos.append(_Momento(minuto=rng.randint(1, 90), time=time, origem=origem))
+        momentos.append(_Momento(minuto=rng.randint(1, 90), time=None, origem=origem))
     for t in (0, 1):
         for _, carta in campos[t]:
             h = carta.habilidade
@@ -113,6 +110,25 @@ def _momentos(
                     )
                 )
     return sorted(momentos, key=lambda m: m.minuto)
+
+
+def _bonus(
+    campo: list[tuple[int, Carta]],
+    setor: str,
+    minuto: int,
+    placar: list[int],
+    lado: int,
+    clubes: set[str],
+) -> float:
+    """What the moment abilities (second half, losing) add to `setor` right now."""
+    return sum(
+        carta.habilidade.valor
+        for _, carta in campo
+        if carta.habilidade is not None
+        and carta.habilidade.gatilho in ("segundo_tempo", "perdendo")
+        and carta.habilidade.efeito == setor
+        and _gatilho_vale(carta, minuto, placar[lado] < placar[1 - lado], clubes)
+    )
 
 
 def _autor(campo: list[tuple[int, Carta]], rng: Random) -> str | None:
@@ -144,7 +160,17 @@ def simular(
     placar = [0, 0]
     lances: list[Lance] = []
     for m in _momentos(campos, s, clubes, rng):
-        t, d = m.time, 1 - m.time
+        if m.time is None:
+            meio = [
+                s[x].meio + MEIO_MINIMO + _bonus(campos[x], "meio", m.minuto, placar, x, clubes[x])
+                if campos[x]
+                else 0.0
+                for x in (0, 1)
+            ]
+            t: Literal[0, 1] = 0 if rng.random() < meio[0] / (meio[0] + meio[1]) else 1
+        else:
+            t = m.time
+        d = 1 - t
         if m.so_perdendo and placar[t] >= placar[d]:
             continue
         habilidade = m.habilidade
@@ -194,7 +220,7 @@ def simular(
                 time=t,
                 tipo=tipo,
                 origem=m.origem,
-                autor=_autor(campos[t], rng),
+                autor=m.habilidade if m.time is not None else _autor(campos[t], rng),
                 goleiro=goleiro.id if goleiro else None,
                 habilidade=habilidade,
             )

@@ -61,3 +61,9 @@ def test_empate_de_vida_vai_pro_saldo():
 
 def test_sem_campeao_no_meio():
     assert campeao([2, 3, 1], 5, [0, 0, 0]) is None
+
+
+def test_evita_repetir_com_anterior_de_um_lado_so():
+    for s in range(100):
+        jogos = parear([0, 1, 2, 3], {0: 1, 2: 3}, Random(s))
+        assert {frozenset(j) for j in jogos}.isdisjoint({frozenset((0, 1)), frozenset((2, 3))})

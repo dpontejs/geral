@@ -32,7 +32,8 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 - **Time:** 5 fixos, goleiro + 4 de linha (dev). Sem vagas por setor: a posição de cada carta
   (ZAG/LAT → defesa, MEI → meio, ATA → ataque) soma no seu setor; o 1º da `ordem` é o goleiro, e
   só ali há castigo fora de posição (de linha no gol vale pouco). *(minha decisão)*
-- **Entrosamento:** 3+ do mesmo clube, ou 3+ da mesma época (lenda / atual), dão bônus de setor.
+- **Entrosamento:** 3+ do mesmo clube, ou 3+ lendas, dão +4 a cada uma no seu setor (3+ atuais
+  não conta: aconteceria quase sempre).
 - **Partida:** força de defesa, meio e ataque a partir das cartas; o motor sorteia 3–4 lances
   decisivos (gol, defesa, trave, falta) e o placar sai deles. Empate: pênaltis do motor.
 - **Habilidades:** as 48 lendas e os ídolos ainda em atividade, escritas por mim e revisadas pelo dev; vocabulário
