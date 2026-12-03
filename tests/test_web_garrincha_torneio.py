@@ -108,6 +108,7 @@ async def test_final_grava_sumula_do_torneio_e_dos_confrontos(tmp_path):
         await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="comecar")
         # nobody has a tab open: every match ends by W.O.
         m.andar(AUSENCIA.total_seconds())
+        await (await m.ouvir(torneio, tokens[2])).fechar()  # a glance: an empty one closes
         m.andar(PROXIMA_FASE.total_seconds())
         m.andar(AUSENCIA.total_seconds())
         sumula = m.hub.sumula(f"{torneio}-t")

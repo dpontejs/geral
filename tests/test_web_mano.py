@@ -347,9 +347,9 @@ async def test_ausente_30s_perde_por_wo(tmp_path):
 async def test_sala_abandonada_e_encerrada(tmp_path):
     async with mesa(tmp_path) as m:
         criada = await m.criar()  # alone, waiting: nobody listening
-        m.andar(9 * 60)
+        m.andar(44)
         assert m.mano.viva(criada["id"])
-        m.andar(60)
+        m.andar(1)
         assert not m.mano.viva(criada["id"])
         resposta = await m.post(f"/salas/{criada['id']}/entrar", apelido="Bia", time="abc")
         assert resposta.status_code == 404

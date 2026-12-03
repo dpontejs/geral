@@ -576,8 +576,8 @@ async def test_sala_abandonada_sai_da_memoria(tmp_path):
         )
         aba_da_sala = await m.ouvir(sala, tokens[1])
         m.relogio.andar(300)
-        await aba_da_sala.fechar()  # the 10 minutes count from the last tab closing
-        m.relogio.andar(599)
+        await aba_da_sala.fechar()  # the 45 s count from the last tab closing
+        m.relogio.andar(44)
         m.prancheta.passo()
         assert m.prancheta.viva(sala)
         m.relogio.andar(1)
