@@ -1016,12 +1016,20 @@ function montarEstadio(cena, cfg = {}) {
   // The fans' banners, hung on the stand's front rail behind the goal (above the boards).
   const nomes = cfg.faixas ?? [];
   nomes.slice(0, 4).forEach((texto, i) => {
-    // beside the goal, not behind its net: alternating sides, outwards
-    const ang = ATRAS + (i % 2 ? 1 : -1) * (0.19 + Math.floor(i / 2) * 0.12);
-    const p = noAnel(ang, 4.75, 1.45);
+    // beside the goal, not behind its net: alternating sides, outwards, 6 m apart on the rail
+    // (a fixed angle overlapped them in the small grounds)
+    const lado = i % 2 ? 1 : -1;
+    let ang = ATRAS + lado * 0.19;
+    for (let k = 0; k < Math.floor(i / 2); k++) {
+      const antes = noAnel(ang, 4.6, 1.45);
+      while (noAnel(ang, 4.6, 1.45).distanceTo(antes) < 6) ang += lado * 0.005;
+    }
+    const p = noAnel(ang, 4.6, 1.45);
+    // along the rail: facing +z only fits right behind the goal, the oval cut the side ones
+    const [de, ate] = [noAnel(ang - 0.01, 4.6, 1.45), noAnel(ang + 0.01, 4.6, 1.45)];
     const f = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.0), new THREE.MeshLambertMaterial({ map: texturaFaixa(texto, i % 2 ? [...(cfg.cores ?? ["#efe4cc", "#14231a"])].reverse() : cfg.cores ?? ["#efe4cc", "#14231a"]) }));
     f.position.copy(p);
-    f.lookAt(p.x, p.y, p.z + 10);
+    f.rotation.y = Math.atan2(de.z - ate.z, ate.x - de.x);
     g.add(f);
   });
   // flares: red light flickering in the home end (smooth, each its own phase)
