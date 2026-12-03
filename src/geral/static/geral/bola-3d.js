@@ -6,7 +6,7 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { entre, NO_PE, prender, suave } from "./animacao-3d.js";
 import { EIXO_Z } from "./boneco-3d.js";
-import { COR, GOL } from "./campo-3d.js";
+import { COR, folgaDaRede, fundoDaRede, GOL } from "./campo-3d.js";
 import { relogio } from "./mano-mergulho.js";
 
 export const DIST_BARREIRA = 9.15;
@@ -94,7 +94,7 @@ export function planejarVoo(lance, origem, { falta = false, ms }) {
 }
 
 /** Where the ball is `dt` seconds after it arrives, by outcome. */
-export function bolaDepois(plano, resultado, dt) {
+export function bolaDepois(plano, resultado, dt, calmo = false) {
   const { chegada: c, tangente: v, velocidade } = plano;
   const p = new THREE.Vector3();
   const queda = (y0, vy) => {
@@ -106,13 +106,7 @@ export function bolaDepois(plano, resultado, dt) {
     const d2 = dt - tChao;
     return Math.max(0.11, 0.11 + v2 * d2 - 4.9 * d2 * d2);
   };
-  if (resultado === "gol") {
-    const alcance = Math.min(3, (GOL.fundo - 0.15) / Math.max(0.2, -v.z));
-    const k = 1 - Math.exp(-7 * dt);
-    p.copy(c).addScaledVector(v, alcance * k);
-    p.y = Math.max(0.11, p.y - 4.9 * Math.max(0, dt - 0.25) ** 2);
-    return p;
-  }
+  if (resultado === "gol") return bolaNaRede(plano, dt, calmo).bola;
   if (resultado === "fora") {
     p.copy(c).addScaledVector(v, velocidade * Math.min(dt, 0.9));
     p.y = Math.max(0.11, c.y + v.y * velocidade * Math.min(dt, 0.9) - 4.9 * dt * dt);
@@ -135,19 +129,73 @@ export function bolaDepois(plano, resultado, dt) {
   return p;
 }
 
-/** The net (montarGol's `rede`) bulging where a goal hits it, `dt` s after the ball arrives. */
-export function sacudirRede(rede, plano, resultado, dt) {
+// A goal in the net (dev, 2026-12-02: the net gives): the ball flies on to the back panel,
+// pushes a pocket into it (out and back, a beat), then drops inside, riding the net all along.
+const RAIO = 0.13;
+const BOLSO = 0.09; // s to the pocket's deepest
+
+/** When (s after arriving) and where (its centre) a goal's ball meets the back of the net. */
+export function naRede(plano) {
+  const { chegada: c, tangente: v, velocidade } = plano;
+  const fundo = fundoDaRede(c.x, c.y) + RAIO;
+  const s = Math.max(0, c.z - fundo) / Math.max(0.2, -v.z);
+  const ponto = c.clone().addScaledVector(v, s);
+  // where the net is free to give: a corner's ball is guided off the side net into the back
+  ponto.x = prender(ponto.x, -GOL.meia + 0.5, GOL.meia - 0.5);
+  ponto.y = prender(ponto.y, 0.11, GOL.altura - 0.4); // a grounder stays down: the net gives less there
+  ponto.z = fundoDaRede(ponto.x, ponto.y) + RAIO;
+  // the harder it comes, the deeper the pocket
+  return { toque: s / Math.max(1, velocidade), ponto, fundo: prender(velocidade * 0.03, 0.3, 0.7) };
+}
+
+/**
+ * The goal's ball `dt` s after arriving ({bola, centro: [x, y], fundo}): `centro` is where the
+ * net is pushed and `fundo` how far, the ball riding it; before it reaches the net, a straight
+ * line from where the flight landed. With `calmo` the pocket is shallower.
+ */
+function bolaNaRede(plano, dt, calmo = false) {
+  const { toque, ponto, fundo: forca } = naRede(plano);
+  const A = forca * (calmo ? 0.4 : 1);
+  if (dt <= toque) {
+    const k = toque > 0 ? dt / toque : 1;
+    return { bola: plano.chegada.clone().lerp(ponto, k), centro: [ponto.x, ponto.y], fundo: 0 };
+  }
+  const tau = dt - toque;
+  const v = plano.tangente;
+  // It slides on a little along the net, then gravity takes it to the bottom (one small bounce).
+  const deslize = (1 - Math.exp(-tau / 0.12)) * 0.12 * plano.velocidade * 0.1;
+  const x = prender(ponto.x + v.x * deslize, -GOL.meia + RAIO, GOL.meia - RAIO);
+  let y = ponto.y + v.y * deslize - 4.9 * tau * tau;
+  if (y < 0.11) {
+    const tChao = Math.sqrt(Math.max(0, ponto.y - 0.11) / 4.9);
+    const d = tau - tChao;
+    const sobe = 9.8 * tChao * 0.3;
+    y = Math.max(0.11, 0.11 + sobe * d - 4.9 * d * d);
+  }
+  y = Math.min(y, GOL.altura - RAIO);
+  const fundo = A * (tau / BOLSO) * Math.exp(1 - tau / BOLSO);
+  // the net is tied to the frame: near it, it gives less, and so does the ball
+  return { bola: new THREE.Vector3(x, y, fundoDaRede(x, y) + RAIO - fundo * folgaDaRede(x, y, RAIO)), centro: [x, y], fundo };
+}
+
+/** The net (montarGol's `rede`) `dt` s after the ball arrives: a goal's pocket, else at rest. */
+export function sacudirRede(rede, plano, resultado, dt, { calmo = false } = {}) {
   const arr = rede.geometry.attributes.position.array;
   const base = rede.userData.base;
-  const alvo = resultado === "gol" ? bolaDepois(plano, "gol", 0.5) : null;
-  const amp = alvo && dt > 0.12 ? 0.55 * Math.exp(-3 * (dt - 0.12)) * Math.cos(9 * (dt - 0.12)) : 0;
-  for (let i = 0; i < arr.length; i += 3) {
-    if (!amp) {
-      arr[i + 2] = base[i + 2];
-      continue;
+  const folga = rede.geometry.userData.folga;
+  const { centro, fundo } = resultado === "gol" ? bolaNaRede(plano, dt, calmo) : { fundo: 0 };
+  if (!fundo) arr.set(base);
+  else {
+    const [cx, cy] = centro;
+    const cz = fundoDaRede(cx, cy);
+    for (let i = 0; i < arr.length; i += 3) {
+      const d2 = (base[i] - cx) ** 2 + (base[i + 1] - cy) ** 2 + (base[i + 2] - cz) ** 2;
+      const k = fundo * folga[i / 3] * Math.exp(-d2 / 0.6);
+      // the cords gather into the pocket: it reads head-on too, from the kicker's camera
+      arr[i] = base[i] + (cx - base[i]) * 0.5 * k;
+      arr[i + 1] = base[i + 1] + (cy - base[i + 1]) * 0.5 * k;
+      arr[i + 2] = base[i + 2] - k;
     }
-    const d2 = (base[i] - alvo.x) ** 2 + (base[i + 1] - alvo.y) ** 2;
-    arr[i + 2] = base[i + 2] - amp * Math.exp(-d2 / 1.1);
   }
   rede.geometry.attributes.position.needsUpdate = true;
 }
@@ -212,7 +260,7 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
   const dt = Math.max(0, relogio(t, tl.mergulho) - fimVoo) / 1000 / tl.lento;
   bola.quaternion.identity();
   bola.scale.set(1, 1, 1);
-  bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt));
+  bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt, calmo));
   if (dt > 0) malha.rotation.x -= 0.2 * Math.exp(-dt);
   return { fase: "depois", dt };
 }

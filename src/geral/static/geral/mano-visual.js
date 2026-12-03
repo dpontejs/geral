@@ -116,7 +116,7 @@ export const CORES_TIME = {
  * The stadium of match `semente` ("room:match") between `times` (slugs): {forma, ceu (noite
  * most often, then tarde, then dia), chuva, dono (whose fans fill the stand behind the goal),
  * cores (theirs), festa (a mosaic, a big flag or just banners behind the goal), padrao (the
- * mosaic's design), sinalizadores, torcida (both clubs' main colours, mixed into the crowd),
+ * mosaic's design), sinalizadores, corte and tom (how the grass was mown, its shade), torcida (both clubs' main colours, mixed into the crowd),
  * semente (a number for the builder's own draws)}. Pure: both browsers build the same one.
  */
 export function estadioDaPartida(semente, times = []) {
@@ -137,6 +137,12 @@ export function estadioDaPartida(semente, times = []) {
     festa: ["mosaico", "bandeirao", "faixas"][Math.floor(r() * 3)],
     padrao: ["listras", "xadrez", "faixa", "estrela"][Math.floor(r() * 4)],
     sinalizadores: ceu !== "dia" && r() < 0.45,
+    // drawn last, so the stadiums drawn before stay as they were
+    corte: (() => {
+      const c = r();
+      return c < 0.5 ? "listras" : c < 0.75 ? "xadrez" : "diagonal";
+    })(),
+    tom: ["verde", "viva", "seca", "escura"][Math.floor(r() * 4)],
     torcida: validos.map((t) => CORES_TIME[t][0]),
     semente: n,
   };

@@ -110,3 +110,6 @@ def test_estadio_da_partida_igual_nos_dois_e_varia_entre_partidas():
         assert e["cores"] == s["cores"][e["dono"]]
         assert not (e["chuva"] and e["ceu"] == "dia")
         assert e["festa"] in ("mosaico", "bandeirao", "faixas")
+    # the grass too (dev, 2026-12-02): how it was mown and its tone vary from match to match
+    assert {e["corte"] for e in s["a"]} == {"listras", "xadrez", "diagonal"}
+    assert {e["tom"] for e in s["a"]} == {"verde", "viva", "seca", "escura"}

@@ -40,7 +40,7 @@ import {
   tombar,
   trombar,
 } from "./animacao-drible-3d.js";
-import { alvoDoGoleiro, bolaDepois, criarBola, golParaMundo, mundoParaGol, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
+import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { aplicarCeu, COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
 import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
@@ -183,9 +183,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   contra.position.set(40, 50, -60);
   cena.add(contra);
 
-  montarGramado(cena, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const gramado = montarGramado(cena, anisotropia);
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede } = montarGol(cena);
+  const { rede } = montarGol(cena, anisotropia);
   // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
   let estadio = montarEstadio(cena);
   let estadioChave = "{}";
@@ -195,6 +196,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     estadioChave = chave;
     estadio.descartar();
     estadio = montarEstadio(cena, cfg);
+    gramado.vestir(cfg);
     aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 10);
   }
 
@@ -635,13 +637,13 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     }
     if (pose.fase === "depois") {
       const { dt } = pose;
-      sacudirRede(rede, tl.voo, tl.lance.resultado, dt);
+      sacudirRede(rede, tl.voo, tl.lance.resultado, dt, { calmo });
       if (tl.lance.resultado === "gol") {
         const kg = entre(dt, 0.1, 0.65);
         estouroGol.visible = kg > 0 && kg < 1;
         if (estouroGol.visible) {
           const dentro = estado.papel === "defensor";
-          const ponto = dentro ? tl.voo.chegada : bolaDepois(tl.voo, "gol", 0.5);
+          const ponto = dentro ? tl.voo.chegada : naRede(tl.voo).ponto;
           estouroGol.position.copy(ponto);
           estouroGol.quaternion.copy(camera.quaternion);
           estouroGol.scale.setScalar((0.35 + 0.95 * saiRapido(kg)) * (dentro ? 0.55 : 1));

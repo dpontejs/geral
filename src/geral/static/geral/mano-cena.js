@@ -16,7 +16,7 @@ import { planoMergulho } from "./mano-mergulho.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { aplicarCeu, COR, estouro, GOL, MARCA_PENALTI, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
 import { visual } from "./mano-visual.js";
-import { alvoDoGoleiro, caminho, criarBola, DIST_BARREIRA, golParaMundo, mundoParaGol, bolaDepois, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
+import { alvoDoGoleiro, caminho, criarBola, DIST_BARREIRA, golParaMundo, mundoParaGol, naRede, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
 
 export { caminho, GOL, golParaMundo, mundoParaGol, prender, uniforme };
 
@@ -108,9 +108,10 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   contra.position.set(40, 50, -60);
   cena.add(contra);
 
-  montarGramado(cena, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const gramado = montarGramado(cena, anisotropia);
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede } = montarGol(cena);
+  const { rede } = montarGol(cena, anisotropia);
   // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
   let estadio = montarEstadio(cena);
   let estadioChave = "{}";
@@ -120,6 +121,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     estadioChave = chave;
     estadio.descartar();
     estadio = montarEstadio(cena, cfg);
+    gramado.vestir(cfg);
     aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 0);
   }
 
@@ -829,7 +831,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
 
 
   const planejarVoo = (lance) => planejarVooBola(lance, estado.bolaEm, { falta: estado.modo === "faltas", ms: msDeVoo(lance) });
-  const sacudirRede = (plano, resultado, dt) => sacudirRedeBola(rede, plano, resultado, dt);
+  const sacudirRede = (plano, resultado, dt) => sacudirRedeBola(rede, plano, resultado, dt, { calmo });
 
   // ---- the players' motion (animacao-3d.js) -----------------------------------------------
 
@@ -881,7 +883,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
         estouroGol.visible = kg > 0 && kg < 1;
         if (estouroGol.visible) {
           const dentro = estado.papel === "goleiro"; // the camera is in the net: the burst at the line
-          tl.pontoGol ??= dentro ? voo.chegada.clone() : bolaDepois(voo, "gol", 0.5);
+          tl.pontoGol ??= dentro ? voo.chegada.clone() : naRede(voo).ponto;
           estouroGol.position.copy(tl.pontoGol);
           estouroGol.quaternion.copy(camera.quaternion);
           estouroGol.scale.setScalar((0.35 + 0.95 * saiRapido(kg)) * (dentro ? 0.55 : 1));

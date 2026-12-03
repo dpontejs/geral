@@ -56,8 +56,13 @@ concreto, lâmpadas amarelas) ficam.
    **Apresentação da partida** (dev, 02/12): fase `apresentacao` de 5 s no servidor (`SalaDeDois`,
    `APRESENTACAO`) antes da primeira jogada, também na revanche e no torneio; a câmera voa pelo
    estádio até a câmera do jogo, com placar de lâmpadas: escudos, times, apelidos e o nome do estádio.
-4. **Grama e rede**: faixas de corte, variação de tom, marcas de chuteira na marca do pênalti
-   (canvas); rede com malha visível que afunda no ponto de impacto; traves e linhas acabadas.
+4. **Grama e rede**: corte por partida (listras, xadrez, diagonal) e tom (`corte`, `tom` em
+   `estadioDaPartida`; `montarGramado(...).vestir(cfg)`), marcas de chuteira na marca do pênalti e
+   raspões do goleiro na linha (decalques em canvas, semeados pela partida), cal com grão. Rede numa
+   malha só com textura de corda e caimento, presa na armação (`geometriaDaRede`, `folgaDaRede`);
+   no gol a bola segue até o fundo, afunda um bolsão (`naRede`, `sacudirRede`) e cai por dentro
+   apoiada na rede; com movimento reduzido o bolsão é menor. Traves redondas com cantos e o ferro
+   do chão atrás.
 5. **Física cosmética e juice**: giro da bola, quique, bola na trave que volta, poeira/grama na
    pisada e no chute, linhas de impacto, hit-stop/squash refinados, torcida reagindo. Rebote da
    barreira com semente (hoje `Math.random` em `bola-3d.js`).
