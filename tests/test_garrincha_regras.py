@@ -93,7 +93,7 @@ def test_chute_baixo_no_trecho_bate_no_zagueiro():
 def test_chute_alto_passa_por_cima():
     for semente in range(20):
         lance = finalizar(
-            Chute(alvo=(500, 800), barra=500), "esquerda", LIMPO, Random(semente), [500]
+            Chute(alvo=(500, 900), barra=500), "esquerda", LIMPO, Random(semente), [500]
         )
         assert lance.resultado == "gol"
 

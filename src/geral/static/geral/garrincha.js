@@ -374,6 +374,7 @@ function vestir() {
   cena.vestir({
     atacante: { time: a.time, uniforme: a.uniforme, visual: visual(`${SALA}:${est.partida}`, est.posse) },
     zagueiros: [0, 1].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: 3 + i })),
+    bloqueio: [2, 3].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: [2, 6][i - 2] })),
     goleiro: { time: d.time, uniforme: d.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${est.partida}`, est.posse, "goleiro") } },
   });
 }
@@ -382,7 +383,7 @@ function vestir() {
 function momento() {
   const fase = est.fase;
   const dur = fase === "drible" ? DRIBLE_MS : DUELO_MS;
-  const m = { chave: posseDe(est), papel: est.papel, duelos: est.duelos, fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
+  const m = { chave: posseDe(est), papel: est.papel, duelos: est.duelos, bloqueio: est.bloqueio ?? [], fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
   if (fase === "resultado") {
     m.chute_em = est.chute_em ? local(est.chute_em) : performance.now();
     m.lance = est.ultimo;

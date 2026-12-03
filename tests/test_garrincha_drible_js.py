@@ -110,7 +110,7 @@ def test_roteiro_encadeia_chegadas_duelos_e_o_chute():
     )
     assert _dist(r["d1"], r["c2"]) < 1e-9
     assert _dist(r["d2"], r["a"]) < 1e-9
-    assert r["marca"]["z"] == 13 and _dist(r["bola"], r["marca"]) < 1e-9
+    assert r["marca"]["z"] == 16 and _dist(r["bola"], r["marca"]) < 1e-9
     assert r["sem"] is None
 
 

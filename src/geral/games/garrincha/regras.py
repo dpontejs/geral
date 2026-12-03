@@ -5,7 +5,8 @@ attacker goes through clean; a defender on his feet squeezes a dribble to a side
 nutmeg, and any tackle against the nutmeg is beaten in style. Arriving clean (no squeeze) widens
 the finish's good band by FAIXA_LIMPO everywhere (dev, 2026-12-02: it must be felt).
 At the finish defenders stand between the ball and the goal, at random: one after a clean run,
-two after a squeezed one; a low ball in the stretch one covers hits him (dev, 2026-12-03).
+two after a squeezed one, 5 m off the line; a ball in the stretch one hides hits him unless it
+goes up by the crossbar (dev, 2026-12-03).
 """
 
 from collections.abc import Sequence
@@ -18,8 +19,8 @@ from geral.games.mano.tipos import Chute, Defesa, Lado, Lance
 
 DUELOS = 2
 FAIXA_LIMPO = 60
-ALTURA_BLOQUEIO = 450  # a defender blocks up to this height of the goal
-MEIA_COBERTURA = 80  # half the stretch of x each one covers
+ALTURA_BLOQUEIO = 850  # a man 5 m off the line hides the goal up to here, from the ball 16 m out
+MEIA_COBERTURA = 70  # half the stretch of x each one hides (his shoulders, from the ball)
 
 
 def duelar(drible: Drible, bote: Bote) -> Passagem:

@@ -59,7 +59,9 @@ const VOO = 600; // the ball's flight (sala.py VOO)
 const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
 const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
 
-const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA" };
+const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA", barreira: "BLOQUEADO" };
+// The men in front of the finish (regras.py zagueiros_no_chute), 5 m off the line.
+const Z_BLOQUEIO = 5;
 
 /** The board's sign for a finish: over the crossbar (y past it) is "ISOLOU". */
 export function letreiroDoLance(lance) {
@@ -219,6 +221,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   const sombras = criarSombras(cena);
   sombras.bola(bolaMalha);
   for (const j of [atacante, goleiro, ...zagueiros]) sombras.seguir(j);
+  const bloqueadores = [0, 1].map(() => montarJogador({ camisa: COR.tintaSoft, calcao: COR.tinta, meia: COR.tintaSoft }));
+  for (const j of bloqueadores) {
+    j.grupo.visible = false;
+    cena.add(j.grupo);
+    sombras.seguir(j);
+  }
   const estouroChute = estouro(COR.papel, 8);
   const estouroGol = estouro(COR.lamp, 12);
   cena.add(estouroChute, estouroGol);
@@ -550,7 +558,23 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     } else if (m.fase === "resultado" && estado.tl) {
       chutar(t);
     }
+    porBloqueio(m, rot.arrumar?.marca);
     posicionarCamera();
+  }
+
+  /** The men in front of the finish, standing on the line from the ball to their stretch. */
+  function porBloqueio(m, marca) {
+    const xs = marca && (m.fase === "chute" || m.fase === "resultado") ? m.bloqueio ?? [] : [];
+    bloqueadores.forEach((j, i) => {
+      const c = xs[i];
+      j.grupo.visible = c != null;
+      if (c == null) return;
+      const k = (marca.z - Z_BLOQUEIO) / marca.z;
+      const x = marca.x + (golParaMundo(c, 0).x - marca.x) * k;
+      descansar(j);
+      j.grupo.position.set(x, j.quadril, Z_BLOQUEIO);
+      j.grupo.rotation.set(0, Math.atan2(marca.x - x, marca.z - Z_BLOQUEIO), 0);
+    });
   }
 
   // ---- the finish: the Mano a Mano's kick, from where the ball was set ------------------------
@@ -564,7 +588,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const tGolpe = m.chute_em;
     const t0 = tGolpe - CORRIDA;
     const tChute = tGolpe - 250;
-    const voo = planejarVoo(m.lance, bolaEm, { ms: VOO });
+    const voo = planejarVoo(m.lance, bolaEm, { ms: VOO, zParede: Z_BLOQUEIO + 0.25 });
     const tl = {
       t0,
       tChute,
@@ -1006,13 +1030,13 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     aplicarComAtraso(performance.now());
   }
 
-  /** Dress everyone: {atacante, zagueiros: [a, b], goleiro}, each {time, uniforme, visual, numero}. */
+  /** Dress everyone: {atacante, zagueiros: [a, b], goleiro, bloqueio: [a, b]}, each {time, uniforme, visual, numero}. */
   let vestidos = "";
   function vestir(dados) {
     const chave = JSON.stringify(dados);
     if (chave === vestidos) return;
     vestidos = chave;
-    const lista = [[atacante, dados.atacante, "batedor"], [zagueiros[0], dados.zagueiros?.[0], "batedor"], [zagueiros[1], dados.zagueiros?.[1], "batedor"], [goleiro, dados.goleiro, "goleiro"]];
+    const lista = [[atacante, dados.atacante, "batedor"], [zagueiros[0], dados.zagueiros?.[0], "batedor"], [zagueiros[1], dados.zagueiros?.[1], "batedor"], [goleiro, dados.goleiro, "goleiro"], ...bloqueadores.map((j, i) => [j, dados.bloqueio?.[i], "batedor"])];
     for (const [j, d, p] of lista) {
       if (!d) continue;
       aplicarVisual(j, d.visual);
@@ -1030,7 +1054,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     estado.zoom = 1;
     estado.tv = null;
     el.classList.remove("mn-na-tv");
-    for (const o of [atacante.grupo, goleiro.grupo, bola, estouroChute, estouroGol, mira, ...zagueiros.map((z) => z.grupo)]) o.visible = false;
+    for (const o of [atacante.grupo, goleiro.grupo, bola, estouroChute, estouroGol, mira, ...zagueiros.map((z) => z.grupo), ...bloqueadores.map((z) => z.grupo)]) o.visible = false;
     festa.comecar(dados);
     estado.animacao = festa.aplicar;
     el.classList.add("mn-festa");
