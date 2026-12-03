@@ -108,6 +108,7 @@ async def test_final_grava_sumula_do_torneio_e_dos_confrontos(tmp_path):
         await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="comecar")
         # nobody has a tab open: every match ends by W.O.
         m.andar(AUSENCIA.total_seconds())
+        await (await m.ouvir(torneio, tokens[2])).fechar()  # a glance: an empty one closes
         m.andar(PROXIMA_FASE.total_seconds())
         m.andar(AUSENCIA.total_seconds())
         sumula = m.hub.sumula(f"{torneio}-t")
@@ -173,3 +174,17 @@ def test_flag_desligada_404(store, mailer, clock):
     criado = ligada.post(f"{API}/salas", json=corpo)
     assert criado.status_code == 201
     assert ligada.get("/api/jogos/salas-abertas").json()["salas"] == []  # private by default
+
+
+@assincrono
+async def test_chat_chega_a_todo_o_torneio(tmp_path):
+    async with mesa(tmp_path) as m:
+        torneio, tokens = await tres(m)
+        cris = await m.ouvir(torneio, tokens[2])
+        falou = await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="chat", texto="boa")
+        assert falou.status_code == 204, falou.text
+        lidos = await cris.ate(lambda tipo, _: tipo == "chat")
+        assert lidos[-1][1]["apelido"] == "Ana" and lidos[-1][1]["texto"] == "boa"
+        acao = f"/salas/{torneio}/acao"
+        longo = await m.post(acao, token=tokens[0], tipo="chat", texto="x" * 201)
+        assert longo.status_code == 422

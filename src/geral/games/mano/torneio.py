@@ -29,6 +29,7 @@ from geral.games.sala_de_dois import (
     INTERVALO_ACAO,
     SalaDeDois,
     _Jogador,
+    chat,
     validar_apelido,
 )
 from geral.games.salas import ErroSala, Evento
@@ -219,6 +220,8 @@ class Torneio:
         if jogador in self._pedidos:
             raise ErroSala(409, "waiting for the owner")
         j = self._jogadores[jogador]
+        if acao.get("tipo") == "chat":  # to the whole tournament, with its own limit
+            return chat(j, acao, agora, self._evento)
         if j.ultima_acao is not None and agora - j.ultima_acao < INTERVALO_ACAO:
             raise ErroSala(429, "too many actions")
         proprias = {

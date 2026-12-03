@@ -43,7 +43,9 @@ TAMANHO_ID = 6
 FILA_MAX = 500  # events waiting for one connection; past that the client is gone: drop it
 PING = 15.0  # seconds between keep-alive comments on an idle events stream
 INTERVALO = 0.5  # seconds between two steps of the loop
-ABANDONO = timedelta(minutes=10)  # a room with no events connection for this long is closed
+# a room with no events connection for this long is closed: time for a reload to come back,
+# and past the 30 s W.O. of a match in progress
+ABANDONO = timedelta(seconds=45)
 DURACAO_MAX = timedelta(hours=3)  # and any room this old
 ESPERA_DB = 1.0  # seconds to wait for a locked SQLite: these calls run on the event loop
 SCHEMA = """
@@ -278,7 +280,7 @@ class Prancheta:
     def passo(self) -> None:
         """Moves every room's clock (deadlines, hints, absences) and delivers what changed.
 
-        A room nobody has been connected to for 10 minutes, or 3 hours old, is closed: a game in
+        A room nobody has been connected to for 45 seconds, or 3 hours old, is closed: a game in
         progress goes to `fim` (and its súmula is kept), and the room leaves the memory; so does a
         room whose game ended 10 minutes ago with no next one. A room whose step fails is logged
         and leaves the memory too; the others go on.
