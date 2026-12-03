@@ -95,6 +95,7 @@ class AcaoUniforme(BaseModel):
     token: str = Field(max_length=64)
     tipo: Literal["uniforme"]
     uniforme: Literal["casa", "fora"]
+    do_bot: bool = False  # the bot's kit, picked by who plays against it
 
 
 class AcaoPronto(BaseModel):

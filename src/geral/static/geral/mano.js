@@ -231,7 +231,7 @@ function telaCriar(erro = "") {
     gravar(SALA, eu);
     raiz.dataset.sala = SALA;
     // the page is now the room's (no reload): no open rooms list, and the room's own kind
-    document.querySelector("[data-salas-abertas]")?.remove();
+    document.querySelectorAll("[data-salas-abertas], .campeoes").forEach((el) => el.remove());
     $("#mn-tipo-sala").textContent = publica ? "Sala pública: aparece nas salas abertas e qualquer um entra." : "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
     history.replaceState(null, "", `/jogos/mano/s/${SALA}`);
     conectar();
@@ -703,6 +703,7 @@ function receber(tipo, d) {
   if (tipo === "chat") return chat.receber(d);
   if (tipo === "estado") {
     est = d;
+    if (est.jogadores?.[1 - est.voce]?.bot) $("#mn-tipo-sala").textContent = "Partida contra o bot."; // not "private"
     recebido = performance.now();
     tentativas = 0;
     return render();

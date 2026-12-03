@@ -215,7 +215,7 @@ function telaCriar() {
     gravar(SALA, eu);
     raiz.dataset.sala = SALA;
     // the page is now the room's (no reload): no open rooms list, and the room's own kind
-    document.querySelector("[data-salas-abertas]")?.remove();
+    document.querySelectorAll("[data-salas-abertas], .campeoes").forEach((el) => el.remove());
     $("#mn-tipo-sala").textContent = publica ? PUBLICA_TXT : PRIVADA_TXT;
     history.replaceState(null, "", `/jogos/garrincha/s/${SALA}`);
     conectar();
@@ -656,6 +656,7 @@ function receber(tipo, d) {
   if (tipo === "novo_torneio") return torneio?.novo(d.id);
   if (tipo !== "estado") return; // every `estado` carries the duels, the lance and the clock
   est = d;
+  if (est.jogadores?.[1 - est.voce]?.bot) $("#mn-tipo-sala").textContent = "Partida contra o bot."; // not "private"
   recebido = performance.now();
   tentativas = 0;
   render();
