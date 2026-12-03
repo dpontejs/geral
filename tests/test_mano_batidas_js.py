@@ -346,3 +346,29 @@ def test_resultado_atrasado_pela_rede_segura_o_balanco_sem_salto(chute):
     assert r["naBola"] < 0.12
     assert r["quadril"] < 0.04
     assert r["salto"] < 0.2
+
+
+@pytest.mark.parametrize("espera", ["balanca", "quica", "firme", None])
+def test_goleiro_sai_do_parado_para_a_espera_sem_salto(espera):
+    # dev, 2026-12-03: the keeper stands set while the kick is chosen (prontoGoleiro) and his own
+    # wait began mid-swing when the kick started: from that still pose, it eases in
+    r = _rodar(f"""
+    const g = b3.montarJogador({{ camisa: 0xffff00, calcao: 0, meia: 0xffff00, luvas: 0xffffff }});
+    g.jeito = {json.dumps(espera)} && {{ espera: {json.dumps(espera)}, bracos: 1.25, ritmo: 1.2,
+      fase: 2 }};
+    const juntas = ["corpo", "pernaE", "pernaD", "joelhoE", "joelhoD", "bracoE", "bracoD"];
+    const foto = () => [g.grupo.position.toArray(),
+      ...juntas.map((k) => g.partes[k].rotation.toArray().slice(0, 3))];
+    g.grupo.position.set(0, b3.GOLEIRO_QUADRIL, 0.35);
+    a3.prontoGoleiro(g, 0);
+    const parado = foto();
+    const tl = {{ t0: 0, tChute: 1500, tGolpe: Infinity, tArmaFixo: 1870, lento: 1, d,
+      lance: null }};
+    a3.animarGoleiro(g, 0, tl, {{ bolaEm: bola }});
+    const comeco = foto();
+    let dif = 0;
+    const d1 = (v, a, b) => Math.max(v, Math.abs(a - b));
+    parado.forEach((a, i) => a.forEach((v, e) => (dif = d1(dif, v, comeco[i][e]))));
+    return dif;
+    """)
+    assert r < 0.02  # the kick's first frame is the still pose he stood in
