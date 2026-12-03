@@ -78,6 +78,15 @@ concreto, lâmpadas amarelas) ficam.
    no peito de todos os uniformes; número azul no Náutico. Bug: bola roubada nunca saía do pé
    (`pesoBolaSolta`, `ate` infinito dava NaN).
 
+7. **Ajustes do dev (03/12)**: comemoração enquadrada abaixo do placar; apresentação do Garrincha
+   já com quem ataca primeiro (uniformes e posse); goleiro entra na espera aos poucos; placas de
+   patrocínio inventadas ao redor do campo (faixas da torcida sobem para a mureta); pulo do Bruno
+   maior. **Estádio do mandante** (o primeiro jogador, quem criou a sala): `ESTADIO_DO_TIME`
+   (Flamengo Maracanã, Vasco São Januário, Palmeiras Palestra Itália, ABC Frasqueirão, CSA Rei
+   Pelé, Náutico Aflitos), a torcida da casa atrás do gol. Frasqueirão, Rei Pelé e Aflitos novos,
+   a partir de fotos do Wikimedia Commons: lados retos (`quadrado`, superelipse), pista, lateral
+   pintada (NÁUTICO; escudo do ABC), prédios em volta.
+
 ## Contratos
 
 - Funções puras do relógio, novas exportadas de `animacao-3d.js` (ou módulo novo listado no
