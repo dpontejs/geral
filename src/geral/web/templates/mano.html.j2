@@ -21,6 +21,7 @@
     </div>
     <div class="pr tn" id="mn-torneio" hidden></div>
     <p class="credit pr"><span id="mn-tipo-sala">{% if not sala_id %}Sala privada por padrão: só entra quem tem o link ou o código.{% elif publica %}Sala pública: aparece nas salas abertas e qualquer um entra.{% else %}Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.{% endif %}</span><span id="mn-sair-box" hidden> · <button type="button" class="pr-sair" id="mn-sair">Sair da sala</button></span></p>
+    {% include "_campeoes.html.j2" %}
     {% set rules_key = "mano" %}{% set rules_alone = false %}{% include "_regras.html.j2" %}
   </div>
 </section>

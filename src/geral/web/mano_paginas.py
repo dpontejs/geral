@@ -52,6 +52,7 @@ class Torneios(Protocol):
     def publica(self, sala_id: str) -> bool: ...
     def viva(self, sala_id: str) -> bool: ...
     def sumula(self, id_: str) -> dict | None: ...
+    def campeoes(self) -> dict[str, list[dict]]: ...
 
 
 def paginas_mano(
@@ -74,6 +75,7 @@ def paginas_mano(
             times=GRADE,  # the team selection's grid, with the real crests
             faltas=mano.faltas,
             rules=regras(),
+            campeoes=torneio.campeoes() if torneio and not sala_id else [],
         )
 
     def fechou(request: Request) -> Response:
