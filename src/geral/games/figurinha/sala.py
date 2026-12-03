@@ -1,0 +1,494 @@
+"""A Figurinha room: up to eight players (or one and three bots), pure, clock injected.
+
+Phases: `espera` (the host starts it with two or more), then rounds of `loja` (everyone shops at
+once, 30 s) and `partida` (the round's matches, shown for 30 s), until one is left or the eighth
+round (`fim`, with the súmula). Who leaves or drops keeps playing with the team left on the pitch
+(no W.O.). The ghosts (teams stored from real rooms) come in through `buscar_fantasma` and
+`guardar_fantasma`, which the hub wires to SQLite. Every method receives `agora` and returns the
+events the hub delivers (`geral.web.salas`); each player sees only their own table.
+"""
+
+import random
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from random import Random
+from typing import Literal
+
+from geral.games.figurinha import mesa as m
+from geral.games.figurinha.bot import jogar_loja
+from geral.games.figurinha.mesa import Escalado, JogadaInvalida, Mesa, nova_mesa
+from geral.games.figurinha.modelos import Baralho
+from geral.games.figurinha.partida import simular
+from geral.games.figurinha.torneio import VIDAS, Jogo, aplicar, campeao, parear
+from geral.games.prancheta.filtro import tem_palavrao
+from geral.games.sala_de_dois import validar_apelido
+from geral.games.salas import CHAT_INTERVALO, ErroSala, Evento, texto_do_chat
+
+MAX_JOGADORES = 8
+PRAZO_LOJA = timedelta(seconds=30)
+PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
+ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
+INTERVALO_ACAO = timedelta(seconds=0.2)
+BOTS_SOZINHO = 3
+NOMES_BOT = ("Bot Zezé", "Bot Tião", "Bot Lelé")
+
+type Nivel = Literal["facil", "dificil"]
+type Fase = Literal["espera", "loja", "partida", "fim"]
+
+
+@dataclass
+class _Jogador:
+    id: int
+    apelido: str
+    token: str | None  # bots have none
+    nivel: Nivel | None  # a bot's level
+    mesa: Mesa = field(default_factory=nova_mesa)
+    vidas: int = VIDAS
+    saldo: int = 0
+    pronto: bool = False
+    conexoes: int = 0
+    desde: datetime | None = None
+    ultima_acao: datetime | None = None
+    ultimo_chat: datetime | None = None
+
+    @property
+    def bot(self) -> bool:
+        return self.nivel is not None
+
+
+class Sala:
+    def __init__(
+        self,
+        id: str,
+        bot: Nivel | None,
+        agora: datetime,
+        rng: random.Random,
+        baralho: Baralho,
+        buscar_fantasma: Callable[[int], list[Escalado] | None],
+        guardar_fantasma: Callable[[int, list[Escalado]], None],
+    ) -> None:
+        if bot not in (None, "facil", "dificil"):
+            raise ErroSala(422, "unknown bot level")
+        self.id = id
+        self.criada_em = agora
+        self.partida_desde = agora
+        self.encerrada = False
+        self.publica = False
+        self._nivel = bot
+        self._rng = rng
+        self._baralho = baralho
+        self._buscar = buscar_fantasma
+        self._guardar = guardar_fantasma
+        self._jogadores: list[_Jogador] = []
+        self._tokens: dict[str, int] = {}
+        self._fase: Fase = "espera"
+        self._prazo: datetime | None = None
+        self._seq = 0
+        self._partida = 1
+        self._semente = str(rng.getrandbits(64))
+        self._rodada = 0
+        self._anterior: dict[int, int] = {}
+        self._resultados: list[dict] = []
+        self._rodadas: list[list[dict]] = []  # every round's results, for the súmula
+        self._campeao: int | None = None
+
+    # --- entrada e identidade ---
+
+    def entrar(
+        self, apelido: str, agora: datetime, time: str | None = None
+    ) -> tuple[int, str, list[Evento]]:
+        if self.encerrada or self._fase != "espera":
+            raise ErroSala(409, "the game already started")
+        if self.cheia():
+            raise ErroSala(409, "room is full")
+        apelido = validar_apelido(apelido, [j.apelido for j in self._jogadores])
+        token = secrets.token_urlsafe(16)
+        jogador = _Jogador(len(self._jogadores), apelido, token, None, desde=agora)
+        self._jogadores.append(jogador)
+        self._tokens[token] = jogador.id
+        if self._nivel is not None:  # alone: three bots, and the first shop at once
+            for nome in NOMES_BOT[:BOTS_SOZINHO]:
+                self._jogadores.append(_Jogador(len(self._jogadores), nome, None, self._nivel))
+            return jogador.id, token, self._nova_loja(agora)
+        return jogador.id, token, self._estados(agora)
+
+    def pedir(
+        self, apelido: str, agora: datetime, time: str | None = None
+    ) -> tuple[int, str, list[Evento]]:
+        """A private room's link lets in whoever has it (dev, 2026-12-03): no approval."""
+        return self.entrar(apelido, agora, time)
+
+    def na_lista(self) -> dict | None:
+        if not self.publica or self.encerrada or self._fase != "espera" or self.cheia():
+            return None
+        return {
+            "anfitriao": self._jogadores[0].apelido,
+            "time": None,
+            "jogadores": len(self._jogadores),
+        }
+
+    def jogador(self, token: str) -> int:
+        if token not in self._tokens:
+            raise ErroSala(403, "invalid token")
+        return self._tokens[token]
+
+    def cheia(self) -> bool:
+        return (
+            len(self._jogadores) >= MAX_JOGADORES
+            or self._nivel is not None
+            and bool(self._jogadores)
+        )
+
+    def esta(self, jogador: int) -> bool:
+        return jogador in self._tokens.values()
+
+    # --- ações ---
+
+    def agir(self, jogador: int, acao: dict, agora: datetime) -> list[Evento]:
+        if not self.esta(jogador):
+            raise ErroSala(403, "player is not in the room")
+        if self.encerrada:
+            raise ErroSala(409, "room is over")
+        j = self._jogadores[jogador]
+        if acao.get("tipo") == "chat":
+            return self._chat(j, acao, agora)
+        tratar = {
+            "comecar": self._comecar,
+            "comprar": self._comprar,
+            "vender": self._vender,
+            "mover": self._mover,
+            "trocar_loja": self._trocar,
+            "pronto": self._pronto,
+            "revanche": self._revanche,
+            "sair": self._sair,
+        }.get(acao.get("tipo"))
+        if tratar is None:
+            raise ErroSala(422, "unknown action")
+        if j.ultima_acao is not None and agora - j.ultima_acao < INTERVALO_ACAO:
+            raise ErroSala(429, "too many actions")
+        eventos = tratar(j, acao, agora)
+        j.ultima_acao = agora
+        return eventos
+
+    def _chat(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        texto = texto_do_chat(acao.get("texto"))
+        if texto is None:
+            raise ErroSala(422, "message must have 1 to 200 characters")
+        if j.ultimo_chat and agora - j.ultimo_chat < CHAT_INTERVALO:
+            raise ErroSala(429, "talking too fast")
+        j.ultimo_chat = agora
+        evento = self._evento("chat", {"jogador": j.id, "apelido": j.apelido, "texto": texto})
+        if tem_palavrao(texto):  # only who sent it sees it
+            evento.para = j.id
+        return [evento]
+
+    def _comecar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        if j.id != 0 or self._fase != "espera":
+            raise ErroSala(409, "only the host starts, while waiting")
+        if len(self._jogadores) < 2:
+            raise ErroSala(409, "waiting for a second player")
+        return self._nova_loja(agora)
+
+    def _na_loja(self, j: _Jogador) -> None:
+        if self._fase != "loja":
+            raise ErroSala(409, f"not the time for this ({self._fase})")
+        if j.vidas <= 0:
+            raise ErroSala(409, "eliminated")
+
+    def _mudar(self, j: _Jogador, agora: datetime, fazer: Callable[[Mesa], Mesa]) -> list[Evento]:
+        self._na_loja(j)
+        try:
+            j.mesa = fazer(j.mesa)
+        except JogadaInvalida as erro:
+            raise ErroSala(409, str(erro)) from erro
+        return [self._estado(j.id, agora)]
+
+    def _comprar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        i = acao.get("i")
+        if not isinstance(i, int) or isinstance(i, bool):
+            raise ErroSala(422, "i must be a number")
+        return self._mudar(j, agora, lambda mesa: m.comprar(mesa, i))
+
+    def _vender(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        vaga = _vaga(acao.get("vaga"))
+        return self._mudar(j, agora, lambda mesa: m.vender(mesa, vaga))
+
+    def _mover(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        de, para = _vaga(acao.get("de")), _vaga(acao.get("para"))
+        return self._mudar(j, agora, lambda mesa: m.mover(mesa, de, para))
+
+    def _trocar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        return self._mudar(
+            j,
+            agora,
+            lambda mesa: m.trocar_loja(mesa, self._baralho, self._semente, self._rodada, j.id),
+        )
+
+    def _pronto(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        self._na_loja(j)
+        j.pronto = True
+        if self._todos_prontos():
+            return self._resolver(agora)
+        return self._estados(agora)
+
+    def _revanche(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        if j.id != 0 or self._fase != "fim":
+            raise ErroSala(409, "only the host asks for a rematch, at the end")
+        self._partida += 1
+        self.partida_desde = agora
+        self._semente = str(self._rng.getrandbits(64))
+        self._rodada = 0
+        self._anterior = {}
+        self._rodadas = []
+        self._resultados = []
+        self._campeao = None
+        for k in self._jogadores:
+            k.mesa = nova_mesa()
+            k.saldo = 0
+            k.vidas = VIDAS if k.bot or k.token in self._tokens else 0  # who left stays out
+        return self._nova_loja(agora)
+
+    def _sair(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        """Leaves for good; the team keeps playing until eliminated (no W.O.)."""
+        assert j.token is not None
+        del self._tokens[j.token]
+        if not self._tokens:  # no human left: nobody to play for
+            eventos = self._fim(agora) if self._fase in ("loja", "partida") else []
+            self.encerrada = True
+            self._prazo = None
+            return eventos
+        if self._fase == "loja" and self._todos_prontos():
+            return self._resolver(agora)
+        return self._estados(agora)
+
+    # --- rodadas ---
+
+    def _vivos(self) -> list[_Jogador]:
+        return [j for j in self._jogadores if j.vidas > 0]
+
+    def _todos_prontos(self) -> bool:
+        return all(j.pronto or j.token not in self._tokens for j in self._vivos() if not j.bot)
+
+    def _nova_loja(self, agora: datetime) -> list[Evento]:
+        self._rodada += 1
+        self._fase = "loja"
+        self._prazo = agora + PRAZO_LOJA
+        for j in self._jogadores:
+            j.pronto = j.vidas <= 0 or j.bot
+            if j.vidas <= 0:
+                continue
+            j.mesa = m.nova_rodada(j.mesa, self._baralho, self._semente, self._rodada, j.id)
+            if j.nivel is not None:
+                rng = Random(f"{self._semente}:{self._rodada}:{j.id}")
+                j.mesa = jogar_loja(
+                    j.mesa, self._baralho, j.nivel, rng, self._semente, self._rodada, j.id
+                )
+        if self._todos_prontos():  # everyone in the room is out: the round plays itself
+            return self._resolver(agora)
+        return self._estados(agora)
+
+    def _fantasma(self) -> list[Escalado | None]:
+        """A stored team of this round, or a hard bot that shopped every round until now."""
+        guardado = self._buscar(self._rodada)
+        if guardado:
+            return (list(guardado) + [None] * m.TIME)[: m.TIME]
+        mesa = nova_mesa()
+        for rodada in range(1, self._rodada + 1):
+            mesa = m.nova_rodada(mesa, self._baralho, f"{self._semente}:f", rodada, 0)
+            rng = Random(f"{self._semente}:f:{rodada}")
+            mesa = jogar_loja(mesa, self._baralho, "dificil", rng, f"{self._semente}:f", rodada, 0)
+        return mesa.time
+
+    def _resolver(self, agora: datetime) -> list[Evento]:
+        rng = Random(f"{self._semente}:{self._rodada}")
+        vivos = [j.id for j in self._vivos()]
+        jogos: list[Jogo] = parear(vivos, self._anterior, rng)
+        partidas, resultados = [], []
+        for a, b in jogos:
+            times = [
+                self._jogadores[a].mesa.time,
+                self._fantasma() if b is None else self._jogadores[b].mesa.time,
+            ]
+            partida = simular(
+                times[0], times[1], self._baralho, Random(f"{self._semente}:{self._rodada}:{a}:{b}")
+            )
+            partidas.append(partida)
+            gols = partida.placar[0] - partida.placar[1]
+            self._jogadores[a].saldo += gols
+            if b is not None:
+                self._jogadores[b].saldo -= gols
+            resultados.append(
+                {
+                    "a": a,
+                    "b": b,
+                    "fantasma": b is None,
+                    "times": [[e.model_dump() if e else None for e in t] for t in times],
+                    **partida.model_dump(),
+                }
+            )
+        for j, vidas in zip(
+            self._jogadores,
+            aplicar([j.vidas for j in self._jogadores], jogos, partidas),
+            strict=True,
+        ):
+            j.vidas = vidas
+        self._anterior = {a: b for a, b in jogos if b is not None} | {
+            b: a for a, b in jogos if b is not None
+        }
+        for j in self._jogadores:
+            time = [e for e in j.mesa.time if e is not None]
+            if not j.bot and j.id in vivos and time:
+                self._guardar(self._rodada, list(j.mesa.time))  # type: ignore[arg-type]
+        self._resultados = resultados
+        self._rodadas.append(resultados)
+        self._fase = "partida"
+        self._prazo = agora + PRAZO_PARTIDA
+        return self._estados(agora)
+
+    def _fim(self, agora: datetime) -> list[Evento]:
+        self._fase = "fim"
+        self._prazo = agora + ESPERA_FIM
+        return [*self._estados(agora), self._evento("fim", {"sumula": self._sumula()})]
+
+    # --- relógio e conexão ---
+
+    def conectou(self, jogador: int, agora: datetime) -> list[Evento]:
+        if 0 <= jogador < len(self._jogadores):
+            self._jogadores[jogador].conexoes += 1
+        return []
+
+    def desconectou(self, jogador: int, agora: datetime) -> list[Evento]:
+        if 0 <= jogador < len(self._jogadores):
+            j = self._jogadores[jogador]
+            j.conexoes = max(0, j.conexoes - 1)
+            if j.conexoes == 0:
+                j.desde = agora
+        return []
+
+    def avancar(self, agora: datetime) -> list[Evento]:
+        if self.encerrada or self._prazo is None or agora < self._prazo:
+            return []
+        if self._fase == "loja":
+            return self._resolver(agora)
+        if self._fase == "partida":
+            vencedor = campeao(
+                [j.vidas for j in self._jogadores], self._rodada, [j.saldo for j in self._jogadores]
+            )
+            if vencedor is not None:
+                self._campeao = vencedor
+                return self._fim(agora)
+            return self._nova_loja(agora)
+        if self._fase == "fim":
+            self.encerrada = True
+            self._prazo = None
+        return []
+
+    def encerrar(self, agora: datetime) -> list[Evento]:
+        """The hub's cleanup: a game in progress keeps its súmula as it stands."""
+        if self.encerrada:
+            return []
+        eventos = self._fim(agora) if self._fase in ("loja", "partida") else []
+        self.encerrada = True
+        self._prazo = None
+        return eventos
+
+    # --- leitura ---
+
+    def _colocacao(self) -> list[int]:
+        ordem = sorted(
+            self._jogadores,
+            key=lambda j: (j.id != self._campeao, -j.vidas, -j.saldo, j.id),
+        )
+        lugar = {j.id: n + 1 for n, j in enumerate(ordem)}
+        return [lugar[j.id] for j in self._jogadores]
+
+    def _sumula(self) -> dict:
+        colocacao = self._colocacao()
+        return {
+            "id": f"{self.id}-{self._partida}",
+            "sala": self.id,
+            "partida": self._partida,
+            "rodadas": [
+                [
+                    {k: r[k] for k in ("a", "b", "fantasma", "placar", "penaltis", "vencedor")}
+                    for r in rodada
+                ]
+                for rodada in self._rodadas
+            ],
+            "jogadores": [
+                {
+                    "apelido": j.apelido,
+                    "bot": j.bot,
+                    "vidas": j.vidas,
+                    "saldo": j.saldo,
+                    "colocacao": colocacao[j.id],
+                }
+                for j in self._jogadores
+            ],
+            "campeao": self._campeao,
+        }
+
+    def _cartas(self, ids: set[str]) -> dict:
+        return {c.id: c.model_dump() for c in self._baralho.cartas if c.id in ids}
+
+    def foto(self, jogador: int, agora: datetime) -> dict:
+        eu = self._jogadores[jogador]
+        ids = {c for c in eu.mesa.loja if c} | {e.carta for e in eu.mesa.time + eu.mesa.banco if e}
+        for r in self._resultados:
+            ids |= {e["carta"] for t in r["times"] for e in t if e}
+        return {
+            "seq": self._seq,
+            "voce": jogador,
+            "fase": self._fase,
+            "partida": self._partida,
+            "rodada": self._rodada,
+            "prazo": self._prazo.isoformat() if self._prazo else None,
+            "agora": agora.isoformat(),
+            "publica": self.publica,
+            "jogadores": [
+                {
+                    "apelido": j.apelido,
+                    "bot": j.bot,
+                    "vidas": j.vidas,
+                    "saldo": j.saldo,
+                    "pronto": j.pronto,
+                    "presente": j.bot or j.conexoes > 0,
+                    "saiu": not j.bot and j.token not in self._tokens,
+                }
+                for j in self._jogadores
+            ],
+            "mesa": eu.mesa.model_dump(),
+            "cartas": self._cartas(ids),
+            "resultados": self._resultados if self._fase in ("partida", "fim") else [],
+            "campeao": self._campeao,
+            "sumula": f"{self.id}-{self._partida}" if self._fase == "fim" else None,
+        }
+
+    def _estado(self, jogador: int, agora: datetime) -> Evento:
+        self._seq += 1
+        return Evento("estado", self.foto(jogador, agora), para=jogador)
+
+    def _estados(self, agora: datetime) -> list[Evento]:
+        """One `estado` per human still in the room, each with their own table, one seq."""
+        self._seq += 1
+        return [
+            Evento("estado", self.foto(j, agora), para=j) for j in sorted(self._tokens.values())
+        ]
+
+    def _evento(self, tipo: str, dados: dict) -> Evento:
+        self._seq += 1
+        return Evento(tipo, {**dados, "seq": self._seq})
+
+
+def _vaga(cru: object) -> m.Vaga:
+    if (
+        not isinstance(cru, list | tuple)
+        or len(cru) != 2
+        or cru[0] not in ("time", "banco")
+        or not isinstance(cru[1], int)
+        or isinstance(cru[1], bool)
+    ):
+        raise ErroSala(422, 'a slot is ["time" | "banco", n]')
+    return (cru[0], cru[1])
