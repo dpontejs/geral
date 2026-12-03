@@ -21,6 +21,14 @@ def ana_ataca_primeiro(monkeypatch):
     monkeypatch.setattr(Sala, "_sortear_primeiro", lambda self: 0)
 
 
+@pytest.fixture(autouse=True)
+def zagueiros_longe_do_gol(monkeypatch):
+    """The defenders at the finish stand on the right, away from GOL's low left aim."""
+    monkeypatch.setattr(
+        sala_mod, "zagueiros_no_chute", lambda duelos, rng: [850] * (len(duelos) - 1)
+    )
+
+
 class Jogo:
     def __init__(self, bot=None) -> None:
         self.agora = T0
@@ -82,6 +90,18 @@ def test_posse_completa_com_gol():
     assert datetime.fromisoformat(fin.dados["chute_em"]) == j.agora + CORRIDA
     j.andar(CORRIDA + VOO + RESULTADO_GOL)
     assert j.foto(1)["papel"] == "atacante"  # Bia's turn
+
+
+def test_chute_tem_zagueiros_na_foto():
+    j = Jogo()
+    assert j.foto(0)["bloqueio"] == []
+    j.duelo("esquerda", "direita")
+    j.duelo("caneta", "direita")
+    assert j.foto(0)["bloqueio"] == j.foto(1)["bloqueio"] == [850]
+    j.agir(0, "chute", alvo=[850, 100], barra=500)
+    fin = next(e for e in j.agir(1, "defesa", lado="esquerda") if e.tipo == "finalizacao")
+    assert fin.dados["lance"]["resultado"] == "barreira"
+    assert j.foto(0)["fase"] == "resultado" and j.foto(0)["bloqueio"] == [850]
 
 
 def test_roubo_passa_a_vez():

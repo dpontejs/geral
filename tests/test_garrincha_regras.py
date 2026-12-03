@@ -10,6 +10,7 @@ from geral.games.garrincha.regras import (
     duelar,
     fase_da_posse,
     finalizar,
+    zagueiros_no_chute,
 )
 from geral.games.garrincha.tipos import Duelo
 from geral.games.mano.regras import faixa_boa
@@ -68,6 +69,41 @@ def test_limpo_alarga_a_faixa():
     )
     assert limpo.onde == certo.onde  # in the band: the same ball as a perfect bar
     assert apertado.onde[1] > limpo.onde[1]  # out of it: it rises
+
+
+LIMPO = [_duelo("limpo"), _duelo("estilo")]
+
+
+def test_zagueiros_um_se_limpo_dois_se_apertado():
+    for semente in range(20):
+        um = zagueiros_no_chute(LIMPO, Random(semente))
+        dois = zagueiros_no_chute([_duelo("limpo"), _duelo("apertado")], Random(semente))
+        assert len(um) == 1 and len(dois) == 2
+        assert all(100 <= x <= 900 for x in um + dois)
+
+
+def test_chute_baixo_no_trecho_bate_no_zagueiro():
+    for semente in range(20):
+        lance = finalizar(
+            Chute(alvo=(500, 100), barra=500), "esquerda", LIMPO, Random(semente), [500]
+        )
+        assert lance.resultado == "barreira"
+
+
+def test_chute_alto_passa_por_cima():
+    for semente in range(20):
+        lance = finalizar(
+            Chute(alvo=(500, 800), barra=500), "esquerda", LIMPO, Random(semente), [500]
+        )
+        assert lance.resultado == "gol"
+
+
+def test_chute_fora_do_trecho_segue():
+    for semente in range(20):
+        lance = finalizar(
+            Chute(alvo=(150, 100), barra=500), "direita", LIMPO, Random(semente), [700]
+        )
+        assert lance.resultado == "gol"
 
 
 def test_finalizar_com_o_lado_do_goleiro():

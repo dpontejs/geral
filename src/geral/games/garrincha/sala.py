@@ -16,7 +16,13 @@ from typing import get_args
 from pydantic import ValidationError
 
 from geral.games.garrincha import bot
-from geral.games.garrincha.regras import chegou_limpo, duelar, fase_da_posse, finalizar
+from geral.games.garrincha.regras import (
+    chegou_limpo,
+    duelar,
+    fase_da_posse,
+    finalizar,
+    zagueiros_no_chute,
+)
 from geral.games.garrincha.tipos import Bote, Drible, Duelo, Posse
 from geral.games.mano.tipos import Chute, Lado, Lance, Nivel
 from geral.games.sala_de_dois import PRAZO_ESCOLHA, SalaDeDois
@@ -58,6 +64,7 @@ class Sala(SalaDeDois):
         self._lado: Lado | None = None
         self._lance: Lance | None = None  # the current possession's finish
         self._chute_em: datetime | None = None
+        self._bloqueio: list[int] = []  # the defenders in front of the finish (x of the goal)
         super().__init__(id, bot, agora, rng, apelido_bot, time_bot, selecao)
 
     def _acoes(self) -> dict[str, Callable[[int, dict, datetime], list[Evento]]]:
@@ -83,6 +90,7 @@ class Sala(SalaDeDois):
         self._duelos = []
         self._lance = None
         self._chute_em = None
+        self._bloqueio = []
         return self._ir_ao_duelo(agora)
 
     def _ir_ao_duelo(self, agora: datetime) -> list[Evento]:
@@ -102,6 +110,7 @@ class Sala(SalaDeDois):
         self._fase = "chute"
         self._prazo = agora + PRAZO_ESCOLHA
         self._chute = self._lado = None
+        self._bloqueio = zagueiros_no_chute(self._duelos, self._rng)
         if self.nivel is not None:
             # the past finishes where the human held the role the bot faces now
             chutes = self._finalizacoes_de(atacante=self._atacante)
@@ -182,7 +191,7 @@ class Sala(SalaDeDois):
     def _depois_do_chute(self, agora: datetime) -> list[Evento]:
         if self._chute is None or self._lado is None:
             return self._estados(agora)
-        self._lance = finalizar(self._chute, self._lado, self._duelos, self._rng)
+        self._lance = finalizar(self._chute, self._lado, self._duelos, self._rng, self._bloqueio)
         self._chute_em = agora + CORRIDA
         self._registrar()
         self._fase = "resultado"
@@ -270,6 +279,7 @@ class Sala(SalaDeDois):
             "duelos": [d.model_dump() for d in self._duelos] if em_posse else [],
             "limpo": chegou_limpo(self._duelos) if self._fase in ("chute", "resultado") else None,
             "chute_em": self._chute_em.isoformat() if self._chute_em else None,
+            "bloqueio": self._bloqueio if self._fase in ("chute", "resultado") else [],
             "travou": travou,
             "escolha": escolha,
             "ultimo": (
