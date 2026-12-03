@@ -12,7 +12,6 @@ foi eliminado continua assistindo aos jogos que faltam.
 
 ## Fora de escopo
 
-- Espectador mandar mensagem no chat (ele lê; falar fica para depois, se pedirem).
 - Atraso de transmissão (*broadcast delay*): o espectador nunca vê uma escolha antes do resultado.
 - Contar espectadores na súmula ou no placar de campeões.
 
@@ -21,7 +20,8 @@ foi eliminado continua assistindo aos jogos que faltam.
 O espectador é um terceiro tipo de conexão na mesma sala (pub/sub com fan-out), com a sua
 **projeção** da sala: a foto de jogador sem nada secreto (`voce: null`, `papel: null`,
 `escolha: null`, sem `pedido`). Eventos para todos (`para=None`) chegam a ele; os de um jogador,
-não. Fatias: **4a** Mano 1×1, **4b** Garrincha 1×1, **4c** torneio.
+não. Ele vê os lances junto com os jogadores (`duelo`, `finalizacao`, `cobranca`): só as escolhas
+secretas ficam de fora até a resolução, como já é para o outro jogador. Fala no chat como eles. Fatias: **4a** Mano 1×1, **4b** Garrincha 1×1, **4c** torneio.
 
 ## Contratos
 
@@ -37,6 +37,7 @@ class AcaoAceitarEspectador(BaseModel):   # um dos dois jogadores, numa sala pú
     token: str; tipo: Literal["aceitar_espectador"]; espectador: int
 class AcaoRecusarEspectador(BaseModel):
     token: str; tipo: Literal["recusar_espectador"]; espectador: int
+# o espectador só manda AcaoChat; o evento `chat` leva "espectador": true
 ```
 
 - `foto(jogador)` dos jogadores ganha `espectadores: [{id, apelido, pendente}]` (quem pede aparece
@@ -58,6 +59,8 @@ class AcaoRecusarEspectador(BaseModel):
 - [ ] `test_espectador_nao_ve_escolha_antes_do_resultado`: durante a `escolha`, a foto e os eventos
   do espectador não trazem a mira nem o lado do goleiro; o resultado chega aos três.
 - [ ] `test_espectador_nao_age`: ação de jogo com token de espectador → 403.
+- [ ] `test_espectador_fala_no_chat`: o chat do espectador chega aos jogadores marcado como de
+  espectador, com o mesmo limite de 200 caracteres, 1 por segundo e filtro de palavrão.
 - [ ] `test_espectador_nao_segura_sala_vazia`: só espectadores conectados → a sala fecha nos 45 s.
 - [ ] `test_teto_de_espectadores`: o 21º pedido → 409.
 - [ ] `test_partida_publica_aparece_para_assistir`: em andamento, a sala pública lista
