@@ -165,7 +165,8 @@
 .tn > .fine, .tn-dobra > .fine { margin: 0; color: var(--paper); text-shadow: 1px 1px 0 rgba(0, 0, 0, .5); }
 .tn > .fine a, .tn-dobra > .fine a { color: var(--lamp); }
 .tn-jogo { position: relative; padding: 6px 8px; box-shadow: 0 0 0 2px #3A3833, var(--cartaz); }
-.tn-linha { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 40px; }
+.tn-linha { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 40px; }
+.tn-linha .tn-esc { width: 32px; height: 32px; }
 .tn-linha + .tn-linha { border-top: 1px solid #2A2924; }
 .tn-nome { font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--on-board); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tn-nome small { display: block; font: 700 11px/1.15 var(--body); letter-spacing: .08em; color: #8A8578; overflow: hidden; text-overflow: ellipsis; }
