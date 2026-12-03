@@ -28,16 +28,27 @@ Fatias: **4a** Mano 1×1, **4b** Garrincha 1×1, **4c** torneio.
 
 ```python
 # POST /api/jogos/{mano|garrincha}/salas/{id}/assistir  →  200
-class Assistir(BaseModel):            # corpo
+class Assistir(BaseModel):  # corpo
     apelido: str = Field(max_length=64)
+
+
 # resposta: {"espectador": int, "token": str, "pendente": bool}
 #   privada: pendente=False, já assiste; pública: pendente=True até um jogador aceitar
 # GET .../salas/{id}/eventos?token=<do espectador>  →  o mesmo SSE, com a projeção do espectador
 
-class AcaoAceitarEspectador(BaseModel):   # um dos dois jogadores, numa sala pública
-    token: str; tipo: Literal["aceitar_espectador"]; espectador: int
+
+class AcaoAceitarEspectador(BaseModel):  # um dos dois jogadores, numa sala pública
+    token: str
+    tipo: Literal["aceitar_espectador"]
+    espectador: int
+
+
 class AcaoRecusarEspectador(BaseModel):
-    token: str; tipo: Literal["recusar_espectador"]; espectador: int
+    token: str
+    tipo: Literal["recusar_espectador"]
+    espectador: int
+
+
 # o espectador só manda AcaoChat; o evento `chat` leva "espectador": true
 ```
 

@@ -186,6 +186,10 @@ class Torneio:
         assert j.token is not None
         return j.id, j.token, self._depois(agora)
 
+    def assistir(self, apelido: str, agora: datetime) -> tuple[int, str, list[Evento]]:
+        """Watching a tournament from outside comes with docs/features/espectador.md's 4c."""
+        raise ErroSala(409, "a tournament cannot be watched yet")
+
     def pedir(self, apelido: str, agora: datetime, time: str) -> tuple[int, str, list[Evento]]:
         """Asks a private tournament's owner to join: the token listens, acts on nothing."""
         dono = self._dono()
