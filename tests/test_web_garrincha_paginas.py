@@ -68,6 +68,9 @@ class GarrinchaFalso:
     def publica(self, sala_id: str) -> bool:
         return sala_id in self.publicas
 
+    def campeoes(self) -> dict[str, list[dict]]:
+        return {"apelidos": [], "times": []}  # no tournament won
+
     def sumula(self, id_: str) -> dict | None:
         if id_ in self.sumulas:
             return self.sumulas[id_]

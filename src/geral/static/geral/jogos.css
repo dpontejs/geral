@@ -560,3 +560,15 @@ select.chip { appearance: auto; }
 .chat-painel .btn { font-size: 16px; padding: 8px 12px; min-height: 40px; }
 .chat-aviso { margin: 0; padding: 0 10px; font-size: 13px; color: var(--ink-soft); }
 .chat-aviso:empty { display: none; }
+
+/* Campeões dos torneios (_campeoes.html.j2): titles by nickname, on each game's front page. */
+.campeoes { margin: 18px 0; padding: 14px 16px 16px; border: 6px solid var(--turf); color: var(--on-board); box-shadow: var(--cartaz); }
+.campeoes h2 { margin: 0 0 10px; font-size: 18px; }
+.campeoes ol { margin: 0; padding: 0 0 0 1.6em; display: grid; gap: 6px; }
+.campeoes li { padding: 6px 0; border-bottom: 2px solid rgba(255, 255, 255, .12); }
+.campeoes li::marker { font: 800 18px/1 var(--display); color: var(--lamp); }
+.campeoes li span + span { float: right; font-size: 16px; }
+.campeoes .anf { font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.campeoes .anf img { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; }
+.campeoes h3 { margin: 4px 0 6px; font: 700 12px/1 var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--on-board); opacity: .75; }
+.campeoes-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 32px; }

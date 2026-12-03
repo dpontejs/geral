@@ -47,6 +47,9 @@ class ManoFalso:
     def viva(self, sala_id: str) -> bool:
         return sala_id in self.vivas
 
+    def campeoes(self) -> dict[str, list[dict]]:
+        return {"apelidos": [], "times": []}  # no tournament won
+
     def sumula(self, id_: str) -> dict | None:
         if id_ in self.sumulas:
             return self.sumulas[id_]
@@ -402,3 +405,30 @@ def test_torneio_encerrado_mostra_a_sumula_com_a_chave_e_os_jogos():
 def test_torneio_que_nao_existe_404():
     resposta = _com_torneio(ManoFalso(), ManoFalso()).get("/jogos/mano/t/zzzzzz")
     assert resposta.status_code == 404
+
+
+class TorneioFalso(ManoFalso):
+    def __init__(self, campeoes) -> None:
+        super().__init__()
+        self._campeoes = campeoes
+
+    def campeoes(self) -> dict[str, list[dict]]:
+        return self._campeoes
+
+
+def test_campeoes_dos_torneios_na_pagina_do_jogo():
+    apelidos = [{"apelido": "<Ana>", "titulos": 2}, {"apelido": "Bia", "titulos": 1}]
+    times = [{"time": "abc", "nome": "ABC", "titulos": 3}]
+    torneio = TorneioFalso({"apelidos": apelidos, "times": times})
+    app = FastAPI()
+    app.include_router(paginas_mano(ManoFalso(vivas={"k7m2qx"}), render, torneio))
+    cliente = TestClient(app, base_url="https://geral.test")
+    html = cliente.get("/jogos/mano").text
+    assert "Campeões dos torneios" in html
+    assert "&lt;Ana&gt;" in html and "2 títulos" in html and "1 título<" in html
+    assert "escudos-16bit/abc.png" in html and "3 títulos" in html  # by club
+    assert "Campeões dos torneios" not in cliente.get("/jogos/mano/s/k7m2qx").text  # in a room
+    vazio = FastAPI()
+    nada = TorneioFalso({"apelidos": [], "times": []})
+    vazio.include_router(paginas_mano(ManoFalso(), render, nada))
+    assert "Campeões" not in TestClient(vazio).get("/jogos/mano").text  # nobody won yet

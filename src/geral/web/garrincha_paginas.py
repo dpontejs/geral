@@ -36,6 +36,10 @@ class Salas(Protocol):
     def sumula(self, id_: str) -> dict | None: ...
 
 
+class Torneios(Salas, Protocol):
+    def campeoes(self) -> dict[str, list[dict]]: ...
+
+
 def resenha(sumula: dict) -> list[dict]:
     """Each player's possessions in numbers: shots reached, goals, dribbles, feints (`canetas`)."""
     linhas = [{"posses": 0, "chutes": 0, "gols": 0, "dribles": 0, "canetas": 0} for _ in range(2)]
@@ -51,7 +55,7 @@ def resenha(sumula: dict) -> list[dict]:
 
 
 def paginas_garrincha(
-    garrincha: Salas, render: Callable[..., Response], torneio: Salas | None = None
+    garrincha: Salas, render: Callable[..., Response], torneio: Torneios | None = None
 ) -> APIRouter:
     """`torneio`: the tournament's hub, only with `GARRINCHA_TORNEIO` (else /t/ is 404)."""
     router = APIRouter()
@@ -69,6 +73,7 @@ def paginas_garrincha(
             torneio=torneio is not None,
             times=GRADE,  # the team selection's grid, with the real crests
             rules=REGRAS,
+            campeoes=torneio.campeoes() if torneio and not sala_id else [],
         )
 
     def fechou(request: Request) -> Response:

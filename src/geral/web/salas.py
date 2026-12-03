@@ -235,6 +235,33 @@ class Hub:
             ).fetchone()
         return json.loads(linha[0]) if linha else None
 
+    def campeoes(self, limite: int = 10) -> dict[str, list[dict]]:
+        """The tournaments' titles by nickname (case ignored, shown as last written) and by club,
+        most first (the latest breaks ties); from the súmulas, bots left out."""
+        with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db:
+            linhas = db.execute(
+                "SELECT json_extract(dados, '$.campeao.apelido'),"
+                " json_extract(dados, '$.campeao.time'), json_extract(dados, '$.campeao.time_nome')"
+                f" FROM {self._tabela}"  # noqa: S608 (our own name)
+                " WHERE json_extract(dados, '$.tipo') = 'torneio'"
+                " AND json_extract(dados, '$.campeao.bot') = 0 ORDER BY encerrada_em",
+            ).fetchall()
+        apelidos: dict[str, dict] = {}
+        times: dict[str, dict] = {}
+        for ordem, (apelido, time, time_nome) in enumerate(linhas):
+            for chave, mostra, placar in (
+                (apelido.casefold(), {"apelido": apelido}, apelidos),
+                (time, {"time": time, "nome": time_nome}, times),
+            ):
+                antes = placar.get(chave, {"titulos": 0})
+                placar[chave] = {**mostra, "titulos": antes["titulos"] + 1, "ultimo": ordem}
+
+        def ranking(placar: dict[str, dict]) -> list[dict]:
+            itens = sorted(placar.values(), key=lambda c: (-c["titulos"], -c["ultimo"]))
+            return [{k: v for k, v in c.items() if k != "ultimo"} for c in itens[:limite]]
+
+        return {"apelidos": ranking(apelidos), "times": ranking(times)}
+
     def _gravar(self, sala: SalaDeJogo, encerrada_em: datetime, dados: dict) -> None:
         """Keeps a súmula; the first copy stays (the end is written once, whatever calls it)."""
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:

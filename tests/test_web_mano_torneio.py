@@ -4,6 +4,7 @@ Nothing waits on the real clock: `now` is a fake clock and the loop is driven by
 """
 
 import asyncio
+import json
 import random
 import sqlite3
 from contextlib import asynccontextmanager, closing
@@ -183,3 +184,45 @@ async def test_chat_chega_a_todo_o_torneio(tmp_path):
         acao = f"/salas/{torneio}/acao"
         longo = await m.post(acao, token=tokens[0], tipo="chat", texto="x" * 201)
         assert longo.status_code == 422
+
+
+def _torneio_acabou(db, id_: str, quando: str, campeao: dict | None) -> None:
+    dados = {"id": f"{id_}-t", "sala": id_, "tipo": "torneio", "campeao": campeao}
+    db.execute(
+        "INSERT INTO mano_sumulas VALUES (?, ?, ?, ?, ?)",
+        (f"{id_}-t", id_, quando, quando, json.dumps(dados)),
+    )
+
+
+def _campeao(apelido: str, time: str, nome: str, bot: bool = False) -> dict:
+    return {"apelido": apelido, "bot": bot, "time": time, "time_nome": nome}
+
+
+@assincrono
+async def test_campeoes_por_apelido_e_por_time_sem_bots(tmp_path):
+    async with mesa(tmp_path) as m:
+        assert m.hub.campeoes() == {"apelidos": [], "times": []}
+        with closing(sqlite3.connect(tmp_path / "geral.db")) as db, db:
+            _torneio_acabou(db, "a", "2026-12-01T20:00:00+00:00", _campeao("Ana", "abc", "ABC"))
+            _torneio_acabou(db, "b", "2026-12-02T20:00:00+00:00", _campeao("Bia", "csa", "CSA"))
+            _torneio_acabou(db, "c", "2026-12-03T20:00:00+00:00", _campeao("ANA", "csa", "CSA"))
+            bot = _campeao("Bot 1", "abc", "ABC", bot=True)
+            _torneio_acabou(db, "d", "2026-12-03T21:00:00+00:00", bot)
+            _torneio_acabou(db, "e", "2026-12-03T22:00:00+00:00", None)  # closed unfinished
+            _torneio_acabou(db, "g", "2026-12-04T20:00:00+00:00", _campeao("Éder", "abc", "ABC"))
+            _torneio_acabou(db, "h", "2026-12-04T21:00:00+00:00", _campeao("éder", "abc", "ABC"))
+            db.execute(  # a 1x1 match's súmula: not a tournament
+                "INSERT INTO mano_sumulas VALUES ('f-1', 'f', 'x', 'x', '{\"id\": \"f-1\"}')"
+            )
+        assert m.hub.campeoes() == {
+            # case ignored, accents too; shown as last written; a tie goes to the latest
+            "apelidos": [
+                {"apelido": "éder", "titulos": 2},
+                {"apelido": "ANA", "titulos": 2},
+                {"apelido": "Bia", "titulos": 1},
+            ],
+            "times": [
+                {"time": "abc", "nome": "ABC", "titulos": 3},
+                {"time": "csa", "nome": "CSA", "titulos": 2},
+            ],
+        }
