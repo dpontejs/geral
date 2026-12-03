@@ -48,10 +48,14 @@ concreto, lâmpadas amarelas) ficam.
    vibra, grita no batedor, "aqui não") ou no erro (alívio, "ufa"), o batedor lamentando. Sorteada
    pelo `jeito` da cobrança (`festa`), plano de TV no comemorante (`cameraDaComemoracao`), módulo
    `comemoracao-3d.js`. Depois do gol o resultado dura 4 s (`RESULTADO_GOL`); o resto, 3 s.
-3. **Estádios por partida** (`estadioDaPartida(semente)`): silhuetas inspiradas em estádios
-   brasileiros, bandeirão/mosaico e faixas atrás do gol, placar, refletores, céu (noite, tarde,
-   dia — minha proposta: noite mais frequente), chuva leve opcional. Torcida com semente (hoje
-   `Math.random` em `campo-3d.js`). Mesmo estádio para os dois jogadores.
+3. **Estádios por partida** (`estadioDaPartida(semente, times)` em `mano-visual.js`, `montarEstadio(cena,
+   cfg)` em `campo-3d.js`): Maracanã, Mineirão, Arruda, São Januário e uma arena moderna; noite (60%),
+   tarde, dia; chuva leve; atrás do gol a torcida de um dos times com mosaico (cartões erguidos pela
+   própria torcida), bandeirão ondulando ou faixas, sinalizadores, placar de lâmpadas "GERAL"; torcida
+   com as cores dos dois times e semeada (antes `Math.random`). Mesmo estádio para os dois.
+   **Apresentação da partida** (dev, 02/12): fase `apresentacao` de 5 s no servidor (`SalaDeDois`,
+   `APRESENTACAO`) antes da primeira jogada, também na revanche e no torneio; a câmera voa pelo
+   estádio até a câmera do jogo, com placar de lâmpadas: escudos, times, apelidos e o nome do estádio.
 4. **Grama e rede**: faixas de corte, variação de tom, marcas de chuteira na marca do pênalti
    (canvas); rede com malha visível que afunda no ponto de impacto; traves e linhas acabadas.
 5. **Física cosmética e juice**: giro da bola, quique, bola na trave que volta, poeira/grama na

@@ -51,6 +51,7 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 # In parallel on every core (pytest-xdist); `-n0` runs in one process, to debug one test.
 addopts = "-n auto"
+markers = ["apresentacao: keeps the match's presentation phase (conftest skips it by default)"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["geral"]

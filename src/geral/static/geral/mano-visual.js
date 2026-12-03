@@ -93,3 +93,51 @@ export function jeito(semente, indice = 0, papel = "batedor") {
     festa: (base + n * 2) >>> 0,
   };
 }
+
+// ---- the stadium of a match (campo-3d.js montarEstadio draws it) ---------------------------
+
+// Shapes after Brazil's grounds (dev, 2026-12-02): the Maracanã's two tiers under a roof edge,
+// the Mineirão's steep bowl under a full roof ring, the Arruda open with floodlight towers,
+// São Januário small and tight on the pitch, a modern arena roofed all round.
+export const FORMAS = ["maracana", "mineirao", "arruda", "sao_januario", "moderno"];
+// Each shape's name on the presentation's board (dev, 2026-12-02: where the match is played).
+export const NOMES_ESTADIO = { maracana: "MARACANÃ", mineirao: "MINEIRÃO", arruda: "ARRUDA", sao_januario: "SÃO JANUÁRIO", moderno: "ARENA" };
+// Each club's two colours, for its fans behind the goal (mosaic, flag, scarves in the crowd).
+export const CORES_TIME = {
+  flamengo: ["#B3121B", "#141414"],
+  vasco: ["#141414", "#F2F2EE"],
+  palmeiras: ["#006437", "#F2F2EE"],
+  abc: ["#141414", "#F2F2EE"],
+  nautico: ["#C60000", "#F2F2EE"],
+  csa: ["#1B4B9B", "#F2F2EE"],
+};
+
+/**
+ * The stadium of match `semente` ("room:match") between `times` (slugs): {forma, ceu (noite
+ * most often, then tarde, then dia), chuva, dono (whose fans fill the stand behind the goal),
+ * cores (theirs), festa (a mosaic, a big flag or just banners behind the goal), padrao (the
+ * mosaic's design), sinalizadores, torcida (both clubs' main colours, mixed into the crowd),
+ * semente (a number for the builder's own draws)}. Pure: both browsers build the same one.
+ */
+export function estadioDaPartida(semente, times = []) {
+  const n = hash(`${semente}#estadio`);
+  const r = gerador(n);
+  const forma = FORMAS[Math.floor(r() * FORMAS.length)];
+  const x = r();
+  const ceu = x < 0.6 ? "noite" : x < 0.85 ? "tarde" : "dia";
+  const chuva = ceu !== "dia" && r() < 0.2;
+  const validos = times.filter((t) => CORES_TIME[t]);
+  const dono = validos.length ? validos[Math.floor(r() * validos.length)] : null;
+  return {
+    forma,
+    ceu,
+    chuva,
+    dono,
+    cores: dono ? CORES_TIME[dono] : ["#EFE4CC", "#14231A"],
+    festa: ["mosaico", "bandeirao", "faixas"][Math.floor(r() * 3)],
+    padrao: ["listras", "xadrez", "faixa", "estrela"][Math.floor(r() * 4)],
+    sinalizadores: ceu !== "dia" && r() < 0.45,
+    torcida: validos.map((t) => CORES_TIME[t][0]),
+    semente: n,
+  };
+}

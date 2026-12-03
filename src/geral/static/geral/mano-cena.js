@@ -8,13 +8,13 @@
 // it: x = 0 is the kicker's left (world -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
 import { acimaDoChao, animarBatedor as moverBatedor, animarGoleiro as moverGoleiro, entre, inicioDaCorrida, lerp, prender, prontoGoleiro, saiRapido, suave } from "./animacao-3d.js";
-import { cameraDaComemoracao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
+import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
-import { COR, estouro, GOL, MARCA_PENALTI, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
+import { aplicarCeu, COR, estouro, GOL, MARCA_PENALTI, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
 import { visual } from "./mano-visual.js";
 import { alvoDoGoleiro, caminho, criarBola, DIST_BARREIRA, golParaMundo, mundoParaGol, bolaDepois, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
 
@@ -93,7 +93,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(COR.board);
   cena.fog = new THREE.Fog(COR.board, 45, 170);
-  cena.add(new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4));
+  const hemi = new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4);
+  cena.add(hemi);
   const sol = new THREE.DirectionalLight(0xffe6b0, 1.7);
   sol.position.set(-30, 60, 50);
   sol.target.position.set(0, 0, 10);
@@ -110,7 +111,17 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   montarGramado(cena, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
   const { rede } = montarGol(cena);
-  montarEstadio(cena);
+  // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
+  let estadio = montarEstadio(cena);
+  let estadioChave = "{}";
+  function trocarEstadio(cfg = {}) {
+    const chave = JSON.stringify(cfg);
+    if (chave === estadioChave) return;
+    estadioChave = chave;
+    estadio.descartar();
+    estadio = montarEstadio(cena, cfg);
+    aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 0);
+  }
 
   const batedor = montarJogador({ camisa: COR.papel, calcao: COR.tinta, meia: COR.papel });
   const goleiro = montarJogador({ camisa: COR.tintaSoft, calcao: COR.tinta, meia: COR.tinta, luvas: COR.papel, cabelo: COR.tinta });
@@ -259,6 +270,19 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     tv: { hfov: 50 },
   };
 
+  /** The game's camera for my role, still: {posicao, olhar}. */
+  function cameraDoJogo() {
+    const bz = estado.bolaEm;
+    if (estado.papel === "batedor") {
+      // Behind the ball and a step to the right, so the kicker never hides the goal.
+      const d = direcaoAoGol();
+      return { posicao: [bz.x - d.x * 7 - d.z * 0.6, 2.7, bz.z - d.z * 7 + d.x * 0.6], olhar: [bz.x * 0.15, -0.3, 0] };
+    }
+    // Inside the goal, back to the net, under the crossbar: the kicker at the spot. A little
+    // off-centre, over the keeper's shoulder, so his head never hides the ball.
+    return { posicao: [0.5, 2.3, -1.9], olhar: [bz.x * 0.9 + 0.2, 0.1, bz.z] };
+  }
+
   function posicionarCamera() {
     const w = el.clientWidth || 16;
     const h = el.clientHeight || 9;
@@ -269,20 +293,19 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     camera.aspect = aspecto;
     const bz = estado.bolaEm;
     if (estado.tv) {
-      // TV's shot of whoever celebrates (mano-camera.js), the same for both players.
-      camera.fov = 2 * Math.atan(Math.tan(((LENTE.tv.hfov / 2) * Math.PI) / 180) / aspecto) * (180 / Math.PI);
+      // TV's shot (mano-camera.js): whoever celebrates, or the presentation's flight, the same
+      // for both players (the flight with the game's lens, which it lands on)
+      if (!estado.tv.jogo) camera.fov = 2 * Math.atan(Math.tan(((LENTE.tv.hfov / 2) * Math.PI) / 180) / aspecto) * (180 / Math.PI);
       camera.position.fromArray(estado.tv.posicao);
       camera.lookAt(new THREE.Vector3().fromArray(estado.tv.olhar));
     } else if (estado.papel === "batedor") {
-      const d = direcaoAoGol();
-      // Behind the ball and a step to the right, so the kicker never hides the goal.
-      camera.position.set(bz.x - d.x * 7 - d.z * 0.6, 2.7, bz.z - d.z * 7 + d.x * 0.6);
-      camera.lookAt(bz.x * 0.15, -0.3, 0);
+      const c = cameraDoJogo();
+      camera.position.fromArray(c.posicao);
+      camera.lookAt(new THREE.Vector3().fromArray(c.olhar));
     } else {
-      // Inside the goal, back to the net, under the crossbar: the kicker at the spot.
-      // A little off-centre, over the keeper's shoulder, so his head never hides the ball.
-      camera.position.set(0.5, 2.3, -1.9);
-      const olhar = new THREE.Vector3(bz.x * 0.9 + 0.2, 0.1, bz.z);
+      const c = cameraDoJogo();
+      camera.position.fromArray(c.posicao);
+      const olhar = new THREE.Vector3().fromArray(c.olhar);
       const s = estado.seguir;
       if (s) {
         // During the dive the head turns with the body: the post and the ball come in.
@@ -338,6 +361,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
+      estadio.atualizar(performance.now()); // the flag, the flares, the rain
       soltarPlacar();
       sombras.atualizar();
       // The goal's shake: the camera jolts for a moment, then goes back where it was.
@@ -384,6 +408,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       <div class="mn-prazo lamp" aria-live="off"></div>
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
+    <div class="mn-apresenta mn-board" aria-live="polite"></div>
     <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
     <div class="mn-barra mn-board" hidden><div class="mn-celulas"></div></div>`;
@@ -909,6 +934,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   }
 
   function rodarCobranca({ chute_em, lance, lento = 1 }) {
+    sairDaApresentacao();
     cobrancaAtual?.parar();
     estado.proximaEm = null; // the next kick's start comes with this kick's result
     posicionarJogadores();
@@ -1041,6 +1067,43 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   }
 
   /**
+   * The match's presentation (dev, 2026-12-02), `inicio` to `ate` (page clock): the camera flies
+   * round the stadium down to my game camera (mano-camera.js), the board with both crests,
+   * teams and nicknames (`lados`) up meanwhile. Less motion asked: no flight, only the board.
+   */
+  function apresentar({ inicio, ate, lados, estadio = "" }) {
+    if (estado.apresenta?.inicio === inicio) return;
+    estado.apresenta = { inicio, ate };
+    $(".mn-apresenta").innerHTML = htmlDaApresentacao(lados, estadio);
+    letreiro("");
+    estado.animacao = (t) => {
+      const a = estado.apresenta;
+      if (!a) return;
+      const k = entre(t, a.inicio, a.ate);
+      // the board in from 0.2 s, out by 4 s (the goal clear for the last of the flight), on
+      // the same clock as the camera
+      const ver = suave(entre(k, 0.04, 0.09)) * (1 - suave(entre(k, 0.74, 0.8)));
+      $(".mn-apresenta").style.opacity = ver;
+      el.classList.toggle("mn-apresentando", ver > 0);
+      if (k >= 1) {
+        sairDaApresentacao();
+        return;
+      }
+      if (calmo) return; // less motion asked: the game's camera all along, only the board
+      estado.tv = { ...cameraDaApresentacao(k, cameraDoJogo()), jogo: true };
+      posicionarCamera();
+    };
+    estado.animacao(performance.now());
+  }
+  function sairDaApresentacao() {
+    if (!estado.apresenta) return;
+    estado.apresenta = null;
+    el.classList.remove("mn-apresentando");
+    estado.tv = null;
+    posicionarCamera();
+  }
+
+  /**
    * Run a kick: run-up until `chute_em` (performance.now() clock), strike when `lance` is
    * known (an object, or a Promise of one, as the server sends it at window close).
    * lance: {chute, defesa: {lado, saida}, barreira, onde: [x, y], resultado}.
@@ -1052,6 +1115,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   /** Back to the set position, sign and controls cleared. */
   function reiniciar() {
     pedidoAtual?.();
+    sairDaApresentacao();
     // Mid-celebration (a late result): dark at once, then the same fade in as after a whole one.
     if (estado.tv) {
       cortina.classList.add("fechada", "ja");
@@ -1151,6 +1215,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     pedirDefesa,
     pedirBarreira,
     cobrar,
+    apresentar,
+    /** The match's stadium (mano-visual.js estadioDaPartida, plus `faixas`); the same one is kept. */
+    estadio: trocarEstadio,
     reiniciar,
     placar,
     letreiro,

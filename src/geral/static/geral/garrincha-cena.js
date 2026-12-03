@@ -42,8 +42,8 @@ import {
 } from "./animacao-drible-3d.js";
 import { alvoDoGoleiro, bolaDepois, criarBola, golParaMundo, mundoParaGol, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
-import { COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
-import { cameraDaComemoracao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
+import { aplicarCeu, COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
+import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
@@ -167,7 +167,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(COR.board);
   cena.fog = new THREE.Fog(COR.board, 55, 180);
-  cena.add(new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4));
+  const hemi = new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4);
+  cena.add(hemi);
   const sol = new THREE.DirectionalLight(0xffe6b0, 1.7);
   sol.position.set(-30, 60, 57);
   sol.target.position.set(0, 0, 17);
@@ -185,7 +186,17 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   montarGramado(cena, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
   const { rede } = montarGol(cena);
-  montarEstadio(cena);
+  // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
+  let estadio = montarEstadio(cena);
+  let estadioChave = "{}";
+  function trocarEstadio(cfg = {}) {
+    const chave = JSON.stringify(cfg);
+    if (chave === estadioChave) return;
+    estadioChave = chave;
+    estadio.descartar();
+    estadio = montarEstadio(cena, cfg);
+    aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 10);
+  }
 
   const atacante = montarJogador({ camisa: COR.papel, calcao: COR.tinta, meia: COR.papel });
   const zagueiros = ZAGUEIROS.map(() => montarJogador({ camisa: COR.tintaSoft, calcao: COR.tinta, meia: COR.tintaSoft }));
@@ -289,6 +300,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
+      estadio.atualizar(performance.now()); // the flag, the flares, the rain
       soltarPlacar();
       sombras.atualizar();
       const tremor = calmo ? 0 : estado.tremor;
@@ -658,6 +670,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       <div class="mn-prazo lamp" aria-live="off"></div>
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
+    <div class="mn-apresenta mn-board" aria-live="polite"></div>
     <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="gr-limpo lamp" hidden>Chegou limpo! Faixa maior</div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
@@ -922,6 +935,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
    * possession (the celebration ends before it). A new `chave` is a new possession: a cut.
    */
   function mostrar(m) {
+    sairDaApresentacao();
     const nova = !estado.m || estado.m.chave !== m.chave;
     const outraFase = nova || estado.m.fase !== m.fase || estado.m.duelos.length !== m.duelos.length;
     if (nova && estado.m) piscarCortina();
@@ -982,8 +996,44 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** Back to the start of a possession: choices, sign and celebration cleared. */
+  /**
+   * The match's presentation (dev, 2026-12-02), as the Mano a Mano's: `inicio` to `ate`, the
+   * camera flying round the stadium down to the first possession's (mano-camera.js), the board
+   * with both crests, teams and nicknames (`lados`). Less motion asked: no flight, the board.
+   */
+  function apresentar({ inicio, ate, lados, estadio = "" }) {
+    if (estado.apresenta?.inicio === inicio) return;
+    estado.apresenta = { inicio, ate };
+    el.querySelector(".mn-apresenta").innerHTML = htmlDaApresentacao(lados, estadio);
+    letreiro("");
+    mostrarParado();
+    const fim = camDoDuelo(0, INICIO, 0);
+    estado.animacao = (t) => {
+      const a = estado.apresenta;
+      if (!a) return;
+      const k = entre(t, a.inicio, a.ate);
+      // the board in from 0.2 s, out by 4 s (the goal clear for the last of the flight), on
+      // the same clock as the camera
+      const ver = suave(entre(k, 0.04, 0.09)) * (1 - suave(entre(k, 0.74, 0.8)));
+      el.querySelector(".mn-apresenta").style.opacity = ver;
+      el.classList.toggle("mn-apresentando", ver > 0);
+      if (k >= 1) return sairDaApresentacao();
+      if (calmo) return; // less motion asked: the first possession's camera, only the board
+      const c = cameraDaApresentacao(k, { posicao: fim.pos, olhar: fim.olha });
+      estado.cam = { pos: c.posicao, olha: c.olhar, hfov: fim.hfov };
+      posicionarCamera();
+    };
+    estado.animacao(performance.now());
+  }
+  function sairDaApresentacao() {
+    if (!estado.apresenta) return;
+    estado.apresenta = null;
+    el.classList.remove("mn-apresentando");
+  }
+
   function reiniciar() {
     pedidoAtual?.();
+    sairDaApresentacao();
     acabarFesta();
     estado.m = null;
     estado.tl = null;
@@ -1010,7 +1060,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
 
   const api = {
     mostrar,
+    apresentar,
     vestir,
+    /** The match's stadium (mano-visual.js estadioDaPartida, plus `faixas`); the same one is kept. */
+    estadio: trocarEstadio,
     festejar,
     reiniciar,
     placar,

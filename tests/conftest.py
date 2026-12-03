@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from webkit import Clock, FakeMailer, make_client
 
@@ -76,3 +78,11 @@ def no_central_news(monkeypatch: pytest.MonkeyPatch) -> None:
     import geral.central.refresh as refresh
 
     monkeypatch.setattr(refresh, "collect_news", lambda now, old, client=None: [])
+
+
+@pytest.fixture(autouse=True)
+def sem_apresentacao(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The match's presentation (games/sala_de_dois.py, 5 s before the first turn) is skipped:
+    the tests play the turns. The ones about it are marked `apresentacao`."""
+    if request.node.get_closest_marker("apresentacao") is None:
+        monkeypatch.setattr("geral.games.sala_de_dois.APRESENTACAO", timedelta(0))

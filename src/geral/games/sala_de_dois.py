@@ -26,6 +26,8 @@ from geral.games.salas import ErroSala, Evento
 
 PRAZO_ESCOLHA = timedelta(seconds=10)  # to lock each choice
 AUSENCIA = timedelta(seconds=30)  # with no events connection for this long: loses by W.O.
+# before the first turn: the stadium's pan and who plays whom, the same in both browsers
+APRESENTACAO = timedelta(seconds=5)
 ESPERA_FIM = timedelta(minutes=10)  # a finished match waits this long for a rematch
 INTERVALO_ACAO = timedelta(seconds=0.3)  # one action per player every this long
 INTERVALO_CURSOR = timedelta(seconds=0.1)  # the selection's cursor has its own, shorter, limit
@@ -223,7 +225,7 @@ class SalaDeDois:
             uniforme = "fora" if outro == time else "casa"
             self._jogadores.append(_Jogador(1, apelido_bot, None, outro, uniforme, desde=agora))
         if len(self._jogadores) == 2:
-            comecar = self._abrir_selecao if self._selecao else self._comecar_jogada
+            comecar = self._abrir_selecao if self._selecao else self._apresentar
             return jogador.id, jogador.token, comecar(agora)
         return jogador.id, jogador.token, self._estados(agora)
 
@@ -317,7 +319,7 @@ class SalaDeDois:
         self._nova_partida()
         for j in self._jogadores:
             j.revanche = False
-        return self._abrir_selecao(agora) if self._selecao else self._comecar_jogada(agora)
+        return self._abrir_selecao(agora) if self._selecao else self._apresentar(agora)
 
     def _responder(self, jogador: int) -> _Pedido:
         if jogador != 0 or self._pedido is None:
@@ -386,6 +388,8 @@ class SalaDeDois:
                 self._prazo = None
             elif self._fase == "selecao":
                 eventos += self._selecao_venceu(agora)
+            elif self._fase == "apresentacao":
+                eventos += self._comecar_jogada(agora)
             else:
                 eventos += self._prazo_venceu(agora)
         return eventos
@@ -403,7 +407,7 @@ class SalaDeDois:
 
     def _disputando(self) -> bool:
         """A match is on (or its selection): leaving or being away is a W.O."""
-        return self._fase in self.EM_JOGO or self._fase == "selecao"
+        return self._fase in self.EM_JOGO or self._fase in ("selecao", "apresentacao")
 
     def _abrir_selecao(self, agora: datetime) -> list[Evento]:
         """Both in: each picks a team, then a kit; the bot has picked already, and so has the
@@ -505,7 +509,15 @@ class SalaDeDois:
         for j in self._jogadores:
             j.pronto = True
         self.partida_desde = agora
-        return self._comecar_jogada(agora)
+        return self._apresentar(agora)
+
+    def _apresentar(self, agora: datetime) -> list[Evento]:
+        """The match's presentation (dev, 2026-12-02): APRESENTACAO, then the first turn."""
+        if not APRESENTACAO:  # (none: straight to it)
+            return self._comecar_jogada(agora)
+        self._fase = "apresentacao"
+        self._prazo = agora + APRESENTACAO
+        return self._estados(agora)
 
     def _foto_selecao(self, jogador: int) -> dict:
         return {

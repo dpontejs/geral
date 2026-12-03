@@ -24,6 +24,7 @@ from geral.games.mano.sala import (
     Sala,
 )
 from geral.games.mano.times import TIMES
+from geral.games.sala_de_dois import APRESENTACAO
 from geral.teams import load_teams
 
 T0 = datetime(2026, 11, 25, 20, 0, tzinfo=UTC)
@@ -838,3 +839,29 @@ def test_sumula_traz_os_times():
 def test_os_times_sao_os_da_geral():
     assert set(TIMES) == set(load_teams())
     assert list(TIMES.values()) == ["ABC", "CSA", "Flamengo", "Náutico", "Palmeiras", "Vasco"]
+
+
+@pytest.mark.apresentacao
+def test_partida_comeca_com_a_apresentacao():
+    # the stadium's pan and who plays whom (dev, 2026-12-02), both browsers at once, before the
+    # first kick's choice: nobody loses choosing time to it
+    jogo = Jogo()
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(_s(APRESENTACAO) - 0.1)
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(0.2)
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+@pytest.mark.apresentacao
+def test_revanche_tambem_comeca_com_a_apresentacao():
+    jogo = Jogo()
+    jogo.andar(_s(APRESENTACAO))
+    jogo.jogar_3_a_0()
+    jogo.depois()
+    assert jogo.foto(0)["fase"] == "fim"
+    jogo.agir(0, "revanche")
+    jogo.agir(1, "revanche")
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(_s(APRESENTACAO))
+    assert jogo.foto(0)["fase"] == "escolha"

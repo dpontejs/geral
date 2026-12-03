@@ -57,3 +57,50 @@ export function cameraDaComemoracao([x, z], [fx, fz], k = 0) {
   const d = 4.4 - 0.7 * k;
   return { posicao: [x + fx * d + lx * 1.4, 1.6 - 0.15 * k, z + fz * d + lz * 1.4], olhar: [x, 1, z] };
 }
+
+// The match's presentation (dev, 2026-12-02: the stadium and who plays whom, before the first
+// turn): the camera flies from high over the pitch round the home end and down to the game's.
+const VOO_APRESENTA = {
+  posicao: [
+    [34, 30, 46],
+    [-30, 22, 40],
+    [-14, 6, 30],
+  ],
+  olhar: [
+    [0, 8, -24],
+    [0, 5, -18],
+    [0, 1.5, -2],
+  ],
+};
+const bezier = (pts, s) => {
+  const [a, b, c, d] = pts;
+  const u = 1 - s;
+  return a.map((_, i) => u * u * u * a[i] + 3 * u * u * s * b[i] + 3 * u * s * s * c[i] + s * s * s * d[i]);
+};
+
+/**
+ * The presentation's camera at `k` (0-1 through it): {posicao, olhar}, from high over the pitch
+ * looking at the home end, round and down, easing onto `fim` (the game's camera) at k = 1.
+ */
+export function cameraDaApresentacao(k, fim) {
+  // ease in and out, cubic: the speed in the middle, a long soft landing (close to the kicker
+  // a metre is a lot of screen: dev's motion review)
+  k = Math.min(1, Math.max(0, k));
+  const s = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+  if (s >= 1) return { posicao: [...fim.posicao], olhar: [...fim.olhar] };
+  return {
+    posicao: bezier([...VOO_APRESENTA.posicao, fim.posicao], s),
+    olhar: bezier([...VOO_APRESENTA.olhar, fim.olhar], s),
+  };
+}
+
+/**
+ * The presentation's board: each side's crest, team and nickname (`lados`: [{escudo, nome,
+ * apelido}, ...]) and, under them, where the match is played (`estadio`, its name).
+ */
+export function htmlDaApresentacao(lados, estadio = "") {
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const lado = (l) => `<div class="mn-ap-lado">${l.escudo ? `<img src="${esc(l.escudo)}" alt="">` : ""}<span class="lamp mn-ap-time">${esc(l.nome)}</span><span class="lamp mn-ap-apelido">${esc(l.apelido)}</span></div>`;
+  const onde = estadio ? `<span class="lamp mn-ap-estadio">${esc(estadio)}</span>` : "";
+  return `<div class="mn-ap-times">${lado(lados[0] ?? {})}<span class="lamp mn-ap-x">×</span>${lado(lados[1] ?? {})}</div>${onde}`;
+}

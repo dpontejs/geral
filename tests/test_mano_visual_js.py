@@ -83,3 +83,30 @@ def test_jeito_de_correr_e_de_esperar_muda_por_cobranca_e_e_o_mesmo_nos_dois():
         assert g["espera"] in s["esperas"]
         assert isinstance(g["festa"], int)
         assert 0.8 <= g["bracos"] <= 1.25 and 0.8 <= g["ritmo"] <= 1.25
+
+
+def test_estadio_da_partida_igual_nos_dois_e_varia_entre_partidas():
+    # one stadium a match, the same in both browsers (dev, 2026-12-02); the night the usual
+    modulo = json.dumps(MODULO.as_uri())
+    node = shutil.which("node")
+    script = (
+        f"const m = await import({modulo});"
+        "const times = ['flamengo', 'abc'];"
+        "const a = [...Array(200).keys()].map((i) => m.estadioDaPartida(`sala${i}:1`, times));"
+        "const b = [...Array(200).keys()].map((i) => m.estadioDaPartida(`sala${i}:1`, times));"
+        "console.log(JSON.stringify({a, b, formas: m.FORMAS, cores: m.CORES_TIME}));"
+    )
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    assert feito.returncode == 0, feito.stderr
+    s = json.loads(feito.stdout)
+    assert s["a"] == s["b"]
+    assert {e["forma"] for e in s["a"]} == set(s["formas"])
+    ceus = [e["ceu"] for e in s["a"]]
+    assert ceus.count("noite") > ceus.count("tarde") > 0 and ceus.count("dia") > 0
+    for e in s["a"]:
+        assert e["dono"] in ("flamengo", "abc")
+        assert e["cores"] == s["cores"][e["dono"]]
+        assert not (e["chuva"] and e["ceu"] == "dia")
+        assert e["festa"] in ("mosaico", "bandeirao", "faixas")

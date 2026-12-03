@@ -7,7 +7,7 @@
 import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
-import { jeito, visual } from "/static/geral/mano-visual.js";
+import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/mano-visual.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
@@ -35,6 +35,7 @@ const BOTS = { facil: "Bot fácil", medio: "Bot médio", dificil: "Bot difícil"
 // The Geral's six teams (geral/games/mano/times.py): each player wears one.
 // The clubs with their crests (Team.logo), from the template: the selection's grid.
 const TIMES = JSON.parse(document.getElementById("mn-times").textContent);
+const APRESENTACAO_MS = 5000; // the match's presentation (games/sala_de_dois.py APRESENTACAO)
 const ERROS = {
   "nickname must have 2 to 16 characters": "O apelido precisa ter de 2 a 16 letras.",
   "nickname not allowed": "Esse apelido não pode. Escolha outro.",
@@ -370,6 +371,16 @@ function placar() {
 }
 
 /**
+ * The match's stadium (mano-visual.js), the same in both browsers: its shape, sky and crowd,
+ * and behind the goal the home fans of one of the two clubs, with their banners.
+ */
+function estadio(partida) {
+  const e = estadioDaPartida(`${SALA}:${partida}`, est.jogadores.map((j) => j.time));
+  const dono = est.jogadores.find((j) => j.time === e.dono);
+  return { ...e, faixas: dono?.time_nome ? [dono.time_nome.toUpperCase(), "GERAL", "MANO A MANO"] : ["GERAL"] };
+}
+
+/**
  * Each player in his team's kit for his role in the kick `k` (the scene skips an unchanged one).
  * The kicker looks like a different player each kick and the keeper is always the same one of
  * his team: both derived from the room and the kick, so both browsers show the same men.
@@ -381,6 +392,7 @@ function vestir(k) {
   const [b, g] = est.papel === "batedor" ? [eu_, ele] : [ele, eu_];
   const [partida, n] = k.split(":");
   const vaga = est.jogadores.indexOf(g);
+  cena.estadio(estadio(partida));
   cena.vestir({
     batedor: { time: b.time, uniforme: b.uniforme, visual: visual(`${SALA}:${partida}`, Number(n)) },
     // the keeper's look is his for the match; how he waits changes with the kick
@@ -488,6 +500,15 @@ function telaJogo() {
     return;
   }
   const k = lanceDe(est);
+  if (fase === "apresentacao") {
+    // the match's presentation, both browsers at once: the first kick's scene set, the camera
+    // flying round the stadium down onto it, who plays whom on the board
+    montar(k);
+    cena.estadio(estadio(est.partida));
+    const ate = local(est.prazo);
+    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, estadio: NOMES_ESTADIO[estadio(est.partida).forma], lados: est.jogadores.map((j) => ({ escudo: TIME[j.time]?.escudo, nome: j.time_nome || j.apelido, apelido: j.time_nome ? j.apelido : "" })) });
+    return;
+  }
   if (fase === "corrida" || fase === "voo") {
     if (cobrando !== k) rodarCobranca(k, est.chute_em, est.agora, recebido);
     return;

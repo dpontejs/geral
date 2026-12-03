@@ -79,3 +79,23 @@ def test_placar_espera_a_bola_chegar():
         ".map(([t, tl]) => c.segurarPlacar(t, tl))"
     )
     assert vals == [True, True, True, False, True, False]
+
+
+def test_apresentacao_voa_pelo_estadio_e_pousa_na_camera_do_jogo():
+    # the match's presentation (dev, 2026-12-02): from high over the home end round to the
+    # game's camera, smooth, landing exactly on it so the first kick starts without a cut
+    fim = {"posicao": [0.6, 2.7, 18], "olhar": [0, -0.3, 0]}
+    r = _rodar(
+        f"Array.from({{length: 101}}, (_, i) => c.cameraDaApresentacao(i / 100, {json.dumps(fim)}))"
+    )
+    assert r[0]["posicao"][1] > 15  # high over the stands
+    assert r[-1] == fim
+    passos = [
+        sum((a - b) ** 2 for a, b in zip(p["posicao"], q["posicao"], strict=True)) ** 0.5
+        for p, q in zip(r, r[1:], strict=False)
+    ]
+    assert max(passos) < 3  # no jump (m per 1% of it)
+    # easing onto the game's camera, the speed spread through the flight (dev's motion review:
+    # it arrived at full speed and braked in the last 400 ms)
+    assert sum(passos[-4:]) < 0.5
+    assert passos.index(max(passos)) < 70
