@@ -14,7 +14,7 @@ from geral.games.craque import normalize
 from geral.games.figurinha.forca import BASE_DO_CLUBE, forca_atual
 from geral.games.figurinha.modelos import Baralho, Carta
 from geral.games.setea0.forca import percentis
-from geral.games.setea0.modelos import Dados, Posicao
+from geral.games.setea0.modelos import Dados, Jogador, Posicao
 
 NUMERO = re.compile(r"^\s*\d+\s*-\s*|\s*-\s*\d+\s*$")  # "08 - Fulano - 16"
 # The classic Brazilian numbers of a starting eleven: a guess to review, not a fact.
@@ -75,9 +75,25 @@ MIN_TITULAR = 3  # CBF starts for a current ABC/CSA player to become a sticker
 ANOS_ATUAIS = 3  # a spell ending in `ano - 3` or later is current (2023 for 2026)
 
 
-def _chave(nome: str) -> str:
-    """'Edson (Edson Felipe da Cruz)' -> 'EDSON': the name the CBF would print."""
-    return normalize(nome.split(" (")[0])
+def _nomes(nome: str) -> tuple[str, str | None]:
+    """The short name and, for 'Edson (Edson Felipe da Cruz)', the full one in parentheses."""
+    curto, _, resto = nome.partition(" (")
+    return normalize(curto), normalize(resto.rstrip(")")) if resto else None
+
+
+def _casar(chave: str, jogadores: list[Jogador]) -> Jogador | None:
+    """The 7a0 player the CBF name `chave` is: same short name, or the start of the full one
+    ("EDSON FELIPE" in "EDSON FELIPE DA CRUZ"); among namesakes, the latest spell."""
+    candidatos = []
+    for jogador in jogadores:
+        curto, completo = _nomes(jogador.nome)
+        if chave == curto or (completo and (completo + " ").startswith(chave + " ")):
+            candidatos.append(jogador)
+    return max(candidatos, key=_fim, default=None)
+
+
+def _fim(jogador: Jogador) -> int:
+    return max((f for _, f in jogador.passagens), default=0)
 
 
 def montar(
@@ -105,7 +121,7 @@ def montar(
     for slug in BASE_DO_CLUBE:
         clube = setea0.clubes.get(slug)
         for jogador in clube.jogadores if clube else []:
-            fim = max((f for _, f in jogador.passagens), default=0)
+            fim = _fim(jogador)
             if fim > dono.get(jogador.id, (-1, ""))[0]:
                 dono[jogador.id] = (fim, slug)
     for slug in BASE_DO_CLUBE:
@@ -116,15 +132,15 @@ def montar(
             if j.id not in lenda_ids and dono[j.id][1] == slug
         ]
         do_cbf = {k: t for k, t in cbf.get(slug, {}).items() if t.jogos >= MIN_TITULAR}
-        por_nome = {_chave(j.nome): j for j in jogadores}
         recentes: dict[str, int] = {}  # id -> peso
         for jogador in jogadores:
-            fim = max((f for _, f in jogador.passagens), default=0)
+            fim = _fim(jogador)
             if fim >= ano - ANOS_ATUAIS:
                 recentes[jogador.id] = 2 if fim >= ano - 1 else 1
         for chave in list(do_cbf):
-            if chave in por_nome:
-                recentes[por_nome[chave].id] = 2
+            casado = _casar(chave, jogadores)
+            if casado is not None:
+                recentes[casado.id] = 2
                 del do_cbf[chave]
         atuais = [j for j in jogadores if j.id in recentes]
         for jogador, p in zip(atuais, percentis([j.forca for j in atuais]), strict=True):

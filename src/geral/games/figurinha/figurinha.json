@@ -1,5 +1,5 @@
 {
- "versao": "6a694684ca3c",
+ "versao": "bbb6f38e82d8",
  "cartas": [
   {
    "id": "Q9594032",
@@ -3197,7 +3197,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 70,
+   "forca": 71,
    "peso": 2,
    "habilidade": null
   },
@@ -3228,16 +3228,6 @@
    "posicao": "LAT",
    "epoca": "atual",
    "forca": 74,
-   "peso": 2,
-   "habilidade": null
-  },
-  {
-   "id": "cbf:abc:EDSON FELIPE",
-   "nome": "Edson Felipe",
-   "clube": "abc",
-   "posicao": "MEI",
-   "epoca": "atual",
-   "forca": 71,
    "peso": 2,
    "habilidade": null
   },

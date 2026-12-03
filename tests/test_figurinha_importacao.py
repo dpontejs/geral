@@ -175,3 +175,19 @@ def test_atual_em_dois_clubes_fica_no_mais_recente():
     rayan_nautico = jogador("Q7", "Rayan", "ATA", (2025, 2026))
     baralho, _ = montar(dados(nautico=[rayan_nautico], csa=[rayan_csa]), [], {}, {}, {}, 2026)
     assert [(c.id, c.clube) for c in baralho.cartas] == [("Q7", "nautico")]
+
+
+def test_cbf_casa_com_o_nome_completo_entre_parenteses():
+    edson = jogador("Q8", "Edson (Edson Felipe da Cruz)", "MEI", (2025, 2026))
+    cbf = {"abc": {"EDSON FELIPE": Titular("Edson Felipe", False, 10, 8)}}
+    posicoes = {"abc": {"EDSON FELIPE": "MEI"}}
+    baralho, _ = montar(dados(abc=[edson]), [], {}, cbf, posicoes, 2026)
+    assert [c.id for c in baralho.cartas] == ["Q8"]
+
+
+def test_homonimo_casa_com_a_passagem_mais_recente():
+    goleiro = jogador("Q9", "Edson (Edson Pereira Lisboa)", "GOL", (2016, 2019))
+    meia = jogador("Q10", "Edson (Edson Felipe da Cruz)", "MEI", (2021, 2022))
+    cbf = {"abc": {"EDSON": Titular("Edson", False, 10, 8)}}
+    baralho, _ = montar(dados(abc=[meia, goleiro]), [], {}, cbf, {}, 2026)
+    assert [(c.id, c.peso) for c in baralho.cartas] == [("Q10", 2)]
