@@ -21,7 +21,8 @@ O espectador é um terceiro tipo de conexão na mesma sala (pub/sub com fan-out)
 **projeção** da sala: a foto de jogador sem nada secreto (`voce: null`, `papel: null`,
 `escolha: null`, sem `pedido`). Eventos para todos (`para=None`) chegam a ele; os de um jogador,
 não. Ele vê os lances junto com os jogadores (`duelo`, `finalizacao`, `cobranca`): só as escolhas
-secretas ficam de fora até a resolução, como já é para o outro jogador. Fala no chat como eles. Fatias: **4a** Mano 1×1, **4b** Garrincha 1×1, **4c** torneio.
+secretas ficam de fora até a resolução, como já é para o outro jogador. Fala no chat como eles.
+Fatias: **4a** Mano 1×1, **4b** Garrincha 1×1, **4c** torneio.
 
 ## Contratos
 
