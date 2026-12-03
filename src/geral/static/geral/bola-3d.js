@@ -215,11 +215,11 @@ export function sacudirRede(rede, plano, resultado, dt, { calmo = false } = {}) 
   rede.geometry.attributes.position.needsUpdate = true;
 }
 
-/** Where the keeper dives to for `lance` (its `defesa.lado`, `saida`) on the flight `plano`. */
+/** Where the keeper dives to for `lance` (its `defesa.lado`) on the flight `plano`. */
 export function alvoDoGoleiro(lance, plano) {
   const lado = lance.defesa.lado;
   const s = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
-  const alcance = lance.defesa.saida ? 3.1 : 2.4;
+  const alcance = 2.4;
   if (lance.resultado === "defesa") {
     const c = plano.chegada.clone();
     c.x = prender(c.x, -alcance - 0.3, alcance + 0.3);

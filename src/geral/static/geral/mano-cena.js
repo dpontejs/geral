@@ -834,7 +834,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const msDeVoo = (lance) => (lance?.chute?.cavadinha ? VOO.cavadinha : VOO[estado.modo]);
   const DEPOIS = 1700;
   const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
-  const ouvintesSaida = new Set();
   let cobrancaAtual = null;
 
 
@@ -991,7 +990,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       inicio: batedor.grupo.position.clone(),
       // the hip at the plant: the kicking (right) foot meets the ball, the other beside it
       plantio: estado.bolaEm.clone().addScaledVector(d, -0.14).addScaledVector(direita, -0.1),
-      saidaLocal: null,
       letreiro: false,
       fimVoo: Infinity, // the ball's landing, once the lance is known
     };
@@ -1061,30 +1059,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       tl.fim = Math.max(tl.tGolpe + (msDeVoo(l) * tl.voo.fim + DEPOIS) * lento, (planoComemoracao({ fimVoo: tl.fimVoo, ate: null })?.fim ?? 0) + 50);
       relogio = setTimeout(fechar, tl.fim - performance.now() + 20);
     };
-    // The keeper's exit: space, Enter or a tap on the scene, once, from the run-up to the end
-    // of the flight.
-    const soltar = [];
-    if (estado.papel === "goleiro") {
-      const sair = (ev) => {
-        if (ev.type === "keydown") {
-          if (!["Space", "Enter", "NumpadEnter"].includes(ev.code)) return;
-          ev.preventDefault(); // a focused button must not fire, nor fullscreen close
-          if (ev.repeat) return;
-        }
-        const agora = performance.now();
-        const fimVoo = tl.lance ? tl.tGolpe + msDeVoo(tl.lance) * tl.voo.fim : Infinity;
-        if (tl.saidaLocal != null || agora > fimVoo) return;
-        ev.preventDefault?.();
-        tl.saidaLocal = agora;
-        dica("");
-        for (const cb of ouvintesSaida) cb({ ms: Math.round(agora - chute_em) });
-      };
-      // taught in the rules, but it changes the save: said again while it counts
-      dica(matchMedia("(pointer: coarse)").matches ? "Toque na tela na hora do chute!" : "Espaço na hora do chute!");
-      window.addEventListener("keydown", sair);
-      canvas.addEventListener("pointerdown", sair);
-      soltar.push(() => window.removeEventListener("keydown", sair), () => canvas.removeEventListener("pointerdown", sair));
-    }
+    const soltar = []; // what the kick hooked up, undone when it stops
     estado.animacao = aplicar;
     const controle = { parar: () => (parar(), resolver()) };
     cobrancaAtual = controle;
@@ -1138,7 +1113,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   /**
    * Run a kick: run-up until `chute_em` (performance.now() clock), strike when `lance` is
    * known (an object, or a Promise of one, as the server sends it at window close).
-   * lance: {chute, defesa: {lado, saida}, barreira, onde: [x, y], resultado}.
+   * lance: {chute, defesa: {lado}, barreira, onde: [x, y], resultado}.
    */
   function cobrar({ chute_em, lance }) {
     return rodarCobranca({ chute_em, lance });
@@ -1255,11 +1230,6 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     letreiro,
     /** A line of lamps under the board (waiting for the other, whose turn it is); "" clears. */
     dica,
-    /** cb({ms}) once per kick when the keeper presses space / taps, ms from chute_em. */
-    onSaida(cb) {
-      ouvintesSaida.add(cb);
-      return () => ouvintesSaida.delete(cb);
-    },
     destruir() {
       pedidoAtual?.();
       cobrancaAtual?.parar();

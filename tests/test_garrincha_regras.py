@@ -70,9 +70,8 @@ def test_limpo_alarga_a_faixa():
     assert apertado.onde[1] > limpo.onde[1]  # out of it: it rises
 
 
-def test_finalizar_sem_saida():
+def test_finalizar_com_o_lado_do_goleiro():
     lance = finalizar(Chute(alvo=(500, 500), barra=500), "fica", [_duelo("limpo")] * 2, Random(2))
-    assert lance.defesa.saida is False
     assert lance.defesa.lado == "fica"
 
 

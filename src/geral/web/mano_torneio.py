@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Annotated, Literal
 from pydantic import BaseModel, Field, StrictBool
 
 from geral.games.mano.torneio import Torneio
-from geral.web.mano import AcaoChute, AcaoDefesa, AcaoRevanche, AcaoSaida, AcaoSair
+from geral.web.mano import AcaoChute, AcaoDefesa, AcaoRevanche, AcaoSair
 from geral.web.salas import Entrada, Hub
 
 if TYPE_CHECKING:
@@ -63,8 +63,7 @@ Acao = Annotated[
     | AcaoSair
     | AcaoRevanche
     | AcaoChute
-    | AcaoDefesa
-    | AcaoSaida,
+    | AcaoDefesa,
     Field(discriminator="tipo"),
 ]
 

@@ -26,7 +26,6 @@ from geral.web.sse import SemToken
 API = "/api/jogos/mano"
 T0 = datetime(2026, 11, 25, 20, 0, tzinfo=UTC)
 GOL = {"alvo": [150, 300], "barra": 500}  # left third, low: only "esquerda" saves it
-SAIDA = {"alvo": [380, 300], "barra": 500}  # middle third near the left: "esquerda" + exit
 VOO = (CORRIDA + JANELA + FOLGA).total_seconds()
 
 
@@ -263,22 +262,6 @@ async def test_reconectar_recebe_a_foto(tmp_path):
         assert "789" not in json.dumps(foto)
         de_novo = await m.foto(sala, tokens[0])
         assert de_novo["escolha"]["alvo"] == [123, 456]
-
-
-@assincrono
-async def test_saida_carimbada_pelo_relogio_do_servidor(tmp_path):
-    async with mesa(tmp_path) as m:
-        sala, tokens = await m.dupla()
-        goleiro = await m.ouvir(sala, tokens[1])
-        await m.agir(sala, tokens[0], "chute", **SAIDA)
-        await m.agir(sala, tokens[1], "defesa", lado="esquerda")
-        m.andar(CORRIDA.total_seconds() + 0.1)
-        resposta = await m.agir(sala, tokens[1], "saida", ms=999_999)  # the client's clock: ignored
-        assert resposta.status_code == 204
-        m.andar((JANELA + FOLGA).total_seconds())
-        lidos = await goleiro.ate(lambda tipo, _: tipo == "cobranca")
-        assert lidos[-1][1]["lance"]["defesa"]["saida"] is True
-        assert lidos[-1][1]["lance"]["resultado"] == "defesa"
 
 
 async def _jogar_3_a_0(m: Mesa, sala: str, tokens: dict[int, str]) -> None:

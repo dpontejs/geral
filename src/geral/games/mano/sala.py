@@ -79,9 +79,8 @@ class Sala(SalaDeDois):
         self._posicao: Posicao | None = None
         self._barreira: Barreira | None = None
         self._chute: Chute | None = None
-        self._defesa: Defesa | None = None  # the bot's carries its exit; a human's is decided later
+        self._defesa: Defesa | None = None
         self._chute_em: datetime | None = None
-        self._saida: bool | None = None  # the human keeper's first press: None = not yet
         super().__init__(id, bot, agora, rng, apelido_bot, time_bot, selecao)
 
     def _sortear_primeiro(self) -> int:
@@ -92,7 +91,6 @@ class Sala(SalaDeDois):
             "barreira": self._armar,
             "chute": self._chutar,
             "defesa": self._defender,
-            "saida": self._sair_do_gol,
         }
 
     def _nova_partida(self) -> None:
@@ -138,24 +136,8 @@ class Sala(SalaDeDois):
             raise ErroSala(409, "already locked")
         if dados.get("lado") not in LADOS:
             raise ErroSala(422, "invalid side")
-        self._defesa = Defesa(lado=dados["lado"], saida=False)
+        self._defesa = Defesa(lado=dados["lado"])
         return self._depois_de_travar(agora)
-
-    def _sair_do_gol(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
-        """The keeper's exit: the first press after both locked decides, in or out of the window.
-
-        A press that arrives after the kick was resolved (a slow network) changes nothing.
-        """
-        if self._fase == "resultado" and self._papel(jogador) == "goleiro":
-            return []
-        if self._fase not in ("corrida", "voo"):
-            raise ErroSala(409, f"not the time for this ({self._fase})")
-        if self._papel(jogador) != "goleiro":
-            raise ErroSala(409, "only the goleiro does this")
-        if self._saida is None:
-            assert self._chute_em is not None
-            self._saida = self._chute_em <= agora <= self._chute_em + JANELA + FOLGA
-        return []
 
     # --- fases ---
 
@@ -168,7 +150,7 @@ class Sala(SalaDeDois):
             if self._chute is None:
                 self._chute = self._chute_ao_acaso()
             if self._defesa is None:
-                self._defesa = Defesa(lado=self._rng.choice(LADOS), saida=False)
+                self._defesa = Defesa(lado=self._rng.choice(LADOS))
             eventos += self._depois_de_travar(agora)
         elif self._fase == "corrida":
             assert self._chute_em is not None
@@ -189,7 +171,6 @@ class Sala(SalaDeDois):
         self._barreira = None
         self._posicao = None
         self._chute_em = None
-        self._saida = None
         if self.modo == "penaltis":
             return self._ir_a_escolha(None, agora)
         self._posicao = Posicao(nome=self._rng.choice(POSICOES), desvio=self._rng.randint(-80, 80))
@@ -258,11 +239,8 @@ class Sala(SalaDeDois):
 
     def _resolver(self, agora: datetime) -> list[Evento]:
         assert self._chute is not None and self._defesa is not None
-        defesa = self._defesa
-        if not self._jogadores[1 - self._batedor()].bot:
-            defesa = Defesa(lado=defesa.lado, saida=bool(self._saida))
         lance = resolver(
-            self._chute, defesa, self._rng, barreira=self._barreira, posicao=self._posicao
+            self._chute, self._defesa, self._rng, barreira=self._barreira, posicao=self._posicao
         )
         self._disputa.registrar(lance.resultado == "gol")
         self._lances.append(lance)

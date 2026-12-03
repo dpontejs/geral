@@ -23,18 +23,17 @@ RUIDO = 10
 TRAVE = 15
 ALTURA_PULO = 500
 P_ANGULO = 0.25
-ALCANCE_SAIDA = 90
 ALTURA_BARREIRA = 450
 MEIA_LARGURA_POR_HOMEM = 55
 CURVA_CONTORNA = 0.3
 ALTURA_RASTEIRA = 150
 # Penalty bar error by direction (dev, 2026-11-26): over the band the ball climbs from the
 # aim; under it the shot is weak: it drops from the aim and the keeper reaches further, at any
-# height, up to about the exit's bonus.
+# height, up to 90 (dev, 2026-12-03: the keeper's early exit is gone, illegal at a penalty).
 SUBIDA_POR_ERRO = 2
 QUEDA_POR_ERRO = 2
 ALCANCE_POR_ERRO = 1
-ALCANCE_FRACO = ALCANCE_SAIDA
+ALCANCE_FRACO = 90
 # Cavadinha: a fixed, narrower band; over it the chip clears the bar, under it the keeper
 # recovers. Inside it beats any dive and dies in the hands of a keeper who stays.
 FAIXA_CAVADINHA = 160
@@ -166,7 +165,7 @@ def _alcanca(defesa: Defesa, x: int, y: int, rng: random.Random, extra: float = 
         if defesa.lado == "fica" or y <= ALTURA_PULO or extra:
             return True
         return rng.random() < P_ANGULO
-    alcance = (ALCANCE_SAIDA if defesa.saida and y <= ALTURA_PULO else 0) + extra
+    alcance = extra
     if not alcance:
         return False
     if defesa.lado == "esquerda":

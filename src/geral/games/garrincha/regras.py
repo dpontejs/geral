@@ -45,4 +45,4 @@ def finalizar(chute: Chute, lado: Lado, duelos: list[Duelo], rng: Random) -> Lan
     if len(duelos) > DUELOS or fase_da_posse(duelos) != "chute":
         raise ValueError("the posse has not reached the finish")
     extra = FAIXA_LIMPO if chegou_limpo(duelos) else 0
-    return resolver(chute, Defesa(lado=lado, saida=False), rng, faixa_extra=extra)
+    return resolver(chute, Defesa(lado=lado), rng, faixa_extra=extra)

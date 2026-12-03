@@ -30,7 +30,6 @@ class Chute(BaseModel):
 
 class Defesa(BaseModel):
     lado: Lado
-    saida: bool
 
 
 class Barreira(BaseModel):
