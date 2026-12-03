@@ -47,5 +47,5 @@ def test_camisa_leva_o_escudo_do_time_e_o_numero_do_nautico_e_azul():
     for linha in linhas[:-1]:
         time, _, escudo, numero = linha
         assert escudo == time
-        assert numero == ("#1F3C88" if time == "nautico" else None)
+        assert numero == ("#2350C8" if time == "nautico" else None)
     assert linhas[-1] == ["goleiro", "vasco"]
