@@ -31,7 +31,7 @@ const TIPOS = { privada: "Só com o link", publica: "Sala pública" };
 const PUBLICA = !!raiz.dataset.publica; // this room is public: joining needs no approval
 // Free kicks can be off on the server (MANO_FALTAS): then the form offers only penalties.
 const MODOS_OFERTA = raiz.dataset.faltas ? MODOS : { penaltis: MODOS.penaltis };
-const BOTS = { facil: "Bot fácil", medio: "Bot médio", dificil: "Bot difícil" };
+const NIVEIS = { facil: "Fácil", medio: "Médio", dificil: "Difícil" };
 // The Geral's six teams (geral/games/mano/times.py): each player wears one.
 // The clubs with their crests (Team.logo), from the template: the selection's grid.
 const TIMES = JSON.parse(document.getElementById("mn-times").textContent);
@@ -176,7 +176,8 @@ function telaCriar(erro = "") {
       <p>Batedor contra goleiro. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"${raiz.dataset.faltas ? "" : " hidden"}><legend>Modo</legend><div class="chips" id="mn-modo">${chips("modo", MODOS_OFERTA, "penaltis")}</div></fieldset>
-      <fieldset class="campo-f"><legend>Contra quem</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Um amigo", ...BOTS, ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Online", bot: "Contra o bot", ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
+      <fieldset class="campo-f" id="mn-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="mn-nivel">${chips("nivel", NIVEIS, "medio")}</div></fieldset>
       <p class="fine" id="mn-torneio-nota" hidden>Torneio de 3 a 16 pessoas, mata-mata nos pênaltis. Vagas que sobram viram bots.</p>
       <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
         <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
@@ -190,9 +191,11 @@ function telaCriar(erro = "") {
   const contra = $("#mn-contra");
   escolherChip(modo);
   const tipo = $("#mn-tipo");
+  escolherChip($("#mn-nivel"));
   escolherChip(contra, () => {
     const c = marcado(contra, "contra");
-    $("#mn-tipo-campo").hidden = c !== "amigo" && c !== "torneio";
+    $("#mn-tipo-campo").hidden = c === "bot";
+    $("#mn-nivel-campo").hidden = c !== "bot";
     $("#mn-torneio-nota").hidden = c !== "torneio";
     $("#mn-criar [type=submit]").textContent = c === "torneio" ? "Criar torneio" : "Criar sala";
   });
@@ -203,7 +206,7 @@ function telaCriar(erro = "") {
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
-    const publica = (c === "amigo" || c === "torneio") && marcado(tipo, "tipo") === "publica";
+    const publica = c !== "bot" && marcado(tipo, "tipo") === "publica";
     if (c === "torneio") {
       const id = await criarTorneioNovo(botao, { apelido: $("#mn-apelido").value.trim(), time: meuTime, publica });
       if (id) location.href = `/jogos/mano/t/${id}`;
@@ -213,7 +216,7 @@ function telaCriar(erro = "") {
       apelido: $("#mn-apelido").value.trim(),
       time: meuTime,
       modo: marcado(modo, "modo"),
-      bot: c === "amigo" ? null : c,
+      bot: c === "bot" ? marcado($("#mn-nivel"), "nivel") : null,
       publica,
     });
     if (status !== 201) {
