@@ -1,0 +1,243 @@
+"""The match: a handful of decisive moments, each a goal, a save or the post.
+
+Who gets each moment depends on the midfields; whether it is a goal, on the attack against the
+other defence and goalkeeper. The moment abilities (free kick, penalty, second half, losing)
+act here; a draw goes to penalties. First calibration (Claude, 2026-12-03): retune the
+constants below; `test_figurinha_partida.py` holds the targets (1–4 goals between equals,
+≥ 80% for legends over weak current players, ≥ 1.5× conceded with an outfield goalkeeper).
+"""
+
+from random import Random
+from typing import Literal
+
+from pydantic import BaseModel
+
+from geral.games.figurinha.forca_do_time import Setores, entrosados, setores
+from geral.games.figurinha.mesa import Escalado
+from geral.games.figurinha.modelos import Baralho, Carta
+
+MOMENTOS = 10
+RAZAO = 2  # exponent of attack/defence: stronger teams win more often, ties are rarer
+MEIO_MINIMO = 30  # a team without midfield still gets some moments
+CHANCE_FALTA, CHANCE_PENALTI = 0.15, 0.05
+BASE_JOGADA, BASE_FALTA, BASE_PENALTI = 0.22, 0.25, 0.75
+GOLEIRO_NEUTRO, GOLEIRO_ESCALA = 115, 30  # (115 − goleiro) / 30: 85 → ×1, 35 → ×2.7
+MINIMO, MAXIMO = 0.05, 0.85
+FATOR_MINIMO = 0.2  # a goalkeeper past GOLEIRO_NEUTRO (stars, chemistry) still concedes
+TRAVE = 0.3  # of the misses
+COBRANCAS, MORTE_SUBITA = 5, 10
+
+type Origem = Literal["jogada", "falta", "penalti"]
+
+
+class Lance(BaseModel):
+    minuto: int
+    time: Literal[0, 1]  # who attacks
+    tipo: Literal["gol", "defesa", "trave"]
+    origem: Origem
+    autor: str | None
+    goleiro: str | None
+    habilidade: str | None  # the card whose ability made or changed the moment
+
+
+class Partida(BaseModel):
+    placar: tuple[int, int]
+    lances: list[Lance]
+    penaltis: tuple[int, int] | None
+    vencedor: Literal[0, 1]
+
+
+class _Momento(BaseModel):
+    minuto: int
+    time: Literal[0, 1]
+    origem: Origem
+    habilidade: str | None = None
+    so_perdendo: bool = False
+
+
+def _campo(time: list[Escalado | None], cartas: dict[str, Carta]) -> list[tuple[int, Carta]]:
+    return [(i, cartas[e.carta]) for i, e in enumerate(time) if e is not None]
+
+
+def _gatilho_vale(carta: Carta, minuto: int, perdendo: bool, clubes: set[str]) -> bool:
+    h = carta.habilidade
+    assert h is not None
+    return (
+        (h.gatilho == "segundo_tempo" and minuto > 45)
+        or (h.gatilho == "perdendo" and perdendo)
+        or (h.gatilho == "entrosado" and carta.clube in clubes)
+        or h.gatilho == "sempre"
+    )
+
+
+def _momentos(
+    campos: list[list[tuple[int, Carta]]], s: list[Setores], clubes: list[set[str]], rng: Random
+) -> list[_Momento]:
+    vivos = [bool(c) for c in campos]
+    if not any(vivos):
+        return []
+    meio = [s[t].meio + MEIO_MINIMO if vivos[t] else 0.0 for t in (0, 1)]
+    momentos = []
+    for _ in range(MOMENTOS):
+        time: Literal[0, 1] = 0 if rng.random() < meio[0] / (meio[0] + meio[1]) else 1
+        sorte = rng.random()
+        origem: Origem = (
+            "penalti"
+            if sorte < CHANCE_PENALTI
+            else "falta"
+            if sorte < CHANCE_PENALTI + CHANCE_FALTA
+            else "jogada"
+        )
+        momentos.append(_Momento(minuto=rng.randint(1, 90), time=time, origem=origem))
+    for t in (0, 1):
+        for _, carta in campos[t]:
+            h = carta.habilidade
+            if h is None or h.efeito != "lance_extra":
+                continue
+            origem = h.gatilho if h.gatilho in ("falta", "penalti") else "jogada"
+            if h.gatilho == "entrosado" and carta.clube not in clubes[t]:
+                continue
+            for _ in range(h.valor):
+                minuto = (
+                    rng.randint(46, 90)
+                    if h.gatilho in ("segundo_tempo", "perdendo")
+                    else rng.randint(1, 90)
+                )
+                momentos.append(
+                    _Momento(
+                        minuto=minuto,
+                        time=t,
+                        origem=origem,
+                        habilidade=carta.id,
+                        so_perdendo=h.gatilho == "perdendo",
+                    )
+                )
+    return sorted(momentos, key=lambda m: m.minuto)
+
+
+def _autor(campo: list[tuple[int, Carta]], rng: Random) -> str | None:
+    linha = [c for vaga, c in campo if vaga != 0]
+    for posicoes in (("ATA",), ("MEI",), ("ZAG", "LAT", "GOL")):
+        candidatos = [c for c in linha if c.posicao in posicoes]
+        if candidatos:
+            return rng.choices(candidatos, weights=[c.forca for c in candidatos])[0].id
+    return campo[0][1].id if campo else None
+
+
+def _goleiro(campo: list[tuple[int, Carta]]) -> Carta | None:
+    return next((c for vaga, c in campo if vaga == 0), None)
+
+
+def _fator_goleiro(goleiro: float) -> float:
+    return max(FATOR_MINIMO, (GOLEIRO_NEUTRO - goleiro) / GOLEIRO_ESCALA)
+
+
+def simular(
+    a: list[Escalado | None], b: list[Escalado | None], baralho: Baralho, rng: Random
+) -> Partida:
+    cartas = {c.id: c for c in baralho.cartas}
+    times = (a, b)
+    campos = [_campo(t, cartas) for t in times]
+    s = [setores(a, b, baralho), setores(b, a, baralho)]
+    clubes = [entrosados(a, baralho), entrosados(b, baralho)]
+    defesas = [0, 0]  # penalties already saved by each goalkeeper's ability
+    placar = [0, 0]
+    lances: list[Lance] = []
+    for m in _momentos(campos, s, clubes, rng):
+        t, d = m.time, 1 - m.time
+        if m.so_perdendo and placar[t] >= placar[d]:
+            continue
+        habilidade = m.habilidade
+        bonus = {"ataque": 0.0, "defesa": 0.0}
+        for lado, setor in ((t, "ataque"), (d, "defesa")):
+            for _, carta in campos[lado]:
+                h = carta.habilidade
+                if (
+                    h is not None
+                    and h.gatilho in ("segundo_tempo", "perdendo")
+                    and h.efeito == setor
+                    and _gatilho_vale(
+                        carta, m.minuto, placar[lado] < placar[1 - lado], clubes[lado]
+                    )
+                ):
+                    bonus[setor] += h.valor
+                    habilidade = habilidade or carta.id
+        goleiro = _goleiro(campos[d])
+        fator = _fator_goleiro(s[d].goleiro)
+        h_gol = goleiro.habilidade if goleiro else None
+        if (
+            m.origem == "penalti"
+            and h_gol
+            and h_gol.efeito == "defende_penalti"
+            and defesas[d] < h_gol.valor
+        ):
+            defesas[d] += 1
+            tipo: Literal["gol", "defesa", "trave"] = "defesa"
+            habilidade = goleiro.id if goleiro else habilidade
+        else:
+            if m.origem == "penalti":
+                chance = BASE_PENALTI * fator**0.3
+            elif m.origem == "falta":
+                chance = BASE_FALTA * fator
+            else:
+                ataque = s[t].ataque + bonus["ataque"]
+                defesa = s[d].defesa + bonus["defesa"]
+                razao = (2 * ataque / (ataque + defesa)) ** RAZAO if ataque + defesa else 0.0
+                chance = BASE_JOGADA * razao * fator
+            chance = min(MAXIMO, max(MINIMO, chance))
+            tipo = "gol" if rng.random() < chance else "trave" if rng.random() < TRAVE else "defesa"
+        if tipo == "gol":
+            placar[t] += 1
+        lances.append(
+            Lance(
+                minuto=m.minuto,
+                time=t,
+                tipo=tipo,
+                origem=m.origem,
+                autor=_autor(campos[t], rng),
+                goleiro=goleiro.id if goleiro else None,
+                habilidade=habilidade,
+            )
+        )
+    if placar[0] != placar[1]:
+        vencedor: Literal[0, 1] = 0 if placar[0] > placar[1] else 1
+        return Partida(
+            placar=(placar[0], placar[1]), lances=lances, penaltis=None, vencedor=vencedor
+        )
+    penaltis = _penaltis(campos, defesas, rng)
+    vencedor = 0 if penaltis[0] > penaltis[1] else 1
+    return Partida(
+        placar=(placar[0], placar[1]), lances=lances, penaltis=penaltis, vencedor=vencedor
+    )
+
+
+def _penaltis(
+    campos: list[list[tuple[int, Carta]]], defesas: list[int], rng: Random
+) -> tuple[int, int]:
+    """Five each, then sudden death up to MORTE_SUBITA rounds, then a coin: always ends."""
+    cobradores = [
+        [c for vaga, c in campo if vaga != 0] or [c for _, c in campo] for campo in campos
+    ]
+    gols = [0, 0]
+
+    def cobrar(t: int, n: int) -> None:
+        if not cobradores[t]:
+            return
+        goleiro = _goleiro(campos[1 - t])
+        h = goleiro.habilidade if goleiro else None
+        if h and h.efeito == "defende_penalti" and defesas[1 - t] < h.valor:
+            defesas[1 - t] += 1
+            return
+        gols[t] += rng.random() < BASE_PENALTI
+
+    for n in range(COBRANCAS):
+        cobrar(0, n)
+        cobrar(1, n)
+    for n in range(MORTE_SUBITA):
+        if gols[0] != gols[1]:
+            break
+        cobrar(0, COBRANCAS + n)
+        cobrar(1, COBRANCAS + n)
+    if gols[0] == gols[1]:
+        gols[rng.randint(0, 1)] += 1
+    return gols[0], gols[1]
