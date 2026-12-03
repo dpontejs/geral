@@ -19,6 +19,7 @@ from geral.games.mano.torneio import Torneio
 from geral.web.garrincha import AcaoBote, AcaoChute, AcaoDefesa, AcaoDrible, AcaoRevanche, AcaoSair
 from geral.web.mano_torneio import (
     AcaoAceitar,
+    AcaoAssistir,
     AcaoComecar,
     AcaoNovo,
     AcaoRecusar,
@@ -42,7 +43,8 @@ Acao = Annotated[
     | AcaoBote
     | AcaoChute
     | AcaoDefesa
-    | AcaoChat,
+    | AcaoChat
+    | AcaoAssistir,
     Field(discriminator="tipo"),
 ]
 
