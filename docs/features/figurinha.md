@@ -70,10 +70,38 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 
 ```python
 # geral/games/figurinha/tipos.py
-class Carta(BaseModel):  id: str; nome: str; clube: str; posicao: Posicao; epoca: Literal["lenda", "atual"]; forca: int; habilidade: str | None
-class Escalado(BaseModel):  carta: str; estrelas: Literal[1, 2, 3]
-class Lance(BaseModel):  minuto: int; tipo: Literal["gol", "defesa", "trave", "falta", "penalti"]; autor: str; goleiro: str; lado: Lado; habilidade: str | None
-class Partida(BaseModel):  a: int; b: int; placar: tuple[int, int]; lances: list[Lance]
+class Carta(BaseModel):  # geral/games/figurinha/modelos.py (fatia 1)
+    id: str
+    nome: str
+    clube: str
+    posicao: Posicao
+    epoca: Literal["lenda", "atual"]
+    forca: int
+    peso: int  # frequência na loja
+    habilidade: Habilidade | None  # gatilho + efeito + valor + texto
+
+
+class Escalado(BaseModel):
+    carta: str
+    estrelas: Literal[1, 2, 3]
+
+
+class Lance(BaseModel):
+    minuto: int
+    tipo: Literal["gol", "defesa", "trave", "falta", "penalti"]
+    autor: str
+    goleiro: str
+    lado: Lado
+    habilidade: str | None
+
+
+class Partida(BaseModel):
+    a: int
+    b: int
+    placar: tuple[int, int]
+    lances: list[Lance]
+
+
 # geral/games/figurinha/motor.py (puro, reproduzível pela semente, como carreira/setea0)
 def loja(semente: int, rodada: int, jogador: int, trocas: int) -> list[Carta]: ...
 def simular(a: list[Escalado], b: list[Escalado], rng: Random) -> Partida: ...

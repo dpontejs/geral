@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from geral.games.figurinha.importacao import Titular, apelido, montar, titulares
+from geral.games.figurinha.importacao import (
+    Titular,
+    apelido,
+    montar,
+    posicao_pela_camisa,
+    titulares,
+)
 from geral.games.setea0.modelos import Clube, Dados, Jogador
 
 JOGOS = json.loads((Path(__file__).parent / "fixtures/cbf/jogo_figurinha.json").read_text())
@@ -14,19 +20,63 @@ def test_apelido_sem_numero():
     assert apelido("9-Gênesis") == "Gênesis"
 
 
+def test_apelido_sem_numero_no_fim_nem_caixa_alta():
+    assert apelido("08 - Matheus Melo - 16") == "Matheus Melo"
+    assert apelido("10 - RANDERSON") == "Randerson"
+    assert apelido("10 - João da SILVA") == "João da SILVA"
+
+
+def test_camisa_mais_usada():
+    jogos = [
+        {
+            "mandante": {
+                "id": "1",
+                "atletas": [
+                    {
+                        "apelido": "Zé",
+                        "numero_camisa": n,
+                        "goleiro": "false",
+                        "entrou_jogando": "true",
+                    }
+                ],
+            }
+        }
+        for n in ("9", "9", "11")
+    ]
+    assert titulares(jogos, "1")["ZE"].camisa == 9
+
+
+def test_posicao_pela_camisa():
+    assert [posicao_pela_camisa(n) for n in (1, 2, 3, 5, 9, 6, 4, 8, 10, 7, 11, 17, None)] == [
+        "GOL",
+        "LAT",
+        "ZAG",
+        "MEI",
+        "ATA",
+        "LAT",
+        "ZAG",
+        "MEI",
+        "MEI",
+        "ATA",
+        "ATA",
+        None,
+        None,
+    ]
+
+
 def test_conta_so_quem_comecou():
     abc = titulares(JOGOS, "20042")
     assert "RESERVA" not in abc
-    assert abc["MATHEUS"] == Titular("Matheus", True, 1)
+    assert abc["MATHEUS"] == Titular("Matheus", True, 1, None)
 
 
 def test_lado_visitante():
-    assert titulares(JOGOS, "20042")["WALLYSON"] == Titular("Wallyson", False, 2)
+    assert titulares(JOGOS, "20042")["WALLYSON"] == Titular("Wallyson", False, 2, None)
     assert titulares(JOGOS, "20042")["GENESIS"].jogos == 1
 
 
 def test_jogo_sem_atletas_ignorado():
-    assert titulares(JOGOS, "20045") == {"NINGUEM": Titular("Ninguém", False, 1)}
+    assert titulares(JOGOS, "20045") == {"NINGUEM": Titular("Ninguém", False, 1, None)}
 
 
 def test_goleiro_marcado():
@@ -81,13 +131,15 @@ def test_peso_dois_para_2025():
 
 def test_cbf_e_wikipedia_nao_duplicam():
     wally = jogador("Q6", "Wallyson", "ATA", (2008, 2010))  # stale on the wiki, starts in 2025
-    cbf = {"abc": {"WALLYSON": Titular("Wallyson", False, 9)}}
+    cbf = {"abc": {"WALLYSON": Titular("Wallyson", False, 9, None)}}
     baralho, _ = montar(dados(abc=[wally]), [], {}, cbf, {}, 2026)
     assert [(c.id, c.posicao, c.peso) for c in baralho.cartas] == [("Q6", "ATA", 2)]
 
 
 def test_cbf_com_posicao_e_goleiro():
-    cbf = {"csa": {"FULANO": Titular("Fulano", False, 5), "BETO": Titular("Beto", True, 4)}}
+    cbf = {
+        "csa": {"FULANO": Titular("Fulano", False, 5, None), "BETO": Titular("Beto", True, 4, None)}
+    }
     baralho, pendentes = montar(dados(csa=[]), [], {}, cbf, {"csa": {"FULANO": "LAT"}}, 2026)
     assert {c.nome: c.posicao for c in baralho.cartas} == {"Fulano": "LAT", "Beto": "GOL"}
     assert ids(baralho)["cbf:csa:FULANO"].peso == 2
@@ -95,14 +147,14 @@ def test_cbf_com_posicao_e_goleiro():
 
 
 def test_sem_posicao_vira_pendente():
-    cbf = {"csa": {"FULANO": Titular("Fulano", False, 5)}}
+    cbf = {"csa": {"FULANO": Titular("Fulano", False, 5, None)}}
     baralho, pendentes = montar(dados(csa=[]), [], {}, cbf, {}, 2026)
     assert baralho.cartas == []
     assert pendentes == ["csa: Fulano (5 jogos) sem posição"]
 
 
 def test_poucos_jogos_fica_fora():
-    cbf = {"csa": {"FULANO": Titular("Fulano", False, 2)}}
+    cbf = {"csa": {"FULANO": Titular("Fulano", False, 2, None)}}
     baralho, pendentes = montar(dados(csa=[]), [], {}, cbf, {}, 2026)
     assert (baralho.cartas, pendentes) == ([], [])
 
@@ -116,3 +168,10 @@ def test_versao_muda_com_as_cartas():
     a, _ = montar(dados(flamengo=[]), [ZICO], {"Q1": HAB}, {}, {}, 2026)
     b, _ = montar(dados(flamengo=[]), [{**ZICO, "forca": 94}], {"Q1": HAB}, {}, {}, 2026)
     assert a.versao != b.versao
+
+
+def test_atual_em_dois_clubes_fica_no_mais_recente():
+    rayan_csa = jogador("Q7", "Rayan", "ATA", (2023, 2024))
+    rayan_nautico = jogador("Q7", "Rayan", "ATA", (2025, 2026))
+    baralho, _ = montar(dados(nautico=[rayan_nautico], csa=[rayan_csa]), [], {}, {}, {}, 2026)
+    assert [(c.id, c.clube) for c in baralho.cartas] == [("Q7", "nautico")]
