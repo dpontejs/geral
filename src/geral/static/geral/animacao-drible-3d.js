@@ -36,12 +36,12 @@ export function quandoPedir(fase, inicio) {
   return inicio;
 }
 export const PASSADA = 0.95; // m per step at full speed
-export const INICIO = { x: 0, z: 34 }; // where a possession starts (the stadium hides midfield)
+export const INICIO = { x: 0, z: 37 }; // where a possession starts (the stadium hides midfield)
 export const ZAGUEIROS = [
-  { x: 0, z: 28 },
-  { x: 0, z: 19 },
+  { x: 0, z: 31 },
+  { x: 0, z: 22 },
 ];
-export const MARCA_CHUTE = 13; // z of the ball for the shot
+export const MARCA_CHUTE = 16; // z of the ball for the shot
 export const ESPERA = 3.2; // m in front of the man where the attacker waits with the ball
 const CONTATO = 1.0; // ms into the duel (×1000) when the feet meet
 const LADO = { esquerda: -1, direita: 1 };

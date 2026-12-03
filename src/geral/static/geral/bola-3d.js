@@ -74,9 +74,10 @@ export function criarBola() {
 
 /**
  * The flight of `lance` ({onde, resultado, chute}) from `origem` (world), `ms` long: the curve,
- * how much of it is flown (a wall stops it), where and how fast it arrives.
+ * how much of it is flown (a wall stops it), where and how fast it arrives. `zParede`: the wall
+ * stands on that z (the Garrincha's men by the line), not DIST_BARREIRA from the ball.
  */
-export function planejarVoo(lance, origem, { falta = false, ms }) {
+export function planejarVoo(lance, origem, { falta = false, ms, zParede = null }) {
   origem = origem.clone();
   const [ox, oy] = lance.onde;
   let destino = golParaMundo(ox, oy);
@@ -94,7 +95,7 @@ export function planejarVoo(lance, origem, { falta = false, ms }) {
   if (lance.resultado === "barreira") {
     for (let u = 0; u <= 1; u += 0.01) {
       const p = curva.getPoint(u);
-      if (Math.hypot(p.x - origem.x, p.z - origem.z) >= DIST_BARREIRA - 0.25) {
+      if (zParede != null ? p.z <= zParede : Math.hypot(p.x - origem.x, p.z - origem.z) >= DIST_BARREIRA - 0.25) {
         fim = u;
         break;
       }
