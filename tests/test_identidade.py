@@ -64,8 +64,12 @@ def test_small_text_on_the_striped_grass_gets_a_shadow_to_stay_readable(client) 
     page = client.get("/").text
     css = JOGOS_CSS.read_text()
 
-    # the hub's break text sits on paper, as the hero's lead (the shadow alone failed contrast)
-    assert re.search(r"\.intervalo\.wall \.head p \{[^}]*background: var\(--paper\)", page)
+    # the intro text sits right on the grass (dev, 2026-12-03: no paper boxes on the green), as
+    # large text: white on the light stripe is 4.4:1, so it must be bold and 19px to pass (3:1)
+    for rule in (r"\.intervalo\.wall \.head p", r"\.hero \.lead"):
+        regra = re.search(rule + r" \{([^}]*)\}", page)
+        assert regra and "background" not in regra[1], rule
+        assert "font-weight: 700" in regra[1] and "font-size: 19px" in regra[1], rule
     for rule in (".how", ".tries .n"):
         assert re.search(re.escape(rule) + r" \{[^}]*text-shadow", css), rule
     # a game's fine print is a paragraph, not a label: on paper too

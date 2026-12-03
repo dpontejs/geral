@@ -8,7 +8,7 @@
 .stage > :empty { display: none; } /* hints and guesses before the first one */
 .jogo .wrap { display: flex; flex-direction: column; gap: 22px; padding-block: 36px 48px; }
 .jogo h1 { font-size: clamp(52px, 8vw, 104px); color: #fff; text-shadow: 5px 5px 0 var(--turf); text-align: center; }
-.jogo .lead { margin: 0; max-width: none; background: var(--paper); border: 3px solid var(--ink); padding: 12px 16px; }
+.jogo .lead { margin: 0; max-width: none; color: #fff; font-weight: 700; font-size: 19px; text-shadow: var(--on-grass); }
 .editions { display: flex; flex-wrap: wrap; gap: 8px; }
 .editions a { font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; padding: 12px 14px; background: var(--paper); border: 3px solid var(--ink); }
 .editions a[aria-current] { background: var(--ink); color: var(--lamp); }
@@ -140,7 +140,7 @@ select.chip { appearance: auto; }
 .game-tabs a.all { margin-left: auto; background: transparent; border-color: transparent; color: #fff; text-shadow: var(--on-grass); }
 
 /* página dos joguinhos */
-.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; } /* 3 across on desktop: GARRINCHA fits on one line */
 .stats i { font-style: normal; } /* the label, singular or plural by its number */
 .hub-card { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 10px solid var(--turf); color: var(--on-board); box-shadow: var(--cartaz); }
 /* like the Intervalo cards on the home page: the frame lights up */
