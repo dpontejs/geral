@@ -1011,7 +1011,7 @@ function montarEstadio(cena, cfg = {}) {
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const mapa = texturaPatrocinios();
     mapa.anisotropy = 4;
-    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mapa, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.92, 0.92) })));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mapa, side: THREE.FrontSide, color: new THREE.Color(0.92, 0.92, 0.92) })));
   }
   // The fans' banners, hung on the stand's front rail behind the goal (above the boards).
   const nomes = cfg.faixas ?? [];
