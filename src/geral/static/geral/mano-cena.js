@@ -57,7 +57,7 @@ export function faixaBoa([x, y]) {
 /**
  * Build the scene inside `el`.
  * @param {HTMLElement} el
- * @param {{papel: "batedor"|"goleiro", modo: "penaltis"|"faltas"}} opcoes
+ * @param {{papel: "batedor"|"goleiro"|"espectador", modo: "penaltis"|"faltas"}} opcoes
  */
 export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   el.classList.add("mn");
@@ -274,6 +274,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
   const LENTE = {
     batedor: { hfov: 58 },
     goleiro: { hfov: 76 },
+    espectador: { hfov: 60 },
     tv: { hfov: 50 },
   };
 
@@ -284,6 +285,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       // Behind the ball and a step to the right, so the kicker never hides the goal.
       const d = direcaoAoGol();
       return { posicao: [bz.x - d.x * 7 - d.z * 0.6, 2.7, bz.z - d.z * 7 + d.x * 0.6], olhar: [bz.x * 0.15, -0.3, 0] };
+    }
+    if (estado.papel === "espectador") {
+      // The stands behind the goal (docs/features/espectador.md): a seat a little off-centre,
+      // above the net, the keeper's back and the kicker's run in the picture.
+      return { posicao: [1.4, 8.5, -17], olhar: [bz.x * 0.5, 0.2, bz.z * 0.55] };
     }
     // Inside the goal, back to the net, under the crossbar: the kicker at the spot. A little
     // off-centre, over the keeper's shoulder, so his head never hides the ball.
@@ -305,7 +311,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       if (!estado.tv.jogo) camera.fov = 2 * Math.atan(Math.tan(((LENTE.tv.hfov / 2) * Math.PI) / 180) / aspecto) * (180 / Math.PI);
       camera.position.fromArray(estado.tv.posicao);
       camera.lookAt(new THREE.Vector3().fromArray(estado.tv.olhar));
-    } else if (estado.papel === "batedor") {
+    } else if (estado.papel === "batedor" || estado.papel === "espectador") {
       const c = cameraDoJogo();
       camera.position.fromArray(c.posicao);
       camera.lookAt(new THREE.Vector3().fromArray(c.olhar));

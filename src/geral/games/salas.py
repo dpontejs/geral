@@ -5,6 +5,13 @@ from datetime import timedelta
 
 CHAT_MAX = 200  # characters in one chat message
 CHAT_INTERVALO = timedelta(seconds=1)  # one chat message per player every this long
+ESPECTADOR = 100  # spectators' ids start here: never a player's, nor a request's
+ESPECTADORES_MAX = 20  # watching one room at once (docs/features/espectador.md)
+
+
+def espectador(jogador: int) -> bool:
+    """A connection from the stands: it neither plays nor keeps an empty room open."""
+    return jogador >= ESPECTADOR
 
 
 def texto_do_chat(cru: object) -> str | None:

@@ -567,7 +567,10 @@ async def test_publica_entra_direto_e_aparece_nas_abertas(tmp_path):
         ]
         entrou = await m.post(f"/salas/{sala}/entrar", apelido="Bia", time="abc")
         assert entrou.status_code == 200 and entrou.json()["pendente"] is False
-        assert m.mano.abertas(m.relogio()) == []  # full: the match is on
+        assistir = m.mano.abertas(m.relogio())  # full: the match is on, to watch
+        assert [(s["anfitriao"], s["link"]) for s in assistir] == [
+            ("Ana × Bia", f"/jogos/mano/s/{sala}?assistir")
+        ]
 
 
 @assincrono

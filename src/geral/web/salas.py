@@ -23,7 +23,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from geral.games.salas import ErroSala, Evento
+from geral.games.salas import ErroSala, Evento, espectador
 from geral.web.sse import SEM_TOKEN, Fluxo, sse
 from geral.web.team_requests import network
 
@@ -63,6 +63,26 @@ class Entrada(BaseModel):
 
     apelido: str = Field(max_length=64)
     time: str | None = Field(default=None, max_length=16)
+
+
+class Assistir(BaseModel):
+    """A seat in the stands (docs/features/espectador.md): only a nickname."""
+
+    apelido: str = Field(max_length=64)
+
+
+class AcaoAceitarEspectador(BaseModel):
+    """Either player of a public room lets a spectator in."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["aceitar_espectador"]
+    espectador: int
+
+
+class AcaoRecusarEspectador(BaseModel):
+    token: str = Field(max_length=64)
+    tipo: Literal["recusar_espectador"]
+    espectador: int
 
 
 class AcaoAceitar(BaseModel):
@@ -126,6 +146,7 @@ class SalaDeJogo(Protocol):
     def pedir(
         self, apelido: str, agora: datetime, time: str | None
     ) -> tuple[int, str, list[Evento]]: ...
+    def assistir(self, apelido: str, agora: datetime) -> tuple[int, str, list[Evento]]: ...
     def na_lista(self) -> dict | None: ...  # {"anfitriao", "time", ...} while open to anyone
     def jogador(self, token: str) -> int: ...  # ErroSala for a bad token
     def cheia(self) -> bool: ...
@@ -152,7 +173,7 @@ class _Conexao:
 @dataclass(eq=False)
 class _SalaViva:
     sala: "SalaDeJogo"
-    vazia_desde: datetime  # since when nobody is connected (counts only while that is so)
+    vazia_desde: datetime  # since when no player is connected (counts only while that is so)
     conexoes: list[_Conexao] = field(default_factory=list)
 
 
@@ -296,7 +317,8 @@ class Hub:
         agora = self._now()
         for viva in list(self._salas.values()):
             try:
-                abandonada = not viva.conexoes and agora - viva.vazia_desde >= ABANDONO
+                sem_jogador = not any(not espectador(c.jogador) for c in viva.conexoes)
+                abandonada = sem_jogador and agora - viva.vazia_desde >= ABANDONO
                 if abandonada or agora - viva.sala.criada_em >= DURACAO_MAX:
                     self._entregar(viva, viva.sala.encerrar(agora))
                     self._retirar(viva)
@@ -362,7 +384,8 @@ class Hub:
             return
         conexao.fechada = True
         viva.conexoes.remove(conexao)
-        if not viva.conexoes:
+        # the stands keep no room open: only a player's last tab starts the count
+        if not espectador(conexao.jogador) and all(espectador(c.jogador) for c in viva.conexoes):
             viva.vazia_desde = self._now()
         self._entregar(viva, viva.sala.desconectou(conexao.jogador, self._now()))
 
@@ -432,6 +455,18 @@ class Hub:
             self._entregar(viva, eventos)
             return {"jogador": jogador, "token": token, "pendente": not sala.publica}
 
+        @router.post("/salas/{sala_id}/assistir")
+        async def assistir(sala_id: str, corpo: Assistir):
+            viva = self._salas.get(sala_id)
+            if viva is None:
+                return _erro(404, "room not found")
+            try:
+                espectador_, token, eventos = viva.sala.assistir(corpo.apelido, self._now())
+            except ErroSala as erro:
+                return _erro(erro.status, erro.motivo)
+            self._entregar(viva, eventos)
+            return {"espectador": espectador_, "token": token, "pendente": viva.sala.publica}
+
         @router.post("/salas/{sala_id}/acao", status_code=204)
         async def agir(sala_id: str, corpo: Annotated[Acao, Body()]):  # type: ignore[valid-type]
             viva = self._salas.get(sala_id)
@@ -488,7 +523,8 @@ def listar(
                     "jogo": jogo,
                     "titulo": titulo,
                     "id": sala.id,
-                    "link": f"/jogos/{jogo}/{pagina}/{sala.id}",
+                    "link": f"/jogos/{jogo}/{pagina}/{sala.id}"
+                    + ("?assistir" if mostra.get("assistir") else ""),
                     "time": None,
                     **mostra,
                     "aberta_ha": int((agora - sala.criada_em).total_seconds()),

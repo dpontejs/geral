@@ -192,8 +192,8 @@ def test_na_lista_so_publica_esperando_gente():
     publica.entrar("Ana", T0, "flamengo")
     assert publica.na_lista() == {"anfitriao": "Ana", "time": "Flamengo"}
     assert publica.foto(0, T0)["publica"] is True
-    publica.entrar("Bia", T0, "abc")
-    assert publica.na_lista() is None  # full: the match is on
+    publica.entrar("Bia", T0, "abc")  # full: the match is on, to watch
+    assert publica.na_lista() == {"anfitriao": "Ana × Bia", "time": None, "assistir": True}
     com_bot = _sala("facil")
     com_bot.publica = True
     com_bot.entrar("Ana", T0, "flamengo")

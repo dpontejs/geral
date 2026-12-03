@@ -248,3 +248,6 @@ a.tn-rotulo.fim:hover, a.tn-rotulo.fim:focus-visible { background: var(--paper);
 .mn-ap-x { font-size: clamp(22px, 4vw, 44px); }
 .mn-ap-times { display: flex; align-items: center; gap: clamp(10px, 3vw, 36px); }
 .mn-ap-estadio { font-size: clamp(12px, 1.8vw, 20px); letter-spacing: .12em; }
+/* The stands (docs/features/espectador.md): how many watch, and who asks to (the players). */
+.mano .mn-arquibancada { max-width: 620px; margin: 12px auto; }
+.mano .mn-arquibancada > p.fine { text-align: center; color: var(--on-board); }
