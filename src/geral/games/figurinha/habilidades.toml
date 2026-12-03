@@ -1,0 +1,387 @@
+# Figurinha: as habilidades, por id da carta (gatilho + efeito; vocabulário em modelos.py).
+# As 48 lendas e os ídolos ainda em atividade. O efeito no jogo é do motor (fatia 2).
+# RASCUNHO de Claude (2026-12-03): revisar com o dev; "valor" calibra no motor.
+
+["Q9594032"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 6
+texto = "Rei do Frasqueirão: cresce no 2º tempo"
+
+["Q929290"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 4
+texto = "Lateral que vira meia: apoia o tempo todo"
+
+["Q2712917"]
+gatilho = "entrosado"
+efeito = "contagia"
+valor = 2
+texto = "Maestro antigo: +2 aos do mesmo clube"
+
+["Q6298319"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 6
+texto = "Artilheiro da virada"
+
+["Q14628966"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 3
+texto = "Faro de gol"
+
+["Q3940035"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 1
+texto = "Bola parada vira chance"
+
+["Q1372468"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 4
+texto = "Xerife da área"
+
+["Q1607691"]
+gatilho = "penalti"
+efeito = "defende_penalti"
+valor = 1
+texto = "Pega o 1º pênalti da partida"
+
+["Q2294362"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 5
+texto = "Craque alagoano: gol de qualquer jeito"
+
+["Q10304797"]
+gatilho = "perdendo"
+efeito = "lance_extra"
+valor = 1
+texto = "Perdendo, inventa uma jogada"
+
+["Q10313501"]
+gatilho = "entrosado"
+efeito = "ataque"
+valor = 6
+texto = "Ídolo azulino: rende mais entrosado"
+
+["Q659634"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 6
+texto = "Mago do meio-campo"
+
+["Q1117392"]
+gatilho = "segundo_tempo"
+efeito = "meio"
+valor = 4
+texto = "Fôlego no 2º tempo"
+
+["Q2441504"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 3
+texto = "Centroavante de área"
+
+["Q191634"]
+gatilho = "sempre"
+efeito = "anula_atacante"
+valor = 5
+texto = "Zagueiro duro: apaga o melhor atacante"
+
+["Q1895537"]
+gatilho = "penalti"
+efeito = "defende_penalti"
+valor = 1
+texto = "Pega o 1º pênalti da partida"
+
+["Q3640481"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 6
+texto = "Artilheiro dos Aflitos"
+
+["Q3960898"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 6
+texto = "Não desiste: cresce perdendo"
+
+["Q10310413"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 5
+texto = "Decide no fim"
+
+["Q1255932"]
+gatilho = "sempre"
+efeito = "lance_extra"
+valor = 1
+texto = "Robgol: sempre arranja mais uma chance"
+
+["Q6095981"]
+gatilho = "entrosado"
+efeito = "contagia"
+valor = 2
+texto = "Cérebro alvirrubro: +2 aos do clube"
+
+["Q10288671"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 3
+texto = "Lateral que segura o lado"
+
+["Q503242"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 5
+texto = "Zaga firme"
+
+["Q11764396"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 5
+texto = "Monstrinho: fecha o gol"
+
+["Q47526"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 2
+texto = "Falta do Zico: duas chances de bola parada"
+
+["Q311424"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 5
+texto = "Maestro da lateral"
+
+["Q969872"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 4
+texto = "Lateral clássico: defende e apoia"
+
+["Q927507"]
+gatilho = "sempre"
+efeito = "anula_atacante"
+valor = 5
+texto = "Apaga o melhor atacante rival"
+
+["Q170452"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 7
+texto = "Imperador: chute que ninguém segura"
+
+["Q207085"]
+gatilho = "entrosado"
+efeito = "contagia"
+valor = 3
+texto = "Mestre Ziza: +3 aos do mesmo clube"
+
+["Q311739"]
+gatilho = "perdendo"
+efeito = "lance_extra"
+valor = 1
+texto = "Diamante Negro: bicicleta na hora certa"
+
+["Q182459"]
+gatilho = "penalti"
+efeito = "defende_penalti"
+valor = 1
+texto = "Pega o 1º pênalti da partida"
+
+["Q550019"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 8
+texto = "Dinamite: maior artilheiro do clube"
+
+["Q178649"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 8
+texto = "Baixinho decide no 2º tempo"
+
+["Q203451"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 2
+texto = "Rei das faltas: duas chances"
+
+["Q445541"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 7
+texto = "Animal: cresce quando aperta"
+
+["Q332012"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 6
+texto = "Queixada: artilheiro de Copa"
+
+["Q262826"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 6
+texto = "Capitão: segura a zaga"
+
+["Q2579383"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 4
+texto = "Lateral-meia que cria"
+
+["Q703920"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 5
+texto = "Barbosa: fecha o gol"
+
+["Q355742"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 8
+texto = "Divino: dono do meio-campo"
+
+["Q342474"]
+gatilho = "penalti"
+efeito = "defende_penalti"
+valor = 2
+texto = "São Marcos: pega os 2 primeiros pênaltis"
+
+["Q299693"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 5
+texto = "Lateral de Copa"
+
+["Q178683"]
+gatilho = "segundo_tempo"
+efeito = "defesa"
+valor = 5
+texto = "Fôlego infinito no 2º tempo"
+
+["Q195426"]
+gatilho = "penalti"
+efeito = "lance_extra"
+valor = 1
+texto = "Matador: cava mais um pênalti"
+
+["Q507815"]
+gatilho = "entrosado"
+efeito = "contagia"
+valor = 2
+texto = "Camisa 10: +2 aos do mesmo clube"
+
+["Q316436"]
+gatilho = "sempre"
+efeito = "anula_atacante"
+valor = 4
+texto = "Volante que marca o melhor rival"
+
+["Q483577"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 7
+texto = "Gênio da virada"
+
+["Q2005429"]
+gatilho = "entrosado"
+efeito = "ataque"
+valor = 5
+texto = "Wallyson: rende mais com o ABC junto"
+
+["Q13578003"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 6
+texto = "Arrascaeta: o passe que decide"
+
+["Q13646572"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 5
+texto = "Gabigol: aparece no fim"
+
+["Q47491410"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 5
+texto = "Pedro: finalização de área"
+
+["Q316836"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 1
+texto = "Nenê: bola parada perigosa"
+
+["Q106171073"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 3
+texto = "Andrey: volante da base"
+
+["Q15146754"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 5
+texto = "Vegetti: pirata da virada"
+
+["Q376247"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 1
+texto = "Payet: falta com efeito"
+
+["Q311872"]
+gatilho = "sempre"
+efeito = "meio"
+valor = 5
+texto = "Coutinho: volta para casa e cria"
+
+["Q1033783"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 5
+texto = "Gómez: capitão da zaga"
+
+["Q101230488"]
+gatilho = "segundo_tempo"
+efeito = "lance_extra"
+valor = 1
+texto = "Breno Lopes: o gol do fim"
+
+["Q28748046"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 3
+texto = "Rony: correria que abre espaço"
+
+["Q35066458"]
+gatilho = "sempre"
+efeito = "defesa"
+valor = 3
+texto = "Piquerez: lateral que apoia"
+
+["Q110644260"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 4
+texto = "Endrick: entra e decide"
+
+["Q115332579"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 4
+texto = "Estêvão: drible de menino"
+
+["Q1341709"]
+gatilho = "entrosado"
+efeito = "ataque"
+valor = 4
+texto = "Dudu: rende mais com o Palmeiras junto"
