@@ -610,6 +610,35 @@ function texturaFaixa(texto, [fundo, letra]) {
   });
 }
 
+// The advertising boards round the pitch (dev, 2026-12-03): invented local businesses, none a
+// real brand, in the Geral's colours. One texture holds them all, a row each.
+const PATROCINIOS = [
+  ["PASTEL DO SEU ZÉ", "#14231A", "#FFC21A"],
+  ["RÁDIO GERAL · AM 1950", "#0B0B0A", "#EFE4CC"],
+  ["CAFÉ ARQUIBANCADA", "#EFE4CC", "#14231A"],
+  ["TINTAS BARRACÃO", "#A3271F", "#EFE4CC"],
+  ["GUARANÁ VÁRZEA", "#1F7A3D", "#FFC21A"],
+  ["AUTOPEÇAS PÊNALTI", "#FFC21A", "#0B0B0A"],
+  ["PADARIA BOLA CHEIA", "#3F3C36", "#EFE4CC"],
+  ["SORVETES DA GERAL", "#0B0B0A", "#FFC21A"],
+];
+function texturaPatrocinios() {
+  const [W, H] = [512, 64];
+  return tela(W, H * PATROCINIOS.length, (ctx) => {
+    PATROCINIOS.forEach(([texto, fundo, letra], i) => {
+      ctx.fillStyle = fundo;
+      ctx.fillRect(0, i * H, W, H);
+      ctx.fillStyle = letra;
+      let px = 44;
+      do ctx.font = `bold ${px--}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+      while (ctx.measureText(texto).width > W - 40 && px > 14);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(texto, W / 2, i * H + H / 2 + 2);
+    });
+  });
+}
+
 /** The lamp board: a grid of yellow bulbs spelling GERAL on black (the old scoreboard). */
 function texturaPlacar() {
   return tela(256, 64, (ctx, w, h) => {
@@ -840,12 +869,37 @@ function montarEstadio(cena, cfg = {}) {
       geo.attributes.position.needsUpdate = true;
     });
   }
-  // banners on the moat wall behind the goal
+  // The advertising boards: one band following the moat wall's oval, 0.6 m in front of it,
+  // a board every ~6 m (each a row of the texture), drawn in one call.
+  {
+    const ALTO = 0.85;
+    const passo = 6 / (R0 - 0.6);
+    const n = Math.round((Math.PI * 2) / passo);
+    const primeiro = Math.floor(sorteio((cfg.semente ?? 52) + 11)() * PATROCINIOS.length); // (its own draw: the rest of the stadium stays)
+    const pos = [];
+    const uv = [];
+    for (let i = 0; i < n; i++) {
+      const [a0, a1] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
+      const [p0, p1] = [noAnel(a0, -0.6, 0), noAnel(a1, -0.6, 0)];
+      const k = (primeiro + i) % PATROCINIOS.length;
+      const [v0, v1] = [1 - (k + 1) / PATROCINIOS.length, 1 - k / PATROCINIOS.length];
+      // two triangles; u along the angle reads left to right from inside the bowl
+      pos.push(p0.x, 0, p0.z, p1.x, 0, p1.z, p1.x, ALTO, p1.z, p0.x, 0, p0.z, p1.x, ALTO, p1.z, p0.x, ALTO, p0.z);
+      uv.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    const mapa = texturaPatrocinios();
+    mapa.anisotropy = 4;
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mapa, side: THREE.DoubleSide, color: new THREE.Color(0.92, 0.92, 0.92) })));
+  }
+  // The fans' banners, hung on the stand's front rail behind the goal (above the boards).
   const nomes = cfg.faixas ?? [];
   nomes.slice(0, 4).forEach((texto, i) => {
     // beside the goal, not behind its net: alternating sides, outwards
     const ang = ATRAS + (i % 2 ? 1 : -1) * (0.19 + Math.floor(i / 2) * 0.12);
-    const p = noAnel(ang, -0.05, 0.5);
+    const p = noAnel(ang, 4.75, 1.45);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.0), new THREE.MeshLambertMaterial({ map: texturaFaixa(texto, i % 2 ? [...(cfg.cores ?? ["#efe4cc", "#14231a"])].reverse() : cfg.cores ?? ["#efe4cc", "#14231a"]) }));
     f.position.copy(p);
     f.lookAt(p.x, p.y, p.z + 10);
