@@ -77,7 +77,7 @@ function sorteio(semente) {
 // painted in, repeated over the pitch, times vertex colours for the big, slow variation (worn
 // patches, damp ones, a darker edge by the stands), so the tile never reads as a pattern.
 const LISTRA = 5.25;
-function texturaGrama() {
+function texturaGrama(corte = "listras") {
   const N = 256;
   const tela = document.createElement("canvas");
   tela.width = tela.height = N;
@@ -86,9 +86,13 @@ function texturaGrama() {
   // The stripes a touch further apart than the flat ones were: the grain eats some contrast.
   const [esc, cla] = [new THREE.Color(COR.gramado).multiplyScalar(0.94), new THREE.Color(COR.gramado2).multiplyScalar(1.06)];
   ctx.fillStyle = `#${esc.getHexString()}`;
-  ctx.fillRect(0, 0, N, N / 2);
+  ctx.fillRect(0, 0, N, N);
   ctx.fillStyle = `#${cla.getHexString()}`;
-  ctx.fillRect(0, N / 2, N, N / 2);
+  if (corte === "xadrez") {
+    // mown both ways: the squares where the two passes lean the same way
+    ctx.fillRect(0, N / 2, N / 2, N / 2);
+    ctx.fillRect(N / 2, 0, N / 2, N / 2);
+  } else ctx.fillRect(0, N / 2, N, N / 2);
   // Blades: short strokes along the mowing, a shade either way of their stripe.
   for (let i = 0; i < 9000; i++) {
     const x = acaso() * N;
@@ -109,8 +113,124 @@ function texturaGrama() {
   const t = new THREE.CanvasTexture(tela);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // the plane's uv are in tiles (metres / 2 LISTRA), so a turn keeps the stripes square
+  t.center.set(0, 0);
+  if (corte === "diagonal") t.rotation = Math.PI / 4;
   return t;
 }
+
+// The wear of the game, painted on the grass (dev, 2026-12-02): around the spot, the run-ups'
+// stud marks, the plant foot's scuffs, divots with their clod beside; on the goal line, where
+// keepers pace and dive, scrapes along it. Seeded by the match: a new pitch, new marks.
+const MARCAS = { spot: [4.6, 4.6, 0, MARCA_PENALTI + 0.9, 256, 256], linha: [8.4, 1.8, 0, 0.75, 512, 110] };
+
+function pintarMarcas(ctx, w, h, onde, acaso) {
+  const [lw, lh] = MARCAS[onde];
+  const px = w / lw; // px per metre
+  // canvas: x across (world x), top towards the goal (world -z)
+  const P = (x, z) => [(x + lw / 2) * px, (z + lh / 2) * px];
+  const terra = (a) => `rgba(92,70,42,${a})`;
+  const mancha = (x, z, rx, rz, a) => {
+    const [cx, cy] = P(x, z);
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx * px);
+    g.addColorStop(0, terra(a));
+    g.addColorStop(1, terra(0));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, rz / rx);
+    ctx.translate(-cx, -cy);
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - rx * px, cy - rx * px, 2 * rx * px, 2 * rx * px);
+    ctx.restore();
+  };
+  // A boot's print: six studs (four under the ball of the foot, two at the heel), turned `a`.
+  const pegada = (x, z, a, forca) => {
+    const [cx, cy] = P(x, z);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = `rgba(48,36,22,${0.24 + 0.28 * forca})`;
+    for (const [sx, sy] of [[-0.035, -0.1], [0.035, -0.1], [-0.04, -0.04], [0.04, -0.04], [-0.03, 0.09], [0.03, 0.09]]) {
+      ctx.beginPath();
+      ctx.arc(sx * px, sy * px, Math.max(1, 0.014 * px), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  // A divot: a torn crescent of earth, the clod of turf flipped beside it.
+  const tufo = (x, z, a, tam) => {
+    const [cx, cy] = P(x, z);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.fillStyle = "rgba(70,50,28,0.85)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, tam * 0.5 * px, tam * 0.22 * px, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(26,92,44,0.95)";
+    ctx.beginPath();
+    ctx.ellipse(tam * 0.15 * px, -tam * 0.5 * px, tam * 0.3 * px, tam * 0.16 * px, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  const risco = (x, z, comp, a, larg) => {
+    const [cx, cy] = P(x, z);
+    ctx.strokeStyle = terra(0.32);
+    ctx.lineWidth = larg * px;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * comp * px, cy + Math.sin(a) * comp * px);
+    ctx.stroke();
+  };
+  const s = (a) => (acaso() - 0.5) * 2 * a;
+  if (onde === "spot") {
+    const z0 = -0.9; // the spot, in the patch's own z (its centre is 0.9 m behind it)
+    mancha(0, z0 + 0.35, 1.25, 1.6, 0.22);
+    mancha(s(0.2), z0, 0.45, 0.4, 0.35);
+    // Run-ups from both sides, each a trail of prints coming in at an angle.
+    for (let r = 0; r < 4; r++) {
+      const lado = r % 2 ? 1 : -1;
+      const ang = lado * (0.25 + acaso() * 0.45);
+      for (let k = 0; k < 4; k++) {
+        const d = 0.45 + k * 0.42 + s(0.05);
+        pegada(-lado * 0.18 + Math.sin(ang) * d + s(0.04), z0 + 0.15 + Math.cos(ang) * d, -ang + s(0.15), 1 - k / 6);
+      }
+    }
+    // The plant foot, beside the ball, either side: scuffed hard, some of it torn.
+    for (let i = 0; i < 5; i++) {
+      const lado = acaso() < 0.65 ? -1 : 1;
+      pegada(lado * (0.22 + s(0.06)), z0 + 0.04 + s(0.12), s(0.35), 1);
+      risco(lado * (0.22 + s(0.05)), z0 + 0.1 + s(0.1), 0.08 + acaso() * 0.1, -Math.PI / 2 + s(0.4), 0.025);
+    }
+    for (let i = 0; i < 3; i++) tufo(s(0.6), z0 + 0.1 + acaso() * 1.4, s(1.2), 0.1 + acaso() * 0.06);
+  } else {
+    mancha(0, 0, 3.2, 0.7, 0.3);
+    // The keeper's line: scrapes along it, studs where he set and pushed off.
+    for (let i = 0; i < 14; i++) risco(s(2.6), -0.55 + acaso() * 0.5, 0.15 + acaso() * 0.35, s(0.2) + (acaso() < 0.5 ? 0 : Math.PI), 0.03);
+    for (let i = 0; i < 14; i++) pegada(s(2.8), -0.45 + acaso() * 0.6, s(0.6), acaso());
+    for (let i = 0; i < 3; i++) tufo(s(2.4), -0.2 + acaso() * 0.6, s(1.5), 0.1 + acaso() * 0.05);
+  }
+}
+
+/** The chalk's grain: a little broken, a little uneven, along the line (v) and across it (u). */
+function texturaCal() {
+  const acaso = sorteio(1904);
+  const t = tela(16, 128, (ctx, w, h) => {
+    const img = ctx.createImageData(w, h);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 225 + acaso() * 30;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255 * (acaso() < 0.12 ? 0.55 : 0.85 + acaso() * 0.15);
+    }
+    ctx.putImageData(img, 0, 0);
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// The grass's shade by the match (estadioDaPartida's `tom`): a multiplier over the map.
+const TOM_GRAMA = { verde: [1, 1, 1], viva: [0.94, 1.06, 0.94], seca: [1.07, 1.01, 0.86], escura: [0.88, 0.93, 0.9] };
 
 /** Smooth value noise in [0, 1] over the plane, a few octaves (for the vertex colours). */
 function ruido(semente) {
@@ -156,15 +276,34 @@ function montarGramado(cena, anisotropia = 1) {
     c.toArray(cores, i * 3);
   }
   geo.setAttribute("color", new THREE.BufferAttribute(cores, 3));
-  const mapa = texturaGrama();
-  mapa.repeat.set(LARG / (2 * LISTRA), COMP / (2 * LISTRA));
-  mapa.anisotropy = anisotropia;
-  const grama = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: mapa, vertexColors: true }));
+  // uv in tiles of two stripes, in metres: a turned map (the diagonal cut) stays square
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / (2 * LISTRA), -pos.getZ(i) / (2 * LISTRA));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const grama = new THREE.Mesh(geo, material);
   g.add(grama);
-  const giz = basico(COR.giz);
+  // The marks of the game: decals just over the grass, under the chalk.
+  const marcas = Object.entries(MARCAS).map(([onde, [lw, lh, x, z]]) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(lw, lh),
+      new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.006, z);
+    m.userData.onde = onde;
+    m.renderOrder = -1; // before the chalk
+    g.add(m);
+    return m;
+  });
+  const giz = new THREE.MeshBasicMaterial({ color: COR.giz, map: texturaCal(), transparent: true });
+  const comprido = (geo, len) => {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) * len) / 1.2);
+    return geo;
+  };
   const linha = (x1, z1, x2, z2) => {
     const len = Math.hypot(x2 - x1, z2 - z1);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.12, len + 0.12), giz);
+    const m = new THREE.Mesh(comprido(new THREE.PlaneGeometry(0.12, len + 0.12), len), giz);
     m.rotation.x = -Math.PI / 2;
     m.rotation.z = Math.atan2(x2 - x1, z2 - z1);
     m.position.set((x1 + x2) / 2, 0.012, (z1 + z2) / 2);
@@ -181,7 +320,10 @@ function montarGramado(cena, anisotropia = 1) {
   linha(9.16, 0, 9.16, 5.5);
   linha(-9.16, 5.5, 9.16, 5.5);
   const arco = (cx, cz, r, ini, comp) => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 48, 1, ini, comp), giz);
+    const anel = new THREE.RingGeometry(r - 0.06, r + 0.06, 48, 1, ini, comp);
+    const uv = anel.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 * r) / 0.6, (uv.getY(i) * 2 * r) / 0.6);
+    const m = new THREE.Mesh(anel, giz);
     m.rotation.x = -Math.PI / 2;
     m.position.set(cx, 0.012, cz);
     g.add(m);
@@ -194,61 +336,168 @@ function montarGramado(cena, anisotropia = 1) {
   marca.position.set(0, 0.013, MARCA_PENALTI);
   g.add(marca);
   cena.add(g);
-}
-
-function grade(pontosU, pontosV, f) {
-  // Net as line segments over a (u, v) patch; f(u, v) -> [x, y, z].
-  const pos = [];
-  for (const u of pontosU) {
-    for (let j = 0; j < pontosV.length - 1; j++) pos.push(...f(u, pontosV[j]), ...f(u, pontosV[j + 1]));
+  /** Dress the pitch for a match (`cfg`: estadioDaPartida's corte, tom, chuva, semente). */
+  function vestir(cfg = {}) {
+    material.map?.dispose();
+    material.map = texturaGrama(cfg.corte);
+    material.map.anisotropy = anisotropia;
+    const tom = TOM_GRAMA[cfg.tom] ?? TOM_GRAMA.verde;
+    material.color.setRGB(...tom.map((c) => c * (cfg.chuva ? 0.88 : 1)));
+    material.needsUpdate = true;
+    for (const m of marcas) {
+      const [, , , , w, h] = MARCAS[m.userData.onde];
+      const acaso = sorteio((cfg.semente ?? 1950) + (m.userData.onde === "spot" ? 1 : 2));
+      m.material.map?.dispose();
+      m.material.map = tela(w, h, (ctx) => pintarMarcas(ctx, w, h, m.userData.onde, acaso));
+      m.material.map.anisotropy = anisotropia;
+      m.material.needsUpdate = true;
+    }
   }
-  for (const v of pontosV) {
-    for (let i = 0; i < pontosU.length - 1; i++) pos.push(...f(pontosU[i], v), ...f(pontosU[i + 1], v));
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  return geo;
+  vestir();
+  return { vestir };
 }
 
 const passos = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
-function montarGol(cena) {
-  const g = new THREE.Group();
-  const branco = lambert(COR.giz);
-  const r = 0.06;
-  const trave = (x) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, GOL.altura + r, 8), branco);
-    m.position.set(x, (GOL.altura + r) / 2, 0);
-    return m;
-  };
-  g.add(trave(-GOL.meia - r), trave(GOL.meia + r));
-  const travessao = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2 * GOL.meia + 4 * r, 8), branco);
-  travessao.rotation.z = Math.PI / 2;
-  travessao.position.set(0, GOL.altura + r, 0);
-  g.add(travessao);
-  // Back stanchions and frame, in dark concrete so they read as iron, not as posts.
-  const ferro = lambert(COR.concretoEsc);
-  for (const x of [-GOL.meia - r, GOL.meia + r]) {
-    g.add(caixa(0.05, GOL.altura, 0.05, ferro, x, GOL.altura / 2, -GOL.fundo));
-    g.add(caixa(0.05, 0.05, GOL.fundo, ferro, x, GOL.altura, -GOL.fundo / 2));
-  }
-  const malha = new THREE.LineBasicMaterial({ color: COR.papel, transparent: true, opacity: 0.5 });
-  const W = GOL.meia + r;
-  const H = GOL.altura + r;
+// The net hangs off the frame (dev, 2026-12-02: a net you can see, that gives): a belly at the
+// back, the roof sagging, the sides bowing out, every edge on the frame. One indexed mesh of
+// four panels, a cord texture over it, its knots pushed by bola-3d.js sacudirRede.
+const TRAVE = 0.06; // the posts' radius
+const BARRIGA = { fundo: 0.14, teto: 0.1, lado: 0.08 };
+const MALHA = 0.12; // m between knots
+const meioSeno = (a, b, x) => Math.sin((Math.PI * (x - a)) / (b - a));
+
+/** z of the hanging back panel at (x, y): -GOL.fundo on the frame, a little more in the middle. */
+function fundoDaRede(x, y) {
+  const W = GOL.meia + TRAVE;
+  const H = GOL.altura + TRAVE;
+  const dentro = Math.abs(x) < W && y > 0 && y < H;
+  return -GOL.fundo - (dentro ? BARRIGA.fundo * meioSeno(-W, W, x) * meioSeno(0, H, y) : 0);
+}
+
+// How free a knot is to give, 0 on the frame (where it is tied) to 1 a hand's span off it.
+const FOLGA = 0.3;
+const solto = (e) => {
+  const k = Math.min(1, Math.max(0, e / FOLGA));
+  return k * k * (3 - 2 * k);
+};
+
+/**
+ * How far the back panel's knot at (x, y) can be pushed (0 on the frame, 1 well inside it);
+ * `margem` m nearer the frame (a ball covers more than its centre).
+ */
+function folgaDaRede(x, y, margem = 0) {
+  const W = GOL.meia + TRAVE;
+  const H = GOL.altura + TRAVE;
+  return solto(Math.min(W - Math.abs(x), y, H - y) - margem);
+}
+
+/**
+ * The net's geometry: positions in world metres (the knots' rest), uv in cells, and in
+ * `userData.folga` how free each knot is (folgaDaRede's 0-1, for its own panel's edges).
+ */
+function geometriaDaRede() {
+  const W = GOL.meia + TRAVE;
+  const H = GOL.altura + TRAVE;
   const D = GOL.fundo;
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  const folga = [];
+  // A patch over (a, b), na x nb cells; f(a, b) -> [x, y, z], uv in metres / MALHA; its
+  // edges are on the frame.
+  const painel = (as, bs, f) => {
+    const n0 = pos.length / 3;
+    const [a0, a1, b0, b1] = [as[0], as.at(-1), bs[0], bs.at(-1)];
+    for (const b of bs) for (const a of as) {
+      pos.push(...f(a, b));
+      uv.push(a / MALHA, b / MALHA);
+      folga.push(solto(Math.min(Math.abs(a - a0), Math.abs(a1 - a), Math.abs(b - b0), Math.abs(b1 - b))));
+    }
+    const na = as.length;
+    for (let j = 0; j < bs.length - 1; j++) {
+      for (let i = 0; i < na - 1; i++) {
+        const k = n0 + j * na + i;
+        idx.push(k, k + 1, k + na, k + 1, k + na + 1, k + na);
+      }
+    }
+  };
   const xs = passos(-W, W, 48);
   const ys = passos(0, H, 16);
   const zs = passos(0, -D, 13);
-  // The back panel is kept apart: a goal shakes it.
-  const fundoGeo = grade(xs, ys, (x, y) => [x, y, -D]);
-  const fundo = new THREE.LineSegments(fundoGeo, malha);
-  fundo.userData.base = Float32Array.from(fundoGeo.attributes.position.array);
-  g.add(fundo);
-  g.add(new THREE.LineSegments(grade(xs, zs, (x, z) => [x, H, z]), malha));
-  for (const s of [-1, 1]) g.add(new THREE.LineSegments(grade(zs, ys, (z, y) => [s * W, y, z]), malha));
+  painel(xs, ys, (x, y) => [x, y, fundoDaRede(x, y)]);
+  painel(xs, zs, (x, z) => [x, H - BARRIGA.teto * meioSeno(-W, W, x) * meioSeno(0, -D, z), z]);
+  for (const s of [-1, 1]) painel(zs, ys, (z, y) => [s * (W + BARRIGA.lado * meioSeno(0, -D, z) * meioSeno(0, H, y)), y, z]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.userData.folga = Float32Array.from(folga);
+  return geo;
+}
+
+/** One cell of the net: the cord on its edges, a knot where they cross, the rest see-through. */
+function texturaRede(anisotropia) {
+  const N = 64;
+  const t = tela(N, N, (ctx) => {
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      const c = 3; // half the cord, px (cartoon thick: it has to read from the spot)
+      ctx.fillRect(0, 0, N, c);
+      ctx.fillRect(0, N - c, N, c);
+      ctx.fillRect(0, 0, c, N);
+      ctx.fillRect(N - c, 0, c, N);
+      for (const [x, y] of [[0, 0], [N, 0], [0, N], [N, N]]) {
+        ctx.beginPath();
+        ctx.arc(x, y, c * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = anisotropia;
+  return t;
+}
+
+function montarGol(cena, anisotropia = 1) {
+  const g = new THREE.Group();
+  const branco = new THREE.MeshLambertMaterial({ color: COR.giz });
+  const r = TRAVE;
+  // Round, smooth posts (16 sides), the crossbar meeting them in a rounded corner.
+  const trave = (x) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, GOL.altura, 16), branco);
+    m.position.set(x, GOL.altura / 2, 0);
+    return m;
+  };
+  g.add(trave(-GOL.meia - r), trave(GOL.meia + r));
+  const travessao = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2 * GOL.meia + 2 * r, 16), branco);
+  travessao.rotation.z = Math.PI / 2;
+  travessao.position.set(0, GOL.altura + r, 0);
+  g.add(travessao);
+  for (const x of [-GOL.meia - r, GOL.meia + r]) {
+    const canto = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8), branco);
+    canto.position.set(x, GOL.altura + r, 0);
+    g.add(canto);
+  }
+  // The iron at the back: stanchions, the top bars and the ground frame the net is pegged to.
+  const ferro = lambert(COR.concretoEsc);
+  const W = GOL.meia + r;
+  for (const x of [-W, W]) {
+    g.add(caixa(0.05, GOL.altura, 0.05, ferro, x, GOL.altura / 2, -GOL.fundo));
+    g.add(caixa(0.05, 0.05, GOL.fundo, ferro, x, GOL.altura + r, -GOL.fundo / 2));
+    g.add(caixa(0.04, 0.04, GOL.fundo, ferro, x, 0.02, -GOL.fundo / 2));
+  }
+  g.add(caixa(2 * W, 0.04, 0.04, ferro, 0, 0.02, -GOL.fundo));
+  g.add(caixa(2 * W, 0.05, 0.05, ferro, 0, GOL.altura + r, -GOL.fundo));
   g.traverse((o) => o.isMesh && (o.castShadow = true));
+  const geo = geometriaDaRede();
+  const rede = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({ color: COR.papel, map: texturaRede(anisotropia), transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  rede.userData.base = Float32Array.from(geo.attributes.position.array);
+  rede.renderOrder = 1;
+  g.add(rede);
   cena.add(g);
-  return { rede: fundo };
+  return { rede, gol: g };
 }
 
 /** A radial glow (white centre, soft falloff) for the lamps' halos. */
@@ -269,85 +518,278 @@ function texturaHalo() {
   return t;
 }
 
-function montarEstadio(cena) {
-  // The old bowl: an oval of concrete terraces around the pitch, the Geral at the bottom,
-  // a moat, two tiers and the roof edge with yellow lamp rigs.
+// The stadium of a match (dev, 2026-12-02; mano-visual.js estadioDaPartida picks it): shapes
+// after Brazil's grounds, each a lathed bowl of terraces (the Geral at the bottom, behind a
+// moat), its roof and its lights; the sky; the crowd, with the clubs' colours in it; behind the
+// goal, the home fans' mosaic, big flag or banners, flares, the lamp board, maybe rain. With no
+// choice, the old Maracanã at night, as it always was. Every draw is seeded: both browsers see
+// the same crowd.
+const FORMA = {
+  maracana: { R0: 46, oval: 1.42, aneis: [[16, 1.1, 0.75], [14, 1.1, 0.85]], teto: "borda", luzes: "teto", concreto: 0x55524c },
+  mineirao: { R0: 44, oval: 1.36, aneis: [[24, 1.0, 0.9]], teto: "anel", luzes: "teto", concreto: 0x4b4945 },
+  arruda: { R0: 45, oval: 1.45, aneis: [[20, 1.15, 0.8]], teto: "nenhum", luzes: "torres", concreto: 0x6a665e },
+  sao_januario: { R0: 39, oval: 1.55, aneis: [[13, 1.0, 0.72]], teto: "nenhum", luzes: "torres", concreto: 0x7a746a },
+  moderno: { R0: 42, oval: 1.4, aneis: [[14, 0.95, 0.72], [13, 0.95, 0.88]], teto: "anel", luzes: "teto", concreto: 0x3e4046 },
+};
+// Each sky: the background (and a gradient dome for daylight), the fog, the three lights
+// (hemisphere, key, rim: colour and strength) and how much the lamps glow.
+const CEU = {
+  noite: { fundo: 0x0b0b0a, neblina: [0x0b0b0a, 45, 170], hemi: [0xfff1d0, 0x1a2a1f, 1.4], sol: [0xffe6b0, 1.7], contra: [0xd6e2ff, 0.8], brilho: 1 },
+  tarde: { fundo: 0x3a2c3c, neblina: [0x6a4a4e, 60, 220], hemi: [0xffd9ae, 0x2a2a20, 1.5], sol: [0xffb878, 2.0], contra: [0xa4b0ff, 0.7], brilho: 0.7, degrade: ["#1d1b36", "#5d3a5c", "#e0804a", "#ffcf8a"] },
+  dia: { fundo: 0x9fc6e6, neblina: [0xb9d0e2, 80, 260], hemi: [0xffffff, 0x3b5a3a, 1.9], sol: [0xfff4e0, 2.3], contra: [0xdfe8ff, 0.9], brilho: 0.25, degrade: ["#4f8fcb", "#8fbde3", "#dfeaf0"] },
+};
+
+/** A canvas texture, `w` x `h`, drawn by `pinta(ctx)`. */
+function tela(w, h, pinta) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  pinta(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** The mosaic's design at `u` (across, 0-1) and `v` (up the stand, 0-1): 0 the first colour, 1 the second. */
+function desenhoDoMosaico(padrao, u, v) {
+  if (padrao === "listras") return Math.floor(u * 9) % 2;
+  if (padrao === "xadrez") return (Math.floor(u * 8) + Math.floor(v * 4)) % 2;
+  if (padrao === "faixa") return v > 0.36 && v < 0.64 ? 1 : 0;
+  // a big star in the middle
+  const x = (u - 0.5) * 2.4;
+  const y = (v - 0.5) * 2;
+  const ang = Math.atan2(y, x);
+  const raio = Math.hypot(x, y);
+  const borda = 0.42 + 0.48 * (0.5 + 0.5 * Math.cos(5 * (ang + Math.PI / 2)));
+  return raio < borda ? 1 : 0;
+}
+
+/** The home fans' big flag: their two colours in the design `padrao`. */
+function texturaMosaico([a, b], padrao) {
+  return tela(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = a;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = b;
+    if (padrao === "listras") for (let x = 0; x < w; x += 64) ctx.fillRect(x, 0, 32, h);
+    else if (padrao === "xadrez") {
+      // (braced: an unbraced inner `if` took every `else` below as its own)
+      for (let x = 0; x < w; x += 64) for (let y = 0; y < h; y += 64) if (((x + y) / 64) % 2 === 0) ctx.fillRect(x, y, 64, 64);
+    }
+    else if (padrao === "faixa") ctx.fillRect(0, h * 0.36, w, h * 0.28);
+    // (narrow bands all the way down: the kicker's camera sees only the flag's lower part)
+    else if (padrao === "bandeirao") for (let y = h / 16; y < h; y += h / 5) ctx.fillRect(0, y, w, h / 12);
+    else {
+      // a big star in the middle
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 46 : 112;
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        ctx.lineTo(w / 2 + r * Math.cos(ang), h / 2 + r * Math.sin(ang));
+      }
+      ctx.fill();
+    }
+    // the cards the fans hold: a grain of small squares, a few out of line
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#000";
+    for (let x = 0; x < w; x += 8) for (let y = 0; y < h; y += 8) if ((x * 7 + y * 13) % 5 === 0) ctx.fillRect(x, y, 8, 1);
+  });
+}
+
+/** A banner on the moat wall: `texto` in the club's colours. */
+function texturaFaixa(texto, [fundo, letra]) {
+  return tela(256, 48, (ctx, w, h) => {
+    ctx.fillStyle = fundo;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = letra;
+    let px = 34;
+    do ctx.font = `bold ${px--}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+    while (ctx.measureText(texto).width > w - 20 && px > 12);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(texto, w / 2, h / 2 + 2);
+  });
+}
+
+/** The lamp board: a grid of yellow bulbs spelling GERAL on black (the old scoreboard). */
+function texturaPlacar() {
+  return tela(256, 64, (ctx, w, h) => {
+    ctx.fillStyle = "#0b0b0a";
+    ctx.fillRect(0, 0, w, h);
+    const m = document.createElement("canvas");
+    m.width = w;
+    m.height = h;
+    const mc = m.getContext("2d");
+    mc.fillStyle = "#fff";
+    mc.font = 'bold 54px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
+    mc.textAlign = "center";
+    mc.textBaseline = "middle";
+    mc.fillText("GERAL", w / 2, h / 2 + 3);
+    const dados = mc.getImageData(0, 0, w, h).data;
+    for (let y = 2; y < h; y += 5)
+      for (let x = 2; x < w; x += 5) {
+        const aceso = dados[(y * w + x) * 4] > 128;
+        ctx.fillStyle = aceso ? "#ffc21a" : "#2a2416";
+        ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      }
+  });
+}
+
+/** A gradient dome for a daylight sky (`cores`: top to horizon). */
+function cupula(cores) {
+  const mat = new THREE.MeshBasicMaterial({
+    map: tela(4, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      cores.forEach((c, i) => g.addColorStop(i / (cores.length - 1), c));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }),
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+  m.renderOrder = -1;
+  return m;
+}
+
+/**
+ * Build the stadium `cfg` (mano-visual.js estadioDaPartida; {} for the old one) into `cena`.
+ * Returns {grupo, ceu (the sky's lights and fog, for the scene), atualizar(t) (what moves: the
+ * flag, the flares, the rain; pure of the clock), descartar()}.
+ */
+function montarEstadio(cena, cfg = {}) {
+  const F = FORMA[cfg.forma] ?? FORMA.maracana;
+  const ceu = CEU[cfg.ceu] ?? CEU.noite;
+  const r = sorteio(cfg.semente ?? 52);
   const g = new THREE.Group();
   const cx = 0;
   const cz = 52.5;
+  const { R0, oval } = F;
+  // The profile: the moat's wall, the Geral standing nearly at pitch level, then the tiers
+  // (a balcony between two), then the roof.
   const perfil = [
     [0, -1.5],
-    [0, 0.9], // wall of the moat
+    [0, 0.9],
     [1.2, 0.9],
-    [1.2, 0.2], // the Geral, standing, nearly at pitch level
+    [1.2, 0.2],
     [5, 0.6],
     [5, 2.4],
   ];
-  let r = 5;
+  let dist = 5;
   let y = 2.4;
-  for (let i = 0; i < 16; i++) {
-    r += 1.1;
-    perfil.push([r, y]);
-    y += 0.75;
-    perfil.push([r, y]);
-  }
-  perfil.push([r + 0.6, y], [r + 0.6, y + 2.2], [r + 1.5, y + 2.2]); // balcony of the upper tier
-  for (let i = 0; i < 14; i++) {
-    r += 1.1;
-    perfil.push([r, y + 2.2 + i * 0.85]);
-    perfil.push([r, y + 2.2 + (i + 1) * 0.85]);
-  }
-  const topo = y + 2.2 + 14 * 0.85;
-  perfil.push([r + 2, topo], [r + 2, topo + 3], [r - 6, topo + 4.5], [r - 6, topo + 4]); // roof lip
-  const R0 = 46;
+  let fimPrimeiro = 0;
+  F.aneis.forEach(([n, passo, alto], a) => {
+    if (a > 0) {
+      perfil.push([dist + 0.6, y], [dist + 0.6, y + 2.2], [dist + 1.5, y + 2.2]);
+      y += 2.2;
+    }
+    for (let i = 0; i < n; i++) {
+      dist += passo;
+      perfil.push([dist, y]);
+      y += alto;
+      perfil.push([dist, y]);
+    }
+    if (a === 0) fimPrimeiro = y;
+  });
+  const topo = y;
+  if (F.teto === "borda") perfil.push([dist + 2, topo], [dist + 2, topo + 3], [dist - 6, topo + 4.5], [dist - 6, topo + 4]);
+  else if (F.teto === "anel") perfil.push([dist + 2, topo], [dist + 2, topo + 6], [dist - 16, topo + 8], [dist - 16, topo + 7.3]);
+  else perfil.push([dist + 1.5, topo], [dist + 1.5, topo + 1.2]);
   const pts = perfil.map(([d, h]) => new THREE.Vector2(R0 + d, h));
-  const lathe = new THREE.LatheGeometry(pts, 96);
-  const anel = new THREE.Mesh(lathe, new THREE.MeshLambertMaterial({ color: 0x55524c, flatShading: true, side: THREE.DoubleSide }));
-  anel.scale.set(1, 1, 1.42);
+  const anel = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), new THREE.MeshLambertMaterial({ color: F.concreto, flatShading: true, side: THREE.DoubleSide }));
+  anel.scale.set(1, 1, oval);
   anel.position.set(cx, 0, cz);
   g.add(anel);
+  const noAnel = (ang, d, h) => new THREE.Vector3(cx + Math.cos(ang) * (R0 + d), h, cz + Math.sin(ang) * (R0 + d) * oval);
+  // Behind the goal (the goal line is at z = 0, the bowl's far end from its centre).
+  const ATRAS = -Math.PI / 2;
+  const festa = cfg.festa && cfg.festa !== "faixas" ? cfg.festa : null;
+  const MEIA = 0.3; // rad each side of behind the goal that the home end's show covers
+  const naFesta = (ang, h) => festa && Math.abs(Math.atan2(Math.sin(ang - ATRAS), Math.cos(ang - ATRAS))) < MEIA && h < fimPrimeiro;
 
-  // The crowd: small paper/concrete/ink blocks on the steps, a few lamps' worth of light.
-  const cores = [0x6d6a63, 0x5a5751, 0x45433e, 0x34322e, 0x8a8172, 0x2b2a26, 0xa89d84];
+  // The crowd: small blocks on the steps, the clubs' colours among the paper, concrete and ink;
+  // behind the goal mostly the home side's.
+  const base = [0x6d6a63, 0x5a5751, 0x45433e, 0x34322e, 0x8a8172, 0x2b2a26, 0xa89d84];
+  const deles = (cfg.torcida ?? []).map((c) => new THREE.Color(c).getHex());
+  const casa = (cfg.cores ?? []).map((c) => new THREE.Color(c).getHex());
   const n = 14000;
-  const povo = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.5, 0.28), lambert(0xffffff), n);
+  const mosaico = festa === "mosaico";
+  // (the mosaic's fans stand in a full grid: a row of cards on every step of the home end)
+  const degrausDoMosaico = mosaico ? perfil.slice(6).filter((_, i) => i % 2 === 1).filter(([, h]) => h < fimPrimeiro) : [];
+  const porDegrau = mosaico ? Math.ceil((2 * MEIA * (R0 + 12)) / 0.42) : 0;
+  const nMosaico = degrausDoMosaico.length * porDegrau;
+  const povo = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.5, 0.28), lambert(0xffffff), n + nMosaico);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3(1, 1, 1);
   const cor = new THREE.Color();
+  const degraus = perfil.slice(6);
   let k = 0;
-  const degraus = [];
-  for (const [d, h] of perfil.slice(6)) degraus.push([d, h]);
-  while (k < n) {
-    const ang = Math.random() * Math.PI * 2;
-    const i = Math.floor(Math.random() * (degraus.length / 2 - 1)) * 2 + 1;
+  for (let tentativa = 0; k < n && tentativa < n * 4; tentativa++) {
+    const ang = r() * Math.PI * 2;
+    const i = Math.floor(r() * (degraus.length / 2 - 1)) * 2 + 1;
     const [d, h] = degraus[i];
-    if (h > topo - 0.5) continue;
-    const rr = R0 + d + 0.25 + Math.random() * 0.6;
-    const p = new THREE.Vector3(cx + Math.cos(ang) * rr, h + 0.31, cz + Math.sin(ang) * rr * 1.42);
-    sc.set(1, 0.85 + Math.random() * 0.35, 1);
+    if (h > topo - 0.5 || naFesta(ang, h)) continue;
+    const p = noAnel(ang, d + 0.25 + r() * 0.6, h + 0.31);
+    sc.set(1, 0.85 + r() * 0.35, 1);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang + Math.PI / 2);
     m.compose(p, q, sc);
     povo.setMatrixAt(k, m);
-    // The rows by the pitch catch the floodlights; the top ones fade into the night.
-    povo.setColorAt(k, cor.setHex(cores[Math.floor(Math.random() * cores.length)]).multiplyScalar(1.25 - 0.6 * (h / topo)));
+    const atras = Math.abs(Math.atan2(Math.sin(ang - ATRAS), Math.cos(ang - ATRAS))) < 0.9;
+    const x = r();
+    const hex = atras && casa.length && x < 0.55 ? casa[Math.floor(r() * casa.length)] : deles.length && x < 0.25 ? deles[Math.floor(r() * deles.length)] : base[Math.floor(r() * base.length)];
+    // the rows by the pitch catch the floodlights; the top ones fade into the night
+    povo.setColorAt(k, cor.setHex(hex).multiplyScalar(1.25 - 0.6 * (h / topo)));
     k++;
   }
+  // the mosaic: each fan's card the design's colour where he stands
+  const [c1, c2] = (cfg.cores ?? ["#efe4cc", "#14231a"]).map((c) => new THREE.Color(c));
+  degrausDoMosaico.forEach(([d, h], fila) => {
+    for (let i = 0; i < porDegrau; i++) {
+      const u = (i + 0.5) / porDegrau;
+      const ang = ATRAS + (u - 0.5) * 2 * MEIA;
+      const p = noAnel(ang, d + 0.55, h + 0.31);
+      sc.set(1.15, 0.95, 1);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang + Math.PI / 2);
+      m.compose(p, q, sc);
+      povo.setMatrixAt(k, m);
+      const v = (h - 2.4) / (fimPrimeiro - 2.4);
+      // a card or two out of place, as in any real one
+      const lado = r() < 0.04 ? 1 - desenhoDoMosaico(cfg.padrao, u, v) : desenhoDoMosaico(cfg.padrao, u, v);
+      povo.setColorAt(k++, cor.copy(lado ? c2 : c1).multiplyScalar(0.95 + 0.1 * r()));
+    }
+  });
+  povo.count = k;
   g.add(povo);
-  // Lamp rigs on the roof edge: grids of yellow bulbs, as the old board.
-  // One instanced mesh for every bulb keeps the draw calls down on phones.
-  const angulos = [0.35, 1.2, 1.95, 2.8, 3.5, 4.3, 5.1, 5.9];
-  // The bulbs and their halos skip the fog: a lamp at night reads from any distance.
+  // The crowd jumps (juice-3d.js reacaoDaTorcida): each fan on his own beat, moved in the
+  // vertex shader, so 14 000 of them cost two numbers a frame.
+  const fases = sorteio(0x70c1da);
+  povo.geometry.setAttribute("aFase", new THREE.InstancedBufferAttribute(Float32Array.from({ length: n + nMosaico }, () => fases() * 6.283), 1));
+  const pulos = { uPulo: { value: 0 }, uT: { value: 0 } };
+  povo.material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, pulos);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aFase;\nuniform float uPulo;\nuniform float uT;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += uPulo * abs(sin(uT * 0.0105 + aFase)) / 0.85;");
+  };
+
+  // The lights: rigs on the roof's edge, or four towers at the corners. One instanced mesh for
+  // every bulb keeps the draw calls down on phones; they and their halos skip the fog.
+  const torres = F.luzes === "torres";
+  const angulos = torres ? [0.75, 2.39, 3.9, 5.53] : [0.35, 1.2, 1.95, 2.8, 3.5, 4.3, 5.1, 5.9];
   const bulbos = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.6, 0.2), new THREE.MeshBasicMaterial({ color: COR.lamp, fog: false }), angulos.length * 24);
   const placa = basico(0x16150f);
-  const halo = new THREE.SpriteMaterial({ map: texturaHalo(), color: 0xffd36a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+  const halo = new THREE.SpriteMaterial({ map: texturaHalo(), color: 0xffd36a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: ceu.brilho });
   let nb = 0;
   for (const ang of angulos) {
-    const rr = R0 + r - 3;
     const rig = new THREE.Group();
     rig.add(caixa(7.6, 3.2, 0.3, placa, 0, 0, 0.2));
-    rig.position.set(cx + Math.cos(ang) * rr, topo + 6.5, cz + Math.sin(ang) * rr * 1.42);
-    rig.lookAt(0, 0, 52.5);
+    if (torres) {
+      const base = noAnel(ang, dist + 6, 0);
+      rig.position.set(base.x, topo + 14, base.z);
+      g.add(caixa(1.2, topo + 14, 1.2, lambert(0x3a3833), base.x, (topo + 14) / 2, base.z));
+    } else rig.position.copy(noAnel(ang, dist - 3, topo + (F.teto === "anel" ? 9 : 6.5)));
+    rig.lookAt(0, 0, 30);
     rig.updateMatrixWorld();
     for (let i = 0; i < 8; i++) {
       for (let j = 0; j < 3; j++) {
@@ -356,15 +798,138 @@ function montarEstadio(cena) {
       }
     }
     g.add(rig);
-    // A fake bloom: one soft additive sprite in front of each rig (no post-processing pass).
+    // a fake bloom: one soft additive sprite in front of each rig (no post-processing pass)
     const s = new THREE.Sprite(halo);
     s.position.set(0, 0, 3).applyMatrix4(rig.matrixWorld);
     s.scale.set(26, 15, 1);
     s.renderOrder = 2;
     g.add(s);
   }
+  bulbos.count = nb;
   g.add(bulbos);
+
+  // Behind the goal: the lamp board over the stand, and the home fans' show.
+  const fundo = noAnel(ATRAS, dist + 1, topo + (F.teto === "nenhum" ? 6 : 1));
+  const painel = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ map: texturaPlacar(), fog: false }));
+  painel.position.copy(fundo);
+  painel.position.z += 3;
+  if (F.teto === "nenhum") g.add(caixa(0.8, fundo.y, 0.8, lambert(0x2a2925), fundo.x, fundo.y / 2, fundo.z));
+  g.add(painel);
+  const moveis = [];
+  const meioDoAnel = (h) => {
+    // the first tier's slope behind the goal: its middle, its angle, its length
+    const a = noAnel(ATRAS, 5, 2.4);
+    const b = noAnel(ATRAS, 5 + (fimPrimeiro - 2.4) * (F.aneis[0][1] / F.aneis[0][2]), fimPrimeiro);
+    return { meio: a.clone().lerp(b, 0.5).setY((2.4 + fimPrimeiro) / 2 + h), inclina: Math.atan2(fimPrimeiro - 2.4, a.distanceTo(new THREE.Vector3(b.x, a.y, b.z))), comprimento: a.distanceTo(b) };
+  };
+  if (festa === "bandeirao") {
+    const { meio, inclina, comprimento } = meioDoAnel(2.0);
+    const largura = 2 * MEIA * (R0 + 10) * 0.72;
+    const geo = new THREE.PlaneGeometry(largura, comprimento, 24, 8);
+    // (bands across it, whatever the mosaic's design: on a flat colour the wave would not show)
+    const pano = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texturaMosaico(cfg.cores ?? ["#efe4cc", "#14231a"], "bandeirao"), side: THREE.DoubleSide }));
+    pano.position.copy(meio);
+    pano.rotation.x = -(Math.PI / 2 - inclina);
+    g.add(pano);
+    // passed over heads: a slow wave running through the cloth
+    const base = geo.attributes.position.array.slice();
+    moveis.push((t) => {
+      const arr = geo.attributes.position.array;
+      // the sides held still (pinned), the wave in between, ~2.8 s a swell
+      for (let i = 0; i < arr.length; i += 3) arr[i + 2] = base[i + 2] + 0.55 * Math.sin(Math.PI * (base[i] / largura + 0.5)) * Math.sin(base[i] * 0.25 + t / 450) * Math.cos(base[i + 1] * 0.3 + t / 700);
+      geo.attributes.position.needsUpdate = true;
+    });
+  }
+  // banners on the moat wall behind the goal
+  const nomes = cfg.faixas ?? [];
+  nomes.slice(0, 4).forEach((texto, i) => {
+    // beside the goal, not behind its net: alternating sides, outwards
+    const ang = ATRAS + (i % 2 ? 1 : -1) * (0.19 + Math.floor(i / 2) * 0.12);
+    const p = noAnel(ang, -0.05, 0.5);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.0), new THREE.MeshLambertMaterial({ map: texturaFaixa(texto, i % 2 ? [...(cfg.cores ?? ["#efe4cc", "#14231a"])].reverse() : cfg.cores ?? ["#efe4cc", "#14231a"]) }));
+    f.position.copy(p);
+    f.lookAt(p.x, p.y, p.z + 10);
+    g.add(f);
+  });
+  // flares: red light flickering in the home end (smooth, each its own phase)
+  if (cfg.sinalizadores) {
+    const fogo = new THREE.SpriteMaterial({ map: texturaHalo(), color: 0xff4a1a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+    // (in the front rows, a step in front of the fans, so the kicker's camera sees them)
+    const brilho = new THREE.SpriteMaterial({ map: texturaHalo(), color: 0xff3a10, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0.35 });
+    for (let i = 0; i < 6; i++) {
+      const ang = ATRAS + (r() - 0.5) * 0.8;
+      const fila = 1 + Math.floor(r() * 4);
+      const p = noAnel(ang, 5 + fila * F.aneis[0][1] - 0.3, 2.4 + fila * F.aneis[0][2] + 0.9);
+      p.z += 0.4;
+      const s = new THREE.Sprite(fogo);
+      const luz = new THREE.Sprite(brilho);
+      luz.position.copy(p);
+      luz.scale.setScalar(9);
+      g.add(luz);
+      s.position.copy(p);
+      const fase = r() * 6.28;
+      g.add(s);
+      moveis.push((t) => {
+        const tremula = 0.75 + 0.25 * Math.sin(t / 47 + fase) * Math.sin(t / 113 + fase * 2);
+        s.scale.setScalar(2.6 * tremula);
+      });
+    }
+  }
+  // rain: streaks falling through the lights over the box (pure of the clock)
+  if (cfg.chuva) {
+    const N = 700;
+    const pos = new Float32Array(N * 6);
+    const sementes = Array.from({ length: N }, () => [r() * 30 - 15, r() * 30 - 8, r()]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const linhas = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xdde6ee, transparent: true, opacity: 0.5 }));
+    linhas.frustumCulled = false;
+    g.add(linhas);
+    moveis.push((t) => {
+      sementes.forEach(([x, z, f], i) => {
+        const yy = 14 - ((t / 1000) * 9 + f * 14) % 14;
+        pos.set([x, yy, z, x + 0.09, yy + 0.6, z], i * 6); // (slanted ~9°)
+      });
+      geo.attributes.position.needsUpdate = true;
+    });
+  }
+  // a daylight sky's dome
+  if (ceu.degrade) g.add(cupula(ceu.degrade));
   cena.add(g);
+  return {
+    grupo: g,
+    ceu,
+    /** What moves at `t`: the flag, the flares, the rain; the crowd `pulo` m off its feet. */
+    atualizar: (t, pulo = 0) => {
+      moveis.forEach((f) => f(t));
+      pulos.uPulo.value = pulo;
+      pulos.uT.value = t;
+    },
+    descartar() {
+      cena.remove(g);
+      g.traverse((o) => {
+        o.geometry?.dispose();
+        for (const mt of [o.material].flat()) {
+          mt?.map?.dispose();
+          mt?.dispose();
+        }
+      });
+    },
+  };
 }
 
-export { COR, GOL, MARCA_PENALTI, basico, claro, estouro, lambert, montarEstadio, montarGol, montarGramado };
+/** The scene's sky from a stadium's `ceu`: background, fog and the three lights. */
+function aplicarCeu(cena, { hemi, sol, contra }, ceu, folga = 0) {
+  cena.background = new THREE.Color(ceu.fundo);
+  // (`folga`: m more of clear air, for a scene whose camera sees further)
+  cena.fog = new THREE.Fog(ceu.neblina[0], ceu.neblina[1] + folga, ceu.neblina[2] + folga);
+  hemi.color.setHex(ceu.hemi[0]);
+  hemi.groundColor.setHex(ceu.hemi[1]);
+  hemi.intensity = ceu.hemi[2];
+  sol.color.setHex(ceu.sol[0]);
+  sol.intensity = ceu.sol[1];
+  contra.color.setHex(ceu.contra[0]);
+  contra.intensity = ceu.contra[1];
+}
+
+export { COR, GOL, MARCA_PENALTI, aplicarCeu, basico, claro, estouro, folgaDaRede, fundoDaRede, geometriaDaRede, lambert, montarEstadio, montarGol, montarGramado };

@@ -46,3 +46,70 @@ def test_goleiro_fixo_com_a_camisa_1():
     assert saida["g"][0] == saida["g"][1] == saida["g"][2]
     assert saida["g"][0]["numero"] == 1 and saida["outro"]["numero"] == 1
     assert saida["g"][0]["escala"] == 1
+
+
+def test_jeito_de_correr_e_de_esperar_muda_por_cobranca_e_e_o_mesmo_nos_dois():
+    # Cosmetic, seeded by the room, the match and the kick (dev, 2026-12-02): both browsers
+    # and the replay show the same run-up and the same keeper's wait.
+    modulo = json.dumps(MODULO.as_uri())
+    node = shutil.which("node")
+    script = (
+        f"const m = await import({modulo});"
+        "const bat = (s) => [...Array(12).keys()].map((i) => m.visual(s, i).jeito);"
+        "const gol = (s) => [...Array(12).keys()].map((i) => m.jeito(s, i, 'goleiro'));"
+        "console.log(JSON.stringify({a: bat('k7m2qx:1'), b: bat('k7m2qx:1'),"
+        " c: bat('outra:1'), g: gol('k7m2qx:1'), g2: gol('k7m2qx:1'),"
+        " corridas: m.CORRIDAS, esperas: m.ESPERAS}));"
+    )
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    assert feito.returncode == 0, feito.stderr
+    s = json.loads(feito.stdout)
+    assert s["a"] == s["b"] and s["g"] == s["g2"]
+    assert s["a"] != s["c"]
+    for antes, depois in zip(s["a"], s["a"][1:], strict=False):
+        assert antes["corrida"] != depois["corrida"]
+    assert {j["corrida"] for j in s["a"]} == set(s["corridas"])
+    for j in s["a"]:
+        assert -0.3 <= j["angulo"] <= 0.3
+        assert j["pe"]["peito"] in ("peito", "bico") and j["pe"]["chapa"] in ("chapa", "fora")
+        assert 0.6 <= j["bracos"] <= 1.3 and -0.05 <= j["inclina"] <= 0.1
+    for antes, depois in zip(s["g"], s["g"][1:], strict=False):
+        assert antes["espera"] != depois["espera"]
+    for antes, depois in zip(s["a"], s["a"][1:], strict=False):
+        assert antes["festa"] % 5 != depois["festa"] % 5  # a different celebration next kick
+    for g in s["g"]:
+        assert g["espera"] in s["esperas"]
+        assert isinstance(g["festa"], int)
+        assert 0.8 <= g["bracos"] <= 1.25 and 0.8 <= g["ritmo"] <= 1.25
+
+
+def test_estadio_da_partida_igual_nos_dois_e_varia_entre_partidas():
+    # one stadium a match, the same in both browsers (dev, 2026-12-02); the night the usual
+    modulo = json.dumps(MODULO.as_uri())
+    node = shutil.which("node")
+    script = (
+        f"const m = await import({modulo});"
+        "const times = ['flamengo', 'abc'];"
+        "const a = [...Array(200).keys()].map((i) => m.estadioDaPartida(`sala${i}:1`, times));"
+        "const b = [...Array(200).keys()].map((i) => m.estadioDaPartida(`sala${i}:1`, times));"
+        "console.log(JSON.stringify({a, b, formas: m.FORMAS, cores: m.CORES_TIME}));"
+    )
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    assert feito.returncode == 0, feito.stderr
+    s = json.loads(feito.stdout)
+    assert s["a"] == s["b"]
+    assert {e["forma"] for e in s["a"]} == set(s["formas"])
+    ceus = [e["ceu"] for e in s["a"]]
+    assert ceus.count("noite") > ceus.count("tarde") > 0 and ceus.count("dia") > 0
+    for e in s["a"]:
+        assert e["dono"] in ("flamengo", "abc")
+        assert e["cores"] == s["cores"][e["dono"]]
+        assert not (e["chuva"] and e["ceu"] == "dia")
+        assert e["festa"] in ("mosaico", "bandeirao", "faixas")
+    # the grass too (dev, 2026-12-02): how it was mown and its tone vary from match to match
+    assert {e["corte"] for e in s["a"]} == {"listras", "xadrez", "diagonal"}
+    assert {e["tom"] for e in s["a"]} == {"verde", "viva", "seca", "escura"}

@@ -54,7 +54,6 @@ h1 { font: 900 clamp(34px, 6vw, 60px)/.95 var(--display); text-transform: upperc
     <button class="btn" id="disputa">Disputa contra o bot</button>
     <button class="chip" id="bater">Bater uma</button>
     <button class="chip" id="defender">Defender uma</button>
-    <button class="chip" id="replay">Ver de novo</button>
   </div>
   <div id="cena"></div>
   <p class="nota">Rascunho sem servidor: eventos e resultado falsos. A regra de verdade é a da fatia 1.</p>
@@ -130,14 +129,14 @@ async function umaCobranca(quem) {
   const chute = quem === "voce" ? await cena.pedirChute() : botChute();
   const escolhaDefesa = quem === "voce" ? botDefesa() : await cena.pedirDefesa();
   saidaMs = null;
-  const chute_em = performance.now() + 1500;
+  const chute_em = performance.now() + 2500; // (sala.py CORRIDA)
   // The server answers when the exit window closes; a little network on top.
   const lance = new Promise((res) =>
     setTimeout(() => {
       const saida = quem === "voce" ? Math.random() < 0.5 : saidaMs !== null && saidaMs >= 0 && saidaMs <= 750;
       const defesa = { ...escolhaDefesa, saida };
       res({ chute, defesa, barreira, ...resolverFalso({ chute, defesa, barreira }) });
-    }, 1500 + 600 + 60),
+    }, 2500 + 750 + 60), // (sala.py: resolved when the exit window closes, JANELA + FOLGA)
   );
   await cena.cobrar({ chute_em, lance });
   return (await lance).resultado;
@@ -192,7 +191,6 @@ document.getElementById("disputa").addEventListener("click", disputa);
 // A single kick never cuts into a running shootout.
 document.getElementById("bater").addEventListener("click", () => rodando || umaCobranca("voce"));
 document.getElementById("defender").addEventListener("click", () => rodando || umaCobranca("bot"));
-document.getElementById("replay").addEventListener("click", () => cena.replay());
 
 // For the photo script: drive a kick with a fixed result.
 window.__mano = { cena, resolverFalso, umaCobranca, disputa, setModo: (m) => { modo = m; marcar("modo", m); } };

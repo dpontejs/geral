@@ -8,7 +8,7 @@ import { criarCena } from "/static/geral/garrincha-cena.js";
 import { larguraFaixa } from "/static/geral/mano-faixa.js";
 import { FESTA_MS } from "/static/geral/mano-festa.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
-import { visual } from "/static/geral/mano-visual.js";
+import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/mano-visual.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("garrincha");
@@ -37,6 +37,7 @@ const PUBLICA_TXT = "Sala pública: aparece nas salas abertas e qualquer um entr
 const BOTS = { facil: "Bot fácil", medio: "Bot médio", dificil: "Bot difícil" };
 // The clubs with their crests (Team.logo), from the template: the selection's grid.
 const TIMES = JSON.parse(document.getElementById("mn-times").textContent);
+const APRESENTACAO_MS = 5000; // the match's presentation (games/sala_de_dois.py APRESENTACAO)
 const ERROS = {
   "nickname must have 2 to 16 characters": "O apelido precisa ter de 2 a 16 letras.",
   "nickname not allowed": "Esse apelido não pode. Escolha outro.",
@@ -348,6 +349,16 @@ function placar() {
 }
 
 /**
+ * The match's stadium (mano-visual.js), the same in both browsers: its shape, sky and crowd,
+ * and behind the goal the home fans of one of the two clubs, with their banners.
+ */
+function estadio(partida) {
+  const e = estadioDaPartida(`${SALA}:${partida}`, est.jogadores.map((j) => j.time));
+  const dono = est.jogadores.find((j) => j.time === e.dono);
+  return { ...e, faixas: dono?.time_nome ? [dono.time_nome.toUpperCase(), "GERAL", "GARRINCHA"] : ["GERAL"] };
+}
+
+/**
  * The attacker's team for the attacker (a different look each possession), the defender's for
  * his two men (numbers 3 and 4) and his keeper (the 1): derived from the room and the
  * possession, so both browsers show the same men.
@@ -357,10 +368,11 @@ function vestir() {
   const d = est.jogadores[1 - est.atacante];
   if (!a || !d) return;
   const vaga = 1 - est.atacante;
+  cena.estadio(estadio(est.partida));
   cena.vestir({
     atacante: { time: a.time, uniforme: a.uniforme, visual: visual(`${SALA}:${est.partida}`, est.posse) },
     zagueiros: [0, 1].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: 3 + i })),
-    goleiro: { time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro") },
+    goleiro: { time: d.time, uniforme: d.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${est.partida}`, est.posse, "goleiro") } },
   });
 }
 
@@ -373,7 +385,7 @@ function momento() {
     m.chute_em = est.chute_em ? local(est.chute_em) : performance.now();
     m.lance = est.ultimo;
     m.ate = est.prazo ? local(est.prazo) : null;
-    m.inicio = m.chute_em - 1500;
+    m.inicio = m.chute_em - 2500; // (sala.py CORRIDA)
   }
   return m;
 }
@@ -431,9 +443,18 @@ function telaJogo() {
   sairBox.hidden = false;
   const strip = faixaStrip();
   if (palco.__html !== strip) palco.innerHTML = palco.__html = strip;
-  placar();
   vestir();
-  cena.mostrar(momento());
+  if (est.fase === "apresentacao") {
+    // the match's presentation, both browsers at once (garrincha-cena.js apresentar)
+    const ate = local(est.prazo);
+    cena.estadio(estadio(est.partida));
+    const lados = est.jogadores.map((j) => ({ escudo: TIME[j.time]?.escudo, nome: j.time_nome || j.apelido, apelido: j.time_nome ? j.apelido : "" }));
+    cena.apresentar({ inicio: ate - APRESENTACAO_MS, ate, lados, estadio: NOMES_ESTADIO[estadio(est.partida).forma] });
+    placar();
+    return;
+  }
+  cena.mostrar(momento()); // first: the board waits for the kick it sets up
+  placar();
   const fase = est.fase;
   const k = `${posseDe(est)}:${est.duelos.length}:${fase}`;
   if (fase === "duelo" || fase === "chute") {

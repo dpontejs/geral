@@ -11,18 +11,26 @@
 // The camera moves (dev, 2026-12-02): in a duel each player sees from behind his own man (the
 // attacker low, as the Mano's kicker; the defender higher and to the side, so his man does not
 // hide the attacker); between duels it rises high behind the run; the finish is the Mano a
-// Mano's (the attacker behind the ball, the defender from inside the goal); a goal is replayed
-// from TV's camera on the side (mano-camera.js). With less motion asked, the camera cuts.
+// Mano's (the attacker behind the ball, the defender from inside the goal); then TV's shot of
+// the celebration (mano-camera.js, comemoracao-3d.js). With less motion asked, the camera cuts.
 import * as THREE from "../vendor/three/three.module.js";
-import { animarBatedor, animarGoleiro, entre, lerp, prender, prontoGoleiro, saiRapido, suave } from "./animacao-3d.js";
+import { acimaDoChao, animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
+import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import {
   ARRUMAR_MS,
   CHEGADA_MS,
+  quandoPedir,
+  pesoBolaSolta,
+  fintaDo,
+  fintar,
+  LETREIROS_FINTA,
+  matarNoPeito,
   DRIBLE_MS,
   INICIO,
   LETREIROS_DUELO,
   ZAGUEIROS,
   bolaNoPe,
+  boteEmPe,
   carrinho,
   correr,
   dePe,
@@ -38,17 +46,18 @@ import {
   tombar,
   trombar,
 } from "./animacao-drible-3d.js";
-import { alvoDoGoleiro, bolaDepois, criarBola, golParaMundo, mundoParaGol, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
+import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
-import { COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
-import { cameraReplay, planoReplay, relogioReplay, zoomDoChute } from "./mano-camera.js";
+import { aplicarCeu, COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
+import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
 import { criarFesta, tituloCampeao } from "./mano-festa.js";
 import { planoMergulho } from "./mano-mergulho.js";
+import { criarTorroes, nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
-const CORRIDA = 1500; // from both locked to the strike (sala.py CORRIDA)
-const FIM_REPLAY = 220; // ms: the curtain closes over the replay's last moments
+const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
+const FIM_FESTA = 220; // ms: the curtain closes over the celebration's last moments
 
 const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE", fora: "PRA FORA" };
 
@@ -59,7 +68,7 @@ export function letreiroDoLance(lance) {
 }
 
 /** The board's sign for a duel's passagem. */
-export const letreiroDoDuelo = (passagem) => LETREIROS_DUELO[passagem] ?? "";
+export const letreiroDoDuelo = (passagem, finta = null) => (passagem === "estilo" && LETREIROS_FINTA[finta]) || (LETREIROS_DUELO[passagem] ?? "");
 
 const misturar = (a, b, k) => ({ pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), olha: a.olha.map((v, i) => lerp(v, b.olha[i], k)), hfov: lerp(a.hfov, b.hfov, k) });
 
@@ -88,14 +97,14 @@ export function camFinal(papel, b) {
 
 /**
  * The camera `c` ({pos, olha}) as drawn: in the finish the defender's (the keeper's) head turns
- * with his dive, `seguir` {k, T} (as the Mano a Mano's). Pure: `fase`, `papel` and `replay` say
- * whether the turn applies.
+ * with his dive, `seguir` {k, T} (as the Mano a Mano's). Pure: `fase`, `papel` and `tv` (TV's
+ * shot of the celebration) say whether the turn applies.
  */
-export function comporCamera(c, { papel, fase, seguir = null, replay = false }) {
+export function comporCamera(c, { papel, fase, seguir = null, tv = false }) {
   const pos = [...c.pos];
   let olha = [...c.olha];
   // only in the finish: a turn left over from an earlier one once aimed the duels at the goal
-  if (!replay && seguir && papel === "defensor" && fase === "resultado") {
+  if (!tv && seguir && papel === "defensor" && fase === "resultado") {
     const { k, T } = seguir;
     pos[0] += (T.x * 0.3 - 0.5) * k;
     const alvo = [T.x * 1.1, Math.min(T.y, 1.6) * 0.6, 3.2];
@@ -108,7 +117,7 @@ export function comporCamera(c, { papel, fase, seguir = null, replay = false }) 
  * The possession as plans, from the duels already played: where each duel and run starts and
  * ends. `duelos` [{drible, bote, passagem}].
  */
-export function roteiro(duelos) {
+export function roteiro(duelos, chave = "") {
   const chegadas = [];
   const planos = [];
   let de = INICIO;
@@ -116,7 +125,7 @@ export function roteiro(duelos) {
     const c = planoChegada(i, de);
     chegadas.push(c);
     if (!duelos[i]) break;
-    const d = planoDuelo(i, c.fim, duelos[i]);
+    const d = planoDuelo(i, c.fim, duelos[i], fintaDo(chave, i));
     planos.push(d);
     de = d.fim;
   }
@@ -165,7 +174,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(COR.board);
   cena.fog = new THREE.Fog(COR.board, 55, 180);
-  cena.add(new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4));
+  const hemi = new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4);
+  cena.add(hemi);
   const sol = new THREE.DirectionalLight(0xffe6b0, 1.7);
   sol.position.set(-30, 60, 57);
   sol.target.position.set(0, 0, 17);
@@ -180,10 +190,23 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   contra.position.set(40, 50, -60);
   cena.add(contra);
 
-  montarGramado(cena, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const gramado = montarGramado(cena, anisotropia);
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede } = montarGol(cena);
-  montarEstadio(cena);
+  const { rede, gol: golMalha } = montarGol(cena, anisotropia);
+  const torroes = criarTorroes(cena);
+  // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
+  let estadio = montarEstadio(cena);
+  let estadioChave = "{}";
+  function trocarEstadio(cfg = {}) {
+    const chave = JSON.stringify(cfg);
+    if (chave === estadioChave) return;
+    estadioChave = chave;
+    estadio.descartar();
+    estadio = montarEstadio(cena, cfg);
+    gramado.vestir(cfg);
+    aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 10);
+  }
 
   const atacante = montarJogador({ camisa: COR.papel, calcao: COR.tinta, meia: COR.papel });
   const zagueiros = ZAGUEIROS.map(() => montarJogador({ camisa: COR.tintaSoft, calcao: COR.tinta, meia: COR.tintaSoft }));
@@ -225,7 +248,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     cam: camAlta(INICIO),
     tremor: 0,
     zoom: 1,
-    replay: null,
+    tv: null, // {posicao, olhar}: TV's shot of the celebration (mano-camera.js)
     seguir: null,
     letreiro: "", // the sign the current moment put up
     animacao: null,
@@ -237,12 +260,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const w = el.clientWidth || 16;
     const h = el.clientHeight || 9;
     const aspecto = w / h;
-    const c = estado.replay ? { pos: estado.replay.posicao, olha: estado.replay.olhar, hfov: 58 } : estado.cam;
+    const c = estado.tv ? { pos: estado.tv.posicao, olha: estado.tv.olhar, hfov: 50 } : estado.cam;
     const hfov = (c.hfov * Math.PI) / 180;
     const vfov = 2 * Math.atan(Math.tan(hfov / 2) / aspecto);
     camera.fov = (Math.max(vfov, (28 * Math.PI) / 180) * 180) / Math.PI;
     camera.aspect = aspecto;
-    const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, replay: Boolean(estado.replay) });
+    const final = comporCamera(c, { papel: estado.papel, fase: estado.m?.fase, seguir: estado.seguir, tv: Boolean(estado.tv) });
     camera.position.fromArray(final.pos);
     camera.lookAt(new THREE.Vector3().fromArray(final.olha));
     camera.updateProjectionMatrix();
@@ -287,6 +310,11 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     if (estado.destruida) return;
     try {
       if (estado.animacao) estado.animacao(performance.now());
+      const agora = performance.now();
+      const r = estado.reacao;
+      estadio.atualizar(agora, r ? reacaoDaTorcida(agora - r.t0, r.resultado, { calmo }) : 0); // the flag, the flares, the rain, the crowd
+      torroes.mostrar(agora, estado.nuvens, camera);
+      soltarPlacar();
       sombras.atualizar();
       const tremor = calmo ? 0 : estado.tremor;
       const fov = camera.fov;
@@ -340,12 +368,12 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       z: p.z + Math.cos(yawA) * frente + Math.sin(yawA) * ladoBola,
     };
     const b = bolaLivre ? { x: lerp(pe.x, bolaLivre.p.x, bolaLivre.w), z: lerp(pe.z, bolaLivre.p.z, bolaLivre.w) } : pe;
-    porBolaNoChao(b, yawA, dist);
+    porBolaNoChao(b, yawA, dist, bolaLivre ? lerp(0.11, bolaLivre.y, bolaLivre.w) : 0.11);
     return { p, yaw: yawA, dist };
   }
 
-  function porBolaNoChao(b, yaw, rolou) {
-    bola.position.set(b.x, 0.11, b.z);
+  function porBolaNoChao(b, yaw, rolou, y = 0.11) {
+    bola.position.set(b.x, y, b.z);
     bola.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     bola.scale.set(1, 1, 1);
     bolaMalha.rotation.set(-rolou / 0.13, 0, 0);
@@ -377,11 +405,14 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         altura = c.altura;
         yaw = c.yaw;
       }
+    } else if (d.botes?.zagueiro != null) {
+      // the nutmeg past his lunge, on his feet: legs wide, the ball through them
+      const b = boteEmPe(j, entre(t, d.botes.zagueiro, d.botes.zagueiro + 175), entre(t, 1100, 1400), sb, { calmo });
+      altura = b.altura;
     } else if (s === 0) {
       // on his feet against the nutmeg: the knees close, the ball stops, he takes it away
-      const fecha = suave(entre(t, 700, 920));
-      const toca = entre(t, 1250, 1650);
-      dePe(j, t, { fecha, toca, calmo });
+      if (d.matar) matarNoPeito(j, t, entre(t, d.matar.de, d.matar.ate), { calmo });
+      else dePe(j, t, { fecha: suave(entre(t, 700, 920)), toca: entre(t, 1250, 1650), calmo });
       altura -= 0.13 * j.grupo.scale.y;
       if (t > 1350) {
         const r = rumo(d.zagueiro, t, 0);
@@ -405,12 +436,14 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     const sol = d.bolaSolta;
     let bolaLivre = null;
     if (sol && d.bola) {
-      const w = suave(entre(t, sol.de - 150, sol.de)) * (1 - suave(entre(t, sol.ate, sol.ate + 150)));
-      if (w > 0) bolaLivre = { p: d.bola(t), w };
+      const w = pesoBolaSolta(t, sol);
+      if (w > 0) bolaLivre = { p: d.bola(t), y: d.alturaBola?.(t) ?? 0.11, w };
     }
     const r = correndoComBola(d.atacante, t, { bolaLivre, ginga: t > 2200 ? t : null });
     const { s } = d.lados;
-    if (t < 1150 && t > 600) driblar(atacante, entre(t, 650, 1150), s, { calmo });
+    if (d.toque != null) {
+      if (t > d.toque - 260 && t < d.toque + 200) fintar(atacante, entre(t, d.toque - 260, d.toque + 200), d.finta, { calmo });
+    } else if (t < 1150 && t > 600) driblar(atacante, entre(t, 650, 1150), s, { calmo });
     if (d.quedas.atacante != null && t >= d.quedas.atacante) {
       // over the slide: down on his chest, the yaw kept from the cut
       const k = entre(t, d.quedas.atacante, d.quedas.atacante + 650);
@@ -439,6 +472,20 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   // ---- the moment ----------------------------------------------------------------------------
+  /**
+   * Every frame: the scene at `t`, with the men's chests a beat behind their pelvises (the
+   * overlap, dev 2026-12-02): drawn ATRASO_PEITO ms earlier first to see how they were turned.
+   * Pure of the clock still. The kicker in the finish has his own (animarBatedor).
+   */
+  function aplicarComAtraso(t) {
+    if (calmo) return aplicar(t);
+    const homens = estado.m?.fase === "resultado" ? zagueiros : [atacante, ...zagueiros];
+    aplicar(t - ATRASO_PEITO);
+    const antes = homens.map(troncoDe);
+    aplicar(t);
+    homens.forEach((j, i) => atrasarPeito(j, antes[i]));
+  }
+
   function aplicar(t) {
     const m = estado.m;
     if (!m) return;
@@ -473,7 +520,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       const atras = d.atacante(Math.max(0, ate - 220));
       const segue = { x: (agora.x + atras.x) / 2, z: (agora.z + atras.z) / 2 };
       estado.cam = camDoDuelo(i, segue, continua ? 1 - suave(entre(rel, 1800, DRIBLE_MS)) : 1);
-      if (rel >= 1150 && !estado.letreiro) mostrarLetreiro(letreiroDoDuelo(m.duelos.at(-1)?.passagem));
+      if (rel >= 1150 && !estado.letreiro) mostrarLetreiro(letreiroDoDuelo(m.duelos.at(-1)?.passagem, d.finta));
     } else if (m.fase === "chute" && rot.arrumar) {
       const a = rot.arrumar;
       const p = a.atacante(rel);
@@ -522,6 +569,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       t0,
       tChute,
       tGolpe,
+      tPrevisto: tGolpe,
       antecipa: Math.min(320, (tChute - t0) * 0.3),
       tArma: tGolpe - 230,
       lance: m.lance,
@@ -537,7 +585,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     tl.mergulho = planoMergulho({ tGolpe, chegada: tGolpe + VOO * voo.fim, lento: 1, defesa: m.lance.resultado === "defesa" });
     tl.contato = m.lance.resultado === "defesa" ? luvaNoToque(tl) : null;
     tl.fimVoo = tGolpe + VOO * voo.fim;
-    tl.replay = m.lance.resultado === "gol" ? planoReplay({ tGolpe, fimVoo: tl.fimVoo, ate: m.ate }) : null;
     return tl;
   }
 
@@ -554,28 +601,42 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     return e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada) ? e : d;
   }
 
+  /**
+   * The celebration (dev, 2026-12-02: in the goal's replay's place), as the Mano a Mano's: the
+   * scorer after a goal, the keeper after a save or a miss (the attacker lamenting), from where
+   * the finish left them (comemoracao-3d.js), on TV's shot (mano-camera.js).
+   */
+  function comemorarNaCena(t, tl, festa) {
+    const res = tl.lance.resultado;
+    const gol = res === "gol";
+    const quem = gol ? atacante : goleiro;
+    const outro = gol ? null : atacante;
+    if (!tl.base || tl.base.inicio !== festa.inicio) {
+      animarBatedor(atacante, festa.inicio, tl, { calmo });
+      moverGoleiro(festa.inicio, tl);
+      tl.base = { inicio: festa.inicio, xz: [quem.grupo.position.x, quem.grupo.position.z] };
+      animarBatedor(atacante, t, tl, { calmo });
+      moverGoleiro(t, tl);
+    }
+    const ms = t - festa.inicio; // (on past its end until the cut: never a frozen pose)
+    const frente = gol ? [1, 0] : [0, 1];
+    const { alvo } = comemorarJogador({ quem, outro, antes: capturar(quem), antesOutro: outro && capturar(outro), resultado: res, festa: quem.jeito?.festa ?? 0, ms, base: tl.base.xz, frente, calmo });
+    acimaDoChao(quem);
+    estado.tv = cameraDaComemoracao(alvo, frente, calmo ? 0 : suave(ms / (festa.fim - festa.inicio)));
+    el.classList.add("mn-na-tv");
+    estado.zoom = 1;
+    estado.tremor = 0;
+    if (festa.fim - t < FIM_FESTA) fecharCortina();
+  }
+
   function chutar(tAgora) {
     const tl = estado.tl;
-    let t = tAgora;
-    const r = relogioReplay(tl.replay, tAgora);
+    const t = tAgora;
     estado.cam = camFinal(estado.papel, tl.bolaEm);
-    if (r != null) {
-      const k = (r - tl.replay.de) / (tl.replay.ate - tl.replay.de);
-      if ((tl.replay.ate - r) * tl.replay.fator < FIM_REPLAY) fecharCortina();
-      estado.replay = cameraReplay(tl.voo.chegada.x, k);
-      el.classList.add("mn-em-replay");
-      t = r;
-    } else if (estado.replay) {
-      estado.replay = null;
-      el.classList.remove("mn-em-replay");
-      fecharCortina();
-      tl.semLetreiro = true;
-      mostrarLetreiro("");
-    }
     estado.seguir = null;
-    animarBatedor(atacante, t, tl, { calmo });
+    animarBatedor(atacante, tempoDoBatedor(t, tl.tGolpe, { calmo }), tl, { calmo }); // with the hit-stop
     moverGoleiro(t, tl);
-    const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo });
+    const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
     if (pose.fase !== "antes") {
       const kf = entre(t, tl.tGolpe, tl.tGolpe + 170);
       estouroChute.visible = kf < 1;
@@ -586,27 +647,54 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         estouroChute.material.opacity = 1 - kf * kf;
       }
     }
+    if (pose.fase !== "antes" && !tl.nuvens) estado.nuvens = tl.nuvens = nuvensDoChute(tl, tl.bolaEm, { calmo });
     if (pose.fase === "depois") {
       const { dt } = pose;
-      sacudirRede(rede, tl.voo, tl.lance.resultado, dt);
+      sacudirRede(rede, tl.voo, tl.lance.resultado, dt, { calmo });
+      estado.reacao ??= { t0: tl.fimVoo, resultado: tl.lance.resultado };
+      if (!tl.caiu && quandoCai(tl) && t >= quandoCai(tl)) {
+        tl.caiu = true;
+        const q = nuvemDaQueda(tl, goleiro.grupo.position, { calmo });
+        if (q) tl.nuvens.push(q);
+      }
+      if (tl.lance.resultado === "trave") {
+        const tr = tremorDaTrave(dt, { calmo });
+        golMalha.position.x = tr.desvio;
+        estado.tremor = tr.camera;
+        const kt = entre(dt, 0, 0.35);
+        estouroGol.visible = !calmo && kt < 1; // (less motion: the shake and the burst go)
+        if (estouroGol.visible) {
+          estouroGol.position.copy(tl.voo.chegada);
+          estouroGol.quaternion.copy(camera.quaternion);
+          estouroGol.scale.setScalar(0.25 + 0.5 * saiRapido(kt));
+          estouroGol.material.opacity = 1 - kt * kt;
+        }
+      }
       if (tl.lance.resultado === "gol") {
         const kg = entre(dt, 0.1, 0.65);
         estouroGol.visible = kg > 0 && kg < 1;
         if (estouroGol.visible) {
-          const dentro = estado.papel === "defensor" && !estado.replay;
-          const ponto = dentro ? tl.voo.chegada : bolaDepois(tl.voo, "gol", 0.5);
+          const dentro = estado.papel === "defensor";
+          const ponto = dentro ? tl.voo.chegada : naRede(tl.voo).ponto;
           estouroGol.position.copy(ponto);
           estouroGol.quaternion.copy(camera.quaternion);
           estouroGol.scale.setScalar((0.35 + 0.95 * saiRapido(kg)) * (dentro ? 0.55 : 1));
           estouroGol.material.opacity = 1 - kg * kg;
         }
-        estado.tremor = !estado.replay && dt > 0.1 && dt < 0.45 ? 0.1 * ((0.45 - dt) / 0.35) : 0;
+        estado.tremor = dt > 0.1 && dt < 0.45 ? 0.1 * ((0.45 - dt) / 0.35) : 0;
       }
     } else sacudirRede(rede, tl.voo, "fora", 0);
-    if (!tl.semLetreiro && !estado.replay && t >= tl.fimVoo + 80) {
+    if (!tl.semLetreiro && t >= tl.fimVoo + 80) {
       if (!estado.letreiro) mostrarLetreiro(letreiroDoLance(tl.lance));
     }
-    if (!calmo && estado.papel === "atacante" && !estado.replay) estado.zoom = zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo: tl.fimVoo });
+    if (!calmo && estado.papel === "atacante") estado.zoom = zoomDoChute(t, { tGolpe: tl.tGolpe, fimVoo: tl.fimVoo });
+    // after the sign and the shake, the celebration, done before the next possession
+    const festa = planoComemoracao({ fimVoo: tl.fimVoo, ate: estado.m?.ate });
+    if (festa && t >= festa.inicio) comemorarNaCena(t, tl, festa);
+    else if (estado.tv) {
+      estado.tv = null;
+      el.classList.remove("mn-na-tv");
+    }
   }
 
   // ---- HUD: board, hint, actions, bar --------------------------------------------------------
@@ -616,7 +704,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       <div class="mn-prazo lamp" aria-live="off"></div>
     </div>
     <div class="mn-letreiro lamp" aria-live="polite"></div>
-    <div class="mn-replay lamp" aria-hidden="true">Replay</div>
+    <div class="mn-apresenta mn-board" aria-live="polite"></div>
     <div class="mn-dica lamp" aria-live="polite"></div>
     <div class="gr-limpo lamp" hidden>Chegou limpo! Faixa maior</div>
     <div class="mn-baixo"><div class="mn-acoes"></div></div>
@@ -646,7 +734,19 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** nomes: [{time, apelido} | name, ...]; series [[bool...], [bool...]] per possession; gols. */
-  function placar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
+  // A new score waits for the kick's sign (mano-camera.js): the goal is not on the board
+  // while the ball is still in the air. quadro() lets it through.
+  let placarPendente = null;
+  function placar(dados) {
+    placarPendente = dados ?? {};
+    soltarPlacar();
+  }
+  function soltarPlacar() {
+    if (!placarPendente || segurarPlacar(performance.now(), estado.tl)) return;
+    desenharPlacar(placarPendente);
+    placarPendente = null;
+  }
+  function desenharPlacar({ nomes = ["", ""], series = [[], []], gols = null } = {}) {
     const vagas = Math.max(5, series[0].length, series[1].length);
     const conta = gols ?? series.map((s) => s.filter(Boolean).length);
     seriesEl.innerHTML = [0, 1]
@@ -749,6 +849,15 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     });
   }
 
+  /** Runs `f` once the phase's animation is over (quandoPedir); the clock already runs. */
+  function depoisDaAnimacao({ aoFim }, f) {
+    const m = estado.m;
+    const espera = m ? quandoPedir(m.fase, m.inicio) - performance.now() : 0;
+    if (espera <= 0) return f();
+    const id = setTimeout(f, espera);
+    aoFim(() => clearTimeout(id));
+  }
+
   /** Three big buttons in screen order, the arrow keys too; `opcoes` [[valor, rótulo]] x3. */
   function tresBotoes({ terminar, ouvir }, chaveDado, opcoes, pergunta) {
     dica(pergunta);
@@ -774,10 +883,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     return comecarPedido((ctx) => {
       if (estado.papel === "atacante") {
         ctx.aoFim(contar(segundos, () => ctx.terminar({ drible: sortear(["esquerda", "direita", "caneta"]) })));
-        tresBotoes(ctx, "drible", [["esquerda", "◀ Esquerda"], ["caneta", "Caneta"], ["direita", "Direita ▶"]], "Pra onde você leva a bola?");
+        depoisDaAnimacao(ctx, () => tresBotoes(ctx, "drible", [["esquerda", "◀ Esquerda"], ["caneta", "Finta"], ["direita", "Direita ▶"]], "Pra onde você leva a bola?"));
       } else {
         ctx.aoFim(contar(segundos, () => ctx.terminar({ bote: sortear(["esquerda", "direita", "de_pe"]) })));
-        tresBotoes(ctx, "bote", [["direita", "◀ Bote"], ["de_pe", "De pé"], ["esquerda", "Bote ▶"]], "Bote em que lado, ou fica de pé?");
+        depoisDaAnimacao(ctx, () => tresBotoes(ctx, "bote", [["direita", "◀ Bote"], ["de_pe", "De pé"], ["esquerda", "Bote ▶"]], "Bote em que lado, ou fica de pé?"));
       }
     });
   }
@@ -799,10 +908,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
           barra: Math.round(barraLigada ? celulaDaBarra(barraValor).valor : acaso(0, 1000)),
         });
       aoFim(contar(segundos, fechar));
-      limpoEl.hidden = !limpo;
-      dica(matchMedia("(pointer: coarse)").matches ? "Toque no gol pra mirar" : "Mire no gol e clique");
-      mira.visible = true;
-      porMira(alvo);
       const mirar = (ev) => {
         const p = noGol(ev);
         if (!p) return;
@@ -811,12 +916,19 @@ export function criarCena(el, { papel = "atacante" } = {}) {
         mirado = true;
         porMira(alvo);
       };
-      ouvir(canvas, "pointermove", (ev) => !travado && mirar(ev));
-      ouvir(canvas, "pointerup", (ev) => {
-        if (travado) return;
-        mirar(ev);
-        travado = true;
-        ligarBarra();
+      // the aim comes up once the ball is set (the clock already runs)
+      depoisDaAnimacao({ aoFim }, () => {
+        limpoEl.hidden = !limpo;
+        dica(matchMedia("(pointer: coarse)").matches ? "Toque no gol pra mirar" : "Mire no gol e clique");
+        mira.visible = true;
+        porMira(alvo);
+        ouvir(canvas, "pointermove", (ev) => !travado && mirar(ev));
+        ouvir(canvas, "pointerup", (ev) => {
+          if (travado) return;
+          mirar(ev);
+          travado = true;
+          ligarBarra();
+        });
       });
       const ligarBarra = () => {
         const periodo = periodoBarra(alvo);
@@ -858,7 +970,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   function pedirDefesa({ segundos = 10 } = {}) {
     return comecarPedido((ctx) => {
       ctx.aoFim(contar(segundos, () => ctx.terminar({ lado: sortear(["esquerda", "fica", "direita"]) })));
-      tresBotoes(ctx, "lado", [["direita", "◀ Esquerda"], ["fica", "Ficar"], ["esquerda", "Direita ▶"]], "Pra onde o goleiro pula?");
+      depoisDaAnimacao(ctx, () => tresBotoes(ctx, "lado", [["direita", "◀ Esquerda"], ["fica", "Ficar"], ["esquerda", "Direita ▶"]], "Pra onde o goleiro pula?"));
     });
   }
 
@@ -866,34 +978,33 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /**
    * The possession's moment: {chave, papel, duelos, fase, inicio, chute_em, lance, ate}. Times
    * on this page's clock: `inicio` when the phase began, `chute_em` the strike, `ate` the next
-   * possession (a goal's replay ends before it). A new `chave` is a new possession: a cut.
+   * possession (the celebration ends before it). A new `chave` is a new possession: a cut.
    */
   function mostrar(m) {
+    sairDaApresentacao();
     const nova = !estado.m || estado.m.chave !== m.chave;
     const outraFase = nova || estado.m.fase !== m.fase || estado.m.duelos.length !== m.duelos.length;
     if (nova && estado.m) piscarCortina();
     if (outraFase) {
       mostrarLetreiro("");
-      estado.replay = null;
-      el.classList.remove("mn-em-replay");
+      estado.tv = null;
+      el.classList.remove("mn-na-tv");
       rede.geometry.attributes.position.array.set(rede.userData.base);
       rede.geometry.attributes.position.needsUpdate = true;
+      estado.reacao = null;
+      estado.nuvens = [];
+      golMalha.position.x = 0;
     }
     if (outraFase) estado.corteGol = null; // a cut seen from its start blinks, a reload does not
     if (estado.corteGol === null && m.fase === "chute" && performance.now() - m.inicio < 750) estado.corteGol = false;
     estado.papel = m.papel;
     el.dataset.papel = m.papel;
     estado.m = m;
-    estado.rot = roteiro(m.duelos);
+    estado.rot = roteiro(m.duelos, m.chave);
     if (m.fase === "resultado" && (outraFase || !estado.tl)) estado.tl = planejarFinal();
     if (m.fase !== "resultado") estado.tl = null;
-    if (estado.tl && m.ate !== estado.tl.ateVisto) {
-      estado.tl.ateVisto = m.ate;
-      const { tGolpe, fimVoo } = estado.tl;
-      estado.tl.replay = m.lance?.resultado === "gol" ? planoReplay({ tGolpe, fimVoo, ate: m.ate }) : null;
-    }
-    estado.animacao = aplicar;
-    aplicar(performance.now());
+    estado.animacao = aplicarComAtraso;
+    aplicarComAtraso(performance.now());
   }
 
   /** Dress everyone: {atacante, zagueiros: [a, b], goleiro}, each {time, uniforme, visual, numero}. */
@@ -918,8 +1029,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     barraEl.hidden = true;
     estado.tremor = 0;
     estado.zoom = 1;
-    estado.replay = null;
-    el.classList.remove("mn-em-replay");
+    estado.tv = null;
+    el.classList.remove("mn-na-tv");
     for (const o of [atacante.grupo, goleiro.grupo, bola, estouroChute, estouroGol, mira, ...zagueiros.map((z) => z.grupo)]) o.visible = false;
     festa.comecar(dados);
     estado.animacao = festa.aplicar;
@@ -934,13 +1045,49 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** Back to the start of a possession: choices, sign and celebration cleared. */
+  /**
+   * The match's presentation (dev, 2026-12-02), as the Mano a Mano's: `inicio` to `ate`, the
+   * camera flying round the stadium down to the first possession's (mano-camera.js), the board
+   * with both crests, teams and nicknames (`lados`). Less motion asked: no flight, the board.
+   */
+  function apresentar({ inicio, ate, lados, estadio = "" }) {
+    if (estado.apresenta?.inicio === inicio) return;
+    estado.apresenta = { inicio, ate };
+    el.querySelector(".mn-apresenta").innerHTML = htmlDaApresentacao(lados, estadio);
+    letreiro("");
+    mostrarParado();
+    const fim = camDoDuelo(0, INICIO, 0);
+    estado.animacao = (t) => {
+      const a = estado.apresenta;
+      if (!a) return;
+      const k = entre(t, a.inicio, a.ate);
+      // the board in from 0.2 s, out by 4 s (the goal clear for the last of the flight), on
+      // the same clock as the camera
+      const ver = suave(entre(k, 0.04, 0.09)) * (1 - suave(entre(k, 0.74, 0.8)));
+      el.querySelector(".mn-apresenta").style.opacity = ver;
+      el.classList.toggle("mn-apresentando", ver > 0);
+      if (k >= 1) return sairDaApresentacao();
+      if (calmo) return; // less motion asked: the first possession's camera, only the board
+      const c = cameraDaApresentacao(k, { posicao: fim.pos, olhar: fim.olha });
+      estado.cam = { pos: c.posicao, olha: c.olhar, hfov: fim.hfov };
+      posicionarCamera();
+    };
+    estado.animacao(performance.now());
+  }
+  function sairDaApresentacao() {
+    if (!estado.apresenta) return;
+    estado.apresenta = null;
+    el.classList.remove("mn-apresentando");
+  }
+
   function reiniciar() {
     pedidoAtual?.();
+    sairDaApresentacao();
     acabarFesta();
     estado.m = null;
     estado.tl = null;
-    estado.replay = null;
-    el.classList.remove("mn-em-replay");
+    estado.tv = null;
+    el.classList.remove("mn-na-tv");
     letreiro("");
     estado.animacao = null;
     mostrarParado();
@@ -962,7 +1109,10 @@ export function criarCena(el, { papel = "atacante" } = {}) {
 
   const api = {
     mostrar,
+    apresentar,
     vestir,
+    /** The match's stadium (mano-visual.js estadioDaPartida, plus `faixas`); the same one is kept. */
+    estadio: trocarEstadio,
     festejar,
     reiniciar,
     placar,

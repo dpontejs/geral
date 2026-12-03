@@ -23,15 +23,17 @@ from geral.games.sala_de_dois import PRAZO_ESCOLHA, SalaDeDois
 from geral.games.salas import ErroSala, Evento
 
 DRIBLE = timedelta(seconds=2.5)  # a duel on screen before the next phase
-CORRIDA = timedelta(seconds=1.5)  # from both locked to the strike (`chute_em`)
+CORRIDA = timedelta(seconds=2.5)  # from both locked to the strike (`chute_em`)
 VOO = timedelta(milliseconds=600)  # the ball's flight
 RESULTADO = timedelta(seconds=3)  # the finish on screen before the next possession
+# after a goal, longer: the scorer's celebration (dev, 2026-12-02: it took the replay's place)
+RESULTADO_GOL = timedelta(seconds=4)
 DRIBLES: tuple[Drible, ...] = get_args(Drible)
 BOTES: tuple[Bote, ...] = get_args(Bote)
 LADOS: tuple[Lado, ...] = ("esquerda", "fica", "direita")
 EM_JOGO = ("duelo", "drible", "chute", "resultado")
 
-__all__ = ["CORRIDA", "DRIBLE", "PRAZO_ESCOLHA", "RESULTADO", "VOO", "Sala"]
+__all__ = ["CORRIDA", "DRIBLE", "PRAZO_ESCOLHA", "RESULTADO", "RESULTADO_GOL", "VOO", "Sala"]
 
 
 class Sala(SalaDeDois):
@@ -179,7 +181,8 @@ class Sala(SalaDeDois):
         self._chute_em = agora + CORRIDA
         self._registrar()
         self._fase = "resultado"
-        self._prazo = self._chute_em + VOO + RESULTADO
+        pausa = RESULTADO_GOL if self._lance.resultado == "gol" else RESULTADO
+        self._prazo = self._chute_em + VOO + pausa
         return [
             self._evento(
                 "finalizacao",

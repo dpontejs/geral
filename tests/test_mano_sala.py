@@ -17,12 +17,14 @@ from geral.games.mano.sala import (
     JANELA,
     PRAZO_ESCOLHA,
     RESULTADO,
+    RESULTADO_GOL,
     VOO_CAVADINHA_A_MAIS,
     ErroSala,
     Evento,
     Sala,
 )
 from geral.games.mano.times import TIMES
+from geral.games.sala_de_dois import APRESENTACAO
 from geral.teams import load_teams
 
 T0 = datetime(2026, 11, 25, 20, 0, tzinfo=UTC)
@@ -97,7 +99,7 @@ class Jogo:
         return cobrancas[-1].dados
 
     def depois(self) -> list[Evento]:
-        return self.andar(_s(RESULTADO))
+        return self.andar(_s(RESULTADO_GOL))  # the longer pause (a goal's), whatever it was
 
     def jogar_3_a_0(self) -> None:
         """Ana scores three, Bia misses three: Bia can no longer catch up."""
@@ -761,8 +763,8 @@ def test_falta_descarta_cavadinha():
 def test_cavadinha_segura_o_resultado_ate_a_bola_chegar():
     # the chip flies longer: the next kick waits for it (the slack stays the same)
     jogo = Jogo()
-    jogo.cobrar({"alvo": [500, 500], "barra": 500, "cavadinha": True}, "direita")
-    jogo.andar(_s(RESULTADO))
+    lance = jogo.cobrar({"alvo": [500, 500], "barra": 500, "cavadinha": True}, "direita")
+    jogo.andar(_s(RESULTADO_GOL if lance["lance"]["resultado"] == "gol" else RESULTADO))
     assert jogo.foto(0)["fase"] == "resultado"
     jogo.andar(_s(VOO_CAVADINHA_A_MAIS))
     assert jogo.foto(0)["fase"] == "escolha"
@@ -771,6 +773,23 @@ def test_cavadinha_segura_o_resultado_ate_a_bola_chegar():
 def test_chute_normal_nao_ganha_tempo_a_mais():
     jogo = Jogo()
     jogo.cobrar(GOL_ESQUERDA, "direita")
+    jogo.andar(_s(RESULTADO_GOL))
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+def test_depois_do_gol_espera_a_comemoracao():
+    # the replay gave way to the scorer's celebration (dev, 2026-12-02): a goal holds 4 s
+    jogo = Jogo()
+    assert jogo.cobrar(GOL_ESQUERDA, "direita")["lance"]["resultado"] == "gol"
+    jogo.andar(_s(RESULTADO))
+    assert jogo.foto(0)["fase"] == "resultado"
+    jogo.andar(_s(RESULTADO_GOL - RESULTADO))
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+def test_defesa_segue_com_o_tempo_de_sempre():
+    jogo = Jogo()
+    assert jogo.cobrar(GOL_ESQUERDA, "esquerda")["lance"]["resultado"] == "defesa"
     jogo.andar(_s(RESULTADO))
     assert jogo.foto(0)["fase"] == "escolha"
 
@@ -820,3 +839,29 @@ def test_sumula_traz_os_times():
 def test_os_times_sao_os_da_geral():
     assert set(TIMES) == set(load_teams())
     assert list(TIMES.values()) == ["ABC", "CSA", "Flamengo", "Náutico", "Palmeiras", "Vasco"]
+
+
+@pytest.mark.apresentacao
+def test_partida_comeca_com_a_apresentacao():
+    # the stadium's pan and who plays whom (dev, 2026-12-02), both browsers at once, before the
+    # first kick's choice: nobody loses choosing time to it
+    jogo = Jogo()
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(_s(APRESENTACAO) - 0.1)
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(0.2)
+    assert jogo.foto(0)["fase"] == "escolha"
+
+
+@pytest.mark.apresentacao
+def test_revanche_tambem_comeca_com_a_apresentacao():
+    jogo = Jogo()
+    jogo.andar(_s(APRESENTACAO))
+    jogo.jogar_3_a_0()
+    jogo.depois()
+    assert jogo.foto(0)["fase"] == "fim"
+    jogo.agir(0, "revanche")
+    jogo.agir(1, "revanche")
+    assert jogo.foto(0)["fase"] == "apresentacao"
+    jogo.andar(_s(APRESENTACAO))
+    assert jogo.foto(0)["fase"] == "escolha"

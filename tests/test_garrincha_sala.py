@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from geral.games.garrincha import sala as sala_mod
-from geral.games.garrincha.sala import CORRIDA, DRIBLE, RESULTADO, VOO, Sala
+from geral.games.garrincha.sala import CORRIDA, DRIBLE, RESULTADO_GOL, VOO, Sala
 from geral.games.sala_de_dois import AUSENCIA, PRAZO_ESCOLHA
 from geral.games.salas import ErroSala
 
@@ -63,7 +63,7 @@ class Jogo:
         a = self.atacante()
         self.agir(a, "chute", **GOL)
         self.agir(1 - a, "defesa", lado="direita")
-        self.andar(CORRIDA + VOO + RESULTADO)
+        self.andar(CORRIDA + VOO + RESULTADO_GOL)
 
     def foto(self, jogador: int) -> dict:
         return self.sala.foto(jogador, self.agora)
@@ -80,7 +80,7 @@ def test_posse_completa_com_gol():
     assert fin.dados["lance"]["resultado"] == "gol"
     assert fin.dados["placar"] == [1, 0]
     assert datetime.fromisoformat(fin.dados["chute_em"]) == j.agora + CORRIDA
-    j.andar(CORRIDA + VOO + RESULTADO)
+    j.andar(CORRIDA + VOO + RESULTADO_GOL)
     assert j.foto(1)["papel"] == "atacante"  # Bia's turn
 
 

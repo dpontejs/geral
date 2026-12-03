@@ -180,3 +180,95 @@ def test_goleiro_ainda_vira_a_cabeca_no_mergulho():
     )
     parado = _rodar("c.camFinal('defensor', {x: 0, z: 13})")
     assert cam["olha"] != parado["olha"]
+
+
+@pytest.mark.parametrize("bote", ["esquerda", "direita"])
+def test_caneta_estilo_zagueiro_em_pe(bote):
+    """The nutmeg past a man who committed (dev, 2026-12-02): he lunges on his feet, legs apart,
+    and takes it through them; no slide (the rule is the same, only the picture)."""
+    r = _rodar(
+        "(() => { const de = m.espera(0, m.INICIO);"
+        f" const d = m.planoDuelo(0, de, {{drible: 'caneta', bote: '{bote}', passagem: 'estilo'}});"
+        " const zg = m.ZAGUEIROS[0]; let cruza = null;"
+        " for (let t = 0; t < m.DRIBLE_MS; t += 5) {"
+        "   const b = d.bola(t); if (b.z <= zg.z) { cruza = { t, x: b.x, z: d.zagueiro(t).x };"
+        "   break; } }"
+        " return { quedas: d.quedas, botes: d.botes ?? {}, cruza }; })()"
+    )
+    assert "zagueiro" not in r["quedas"]
+    assert "zagueiro" in r["botes"]
+    assert r["cruza"]["t"] > r["botes"]["zagueiro"]  # he lunged, then it went through
+    assert abs(r["cruza"]["x"] - r["cruza"]["z"]) < 0.2  # between his feet
+
+
+def test_botoes_so_depois_da_corrida_e_da_bola_ajeitada():
+    # dev, 2026-12-02: the choice never comes up over the animation (the deadline stays)
+    r = _rodar(
+        "{ duelo: m.quandoPedir('duelo', 1000), chute: m.quandoPedir('chute', 1000),"
+        " resultado: m.quandoPedir('resultado', 1000),"
+        " chegada: m.CHEGADA_MS, arrumar: m.ARRUMAR_MS }"
+    )
+    assert r["duelo"] >= 1000 + r["chegada"]
+    assert r["chute"] >= 1000 + r["arrumar"]
+    assert r["resultado"] == 1000
+
+
+def test_finta_sorteada_igual_nos_dois_e_varia():
+    # dev, 2026-12-02: the "Finta" button plays a caneta, a chapéu or a lambreta, drawn per duel
+    r = _rodar(
+        "{ a: [...Array(60).keys()].map((i) => m.fintaDo(`1:${i}`, i % 2)),"
+        " b: [...Array(60).keys()].map((i) => m.fintaDo(`1:${i}`, i % 2)), todas: m.FINTAS }"
+    )
+    assert r["a"] == r["b"]
+    assert set(r["a"]) == set(r["todas"]) == {"caneta", "chapeu", "lambreta"}
+
+
+@pytest.mark.parametrize("finta", ["chapeu", "lambreta"])
+@pytest.mark.parametrize("bote", ["esquerda", "direita"])
+def test_finta_por_cima_passa_e_volta_ao_pe(finta, bote):
+    r = _rodar(
+        f"(() => {{ const de = m.espera(0, m.INICIO); const zg = m.ZAGUEIROS[0];"
+        f" const d = m.planoDuelo(0, de, {{drible: 'caneta', bote: '{bote}', passagem: 'estilo'}},"
+        f" '{finta}');"
+        " const ts = [...Array(126).keys()].map((i) => i * 20);"
+        " const alto = ts.map((t) => ({ t, y: d.alturaBola(t), b: d.bola(t) }));"
+        " return { zg, alto, fim: d.fim, bola: d.bola(m.DRIBLE_MS), finta: d.finta,"
+        " sinal: c.letreiroDoDuelo('estilo', d.finta) }; })()"
+    )
+    zg = r["zg"]
+    por_cima = [p for p in r["alto"] if abs(p["b"]["z"] - zg["z"]) < 0.3]
+    assert por_cima and min(p["y"] for p in por_cima) > 1.9  # over his head
+    assert all(p["y"] >= 0.11 - 1e-9 for p in r["alto"])
+    assert r["alto"][-1]["y"] == pytest.approx(0.11)  # back on the ground
+    assert _dist(r["bola"], r["fim"]) < 0.6  # and at the attacker's feet beyond him
+    assert r["fim"]["z"] < zg["z"] - 2
+    assert r["finta"] == finta
+    assert r["sinal"] == {"chapeu": "CHAPÉU!", "lambreta": "LAMBRETA!"}[finta]
+
+
+@pytest.mark.parametrize("finta", ["chapeu", "lambreta"])
+def test_de_pe_mata_a_finta_no_peito(finta):
+    r = _rodar(
+        f"(() => {{ const de = m.espera(0, m.INICIO); const zg = m.ZAGUEIROS[0];"
+        f" const d = m.planoDuelo(0, de, {{drible: 'caneta', bote: 'de_pe', passagem: 'rouba'}},"
+        f" '{finta}');"
+        " return { zg, peito: d.alturaBola(1180), bolaPeito: d.bola(1180),"
+        " chao: d.alturaBola(1500),"
+        " matar: d.matar, bolaFim: d.bola(m.DRIBLE_MS), zFim: d.zagueiro(m.DRIBLE_MS) }; })()"
+    )
+    assert 1.1 < r["peito"] < 1.5  # on his chest
+    assert _dist(r["bolaPeito"], r["zg"]) < 0.4
+    assert r["chao"] == pytest.approx(0.11)
+    assert r["matar"]["de"] < 1180 < r["matar"]["ate"]
+    assert _dist(r["bolaFim"], r["zFim"]) < 1.0  # he goes with it
+
+
+def test_bola_roubada_sai_do_pe_e_nao_volta():
+    # bug found by hand (2026-12-02): `ate` Infinity made the weight NaN, so a stolen ball
+    # never left the attacker's foot
+    r = _rodar(
+        "[[700, 850, 1000, 3000].map((t) => m.pesoBolaSolta(t, { de: 850, ate: Infinity })),"
+        " [700, 1000, 2100, 2300].map((t) => m.pesoBolaSolta(t, { de: 850, ate: 2050 }))]"
+    )
+    assert r[0] == [0, 1, 1, 1]
+    assert r[1][0] == 0 and r[1][1] == 1 and r[1][2] < 1 and r[1][3] == 0

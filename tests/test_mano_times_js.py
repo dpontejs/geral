@@ -23,3 +23,29 @@ def test_cada_time_tem_uniforme_e_cor_de_goleiro():
     for slug in TIMES:
         assert re.search(rf"^  {slug}: \{{$", uniformes, re.MULTILINE), slug
         assert re.search(rf"^  {slug}: \{{ base: \"#[0-9A-F]{{6}}\"", goleiros, re.MULTILINE), slug
+
+
+def test_camisa_leva_o_escudo_do_time_e_o_numero_do_nautico_e_azul():
+    # the 16-bit crest on the chest, every role (dev, 2026-12-02); Náutico's numbers are blue
+    import json
+    import shutil
+    import subprocess
+
+    modulo = json.dumps((ESTATICO / "boneco-3d.js").as_uri())
+    script = (
+        f"const b = await import({modulo});"
+        "const u = (t, l, p) => b.uniforme({ time: t, uniforme: l }, p);"
+        "console.log(JSON.stringify(['casa', 'fora'].flatMap((l) => ['nautico', 'abc']"
+        ".map((t) => [t, l, u(t, l).escudo, u(t, l).numero]))"
+        ".concat([['goleiro', u('vasco', 'casa', 'goleiro').escudo]])));"
+    )
+    feito = subprocess.run(
+        [shutil.which("node"), "--input-type=module", "-e", script], capture_output=True, text=True
+    )
+    assert feito.returncode == 0, feito.stderr
+    linhas = json.loads(feito.stdout)
+    for linha in linhas[:-1]:
+        time, _, escudo, numero = linha
+        assert escudo == time
+        assert numero == ("#2350C8" if time == "nautico" else None)
+    assert linhas[-1] == ["goleiro", "vasco"]
