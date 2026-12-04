@@ -149,3 +149,19 @@ async def test_assistir_ainda_nao_existe_409(tmp_path):
         criada = (await m.post("/salas", apelido="Ana", publica=True)).json()
         resposta = await m.post(f"/salas/{criada['id']}/assistir", apelido="Zé")
         assert resposta.status_code == 409
+
+
+@assincrono
+async def test_comprar_arrastando_para_uma_vaga_pela_api(tmp_path):
+    """The page drags a shop card onto a slot: the API must keep the slot (it went to the bench)."""
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana", bot="facil")).json()
+        sala, token = criada["id"], criada["token"]
+        ouvinte = await m.ouvir(sala, token)
+        comprou = await m.post(
+            f"/salas/{sala}/acao", token=token, tipo="comprar", i=0, vaga=["time", 2]
+        )
+        assert comprou.status_code == 204, comprou.text
+        lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["mesa"]["moedas"] < 15)
+        mesa_ = lidos[-1][1]["mesa"]
+        assert mesa_["time"][2] is not None and mesa_["banco"] == [None, None, None]

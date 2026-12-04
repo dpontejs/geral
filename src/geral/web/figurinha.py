@@ -54,6 +54,7 @@ type Vaga = tuple[Literal["time", "banco"], StrictInt]
 class AcaoComprar(_ComToken):
     tipo: Literal["comprar"]
     i: StrictInt
+    vaga: Vaga | None = None  # dragged onto a slot of the pitch or the bench
 
 
 class AcaoVender(_ComToken):
