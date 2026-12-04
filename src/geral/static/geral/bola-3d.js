@@ -287,16 +287,26 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
     const k = entre(t, tSai, fimVoo);
     const u = k * voo.fim;
     bola.position.copy(voo.curva.getPoint(u));
-    // A save: the last stretch bends into the glove (a hand's breadth, not a swerve).
-    if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, 0.55, 1)));
+    // A save: the last stretch bends into the glove (a hand's breadth, not a swerve); a chip
+    // drops into his arms from its top, in front of his face, not through his head.
+    const encaixe = Boolean(tl.contato && tl.lance.chute?.cavadinha);
+    if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, encaixe ? 0.25 : 0.55, 1)));
     bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
     const e = calmo ? 1 : 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
     bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
     girar(malha, bola, tl.lance, k, 0);
     return { fase: "voo" };
   }
-  // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off.
+  // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off; a
+  // chip caught in the middle stays in his hands (dev, 2026-12-04).
   const dt = Math.max(0, relogio(t, tl.mergulho) - fimVoo) / 1000 / tl.lento;
+  if (tl.contato && tl.lance.chute?.cavadinha) {
+    bola.quaternion.identity();
+    bola.scale.set(1, 1, 1);
+    bola.position.copy(tl.contato);
+    girar(malha, bola, null, 0, 0);
+    return { fase: "depois", dt };
+  }
   bola.quaternion.identity();
   bola.scale.set(1, 1, 1);
   bola.position.copy(bolaDepois(tl.contato ? { ...voo, chegada: tl.contato } : voo, tl.lance.resultado, dt, calmo));

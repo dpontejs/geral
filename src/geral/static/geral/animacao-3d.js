@@ -725,6 +725,11 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   const H1 = H.clone();
   H1.y -= 0.13 * kc; // the load, deep enough to read: down and onto the side he'll go
   H1.x += lider * 0.2 * kc;
+  // In the middle, a ball at his chest (the cavadinha's) is caught against it, on his feet:
+  // no leap, no dip; only over his head do the arms go up (dev, 2026-12-04: the ball met
+  // the raised gloves a metre above where it came, and looked like it never touched him).
+  const peito = fica && alto > 0.35 && alto <= 0.95;
+  if (peito) QA.y = H1.y;
   // A gravity arc: the peak is the touch, then straight down, onto his side (or his feet,
   // jumping in the middle), and the landing.
   const yChao = fica ? H1.y : 0.3;
@@ -759,7 +764,8 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   const a = suave(entre(t, m.decola - 150 * lento, m.toque - 100 * lento));
   for (const [ombro, cot, fora] of [[p.bracoE, p.cotoveloE, -1], [p.bracoD, p.cotoveloD, 1]]) {
     let alvo;
-    if (fica) alvo = alto > 0.35 ? { x: -0.25, z: fora * 2.75, c: -0.1 } : { x: -1.35, z: fora * 0.35, c: -0.3 };
+    if (peito) alvo = { x: -1.3, z: fora * -0.12, c: -0.55 }; // forward and in: the hands meet in front
+    else if (fica) alvo = alto > 0.35 ? { x: -0.25, z: fora * 2.75, c: -0.1 } : { x: -1.35, z: fora * 0.35, c: -0.3 };
     else if (fora === lider) alvo = { x: -0.25, z: fora * (Math.PI - 0.32), c: -0.04 };
     else alvo = { x: -2.75, z: lider * 0.28, c: -0.22 };
     ombro.rotation.set(lerp(-0.3, alvo.x, a), 0, lerp(fora * (0.9 + 0.15 * agacha), alvo.z, a));
@@ -770,7 +776,8 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   for (const [perna, joelho, fora] of [[p.pernaE, p.joelhoE, -1], [p.pernaD, p.joelhoD, 1]]) {
     let alvo;
     // in the middle: a squat to block a low ball, a tucked jump for a high one
-    if (fica) alvo = mistura({ x: -1.3, z: fora * 0.4, j: 2.1 }, { x: -0.45, z: fora * 0.15, j: 0.6 }, prender(alto * 2.5, 0, 1));
+    if (peito) alvo = { x: -0.4, z: fora * 0.2, j: 0.55 }; // set on his feet, knees soft
+    else if (fica) alvo = mistura({ x: -1.3, z: fora * 0.4, j: 2.1 }, { x: -0.45, z: fora * 0.15, j: 0.6 }, prender(alto * 2.5, 0, 1));
     else if (fora === lider) alvo = { x: 0.25, z: fora * 0.12, j: 0.08 };
     else alvo = { x: lerp(-0.2, -0.7, alto), z: fora * 0.05, j: lerp(0.55, 1.1, alto) };
     const solto = { x: 0.1, z: fora * 0.1, j: 0.35 };

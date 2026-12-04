@@ -151,3 +151,27 @@ def test_rebote_da_barreira_igual_nos_dois():
     """)
     for a, b in r:
         assert a == b
+
+
+@pytest.mark.parametrize("cavadinha", [True, False])
+def test_cavadinha_defendida_fica_nas_maos_e_as_outras_rebatem(cavadinha):
+    # dev, 2026-12-04: the chip caught in the middle bounced off and crossed his head
+    r = _rodar(f"""
+      const l = {{ onde: [507, 550], resultado: "defesa", defesa: {{ lado: "fica" }},
+                   chute: {{ cavadinha: {json.dumps(cavadinha)} }} }};
+      const v = b3.planejarVoo(l, new THREE.Vector3(0, 0.11, 11), {{ ms: 1150 }});
+      const contato = new THREE.Vector3(0.05, 1.3, 0.75);
+      const tl = {{ lance: l, tGolpe: 0, voo: v, lento: 1, contato,
+                   mergulho: {{ toque: 1150, pausa: 0 }} }};
+      const fimVoo = 1150;
+      const bola = new THREE.Object3D(), malha = new THREE.Object3D();
+      const bolaEm = new THREE.Vector3(0, 0.11, 11);
+      const onde = (t) => (b3.porBola({{ bola, malha }}, t, tl, {{ bolaEm, fimVoo }}),
+                           bola.position.distanceTo(contato));
+      return {{ chegou: onde(1150), depois: onde(1150 + 900), meio: onde(1150 * 0.7) }};
+    """)
+    assert r["chegou"] < 0.05  # the ball meets the glove
+    if cavadinha:
+        assert r["depois"] < 0.05  # held: caught against his chest
+    else:
+        assert r["depois"] > 1  # parried away
