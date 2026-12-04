@@ -1,12 +1,12 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, esc, fundeCom, narracao, nomeCurto, selos } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, esc, fundeCom, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
 
 const raiz = document.getElementById("figurinha");
 const API = "/api/jogos/figurinha";
-const SALA = raiz.dataset.sala;
+let SALA = raiz.dataset.sala;
 const PUBLICA = !!raiz.dataset.publica;
 const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
 const palco = document.getElementById("palco");
@@ -40,7 +40,14 @@ function gravar(id, valor) {
   try {
     localStorage.setItem(chave(id), JSON.stringify(valor));
   } catch {
-    // private mode: this tab still plays
+    // private mode: this tab still plays (the page never reloads to find its token)
+  }
+}
+function esquecer() {
+  try {
+    localStorage.removeItem(chave(SALA));
+  } catch {
+    // nothing kept
   }
 }
 let eu = SALA ? ler(SALA) : null;
@@ -87,6 +94,7 @@ function conectar() {
     if (novo.fase === "loja") vidasAntes = null;
     if (est?.fase !== novo.fase) sel = null;
     est = novo;
+    espera = 1000;
     recebido = performance.now();
     aviso = "";
     chat.mostrar(true);
@@ -94,9 +102,51 @@ function conectar() {
   });
   fonte.addEventListener("chat", (ev) => chat.receber(JSON.parse(ev.data)));
   fonte.onerror = () => {
-    // the room closed (or the network blinked): reloading shows the room again, or its súmula
-    if (fonte.readyState === EventSource.CLOSED) setTimeout(() => location.reload(), 3000);
+    if (fonte.readyState === EventSource.CLOSED) caiu();
   };
+}
+
+let checando = false;
+let espera = 1000; // the reconnection's backoff, doubled up to 30 s
+/** The stream dropped: the room closed, ended (súmula), our seat is gone, or the network blinked. */
+async function caiu() {
+  if (checando) return;
+  checando = true;
+  fonte?.close();
+  let resposta = { pagina: 0, sumula: false, token: 0 };
+  try {
+    const r = await fetch(`/jogos/figurinha/s/${SALA}`, { cache: "no-store" });
+    resposta = { pagina: r.status, sumula: /id="fg-sumula"/.test(await r.text()), token: await meuToken() };
+  } catch {
+    // offline: try again later
+  }
+  checando = false;
+  const passo = depoisDaQueda(resposta);
+  if (passo === "fechou" || passo === "sumula") {
+    esquecer();
+    return location.reload();
+  }
+  if (passo === "entrar") {
+    esquecer();
+    eu = null;
+    est = null;
+    return telaEntrar("Seu lugar na sala caiu. Entre de novo com um apelido.");
+  }
+  setTimeout(conectar, espera);
+  espera = Math.min(espera * 2, 30000);
+}
+
+/** The events URL's status with our token (200 or 403), its stream cut at once. */
+async function meuToken() {
+  const corte = new AbortController();
+  try {
+    const r = await fetch(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu?.token ?? "")}`, { signal: corte.signal });
+    return r.status;
+  } catch {
+    return 0;
+  } finally {
+    corte.abort();
+  }
 }
 
 // ---- pieces ------------------------------------------------------------------------------------
@@ -156,8 +206,14 @@ function telaCriar() {
     const bot = form.contra.value === "bot";
     const r = await postar("/salas", { apelido: form.apelido.value, bot: bot ? form.nivel.value : null, publica: !bot && form.tipo.value === "publica" });
     if (!r.ok) return mostrarErro(form, r);
-    gravar(r.json.id, { jogador: r.json.jogador, token: r.json.token });
-    location.assign(`/jogos/figurinha/s/${r.json.id}`);
+    // no reload: the token stays in this page even when the storage is blocked
+    SALA = r.json.id;
+    eu = { jogador: r.json.jogador, token: r.json.token };
+    gravar(SALA, eu);
+    history.replaceState(null, "", `/jogos/figurinha/s/${SALA}`);
+    $("[data-salas-abertas]")?.remove();
+    conectar();
+    desenhar();
   });
 }
 
@@ -167,9 +223,9 @@ function mostrarErro(form, r) {
   p.hidden = false;
 }
 
-function telaEntrar() {
+function telaEntrar(motivo = "") {
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
-    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>
+    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${motivo ? `<p>${esc(motivo)}</p>` : ""}
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false"></label>
     <p class="pr-erro" role="alert" hidden></p>
     <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
@@ -280,6 +336,13 @@ function telaFim() {
 }
 
 function desenhar() {
+  // a redraw replaces the screen: the focused control (keyboard play) is found again after it
+  const foco = document.activeElement && palco.contains(document.activeElement) ? seletorDoFoco(document.activeElement.dataset) : null;
+  desenharTela();
+  if (foco) palco.querySelector(foco)?.focus();
+}
+
+function desenharTela() {
   if (!SALA) return telaCriar();
   if (!eu) return telaEntrar();
   if (!est) {

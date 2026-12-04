@@ -76,3 +76,26 @@ export function fundeCom(mesa, id) {
   if (conta(1) < 2) return "";
   return conta(2) >= 2 ? "2/3 → ★3" : "2/3 → ★2";
 }
+
+/**
+ * What the page does when its events stream drops, from three answers: the room's page status,
+ * whether it now shows the súmula, and the events URL's status with our token. A gone token (403:
+ * left from another tab, a stale storage) asks for a nickname again instead of reloading forever.
+ */
+export function depoisDaQueda({ pagina, sumula, token }) {
+  if (pagina === 404) return "fechou";
+  if (sumula) return "sumula";
+  if (pagina >= 200 && pagina < 300 && token === 403) return "entrar";
+  return "reconectar";
+}
+
+const FOCAVEIS = { vaga: /^(time|banco),[0-9]$/, acao: /^[a-z_]+$/, comprar: /^[0-9]$/ };
+
+/** The selector that finds the focused control again after a redraw (`dataset` of the control),
+ * or null. Only the values the page itself writes pass, so the selector is always valid. */
+export function seletorDoFoco(dataset) {
+  for (const [chave, padrao] of Object.entries(FOCAVEIS)) {
+    if (dataset?.[chave] != null) return padrao.test(dataset[chave]) ? `[data-${chave}="${dataset[chave]}"]` : null;
+  }
+  return null;
+}

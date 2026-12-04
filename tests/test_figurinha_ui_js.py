@@ -99,3 +99,24 @@ def test_funde_com_duas_iguais():
     assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "aMEI0")') == ""
     mesa["time"][1] = mesa["time"][2] = {"carta": "zico", "estrelas": 2}
     assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "zico")') == "2/3 → ★3"
+
+
+def test_depois_da_queda():
+    casos = {
+        "fechou": {"pagina": 404, "sumula": False, "token": 404},
+        "sumula": {"pagina": 200, "sumula": True, "token": 404},
+        "entrar": {"pagina": 200, "sumula": False, "token": 403},
+        "reconectar": {"pagina": 200, "sumula": False, "token": 200},
+    }
+    for esperado, caso in casos.items():
+        assert rodar(f"ui.depoisDaQueda({json.dumps(caso)})") == esperado, caso
+    assert rodar('ui.depoisDaQueda({"pagina": 0, "sumula": false, "token": 0})') == "reconectar"
+
+
+def test_seletor_do_foco():
+    vaga = rodar('ui.seletorDoFoco({ vaga: "time,1" })')
+    assert vaga == '[data-vaga="time,1"]'
+    assert rodar('ui.seletorDoFoco({ acao: "pronto" })') == '[data-acao="pronto"]'
+    assert rodar('ui.seletorDoFoco({ comprar: "2" })') == '[data-comprar="2"]'
+    assert rodar("ui.seletorDoFoco({})") is None
+    assert rodar('ui.seletorDoFoco({ vaga: "x\\"]" })') is None  # only what the page writes
