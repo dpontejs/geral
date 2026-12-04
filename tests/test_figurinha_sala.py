@@ -280,3 +280,10 @@ def test_quem_saiu_nao_vira_fantasma_de_novo():
     acao(s, 1, 3, tipo="sair")
     s.avancar(T0 + PRAZO_LOJA)
     assert len(f.novos) == 1
+
+
+def test_foto_diz_quem_e_o_anfitriao():
+    s, _, _ = com(3)
+    assert s.foto(2, T0)["anfitriao"] == 0
+    acao(s, 0, tipo="sair")
+    assert s.foto(2, T0)["anfitriao"] == 1

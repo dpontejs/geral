@@ -466,6 +466,7 @@ class Sala:
             "prazo": self._prazo.isoformat() if self._prazo else None,
             "agora": agora.isoformat(),
             "publica": self.publica,
+            "anfitriao": self._anfitriao,
             "jogadores": [
                 {
                     "apelido": j.apelido,

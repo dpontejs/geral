@@ -76,6 +76,7 @@ from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
 from geral.web.figurinha import criar_figurinha
+from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
@@ -797,6 +798,13 @@ def create_app(
                 garrincha,
                 lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("garrincha", "geral"), **c),
                 torneio_garrincha,
+            )
+        )
+    if figurinha:
+        app.include_router(
+            paginas_figurinha(
+                figurinha,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("figurinha", "geral"), **c),
             )
         )
     if legacy_team:

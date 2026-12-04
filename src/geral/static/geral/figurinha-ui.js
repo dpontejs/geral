@@ -18,15 +18,16 @@ export function numeroDaFigurinha(id) {
 
 /**
  * A sticker's HTML. `foto`: the portrait's data URL (retrato-3d.js), or none (no WebGL: the
- * club's colour alone). `funde`: the "2/3 → ★2" tag of a copy that would fuse.
+ * club's colour alone). `funde`: the "2/3 → ★2" tag of a copy that would fuse. `cor`: the photo's
+ * background, the club's (retrato-3d.js corDoClube).
  */
-export function cartaHtml(carta, { estrelas = 1, foto = null, funde = "" } = {}) {
+export function cartaHtml(carta, { estrelas = 1, foto = null, funde = "", cor = "" } = {}) {
   const lenda = carta.epoca === "lenda";
   const forca = Math.min(99, carta.forca + ESTRELA * (estrelas - 1));
   const hab = carta.habilidade?.texto;
   const classes = ["fg-carta", `fg-${esc(carta.clube)}`, lenda ? "fg-lenda" : "", estrelas > 1 ? "fg-brilho" : ""].filter(Boolean).join(" ");
   return (
-    `<div class="${classes}" data-carta="${esc(carta.id)}">` +
+    `<div class="${classes}" data-carta="${esc(carta.id)}"${/^#[0-9a-f]{3,8}$/i.test(cor) ? ` style="--cor:${cor}"` : ""}>` +
     `<div class="fg-foto">${foto ? `<img src="${esc(foto)}" alt="">` : ""}</div>` +
     `<span class="fg-no">Nº ${String(numeroDaFigurinha(carta.id)).padStart(3, "0")}</span>` +
     `<img class="fg-esc" src="/static/geral/escudos-16bit/${esc(carta.clube)}.png" alt="">` +

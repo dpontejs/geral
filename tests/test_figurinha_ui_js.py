@@ -45,6 +45,11 @@ def test_carta_lenda_tem_tarja_e_habilidade():
     assert ">78<" in rodar("ui.cartaHtml(cartas.aMEI0, { estrelas: 2 })")  # 70 + 8
 
 
+def test_carta_com_a_cor_do_clube():
+    assert 'style="--cor:#B3121B"' in rodar('ui.cartaHtml(cartas.aMEI0, { cor: "#B3121B" })')
+    assert "--cor" not in rodar('ui.cartaHtml(cartas.aMEI0, { cor: "red;}" })')  # only #hex
+
+
 def test_carta_com_selo_de_fusao():
     assert "2/3 → ★2" in rodar('ui.cartaHtml(cartas.aMEI0, { funde: "2/3 → ★2" })')
 

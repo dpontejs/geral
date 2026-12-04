@@ -1,0 +1,341 @@
+// Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
+// sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
+// decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
+import { cartaHtml, esc, fundeCom, narracao, nomeCurto, selos } from "/static/geral/figurinha-ui.js";
+import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
+
+const raiz = document.getElementById("figurinha");
+const API = "/api/jogos/figurinha";
+const SALA = raiz.dataset.sala;
+const PUBLICA = !!raiz.dataset.publica;
+const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
+const palco = document.getElementById("palco");
+const CLUBES = JSON.parse(document.getElementById("fg-clubes").textContent);
+const $ = (s, el = document) => el.querySelector(s);
+const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the portrait's shirt number by position
+const PRECO = 3; // mesa.py PRECO
+const MAX_LANCES = 4; // the round's moments on screen (mockup 4, dev 2026-12-04)
+const ERROS = {
+  "sem moedas": "Sem moedas para isso.",
+  "sem vaga: venda uma figurinha antes": "Sem vaga: venda uma figurinha antes.",
+  "eliminated": "Você foi eliminado: agora é só torcer.",
+  "waiting for a second player": "Espere mais alguém entrar.",
+  "nickname already in the room": "Esse apelido já está na sala.",
+  "nickname must have 2 to 16 characters": "O apelido tem de 2 a 16 letras.",
+  "nickname not allowed": "Esse apelido não vale.",
+  "the game already started": "Essa sala já começou. Crie outra!",
+  "room is full": "A sala está cheia.",
+};
+
+// ---- who I am in this room (the token survives a reload) ---------------------------------------
+const chave = (id) => `figurinha:${id}`;
+function ler(id) {
+  try {
+    return JSON.parse(localStorage.getItem(chave(id)) || "null");
+  } catch {
+    return null;
+  }
+}
+function gravar(id, valor) {
+  try {
+    localStorage.setItem(chave(id), JSON.stringify(valor));
+  } catch {
+    // private mode: this tab still plays
+  }
+}
+let eu = SALA ? ler(SALA) : null;
+const chat = geralChat({ enviar: (texto) => acao("chat", { texto }), souEu: (id) => id === eu?.jogador });
+
+// ---- server ------------------------------------------------------------------------------------
+async function postar(caminho, corpo) {
+  try {
+    const r = await fetch(`${API}${caminho}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const json = r.status === 204 ? null : await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, json };
+  } catch {
+    return { ok: false, status: 0, json: { erro: "Sem conexão. Tente de novo." } };
+  }
+}
+let aviso = "";
+async function acao(tipo, dados = {}) {
+  const r = await postar(`/salas/${SALA}/acao`, { token: eu.token, tipo, ...dados });
+  if (!r.ok && r.status !== 429) {
+    const erro = r.json?.erro ?? "";
+    aviso = ERROS[erro] ?? (r.status === 409 ? "Agora não dá: a rodada mudou." : "Não deu certo. Tente de novo.");
+    desenhar();
+  }
+  return r;
+}
+
+let est = null;
+let recebido = 0; // performance.now() when `est` arrived
+let fonte = null;
+let sel = null; // the slot picked on the pitch or the bench: ["time" | "banco", i]
+let vidasAntes = null; // the lives before the round's results, for the "−1"
+const restam = () => (est?.prazo ? Math.max(0, (Date.parse(est.prazo) - Date.parse(est.agora) - (performance.now() - recebido)) / 1000) : 0);
+const relogio = () => {
+  const s = Math.ceil(restam());
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function conectar() {
+  fonte?.close();
+  fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
+  fonte.addEventListener("estado", (ev) => {
+    const novo = JSON.parse(ev.data);
+    if (est && est.fase === "loja" && novo.fase === "partida") vidasAntes = est.jogadores.map((j) => j.vidas);
+    if (novo.fase === "loja") vidasAntes = null;
+    if (est?.fase !== novo.fase) sel = null;
+    est = novo;
+    recebido = performance.now();
+    aviso = "";
+    chat.mostrar(true);
+    desenhar();
+  });
+  fonte.addEventListener("chat", (ev) => chat.receber(JSON.parse(ev.data)));
+  fonte.onerror = () => {
+    // the room closed (or the network blinked): reloading shows the room again, or its súmula
+    if (fonte.readyState === EventSource.CLOSED) setTimeout(() => location.reload(), 3000);
+  };
+}
+
+// ---- pieces ------------------------------------------------------------------------------------
+function carta(c, opcoes = {}) {
+  return cartaHtml(c, { ...opcoes, foto: retrato(c, NUMERO[c.posicao]), cor: corDoClube(c.clube) });
+}
+const eu_ = () => est.jogadores[est.voce];
+const nome = (i) => (i == null ? "Fantasma" : est.jogadores[i]?.apelido ?? "");
+const coracoes = (n) => `<b class="fg-vida">${"♥".repeat(Math.max(0, n))}</b><b class="fg-vida off">${"♥".repeat(Math.max(0, 5 - n))}</b>`;
+
+function placar(extra = "") {
+  const moedas = est.fase === "loja" ? `<div class="fg-g"><span class="rot">MOEDAS</span><span class="fg-moedas">${"<i></i>".repeat(est.mesa.moedas)}${'<i class="off"></i>'.repeat(Math.max(0, 10 - est.mesa.moedas))}</span><span class="lamp">${est.mesa.moedas}</span></div>` : "";
+  return `<div class="fg-placar board">
+    <div class="fg-g"><span class="rot">RODADA</span><span class="lamp">${est.rodada}/8</span></div>
+    ${moedas}
+    <div class="fg-g"><span class="rot">VIDAS</span>${coracoes(eu_().vidas)}</div>
+    ${extra}
+    <div class="fg-g fg-dir"><span class="rot">${est.fase === "loja" ? "LOJA FECHA EM" : "PRÓXIMA LOJA EM"}</span><span class="lamp" id="fg-relogio">${relogio()}</span></div>
+  </div>`;
+}
+
+function sala() {
+  return `<div class="fg-painel fg-sala"><h2>A SALA</h2><ul>${est.jogadores
+    .map((j, i) => `<li class="${i === est.voce ? "eu" : ""} ${j.vidas <= 0 ? "fora" : ""}">${esc(j.apelido)}${i === est.voce ? " (você)" : ""}${j.bot ? " · bot" : ""}${j.saiu ? " · saiu" : ""}${j.vidas <= 0 ? " · eliminado" : est.fase === "loja" && j.pronto && !j.bot ? ' <span class="ok">PRONTO</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, j.vidas))}</span></li>`)
+    .join("")}</ul></div>`;
+}
+
+// ---- screens -----------------------------------------------------------------------------------
+function telaCriar() {
+  palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-criar">
+    <h2>Nova sala</h2>
+    <p>Monte o seu time de figurinhas rodada a rodada e enfrente os amigos. Ganha quem sobrar.</p>
+    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+    <fieldset class="campo-f"><legend>Jogar</legend><div class="chips">
+      <label class="chip"><input type="radio" name="contra" value="amigos" checked> Com amigos</label>
+      <label class="chip"><input type="radio" name="contra" value="bot"> Sozinho, contra 3 bots</label></div></fieldset>
+    <fieldset class="campo-f" id="fg-nivel" hidden><legend>Dificuldade</legend><div class="chips">
+      <label class="chip"><input type="radio" name="nivel" value="facil" checked> Fácil</label>
+      <label class="chip"><input type="radio" name="nivel" value="dificil"> Difícil</label></div></fieldset>
+    <fieldset class="campo-f" id="fg-tipo"><legend>Quem entra</legend><div class="chips">
+      <label class="chip"><input type="radio" name="tipo" value="privada" checked> Só com o link</label>
+      <label class="chip"><input type="radio" name="tipo" value="publica"> Sala pública</label></div>
+      <p class="fine">Com o link ou o código, até 8 pessoas entram direto. A pública também aparece nas salas abertas.</p></fieldset>
+    <p class="pr-erro" role="alert" hidden></p>
+    <button class="btn lamp-btn" type="submit">Criar sala</button>
+  </form>
+  <form class="ticket" action="/jogos/figurinha/entrar"><h2>Tem um código?</h2>
+    <div class="link"><input name="codigo" maxlength="9" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Código da sala"><button class="btn" type="submit">Entrar</button></div></form></div>`;
+  const form = $("#fg-criar");
+  form.addEventListener("change", () => {
+    const bot = form.contra.value === "bot";
+    $("#fg-nivel").hidden = !bot;
+    $("#fg-tipo").hidden = bot;
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const bot = form.contra.value === "bot";
+    const r = await postar("/salas", { apelido: form.apelido.value, bot: bot ? form.nivel.value : null, publica: !bot && form.tipo.value === "publica" });
+    if (!r.ok) return mostrarErro(form, r);
+    gravar(r.json.id, { jogador: r.json.jogador, token: r.json.token });
+    location.assign(`/jogos/figurinha/s/${r.json.id}`);
+  });
+}
+
+function mostrarErro(form, r) {
+  const p = $(".pr-erro", form);
+  p.textContent = ERROS[r.json?.erro] ?? r.json?.erro ?? "Não deu certo. Tente de novo.";
+  p.hidden = false;
+}
+
+function telaEntrar() {
+  palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
+    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>
+    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false"></label>
+    <p class="pr-erro" role="alert" hidden></p>
+    <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
+  const form = $("#fg-entrar");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value });
+    if (!r.ok) return mostrarErro(form, r);
+    eu = { jogador: r.json.jogador, token: r.json.token };
+    gravar(SALA, eu);
+    conectar();
+    palco.innerHTML = '<p class="fg-carregando">Entrando…</p>';
+  });
+}
+
+function telaEspera() {
+  const link = `${PUBLICO}/jogos/figurinha/s/${SALA}`;
+  const presentes = est.jogadores.filter((j) => !j.saiu).length;
+  const anfitriao = est.voce === est.anfitriao;
+  palco.innerHTML = `<div class="espera">
+    <div class="ticket"><h2>Chame a turma</h2><p>Mande o link ou o código: até 8 pessoas.</p>
+      <div class="link"><input readonly value="${esc(link)}" aria-label="Link da sala"></div>
+      <p class="fg-codigo">Código <b>${esc(SALA.toUpperCase())}</b></p>
+      <div class="acoes"><button class="btn secondary" type="button" data-copiar="${esc(link)}">Copiar link</button>
+      <a class="btn secondary" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a></div></div>
+    <div class="ticket"><h2>Na sala (${presentes}/8)</h2><ul class="fg-lista">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li>${esc(j.apelido)}${i === est.anfitriao ? " · anfitrião" : ""}${i === est.voce ? " (você)" : ""}</li>`)).join("")}</ul>
+      ${anfitriao ? `<button class="btn lamp-btn" type="button" data-acao="comecar" ${presentes < 2 ? "disabled" : ""}>Começar</button>${presentes < 2 ? '<p class="fine">Precisa de pelo menos 2.</p>' : ""}` : `<p>Esperando ${esc(nome(est.anfitriao))} começar.</p>`}
+      ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}</div></div>`;
+}
+
+function vagaHtml(lugar, i, e) {
+  const marcada = sel && sel[0] === lugar && sel[1] === i;
+  const c = e && est.cartas[e.carta];
+  const rotulo = lugar === "time" && i === 0 ? "GOL" : "";
+  return `<button type="button" class="fg-vaga ${marcada ? "marcada" : ""} ${lugar === "time" && i === 0 ? "fg-gol" : ""}" data-vaga="${lugar},${i}" aria-pressed="${marcada}" aria-label="${c ? esc(nomeCurto(c.nome)) : "vaga livre"}${rotulo ? " no gol" : ""}">
+    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c, { estrelas: e.estrelas })}</span>` : '<span class="fg-vazia">VAGA</span>'}</button>`;
+}
+
+function telaLoja() {
+  const m = est.mesa;
+  const fora = eu_().vidas <= 0;
+  const oferta = m.loja
+    .map((id, i) => {
+      if (!id) return '<div class="fg-oferta fg-comprada"><span>COMPRADA</span></div>';
+      const c = est.cartas[id];
+      return `<div class="fg-oferta">${carta(c, { funde: fundeCom(m, id) })}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${fora || m.moedas < PRECO ? "disabled" : ""}>Comprar · ${PRECO}</button></div>`;
+    })
+    .join("");
+  const chips = selos(m.time, est.cartas, CLUBES).map((s) => `<span class="fg-chip ${s.aceso ? "on" : ""}">${esc(s.texto)}</span>`).join("");
+  palco.innerHTML = `${placar()}
+  <div class="fg-grade"><div>
+    ${fora ? '<p class="fg-fora">Você foi eliminado: acompanhe a sala e converse no chat.</p>' : ""}
+    <div class="fg-painel"><h2>PACOTINHO DA RODADA <small>cada figurinha custa ${PRECO} moedas</small></h2>
+      <div class="fg-pacote">${oferta}</div>
+      ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}
+      <div class="fg-acoes" ${fora ? "hidden" : ""}><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
+        <button class="btn fg-pronto" type="button" data-acao="pronto" ${eu_().pronto ? "disabled" : ""}>${eu_().pronto ? "Esperando a sala" : "Pronto ▸"}</button></div></div>
+    <div class="fg-painel"><h2>SEU TIME <small>toque na figurinha e depois na vaga; a da área é o goleiro</small></h2>
+      <div class="fg-time"><div class="fg-campo"><div class="fg-meio"></div><div class="fg-area"></div>
+        <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i])).join("")}</div>
+        <div class="fg-goleiro">${vagaHtml("time", 0, m.time[0])}</div></div>
+      <div class="fg-banco"><span class="rot">BANCO</span>${[0, 1, 2].map((i) => vagaHtml("banco", i, m.banco[i])).join("")}</div></div>
+      <div class="fg-chips">${chips}<button class="fg-chip fg-vender" type="button" data-acao="vender" ${sel && !fora ? "" : "disabled"}>VENDER · +1</button></div></div>
+  </div>${sala()}</div>`;
+}
+
+function telaPartida() {
+  const meu = est.resultados.find((r) => r.a === est.voce || r.b === est.voce);
+  const outros = est.resultados.filter((r) => r !== meu);
+  const linha = (r) => {
+    const [ga, gb] = r.placar;
+    const venceu = (lado) => r.vencedor === lado;
+    return `<div class="fg-jogo ${r === meu ? "meu" : ""}"><span class="${venceu(0) ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${venceu(1) ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
+  };
+  let jogo = '<p class="fg-fora">Você está fora desta rodada: veja como foram os outros.</p>';
+  if (meu) {
+    // the mockup's 3–4 moments: goals first, then abilities and the post, in minute order
+    const peso = (l) => (l.tipo === "gol" ? 0 : l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
+    const decisivos = [...meu.lances].sort((x, y) => peso(x) - peso(y)).slice(0, MAX_LANCES).sort((x, y) => x.minuto - y.minuto);
+    const resto = meu.lances.length - decisivos.length;
+    jogo = `<div class="fg-marcador board"><span>${esc(nome(meu.a))}</span><span class="lamp">${meu.placar[0]} × ${meu.placar[1]}</span><span>${esc(nome(meu.b))}</span></div>
+      <ol class="fg-lances">${decisivos
+        .map((l) => {
+          const c = l.autor && est.cartas[l.autor];
+          const hab = l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
+          return `<li class="${l.tipo === "gol" ? "gol" : ""}">${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div><b>${l.tipo === "gol" ? "GOL" : l.tipo === "trave" ? "TRAVE" : "DEFESA"} · ${esc(l.time === 0 ? nome(meu.a) : nome(meu.b))}</b><span>${esc(narracao(l, est.cartas))}</span>${hab ? `<span class="fg-hab-lance">★ ${esc(hab)}</span>` : ""}</div></li>`;
+        })
+        .join("")}</ol>${resto > 0 ? `<p class="fine fg-resto">+${resto} ${resto === 1 ? "lance" : "lances"} sem gol</p>` : ""}${meu.penaltis ? `<p class="fg-pen">Pênaltis: ${meu.penaltis[0]} × ${meu.penaltis[1]}</p>` : ""}`;
+  }
+  const vidas = est.jogadores
+    .map((j, i) => {
+      const perdeu = vidasAntes && vidasAntes[i] > j.vidas;
+      return `<li>${esc(j.apelido)}<span><span class="v">${"♥".repeat(Math.max(0, j.vidas))}</span>${perdeu ? '<span class="menos">−1</span>' : ""}</span></li>`;
+    })
+    .join("");
+  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel">${jogo}</div>
+    <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${meu ? linha(meu) : ""}${outros.map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul></div></div>`;
+}
+
+function telaFim() {
+  const ordem = est.jogadores.map((j, i) => ({ ...j, i })).sort((a, b) => (a.i === est.campeao ? -1 : b.i === est.campeao ? 1 : b.vidas - a.vidas || b.saldo - a.saldo || a.i - b.i));
+  const campeao = est.campeao != null ? nome(est.campeao) : "";
+  palco.innerHTML = `<div class="espera so"><div class="ticket fg-fim">
+    <h2>${campeao ? `${esc(campeao)} levou a sala` : "Fim de jogo"}</h2>
+    <ol class="fg-lista">${ordem.map((j) => `<li>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""} · ${j.vidas} ${j.vidas === 1 ? "vida" : "vidas"} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</li>`).join("")}</ol>
+    <div class="acoes">${est.voce === est.anfitriao ? '<button class="btn lamp-btn" type="button" data-acao="revanche">Revanche</button>' : `<p>Esperando ${esc(nome(est.anfitriao))} pedir revanche.</p>`}
+      ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<a class="btn secondary" href="/jogos/figurinha">Nova sala</a></div></div></div>`;
+}
+
+function desenhar() {
+  if (!SALA) return telaCriar();
+  if (!eu) return telaEntrar();
+  if (!est) {
+    palco.innerHTML = '<p class="fg-carregando">Conectando…</p>';
+    return;
+  }
+  ({ espera: telaEspera, loja: telaLoja, partida: telaPartida, fim: telaFim })[est.fase]?.();
+}
+
+// ---- moves -------------------------------------------------------------------------------------
+palco.addEventListener("click", async (ev) => {
+  const alvo = ev.target.closest("[data-acao],[data-comprar],[data-vaga],[data-copiar]");
+  if (!alvo || alvo.disabled) return;
+  if (alvo.dataset.copiar) {
+    try {
+      await navigator.clipboard.writeText(alvo.dataset.copiar);
+      alvo.textContent = "Copiado";
+    } catch {
+      // the link is on screen
+    }
+    return;
+  }
+  if (alvo.dataset.comprar) return acao("comprar", { i: Number(alvo.dataset.comprar) });
+  if (alvo.dataset.vaga) {
+    const [lugar, n] = alvo.dataset.vaga.split(",");
+    const vaga = [lugar, Number(n)];
+    const ocupada = (lugar === "time" ? est.mesa.time : est.mesa.banco)[vaga[1]];
+    if (!sel) {
+      if (ocupada) sel = vaga;
+    } else if (sel[0] === vaga[0] && sel[1] === vaga[1]) sel = null;
+    else {
+      const de = sel;
+      sel = null;
+      await acao("mover", { de, para: vaga });
+    }
+    return desenhar();
+  }
+  const tipo = alvo.dataset.acao;
+  if (tipo === "vender") {
+    const vaga = sel;
+    sel = null;
+    return acao("vender", { vaga });
+  }
+  acao(tipo);
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && sel) {
+    sel = null;
+    desenhar();
+  }
+});
+setInterval(() => {
+  const el = $("#fg-relogio");
+  if (el && est) el.textContent = relogio();
+}, 250);
+
+$("#fg-tipo-sala").textContent = SALA ? (PUBLICA ? "Sala pública: aparece nas salas abertas e qualquer um entra." : "Sala privada: entra quem tem o link ou o código.") : "Sala privada por padrão: entra quem tem o link ou o código.";
+desenhar();
+if (SALA && eu) conectar();
