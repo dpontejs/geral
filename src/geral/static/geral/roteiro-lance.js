@@ -115,8 +115,8 @@ export function roteiro(lance, ataque, defesa, cartas, semente) {
     const penalti = lance.origem === "penalti";
     const ponto = penalti ? [0, MARCA] : [Math.round((rnd() - 0.5) * 20 * 10) / 10, Math.round((18 + rnd() * 6) * 10) / 10];
     bola.push({ t: 0, tipo: "parada", x: ponto[0], z: ponto[1] });
-    tChute = penalti ? 1.0 : 1.2;
-    if (autor) quadros[autor.id] = [[0, ponto[0] - 1.2, ponto[1] + 2.4], [tChute, ponto[0] - 0.35, ponto[1] + 0.25]];
+    tChute = 1.6; // the Mano's run-up (figurinha-cena.js PASSOS_PARADA)
+    if (autor) quadros[autor.id] = [[0, ponto[0] - 1.6, ponto[1] + 3.2], [tChute, ponto[0] - 0.35, ponto[1] + 0.25]];
     if (penalti) {
       // everyone else at the edge of the box, waiting for the rebound
       const fora = [...atacantes.filter((j) => j !== autor), ...linha];

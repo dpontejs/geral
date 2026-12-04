@@ -3,10 +3,11 @@
 // the shared stage (palco-3d.js) with the Garrincha's run and marking and the Mano's ball, net and
 // rebounds. A TV camera from the side follows the ball (dev, 2026-12-04).
 import * as THREE from "../vendor/three/three.module.js";
-import { prontoGoleiro } from "./animacao-3d.js";
+import { animarBatedor, animarGoleiro } from "./animacao-3d.js";
 import { correr, marcar } from "./animacao-drible-3d.js";
-import { bolaDepois, criarBola, planejarVoo, sacudirRede } from "./bola-3d.js";
-import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { alvoDoGoleiro, criarBola, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
+import { aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { planoMergulho } from "./mergulho-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { visual } from "./visual-jogador.js";
 
@@ -14,6 +15,12 @@ const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the back's number 
 const LETREIROS = { gol: "GOOOL", defesa: "DEFENDEU", trave: "NA TRAVE" };
 const CORRIDA = 6.5; // m/s counted as a full run
 const PARADO = 0.08; // under this share of a run, a man stands (or marks)
+
+// The strike (dev, 2026-12-04): a move ends in the Garrincha's free finish, on the run; a free
+// kick or a penalty in the Mano a Mano's run-up and strike. Both keepers dive as the Mano's.
+const PASSOS_LIVRE = 900; // ms before the strike the free finish takes the scorer over
+const PASSOS_PARADA = 1500; // ms of the set piece's run-up
+const LADOS = { "-1": "esquerda", 1: "direita", 0: "fica" };
 
 const suave = (k) => k * k * (3 - 2 * k);
 const prender = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -76,7 +83,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
   }
 
   // ---- the lances on the clock ----
-  let lista = []; // [{roteiro, kits: {ataque, defesa}, ini (s from the start), elenco: {id: boneco}, plano}]
+  let lista = []; // [{roteiro, kits: {ataque, defesa}, ini (s from the start), elenco: {id: boneco}, tl}]
   let inicio = 0; // performance.now() of the first lance
   let atual = -1;
   let acabou = null;
@@ -87,7 +94,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     cartas = c;
     let ini = 0;
     lista = itens.map((it) => {
-      const item = { ...it, ini, elenco: {}, plano: null };
+      const item = { ...it, ini, elenco: {}, tl: null };
       ini += it.roteiro.duracao;
       return item;
     });
@@ -112,7 +119,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
       b.dist = 0;
       it.elenco[p.id] = b;
     }
-    it.plano = null;
+    it.tl = planejarChute(it, inicio + it.ini * 1000);
     letreiroEl.textContent = "";
     letreiroEl.classList.remove("on");
     rede.geometry.attributes.position.array.set(rede.userData.base);
@@ -133,18 +140,64 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     return new THREE.Vector3(x + dx * f, 0.11, z + dz * f - (n > 0.001 ? 0 : 0.4));
   }
 
-  function bolaEm(it, t) {
+  /**
+   * The strike's timeline (animacao-3d.js `tl`, page clock in ms) for lance `it`: the scorer's run
+   * and strike, the ball's flight (bola-3d.js) and the keeper's dive (mergulho-3d.js).
+   */
+  function planejarChute(it, base) {
     const r = it.roteiro;
     const ch = r.chute;
-    if (t >= ch.t) {
-      if (!it.plano) {
-        const lance = { onde: ch.alvo, resultado: r.resultado, chute: { curva: ch.curva, trajetoria: r.origem === "falta" ? "curva" : null } };
-        it.plano = planejarVoo(lance, pe(it, ch.de, ch.t), { falta: r.origem === "falta", ms: ch.dur * 1000 });
-      }
-      const k = (t - ch.t) / ch.dur;
-      if (k < 1) return it.plano.curva.getPoint(k * it.plano.fim);
-      return bolaDepois(it.plano, r.resultado, t - ch.t - ch.dur, calmo);
+    const parada = r.origem !== "jogada";
+    const tGolpe = base + ch.t * 1000;
+    const t0 = parada ? base : tGolpe - PASSOS_LIVRE;
+    const bolaEm = pe(it, ch.de, ch.t);
+    const d = new THREE.Vector3(-bolaEm.x, 0, -bolaEm.z).normalize();
+    const direita = new THREE.Vector3(-d.z, 0, d.x);
+    const [xi, zi] = posicaoEm(r.jogadores.find((j) => j.id === ch.de).quadros, (t0 - base) / 1000);
+    const lance = {
+      onde: ch.alvo,
+      resultado: r.resultado,
+      chute: { alvo: ch.alvo, curva: ch.curva, trajetoria: r.origem === "falta" ? "curva" : undefined, barra: 500 },
+      defesa: { lado: LADOS[r.goleiro?.lado ?? 0] },
+    };
+    const ms = ch.dur * 1000;
+    const voo = planejarVoo(lance, bolaEm, { falta: r.origem === "falta", ms });
+    const autor = it.elenco[ch.de].j;
+    const tl = {
+      t0,
+      tChute: tGolpe - (parada ? 600 : 250),
+      tGolpe,
+      tPrevisto: tGolpe,
+      antecipa: Math.min(320, (tGolpe - t0) * 0.2),
+      tArma: tGolpe - 230,
+      tTipo: t0,
+      lance,
+      lento: 1,
+      d,
+      inicio: new THREE.Vector3(xi, autor.quadril, zi),
+      plantio: bolaEm.clone().addScaledVector(d, -0.14).addScaledVector(direita, -0.1),
+      voo,
+      bolaEm,
+      fimVoo: tGolpe + ms * voo.fim,
+      ...(parada ? {} : { conjunto: "livre", limpo: true, pe: bolaEm.clone() }),
+    };
+    tl.alvoGoleiro = alvoDoGoleiro(lance, voo);
+    tl.mergulho = planoMergulho({ tGolpe, chegada: tl.fimVoo, lento: 1, defesa: r.resultado === "defesa" });
+    const g = r.goleiro && it.elenco[r.goleiro.id];
+    if (g && r.resultado === "defesa") {
+      // the ball meets the glove nearer it at the touch (the Garrincha's luvaNoToque)
+      const rot = g.j.grupo.rotation.clone();
+      animarGoleiro(g.j, tl.mergulho.toque, tl, { bolaEm });
+      g.j.grupo.updateMatrixWorld(true);
+      const [e, dd] = [g.j.partes.cotoveloE, g.j.partes.cotoveloD].map((c) => c.children[1].getWorldPosition(new THREE.Vector3()));
+      g.j.grupo.rotation.copy(rot);
+      tl.contato = e.distanceTo(voo.chegada) < dd.distanceTo(voo.chegada) ? e : dd;
     }
+    return tl;
+  }
+
+  function bolaEm(it, t) {
+    const r = it.roteiro;
     let ev = r.bola[0];
     for (const e of r.bola) if (e.t <= t) ev = e;
     if (ev.tipo === "parada") return new THREE.Vector3(ev.x, 0.11, ev.z);
@@ -157,24 +210,16 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
 
   function pose(it, t, bola, agora) {
     const r = it.roteiro;
+    const tl = it.tl;
     for (const p of r.jogadores) {
       const b = it.elenco[p.id];
       const j = b.j;
       if (p.goleiro) {
-        descansar(j);
-        const g = r.goleiro;
-        let x = prender(bola.x * 0.22, -2.4, 2.4);
-        j.grupo.rotation.set(0, 0, 0);
-        prontoGoleiro(j, 1);
-        let y = GOLEIRO_QUADRIL;
-        if (g && t > g.t) {
-          // the dive to his side (or up, staying central): out over half a second, then down
-          const k = suave(prender((t - g.t) / 0.5, 0, 1));
-          x += g.lado * 1.9 * k;
-          j.grupo.rotation.z = -g.lado * 1.2 * k;
-          y += 0.45 * Math.sin(Math.PI * Math.min(1, k * 1.1)) - (g.lado ? 0.5 * k : 0);
-        }
-        j.grupo.position.set(x, y, 0.8);
+        animarGoleiro(j, agora, tl, { calmo, bolaEm: tl.bolaEm });
+        continue;
+      }
+      if (p.id === r.chute.de && agora >= tl.t0) {
+        animarBatedor(j, agora, tl, { calmo });
         continue;
       }
       const [x, z] = posicaoEm(p.quadros, t);
@@ -223,12 +268,19 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
           seguir(bolaEm(it, 0), 1);
         }
         const t = Math.min(t0 - it.ini, it.roteiro.duracao);
-        const bola = bolaEm(it, t);
-        bolaObj.bola.position.copy(bola);
-        pose(it, t, bola, agora);
         const r = it.roteiro;
-        if (it.plano && t > r.chute.t + r.chute.dur) {
-          sacudirRede(rede, it.plano, r.resultado, t - r.chute.t - r.chute.dur, { calmo });
+        const tl = it.tl;
+        let bola;
+        if (agora >= tl.tGolpe) {
+          porBola(bolaObj, agora, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
+          bola = bolaObj.bola.position.clone();
+        } else {
+          bola = bolaEm(it, t);
+          bolaObj.bola.position.copy(bola);
+        }
+        pose(it, t, bola, agora);
+        if (agora > tl.fimVoo) {
+          sacudirRede(rede, tl.voo, r.resultado, (agora - tl.fimVoo) / 1000, { calmo });
           if (!letreiroEl.classList.contains("on")) {
             letreiroEl.textContent = LETREIROS[r.resultado] ?? "";
             letreiroEl.classList.add("on");
