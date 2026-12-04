@@ -303,11 +303,11 @@ function telaLoja() {
   palco.innerHTML = `${placar()}
   ${fora ? '<p class="fg-fora">Você foi eliminado: na hora dos jogos, escolha qual assistir.</p>' : ""}
   <div class="fg-mesa">
-    <section class="fg-painel fg-loja" data-solta="vender"><h2>PACOTINHO DA RODADA <small>arraste para o campo · preço pela força</small></h2>
-      <div class="fg-pacote">${oferta}</div>
-      ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}
+    <section class="fg-painel fg-loja" data-solta="vender"><div class="fg-cabeca"><h2>PACOTINHO DA RODADA <small>arraste para o campo · preço pela força</small></h2>
       <div class="fg-acoes" ${fora ? "hidden" : ""}><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
-        <button class="btn fg-pronto" type="button" data-acao="pronto" ${eu_().pronto ? "disabled" : ""}>${eu_().pronto ? "Esperando a sala" : "Pronto ▸"}</button></div></section>
+        <button class="btn fg-pronto" type="button" data-acao="pronto" ${eu_().pronto ? "disabled" : ""}>${eu_().pronto ? "Esperando a sala" : "Pronto ▸"}</button></div></div>
+      <div class="fg-pacote">${oferta}</div>
+      ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}</section>
     <section class="fg-painel fg-seu-time"><h2>SEU TIME <small>arraste ou toque na figurinha e depois na vaga · para vender, toque nela ou arraste ao pacotinho</small></h2>
       <div class="fg-time"><div class="fg-campo"><div class="fg-meio"></div><div class="fg-area"></div>
         <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i])).join("")}</div>

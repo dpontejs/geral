@@ -167,8 +167,11 @@
 .figurinha .fg-fantasma { position: fixed; z-index: 1000; pointer-events: none; opacity: .92; transform: rotate(-4deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
 .figurinha .fg-fantasma .fg-carta { transform-origin: top left; }
 @media (min-width: 641px) {
-  .figurinha .fg-loja .fg-acoes { position: absolute; top: 10px; right: 18px; margin: 0; }
-  .figurinha .fg-loja h2 { padding-right: 360px; }
+  /* the shop's buttons share the title's row: they take their own room, never over the cards */
+  .figurinha .fg-cabeca { display: flex; align-items: center; gap: 12px; }
+  .figurinha .fg-cabeca h2 { flex: 1; min-width: 0; margin: 0; }
+  .figurinha .fg-cabeca .fg-acoes { margin: 0; flex: none; }
+  .figurinha .fg-cabeca .fg-acoes .btn { padding: 8px 14px; font-size: 17px; }
   .figurinha .fg-loja h2 small { font-size: 13px; }
 }
 @media (max-width: 1000px) and (min-width: 641px) {
@@ -259,4 +262,9 @@
   .figurinha .fg-pacote { gap: 8px; padding-top: 4px; }
   .figurinha .fg-comprar { font-size: 13px; padding: 5px 8px; margin-top: -10px; }
   .figurinha .fg-moedas { display: none; }
+}
+@media (max-width: 1200px) and (min-width: 641px) {
+  /* five cards still side by side next to the room's column */
+  .figurinha .fg-pacote .fg-carta { zoom: .88; }
+  .figurinha .fg-pacote { gap: 10px; }
 }
