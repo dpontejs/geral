@@ -123,6 +123,22 @@
 .figurinha .fg-tl i { font: 800 13px var(--display); font-style: normal; letter-spacing: .06em; color: var(--fg-onb); padding: 3px 7px; border: 1px solid #3a382c; }
 .figurinha .fg-tl i.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
 .figurinha .fg-tl i.ja { color: var(--lamp); border-color: var(--lamp); }
+.figurinha .fg-setores { margin-top: 12px; display: grid; gap: 4px; }
+.figurinha .fg-setores > div { display: grid; grid-template-columns: 36px 1fr 34px; align-items: center; gap: 8px; }
+.figurinha .fg-setores.dois > div { grid-template-columns: 36px 1fr 34px 1fr 34px; }
+.figurinha .fg-setores .rot { font: 800 12px var(--display); letter-spacing: .08em; }
+.figurinha .fg-setores .lamp { font: 900 15px var(--dots); text-align: right; }
+.figurinha .fg-barra { height: 10px; background: #1c1b16; border: 1px solid #3a382c; }
+.figurinha .fg-barra i { display: block; height: 100%; background: var(--lamp); }
+.figurinha .fg-setores .zero .rot, .figurinha .fg-setores .zero .lamp { color: #e0533d; }
+.figurinha .fg-setores .fine { margin: 2px 0 0; color: var(--fg-onb); }
+.figurinha .fg-apito { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(11, 11, 10, .9); color: #F1F5EC; text-align: center; }
+.figurinha .fg-apito[hidden] { display: none; }
+.figurinha .fg-apito b { font: 900 34px var(--display); letter-spacing: .08em; }
+.figurinha .fg-apito .lamp { font: 900 44px var(--dots); color: var(--lamp); text-shadow: 0 0 10px rgba(255, 194, 26, .6); }
+.figurinha .fg-apito .ganhou { font: 800 20px var(--display); color: var(--lamp); }
+.figurinha .fg-apito .perdeu { font: 800 20px var(--display); color: #e0533d; }
+.figurinha .fg-apito small { font: 600 13px var(--body); color: var(--fg-onb); }
 .figurinha .fg-pular { position: absolute; left: 14px; top: 14px; z-index: 5; background: rgba(11, 11, 10, .85); color: var(--fg-onb); font: 800 13px var(--display); letter-spacing: .06em; padding: 6px 10px; border: 1px solid #3a382c; cursor: pointer; }
 
 @media (max-width: 640px) {
