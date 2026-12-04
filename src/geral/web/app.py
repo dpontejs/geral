@@ -712,6 +712,20 @@ def create_app(
                 if garrincha
                 else []  # behind its flag until it is playable
             ),
+            *(
+                [
+                    {
+                        "path": "figurinha",
+                        "name": "Figurinha",
+                        "desc": "Monte um time de figurinhas, lendas e craques de agora, rodada a "
+                        "rodada, e enfrente até 7 amigos ou 3 bots: ganha quem sobrar.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if figurinha
+                else []  # behind its flag until it is out
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:

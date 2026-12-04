@@ -148,3 +148,15 @@ def test_cena_importada_com_a_versao_dos_arquivos(store, mailer, clock):
     assert {"figurinha-ui.js", "retrato-3d.js", "boneco-3d.js"} <= modulos
     for nome in modulos:
         assert f'"/static/geral/{nome}": "/static/geral/{nome}?v=' in html, nome
+
+
+def test_cartao_e_aba_so_com_a_flag(store, mailer, clock):
+    desligada = make_client(store, mailer, clock, FIGURINHA=False)
+    assert 'href="/jogos/figurinha"' not in desligada.get("/jogos").text
+    assert 'href="/jogos/figurinha"' not in desligada.get("/jogos/mano").text
+    ligada = make_client(store, mailer, clock, FIGURINHA=True)
+    jogos = ligada.get("/jogos").text
+    assert "Figurinha" in jogos and 'href="/jogos/figurinha"' in jogos
+    assert 'href="/jogos/figurinha"' in ligada.get("/jogos/mano").text  # in every game's tabs
+    propria = ligada.get("/jogos/figurinha").text
+    assert 'href="/jogos/figurinha" aria-current="page">Figurinha' in propria
