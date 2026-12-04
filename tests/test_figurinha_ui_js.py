@@ -1,0 +1,96 @@
+"""The Figurinha's screen helpers (figurinha-ui.js), run with node like the other page modules."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+from figurinha_fake import baralho, carta
+
+from geral.games.figurinha.forca_do_time import entrosados
+from geral.games.figurinha.mesa import Escalado
+from geral.games.figurinha.modelos import Habilidade
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULO = ROOT / "src/geral/static/geral/figurinha-ui.js"
+HAB = Habilidade(gatilho="falta", efeito="lance_extra", valor=2, texto="Falta do Zico")
+B = baralho(carta("zico", "a", "MEI", 95, "lenda", habilidade=HAB), carta("<b>x</b>", "b", "ATA"))
+CARTAS = {c.id: c.model_dump() for c in B.cartas}
+
+
+def rodar(expressao: str):
+    node = shutil.which("node")
+    assert node, "node is needed to run the page's module (GitHub's runners have it)"
+    script = (
+        f"import * as ui from {json.dumps(MODULO.as_uri())};"
+        f"const cartas = {json.dumps(CARTAS)};"
+        f"console.log(JSON.stringify({expressao}));"
+    )
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    assert feito.returncode == 0, feito.stderr
+    return json.loads(feito.stdout)
+
+
+def test_carta_escapa_o_nome():
+    html = rodar('ui.cartaHtml(cartas["<b>x</b>"])')
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
+
+
+def test_carta_lenda_tem_tarja_e_habilidade():
+    html = rodar("ui.cartaHtml(cartas.zico, { estrelas: 2 })")
+    assert "LENDA" in html and "Falta do Zico" in html
+    assert ">99<" in html  # 95 + 8 for the second star, capped like forca_do_time.py
+    assert ">78<" in rodar("ui.cartaHtml(cartas.aMEI0, { estrelas: 2 })")  # 70 + 8
+
+
+def test_carta_com_selo_de_fusao():
+    assert "2/3 → ★2" in rodar('ui.cartaHtml(cartas.aMEI0, { funde: "2/3 → ★2" })')
+
+
+def lance(**kw) -> dict:
+    base = {"minuto": 37, "time": 0, "tipo": "gol", "origem": "falta", "autor": "zico"}
+    return base | {"goleiro": "bGOL0", "habilidade": "zico"} | kw
+
+
+def test_narracao_de_gol_com_habilidade():
+    assert rodar(f"ui.narracao({json.dumps(lance())}, cartas)") == "zico, 37': gol de falta."
+
+
+def test_narracao_de_defesa_e_trave():
+    defesa = rodar(f"ui.narracao({json.dumps(lance(tipo='defesa', origem='jogada'))}, cartas)")
+    trave = rodar(f"ui.narracao({json.dumps(lance(tipo='trave', origem='penalti'))}, cartas)")
+    assert defesa == "zico, 37': bGOL0 defende."
+    assert trave == "zico, 37': pênalti na trave."
+
+
+def test_narracao_sem_autor():
+    sem = lance(autor=None, tipo="defesa", origem="jogada", goleiro=None)
+    assert rodar(f"ui.narracao({json.dumps(sem)}, cartas)") == "37': defendida."
+
+
+def test_selos_batem_com_o_entrosamento_do_python():
+    times = [
+        ["aGOL0", "aZAG0", "aMEI0", "bATA0", None],
+        ["L0", "L1", "L2", "bATA0", "bGOL0"],
+        ["aGOL0", "bZAG0", None, None, None],
+    ]
+    nomes = {"a": "Clube A", "b": "Clube B"}
+    for time in times:
+        escalados = [{"carta": c, "estrelas": 1} if c else None for c in time]
+        selos = rodar(f"ui.selos({json.dumps(escalados)}, cartas, {json.dumps(nomes)})")
+        acesos = {s["clube"] for s in selos if s["aceso"] and s.get("clube")}
+        esperado = entrosados([Escalado(carta=c) if c else None for c in time], B)
+        assert acesos == esperado
+        lendas = sum(c is not None and CARTAS[c]["epoca"] == "lenda" for c in time)
+        assert {"texto": f"LENDAS {min(lendas, 3)}/3", "aceso": lendas >= 3} in selos
+
+
+def test_funde_com_duas_iguais():
+    mesa = {"time": [{"carta": "zico", "estrelas": 1}, None, None, None, None]}
+    mesa["banco"] = [{"carta": "zico", "estrelas": 1}, None, None]
+    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "zico")') == "2/3 → ★2"
+    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "aMEI0")') == ""
+    mesa["time"][1] = mesa["time"][2] = {"carta": "zico", "estrelas": 2}
+    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "zico")') == "2/3 → ★3"
