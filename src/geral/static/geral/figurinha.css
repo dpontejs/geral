@@ -98,6 +98,14 @@
 .figurinha .fg-tabela td, .figurinha .fg-tabela th { padding: 6px 8px; text-align: left; border-bottom: 1px solid #cdbf9f; }
 .figurinha .fg-carregando { color: #F1F5EC; font: 600 18px var(--body); }
 
+/* ---- the 3D lances (figurinha-cena.js) ---- */
+.figurinha .fg-cena { position: relative; }
+/* the lances play inside the page at 16:9, also in portrait: no "turn the phone" sign here */
+.figurinha .fg-cena .mn-gire { display: none !important; }
+.figurinha .fg-letreiro { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font: 900 clamp(36px, 7vw, 76px) var(--dots); color: var(--lamp); letter-spacing: .12em; text-shadow: 0 0 18px rgba(255, 194, 26, .9), 0 0 3px #000; opacity: 0; transform: scale(.9); transition: opacity .25s, transform .25s; pointer-events: none; }
+.figurinha .fg-letreiro.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .figurinha .fg-letreiro { transition: none; } }
+
 @media (max-width: 640px) {
   .figurinha .fg-placar { gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
   .figurinha .fg-placar .lamp { font-size: 22px; }
