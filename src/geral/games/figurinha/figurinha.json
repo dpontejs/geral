@@ -1,5 +1,5 @@
 {
- "versao": "bbb6f38e82d8",
+ "versao": "acd33e6707d0",
  "cartas": [
   {
    "id": "Q9594032",
@@ -3202,6 +3202,16 @@
    "habilidade": null
   },
   {
+   "id": "cbf:abc:ALISSON TADDEI",
+   "nome": "Alisson Taddei",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:abc:ANDERSON ROSA",
    "nome": "Anderson Rosa",
    "clube": "abc",
@@ -3215,9 +3225,29 @@
    "id": "cbf:abc:BRUNO BISPO",
    "nome": "Bruno Bispo",
    "clube": "abc",
-   "posicao": "ZAG",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:BRUNO LEITE",
+   "nome": "Bruno Leite",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:CAYO TENORIO",
+   "nome": "Cayo Tenorio",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 67,
    "peso": 2,
    "habilidade": null
   },
@@ -3225,7 +3255,7 @@
    "id": "cbf:abc:DUDU MANDAI",
    "nome": "Dudu Mandai",
    "clube": "abc",
-   "posicao": "LAT",
+   "posicao": "ATA",
    "epoca": "atual",
    "forca": 74,
    "peso": 2,
@@ -3236,6 +3266,16 @@
    "nome": "Felipe",
    "clube": "abc",
    "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:IAN CARLO",
+   "nome": "Ian Carlo",
+   "clube": "abc",
+   "posicao": "ZAG",
    "epoca": "atual",
    "forca": 64,
    "peso": 2,
@@ -3255,7 +3295,7 @@
    "id": "cbf:abc:JHOSEFER",
    "nome": "Jhosefer",
    "clube": "abc",
-   "posicao": "ATA",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 67,
    "peso": 2,
@@ -3282,10 +3322,30 @@
    "habilidade": null
   },
   {
+   "id": "cbf:abc:JONATHA CARLOS",
+   "nome": "Jonatha Carlos",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JONATHAN",
+   "nome": "Jonathan",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:abc:LUCAS MARQUES",
    "nome": "Lucas Marques",
    "clube": "abc",
-   "posicao": "LAT",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 67,
    "peso": 2,
@@ -3305,7 +3365,7 @@
    "id": "cbf:abc:LUCAS SAMPAIO",
    "nome": "Lucas Sampaio",
    "clube": "abc",
-   "posicao": "LAT",
+   "posicao": "ZAG",
    "epoca": "atual",
    "forca": 71,
    "peso": 2,
@@ -3316,6 +3376,26 @@
    "nome": "Lucas Souza",
    "clube": "abc",
    "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUIZ FERNANDO",
+   "nome": "Luiz Fernando",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MANOEL",
+   "nome": "Manoel",
+   "clube": "abc",
+   "posicao": "LAT",
    "epoca": "atual",
    "forca": 57,
    "peso": 2,
@@ -3338,6 +3418,26 @@
    "posicao": "ATA",
    "epoca": "atual",
    "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MATHEUS ROCHA",
+   "nome": "Matheus Rocha",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:ORLANDO JUNIOR",
+   "nome": "Orlando Junior",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 56,
    "peso": 2,
    "habilidade": null
   },
@@ -3372,12 +3472,52 @@
    "habilidade": null
   },
   {
+   "id": "cbf:abc:RIKELMI",
+   "nome": "Rikelmi",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:abc:WELLINGTON CARVALHO",
    "nome": "Wellington Carvalho",
    "clube": "abc",
    "posicao": "ZAG",
    "epoca": "atual",
    "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:WELLINGTON REIS",
+   "nome": "Wellington Reis",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:WINDSON",
+   "nome": "Windson",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:YTALO",
+   "nome": "Ytalo",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 60,
    "peso": 2,
    "habilidade": null
   },
@@ -3532,6 +3672,16 @@
    "habilidade": null
   },
   {
+   "id": "cbf:csa:AILTON",
+   "nome": "Ailton",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:csa:BETAO",
    "nome": "Betão",
    "clube": "csa",
@@ -3545,7 +3695,7 @@
    "id": "cbf:csa:BRAYANN",
    "nome": "Brayann",
    "clube": "csa",
-   "posicao": "MEI",
+   "posicao": "ATA",
    "epoca": "atual",
    "forca": 64,
    "peso": 2,
@@ -3625,7 +3775,7 @@
    "id": "cbf:csa:GABRIEL VIEIRA",
    "nome": "Gabriel Vieira",
    "clube": "csa",
-   "posicao": "MEI",
+   "posicao": "ZAG",
    "epoca": "atual",
    "forca": 54,
    "peso": 2,
@@ -3642,10 +3792,20 @@
    "habilidade": null
   },
   {
+   "id": "cbf:csa:IGOR BAHIA",
+   "nome": "Igor Bahia",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 61,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:csa:ISLAN",
    "nome": "Islan",
    "clube": "csa",
-   "posicao": "ZAG",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 65,
    "peso": 2,
@@ -3675,7 +3835,7 @@
    "id": "cbf:csa:LUCAO",
    "nome": "Lucão",
    "clube": "csa",
-   "posicao": "ZAG",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 59,
    "peso": 2,
@@ -3695,7 +3855,7 @@
    "id": "cbf:csa:LUCIANO",
    "nome": "Luciano",
    "clube": "csa",
-   "posicao": "MEI",
+   "posicao": "ATA",
    "epoca": "atual",
    "forca": 56,
    "peso": 2,
@@ -3722,10 +3882,20 @@
    "habilidade": null
   },
   {
+   "id": "cbf:csa:MATHEUS MELO",
+   "nome": "Matheus Melo",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
    "id": "cbf:csa:RAMON",
    "nome": "Ramon",
    "clube": "csa",
-   "posicao": "LAT",
+   "posicao": "ZAG",
    "epoca": "atual",
    "forca": 63,
    "peso": 2,
@@ -3735,7 +3905,7 @@
    "id": "cbf:csa:RIAN",
    "nome": "Rian",
    "clube": "csa",
-   "posicao": "ATA",
+   "posicao": "ZAG",
    "epoca": "atual",
    "forca": 76,
    "peso": 2,
@@ -3745,7 +3915,7 @@
    "id": "cbf:csa:RONALDO MENDES",
    "nome": "Ronaldo Mendes",
    "clube": "csa",
-   "posicao": "ATA",
+   "posicao": "LAT",
    "epoca": "atual",
    "forca": 56,
    "peso": 2,
@@ -3755,7 +3925,7 @@
    "id": "cbf:csa:SILAS",
    "nome": "Silas",
    "clube": "csa",
-   "posicao": "ATA",
+   "posicao": "MEI",
    "epoca": "atual",
    "forca": 63,
    "peso": 2,
