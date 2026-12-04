@@ -1,11 +1,11 @@
 // The shared 3D players' motion: the kicker's run-up (feet planted by IK), wind-up, strike and
 // follow-through, and the keeper's stance, split step and dive timed from the ball
-// (mano-mergulho.js). Pure functions of the clock (no random, no frame dt), so both browsers
+// (mergulho-3d.js). Pure functions of the clock (no random, no frame dt), so both browsers
 // in a match draw the same frame; `calmo` (prefers-reduced-motion) keeps the motion but drops
 // the cartoon extras: squash and stretch, hops, overshoots and the hair lagging behind.
 import * as THREE from "../vendor/three/three.module.js";
 import { alturaDoChao, descansar, GOLEIRO_QUADRIL } from "./boneco-3d.js";
-import { alturaNoVoo, chegaAoChao, relogio } from "./mano-mergulho.js";
+import { alturaNoVoo, chegaAoChao, relogio } from "./mergulho-3d.js";
 
 const prender = (v, lo = 0, hi = 1000) => Math.min(hi, Math.max(lo, v));
 
@@ -145,7 +145,7 @@ export function monotona(pts, fim = 0) {
   };
 }
 
-// Each run-up (mano-visual.js `jeito`; dev, 2026-12-02, from real takers): where he starts
+// Each run-up (visual-jogador.js `jeito`; dev, 2026-12-02, from real takers): where he starts
 // (`dist` m back, `abre` rad off the line through the ball; within ~20° of the kicker camera's
 // middle, as the usual spot), the path's bow (`arco`, m, out to his left), his steps (relative
 // lengths, an even count: the plant is the left foot), how long the run takes (`ms`, squeezed if
@@ -685,7 +685,7 @@ export function goleiroPronto(g, t, tl, H0, { calmo = false } = {}) {
   const sp = entre(t, tA - 60 * lento, tA + 150 * lento);
   const agacha = suave(entre(t, tA + 60 * lento, tA + 220 * lento));
   const rel = (t - tl.t0) / lento;
-  // His own wait (mano-visual.js jeito): swaying side to side, bouncing on his toes, or set
+  // His own wait (visual-jogador.js jeito): swaying side to side, bouncing on his toes, or set
   // still and low; at his own pace. Two waves out of step, so it never ticks like a metronome.
   const jg = g.jeito ?? {};
   const ritmo = jg.ritmo ?? 1;
@@ -747,7 +747,7 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
   const lado = tl.lance.defesa.lado;
   const sx = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
   // The load (a dip and a lean to the side) until takeoff, the flight to full stretch as the
-  // ball arrives (mano-mergulho.js), the fall, the landing.
+  // ball arrives (mergulho-3d.js), the fall, the landing.
   const kc = suave(entre(t, tG - 40 * lento, m.decola));
   const kd = entre(t, m.decola, m.toque);
   const k = suave(kd);

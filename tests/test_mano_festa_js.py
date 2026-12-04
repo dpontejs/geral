@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULO = ROOT / "src/geral/static/geral/mano-festa.js"
+MODULO = ROOT / "src/geral/static/geral/festa-3d.js"
 
 
 def _rodar(corpo: str):

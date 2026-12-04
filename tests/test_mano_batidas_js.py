@@ -181,7 +181,7 @@ def test_replay_goleiro_comeca_na_posicao_inicial():
     # The replay runs the keeper's frames again from before the strike: after the dive, a frame
     # before it must stand him up again, not leave him lying as the dive ended.
     girado, de_pe = _rodar("""
-    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const mg = await import(new URL("./mergulho-3d.js", a3url));
     const g = b3.montarJogador({ camisa: 0xffff00, calcao: 0, meia: 0xffff00, luvas: 0xffffff });
     const tl = {
       t0: 0, tChute: 1500, tGolpe: 2100, antecipa: 320, tArma: 1870, lento: 1, d,
@@ -217,10 +217,10 @@ PES = [(PEITO, "peito"), (PEITO, "bico"), (CHAPA, "chapa"), (CHAPA, "fora")]
 @pytest.mark.parametrize("corrida", CORRIDAS)
 @pytest.mark.parametrize(("chute", "pe"), PES, ids=[p for _, p in PES])
 def test_jeito_nao_muda_o_lance(corrida, chute, pe):
-    """Each run-up and foot (mano-visual.js jeito) is cosmetic (dev, 2026-12-02): the strike
+    """Each run-up and foot (visual-jogador.js jeito) is cosmetic (dev, 2026-12-02): the strike
     keeps its time, the boot meets the ball as it leaves, the keeper's dive keeps its plan."""
     r = _rodar(f"""
-    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const mg = await import(new URL("./mergulho-3d.js", a3url));
     const jeito = {{ corrida: {json.dumps(corrida)}, angulo: 0.2, inclina: 0.08, bracos: 1.3,
       pe: {{ peito: {json.dumps(pe)}, chapa: {json.dumps(pe)} }} }};
     j.jeito = jeito;
@@ -264,10 +264,10 @@ def test_jeito_nao_muda_o_lance(corrida, chute, pe):
 
 @pytest.mark.parametrize("espera", ["balanca", "quica", "firme", None])
 def test_goleiro_espera_do_seu_jeito_sem_salto_e_mergulha_no_mesmo_tempo(espera):
-    """The keeper's wait (mano-visual.js jeito) moves him differently but never jumps a frame,
+    """The keeper's wait (visual-jogador.js jeito) moves him differently but never jumps a frame,
     and the dive keeps its plan: takeoff and full stretch at the same times."""
     r = _rodar(f"""
-    const mg = await import(new URL("./mano-mergulho.js", a3url));
+    const mg = await import(new URL("./mergulho-3d.js", a3url));
     const g = b3.montarJogador({{ camisa: 0xffff00, calcao: 0, meia: 0xffff00, luvas: 0xffffff }});
     g.jeito = {json.dumps(espera)} && {{ espera: {json.dumps(espera)}, bracos: 1.25, ritmo: 1.2,
       fase: 2 }};

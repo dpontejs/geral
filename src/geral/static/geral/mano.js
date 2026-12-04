@@ -6,9 +6,9 @@
 // for the room stays in localStorage (`mano:<id>`).
 import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
 import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
-import { faixaBoa, faixaCavadinha } from "/static/geral/mano-faixa.js";
-import { FESTA_MS } from "/static/geral/mano-festa.js";
-import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/mano-visual.js";
+import { faixaBoa, faixaCavadinha } from "/static/geral/faixa-do-chute.js";
+import { FESTA_MS } from "/static/geral/festa-3d.js";
+import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
@@ -433,7 +433,7 @@ function placar() {
 }
 
 /**
- * The match's stadium (mano-visual.js), the same in both browsers: its shape, sky and crowd,
+ * The match's stadium (visual-jogador.js), the same in both browsers: its shape, sky and crowd,
  * and behind the goal the home fans of one of the two clubs, with their banners.
  */
 function estadio(partida) {
@@ -545,7 +545,7 @@ function telaJogo() {
   placar();
   const fase = est.fase;
   if (fase === "resultado") {
-    // The celebration ends before the next kick begins (mano-camera.js).
+    // The celebration ends before the next kick begins (camera-3d.js).
     cena.proximaEm(est.prazo ? local(est.prazo) : null);
     // The kick just taken: its lance, if the event was lost (a reconnect, a background tab);
     // after a reload, or a reconnect that missed the whole kick, at least the sign, with the

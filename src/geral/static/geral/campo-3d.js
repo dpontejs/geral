@@ -518,7 +518,7 @@ function texturaHalo() {
   return t;
 }
 
-// The stadium of a match (dev, 2026-12-02; mano-visual.js estadioDaPartida picks it): shapes
+// The stadium of a match (dev, 2026-12-02; visual-jogador.js estadioDaPartida picks it): shapes
 // after Brazil's grounds, each a lathed bowl of terraces (the Geral at the bottom, behind a
 // moat), its roof and its lights; the sky; the crowd, with the clubs' colours in it; behind the
 // goal, the home fans' mosaic, big flag or banners, flares, the lamp board, maybe rain. With no
@@ -730,7 +730,7 @@ function cupula(cores) {
 }
 
 /**
- * Build the stadium `cfg` (mano-visual.js estadioDaPartida; {} for the old one) into `cena`.
+ * Build the stadium `cfg` (visual-jogador.js estadioDaPartida; {} for the old one) into `cena`.
  * Returns {grupo, ceu (the sky's lights and fog, for the scene), atualizar(t) (what moves: the
  * flag, the flares, the rain; pure of the clock), descartar()}.
  */

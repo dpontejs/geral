@@ -12,7 +12,7 @@
 // attacker low, as the Mano's kicker; the defender higher and to the side, so his man does not
 // hide the attacker); between duels it rises high behind the run; the finish is the Mano a
 // Mano's (the attacker behind the ball, the defender from inside the goal); then TV's shot of
-// the celebration (mano-camera.js, comemoracao-3d.js). With less motion asked, the camera cuts.
+// the celebration (camera-3d.js, comemoracao-3d.js). With less motion asked, the camera cuts.
 import * as THREE from "../vendor/three/three.module.js";
 import { acimaDoChao, animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
 import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
@@ -50,10 +50,10 @@ import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarV
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { COR, estouro } from "./campo-3d.js";
 import { criarPalco } from "./palco-3d.js";
-import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
-import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
-import { criarFesta, tituloCampeao } from "./mano-festa.js";
-import { planoMergulho } from "./mano-mergulho.js";
+import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./camera-3d.js";
+import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./faixa-do-chute.js";
+import { criarFesta, tituloCampeao } from "./festa-3d.js";
+import { planoMergulho } from "./mergulho-3d.js";
 import { nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
@@ -222,7 +222,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     cam: camAlta(INICIO),
     tremor: 0,
     zoom: 1,
-    tv: null, // {posicao, olhar}: TV's shot of the celebration (mano-camera.js)
+    tv: null, // {posicao, olhar}: TV's shot of the celebration (camera-3d.js)
     seguir: null,
     letreiro: "", // the sign the current moment put up
     animacao: null,
@@ -554,7 +554,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /**
    * The celebration (dev, 2026-12-02: in the goal's replay's place), as the Mano a Mano's: the
    * scorer after a goal, the keeper after a save or a miss (the attacker lamenting), from where
-   * the finish left them (comemoracao-3d.js), on TV's shot (mano-camera.js).
+   * the finish left them (comemoracao-3d.js), on TV's shot (camera-3d.js).
    */
   function comemorarNaCena(t, tl, festa) {
     const res = tl.lance.resultado;
@@ -691,7 +691,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** nomes: [{time, apelido} | name, ...]; series [[bool...], [bool...]] per possession; gols. */
-  // A new score waits for the kick's sign (mano-camera.js): the goal is not on the board
+  // A new score waits for the kick's sign (camera-3d.js): the goal is not on the board
   // while the ball is still in the air. quadro() lets it through.
   let placarPendente = null;
   function placar(dados) {
@@ -1004,7 +1004,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /** Back to the start of a possession: choices, sign and celebration cleared. */
   /**
    * The match's presentation (dev, 2026-12-02), as the Mano a Mano's: `inicio` to `ate`, the
-   * camera flying round the stadium down to the first possession's (mano-camera.js), the board
+   * camera flying round the stadium down to the first possession's (camera-3d.js), the board
    * with both crests, teams and nicknames (`lados`). Less motion asked: no flight, the board.
    */
   function apresentar({ inicio, ate, lados, estadio = "", papel = estado.papel }) {
@@ -1071,7 +1071,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     mostrar,
     apresentar,
     vestir,
-    /** The match's stadium (mano-visual.js estadioDaPartida, plus `faixas`); the same one is kept. */
+    /** The match's stadium (visual-jogador.js estadioDaPartida, plus `faixas`); the same one is kept. */
     estadio: trocarEstadio,
     festejar,
     reiniciar,
