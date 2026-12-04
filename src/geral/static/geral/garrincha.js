@@ -441,7 +441,7 @@ function vestir() {
 function momento() {
   const fase = est.fase;
   const dur = fase === "drible" ? DRIBLE_MS : DUELO_MS;
-  const m = { chave: posseDe(est), papel: papelDaCena(), duelos: est.duelos, bloqueio: est.bloqueio ?? [], fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
+  const m = { chave: posseDe(est), papel: papelDaCena(), duelos: est.duelos, bloqueio: est.bloqueio ?? [], limpo: est.limpo, fase, inicio: est.prazo ? local(est.prazo) - dur : performance.now() };
   if (fase === "resultado") {
     m.chute_em = est.chute_em ? local(est.chute_em) : performance.now();
     m.lance = est.ultimo;

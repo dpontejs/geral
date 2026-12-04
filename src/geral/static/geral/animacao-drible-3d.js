@@ -41,7 +41,7 @@ export const ZAGUEIROS = [
   { x: 0, z: 31 },
   { x: 0, z: 22 },
 ];
-export const MARCA_CHUTE = 16; // z of the ball for the shot
+export const MARCA_CHUTE = 16; // z of the ball for the shot (regras.py COBERTURA is for a ball 16 m out)
 export const ESPERA = 3.2; // m in front of the man where the attacker waits with the ball
 const CONTATO = 1.0; // ms into the duel (×1000) when the feet meet
 const LADO = { esquerda: -1, direita: 1 };
@@ -252,16 +252,21 @@ export function planoDuelo(i, de, { drible, bote, passagem }, finta = "caneta") 
   return { atacante, bola, zagueiro: trajeto(z), quedas, botes, fim, bolaSolta, lados: { s, sb }, pegaBola, finta: s === 0 ? finta : null, alturaBola, toque, matar };
 }
 
-/** The last touches before the shot: from `de` (after the 2nd duel) the ball goes to the spot. */
+/**
+ * After the 2nd duel, a free finish (dev, 2026-12-04: no penalty's spot): from `de` he brakes
+ * with the ball under control a stride ahead (`pe`), at least 2 m short of `marca`, where he
+ * strikes it on the run once both have chosen.
+ */
 export function planoArrumar(de) {
   const marca = { x: lerp(de.x, 0, 0.45), z: MARCA_CHUTE };
-  // the kicker's standing spot of the Mano a Mano: 2.2 m behind the ball, 1.1 m to his left
-  const d = norm({ x: -marca.x, z: -marca.z });
-  const parado = { x: marca.x - d.x * 2.2 - -d.z * 1.1, z: marca.z - d.z * 2.2 - d.x * 1.1 };
-  const atacante = trajeto([{ t: 0, ...de }, { t: ARRUMAR_MS * 0.55, x: lerp(de.x, parado.x, 0.75), z: lerp(de.z, parado.z, 0.8) }, { t: ARRUMAR_MS, ...parado }]);
-  const toque = 520;
-  const bola = trajeto([{ t: 0, x: de.x, z: de.z - 0.5 }, { t: toque, x: lerp(de.x, marca.x, 0.25), z: de.z - 0.5 - (de.z - 0.5 - marca.z) * 0.3 }, { t: ARRUMAR_MS * 0.85, ...marca }, { t: ARRUMAR_MS, ...marca }]);
-  return { atacante, bola, marca, parado };
+  const d = norm({ x: marca.x - de.x, z: marca.z - de.z });
+  const longe = Math.hypot(marca.x - de.x, marca.z - de.z);
+  const atras = Math.max(2.6, longe - 0.8); // where he stops, back from the spot
+  const parado = { x: marca.x - d.x * atras, z: marca.z - d.z * atras };
+  const pe = { x: parado.x + d.x * 0.6, z: parado.z + d.z * 0.6 };
+  const atacante = trajeto([{ t: 0, ...de }, { t: ARRUMAR_MS * 0.6, x: lerp(de.x, parado.x, 0.85), z: lerp(de.z, parado.z, 0.85) }, { t: ARRUMAR_MS, ...parado }]);
+  const bola = trajeto([{ t: 0, x: de.x + d.x * 0.5, z: de.z + d.z * 0.5 }, { t: ARRUMAR_MS * 0.6, x: lerp(de.x, pe.x, 0.85), z: lerp(de.z, pe.z, 0.85) }, { t: ARRUMAR_MS, ...pe }]);
+  return { atacante, bola, marca, parado, pe };
 }
 
 const norm = (v) => {
