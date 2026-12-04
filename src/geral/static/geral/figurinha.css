@@ -141,6 +141,64 @@
 .figurinha .fg-apito small { font: 600 13px var(--body); color: var(--fg-onb); }
 .figurinha .fg-pular { position: absolute; left: 14px; top: 14px; z-index: 5; background: rgba(11, 11, 10, .85); color: var(--fg-onb); font: 800 13px var(--display); letter-spacing: .06em; padding: 6px 10px; border: 1px solid #3a382c; cursor: pointer; }
 
+/* ---- the shop's table (dev, 2026-12-04): the whole table in one screen, no scrolling ---- */
+.figurinha .fg-mesa { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 0 14px; align-items: start; }
+.figurinha .fg-mesa .fg-sala { grid-column: 2; grid-row: 1 / span 2; }
+.figurinha .fg-loja, .figurinha .fg-seu-time { grid-column: 1; }
+.figurinha .fg-loja { position: relative; }
+.figurinha .fg-loja.fg-alvo { outline: 3px dashed #e0533d; outline-offset: -3px; }
+.figurinha .fg-time { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "campo lateral" "campo banco"; align-items: start; }
+.figurinha .fg-time .fg-campo { grid-area: campo; }
+.figurinha .fg-time .fg-lateral { grid-area: lateral; }
+.figurinha .fg-time .fg-banco { grid-area: banco; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; }
+.figurinha .fg-time .fg-banco .rot { width: 100%; text-align: center; }
+.figurinha .fg-oferta { gap: 0; }
+.figurinha .fg-comprar { margin-top: -14px; position: relative; z-index: 2; }
+.figurinha .fg-carta, .figurinha .fg-carta img { user-select: none; -webkit-user-drag: none; }
+.figurinha .fg-campo { min-height: 310px; padding: 18px 8px 12px; }
+.figurinha .fg-lateral .fg-setores { margin-top: 0; }
+.figurinha .fg-lateral .fg-setores > div { grid-template-columns: 34px 1fr 30px; }
+.figurinha .fg-slot { position: relative; }
+.figurinha .fg-vender-aqui { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); z-index: 4; white-space: nowrap; font: 900 13px var(--display); letter-spacing: .06em; background: #e0533d; color: #fff; border: 2px solid #111; padding: 4px 8px; cursor: pointer; box-shadow: 2px 2px 0 #000; }
+.figurinha .fg-vaga.fg-alvo .fg-mini, .figurinha .fg-vaga.fg-alvo .fg-vazia { outline: 4px dashed var(--lamp); outline-offset: 3px; }
+.figurinha .fg-vaga.cheia, .figurinha [data-arrasta-loja] .fg-carta { cursor: grab; }
+.figurinha .fg-vaga.cheia { touch-action: none; }
+.figurinha [data-arrasta-loja] { touch-action: pan-x; }
+.figurinha .fg-fantasma { position: fixed; z-index: 1000; pointer-events: none; opacity: .92; transform: rotate(-4deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
+.figurinha .fg-fantasma .fg-carta { transform-origin: top left; }
+@media (min-width: 641px) {
+  .figurinha .fg-loja .fg-acoes { position: absolute; top: 10px; right: 18px; margin: 0; }
+  .figurinha .fg-loja h2 { padding-right: 360px; }
+  .figurinha .fg-loja h2 small { font-size: 13px; }
+}
+@media (max-width: 1000px) and (min-width: 641px) {
+  .figurinha .fg-mesa { grid-template-columns: minmax(0, 1fr); }
+  .figurinha .fg-mesa .fg-sala { grid-column: 1; grid-row: auto; }
+}
+
+/* ---- who is out watches a match of the round; the shootout's dots ---- */
+.figurinha .fg-assistir { margin: 0 0 10px; }
+.figurinha .fg-assistir .chip { border-color: var(--fg-onb); color: var(--fg-onb); }
+.figurinha .fg-assistir .chip[aria-pressed="true"] { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+.figurinha .fg-bol { font: 900 18px var(--body); color: var(--lamp); letter-spacing: 2px; }
+
+/* ---- the end: the cup in 3D, the champion's team as an album page, the podium ---- */
+.figurinha .fg-fim-tela { display: grid; gap: 14px; max-width: 900px; margin: 0 auto; }
+.figurinha .fg-festa { border: 3px solid var(--ink); }
+.figurinha .fg-fim { max-width: none; }
+.figurinha .fg-lugar { font: 800 20px var(--display); letter-spacing: .04em; margin: 0 0 12px; }
+.figurinha .fg-album { background: #e9dcc0; border: 2px dashed #b9ab8a; padding: 10px 12px 14px; margin-bottom: 14px; }
+.figurinha .fg-album .rot { font: 800 13px var(--display); letter-spacing: .1em; }
+.figurinha .fg-album-cartas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.figurinha .fg-podio { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; align-items: end; text-align: center; }
+.figurinha .fg-podio li { background: var(--ink); color: #F1F5EC; padding: 10px 6px; display: grid; gap: 2px; }
+.figurinha .fg-podio li b { font: 900 26px var(--dots); color: var(--lamp); }
+.figurinha .fg-podio li span { font: 800 17px var(--display); }
+.figurinha .fg-podio li small { font: 600 12px var(--body); color: var(--fg-onb); }
+.figurinha .fg-podio .p1 { order: 2; padding-top: 22px; }
+.figurinha .fg-podio .p2 { order: 1; }
+.figurinha .fg-podio .p3 { order: 3; }
+
 @media (max-width: 640px) {
   .figurinha .fg-placar { gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
   .figurinha .fg-placar .lamp { font-size: 22px; }
@@ -170,4 +228,35 @@
   .figurinha .fg-grade { padding-bottom: 70px; }
   /* the chat's button sits above the shop's bar fixed at the bottom */
   body:has(.figurinha .fg-acoes:not([hidden])) .chat { bottom: 84px; }
+}
+.figurinha .fg-letreiro-festa { top: auto; bottom: 7%; font-size: clamp(22px, 4.2vw, 46px); }
+@media (max-width: 640px) {
+  .figurinha .fg-mesa { grid-template-columns: minmax(0, 1fr); }
+  .figurinha .fg-mesa .fg-sala { grid-column: 1; grid-row: auto; }
+  .figurinha .fg-time { display: flex; flex-direction: column; gap: 10px; }
+  /* the sectors as one line over the pitch: GOL 74 · DEF 60 · MEI 0 · ATA 88 */
+  .figurinha .fg-lateral { order: -1; }
+  .figurinha .fg-lateral .fg-setores { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .figurinha .fg-lateral .fg-setores > div { grid-template-columns: auto auto; justify-content: center; gap: 4px; }
+  .figurinha .fg-lateral .fg-barra, .figurinha .fg-lateral .fg-setores .fine { display: none; }
+  .figurinha .fg-lateral .fg-chips { margin-top: 6px; }
+  .figurinha .fg-vender-aqui { font-size: 11px; padding: 3px 5px; }
+  .figurinha .fg-podio li span { font-size: 14px; }
+}
+@media (min-width: 641px) {
+  /* the table fits 1280 × 800 without scrolling (dev, 2026-12-04) */
+  .figurinha .fg-placar { margin-bottom: 10px; padding: 8px 20px; }
+  .figurinha .fg-mesa .fg-painel { margin-bottom: 10px; padding: 12px 16px 14px; }
+  .figurinha .fg-mesa .fg-painel h2 { margin-bottom: 8px; }
+  .figurinha .fg-lateral .fg-setores { gap: 2px; }
+  .figurinha .fg-lateral .fg-setores .fine { font-size: 12px; line-height: 1.3; }
+  .figurinha .fg-pacote { padding-top: 6px; }
+}
+@media (max-width: 640px) {
+  /* the shop's cards smaller and the coins as a number: the pitch comes up the screen */
+  .figurinha .fg-pacote .fg-carta { zoom: .68; }
+  .figurinha .fg-pacote .fg-comprada { width: 102px; height: 144px; }
+  .figurinha .fg-pacote { gap: 8px; padding-top: 4px; }
+  .figurinha .fg-comprar { font-size: 13px; padding: 5px 8px; margin-top: -10px; }
+  .figurinha .fg-moedas { display: none; }
 }

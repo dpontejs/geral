@@ -170,3 +170,11 @@ def test_ataque_so_com_o_goleiro():
 def test_goleiro_autor_e_quem_chuta():
     r = roteiro(lance(origem="falta", autor="aGOL0"))
     assert carta_de(r, r["chute"]["de"]) == "aGOL0"
+
+
+def test_disputa_de_penaltis_so_batedor_e_goleiro():
+    r = roteiro(lance(origem="penalti", disputa=True, minuto=None))
+    assert ids(r, "ataque") == {"aATA0"} and ids(r, "defesa") == {"bGOL0"}
+    assert r["duracao"] <= 3.3
+    parada = next(e for e in r["bola"] if e["tipo"] == "parada")
+    assert (parada["x"], parada["z"]) == (0, 11)

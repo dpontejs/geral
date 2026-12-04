@@ -403,3 +403,16 @@ def test_penaltis_dao_tempo_a_mais():
     com_ = [{"cobrancas": None}, {"cobrancas": [{}] * 10}]
     assert prazo_da_partida(sem) == PRAZO_PARTIDA
     assert prazo_da_partida(com_) > PRAZO_PARTIDA + timedelta(seconds=10)
+
+
+def test_fim_traz_o_time_do_campeao():
+    s, _, _ = com(2)
+    comecar(s)
+    s._jogadores[1].mesa = s._jogadores[1].mesa.model_copy(update={"time": TIME})
+    s._jogadores[0].vidas = 0
+    s.avancar(T0 + PRAZO_LOJA)
+    s.avancar(T0 + PRAZO_LOJA * 4)
+    foto = s.foto(0, T0 + PRAZO_LOJA * 4)
+    assert foto["fase"] == "fim" and foto["campeao"] == 1
+    assert [e["carta"] for e in foto["time_campeao"]] == [e.carta for e in TIME]
+    assert all(e.carta in foto["cartas"] for e in TIME)

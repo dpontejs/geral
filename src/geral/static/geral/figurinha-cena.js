@@ -7,6 +7,7 @@ import { animarBatedor, animarGoleiro } from "./animacao-3d.js";
 import { correr, marcar } from "./animacao-drible-3d.js";
 import { alvoDoGoleiro, criarBola, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { criarFesta, tituloCampeao } from "./festa-3d.js";
 import { planoMergulho } from "./mergulho-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { visual } from "./visual-jogador.js";
@@ -80,6 +81,32 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     const b = { j, dist: 0 };
     bonecos.set(chave, b);
     return b;
+  }
+
+  // ---- the champion lifts the cup at the end (festa-3d.js, as in the Mano and the Garrincha) ----
+  const festa = criarFesta(THREE, {
+    cena,
+    camera,
+    calmo,
+    descansar,
+    jogador({ papel, time, uniforme: u, visual: v }) {
+      const j = montarJogador({ camisa: 0xffffff, calcao: 0x111111, meia: 0xffffff, luvas: papel === "goleiro" ? 0xffffff : null });
+      sombras.seguir(j);
+      aplicarVisual(j, v);
+      const roupa = uniforme({ time, uniforme: u }, papel);
+      if (roupa) vestirJogador(j, roupa, v?.numero ?? null);
+      return j;
+    },
+  });
+  /** {time: kit slug, uniforme: "casa" | "fora", nome, semente}: the lances stop, the cup goes up. */
+  function festejar({ time, uniforme: u = "casa", nome, semente }) {
+    lista = [];
+    acabou = null;
+    for (const b of bonecos.values()) b.j.grupo.visible = false;
+    bolaObj.bola.visible = false;
+    festa.comecar({ time, uniforme: u, semente, goleiro: `${semente}:goleiro` });
+    letreiroEl.textContent = tituloCampeao(nome);
+    letreiroEl.classList.add("on", "fg-letreiro-festa");
   }
 
   // ---- the lances on the clock ----
@@ -253,7 +280,8 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
 
   function passo(agora) {
     const t0 = (agora - inicio) / 1000;
-    if (lista.length) {
+    if (festa.ativa) festa.aplicar(agora);
+    else if (lista.length) {
       let i = lista.findIndex((it) => t0 >= it.ini && t0 < it.ini + it.roteiro.duracao);
       if (i < 0 && t0 >= lista[lista.length - 1].ini + lista[lista.length - 1].roteiro.duracao) {
         i = lista.length - 1;
@@ -299,8 +327,10 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
   return {
     tocar,
     pular,
+    festejar,
     destruir() {
       acabou = null;
+      festa.parar();
       palco.destruir();
     },
     _interno: { palco, bonecos, lista: () => lista },

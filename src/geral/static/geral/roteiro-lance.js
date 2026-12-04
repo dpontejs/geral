@@ -10,6 +10,7 @@ const MARCA = 11; // the penalty spot
 const AREA = 16.5; // the box's edge
 const PASSE = 17; // m/s of a pass along the ground
 const REACAO = 1.6; // s after the ball arrives: the net, the save, the post
+const REACAO_DISPUTA = 0.9; // a shootout's kicks follow each other quickly
 
 /** A small seeded generator (mulberry32 over a string hash): the same seed, the same lance. */
 export function gerador(semente) {
@@ -93,12 +94,17 @@ export function roteiro(lance, ataque, defesa, cartas, semente) {
   // lance) or the team has nobody else
   const linhaDoAtaque = doAtaque.filter((j) => j.slot !== 0);
   const goleiroDoAtaque = doAtaque.find((j) => j.slot === 0);
-  const atacantes = goleiroDoAtaque && (goleiroDoAtaque.id === lance.autor || !linhaDoAtaque.length) ? doAtaque : linhaDoAtaque;
-  const defensores = emCampo(defesa, cartas, "defesa");
+  let atacantes = goleiroDoAtaque && (goleiroDoAtaque.id === lance.autor || !linhaDoAtaque.length) ? doAtaque : linhaDoAtaque;
+  let defensores = emCampo(defesa, cartas, "defesa");
   // the keeper: slot 0's card, whatever its position; an empty slot 0: the first defender goes back
   const goleiro = defensores.find((j) => j.slot === 0) ?? defensores[0] ?? null;
-  const linha = defensores.filter((j) => j !== goleiro);
   const autor = atacantes.find((j) => j.id === lance.autor) ?? atacantes.find((j) => j.carta.posicao === "ATA") ?? atacantes[0] ?? null;
+  if (lance.disputa) {
+    // a shootout's kick: the others wait at the centre circle, out of the picture
+    atacantes = autor ? [autor] : [];
+    defensores = goleiro ? [goleiro] : [];
+  }
+  const linha = defensores.filter((j) => j !== goleiro);
   const posA = postosDoAtaque(atacantes, rnd);
   const posD = postosDaDefesa(linha, rnd);
   const quadros = {}; // id -> [[t, x, z]]
@@ -190,7 +196,7 @@ export function roteiro(lance, ataque, defesa, cartas, semente) {
     resultado: lance.tipo,
     minuto: lance.minuto,
     autor: autor?.id ?? null,
-    duracao: r3(tChute + durChute + REACAO),
+    duracao: r3(tChute + durChute + (lance.disputa ? REACAO_DISPUTA : REACAO)),
     jogadores,
     bola: bola.map((e) => ({ ...e, t: r3(e.t) })),
     chute: { de, t: r3(tChute), alvo: fim.alvo, dur: r3(durChute), curva },

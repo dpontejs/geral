@@ -38,7 +38,7 @@ PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
 BOTS_SOZINHO = 3
-POR_COBRANCA = timedelta(seconds=1.6)  # each kick of a shootout on screen
+POR_COBRANCA = timedelta(seconds=3.2)  # each kick of a shootout on screen
 
 
 def prazo_da_partida(resultados: list[dict]) -> timedelta:
@@ -504,6 +504,10 @@ class Sala:
         ids = {c for c in eu.mesa.loja if c} | {e.carta for e in eu.mesa.time + eu.mesa.banco if e}
         for r in self._resultados:
             ids |= {e["carta"] for t in r["times"] for e in t if e}
+        campeao = None
+        if self._fase == "fim" and self._campeao is not None:
+            campeao = self._jogadores[self._campeao].mesa.time
+            ids |= {e.carta for e in campeao if e}
         return {
             "seq": self._seq,
             "voce": jogador,
@@ -533,6 +537,7 @@ class Sala:
             "cartas": self._cartas(ids),
             "resultados": self._resultados if self._fase in ("partida", "fim") else [],
             "campeao": self._campeao,
+            "time_campeao": [e.model_dump() if e else None for e in campeao] if campeao else None,
             "sumula": f"{self.id}-{self._partida}" if self._fase == "fim" else None,
         }
 

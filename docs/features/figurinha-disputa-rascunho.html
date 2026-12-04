@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/src/geral/static/geral/jogos.css">
+<link rel="stylesheet" href="/src/geral/static/geral/mano.css">
+<link rel="stylesheet" href="/src/geral/static/geral/figurinha.css">
+<style>body{margin:0;background:#000} #cena{width:1280px;height:720px;position:relative}</style>
+</head><body class="figurinha"><div id="cena"></div>
+<script type="module">
+import { criarCena } from "/src/geral/static/geral/figurinha-cena.js";
+import { roteiro } from "/src/geral/static/geral/roteiro-lance.js";
+const c = (id, posicao) => ({ id, nome: id, clube: "flamengo", posicao, epoca: "atual", forca: 70 });
+const cartas = Object.fromEntries([c("aGOL", "GOL"), c("aATA", "ATA"), c("aMEI", "MEI"), c("bGOL", "GOL"), c("bATA", "ATA"), c("bZAG", "ZAG")].map((x) => [x.id, x]));
+const A = ["aGOL", "aATA", "aMEI", null, null].map((x) => x && { carta: x, estrelas: 1 });
+const B = ["bGOL", "bATA", "bZAG", null, null].map((x) => x && { carta: x, estrelas: 1 });
+const kicks = [[0, "aATA", "gol"], [1, "bATA", "defesa"], [0, "aMEI", "trave"], [1, "bZAG", "gol"]];
+const itens = kicks.map(([t, autor, tipo], i) => {
+  const lance = { minuto: null, time: t, tipo, origem: "penalti", autor, goleiro: t ? "aGOL" : "bGOL", habilidade: null, disputa: true };
+  const [at, de] = t === 0 ? [A, B] : [B, A];
+  return { roteiro: roteiro(lance, at, de, cartas, `d:${i}`), kits: { ataque: t ? ["vasco", "casa"] : ["flamengo", "casa"], defesa: t ? ["flamengo", "casa"] : ["vasco", "casa"] }, lance };
+});
+const cena = criarCena(document.getElementById("cena"));
+cena.tocar(itens, { desde: performance.now(), cartas });
+window.__dur = itens.map((i) => i.roteiro.duracao);
+window.__pronto = true;
+</script></body></html>
