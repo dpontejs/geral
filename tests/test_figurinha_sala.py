@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from figurinha_fake import baralho
 
+from geral.games.figurinha.forca import BASE_DO_CLUBE
 from geral.games.figurinha.mesa import Escalado
 from geral.games.figurinha.sala import MAX_JOGADORES, PRAZO_LOJA, PRAZO_PARTIDA, Sala
 from geral.games.salas import ErroSala
@@ -287,3 +288,45 @@ def test_foto_diz_quem_e_o_anfitriao():
     assert s.foto(2, T0)["anfitriao"] == 0
     acao(s, 0, tipo="sair")
     assert s.foto(2, T0)["anfitriao"] == 1
+
+
+def test_camisas_diferentes_ate_acabar():
+    s, _, _ = com(8)
+    camisas = [j["camisa"] for j in s.foto(0, T0)["jogadores"]]
+    assert len(set(camisas[:6])) == 6  # the six clubs first
+    assert set(camisas) <= set(BASE_DO_CLUBE)
+
+
+def test_bots_tem_camisa():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    camisas = [j["camisa"] for j in s.foto(0, T0)["jogadores"]]
+    assert len(set(camisas)) == 4
+
+
+def test_resultado_traz_as_camisas():
+    s, _, _ = com(2)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0)
+    r = foto["resultados"][0]
+    camisa = {i: j["camisa"] for i, j in enumerate(foto["jogadores"])}
+    assert r["camisas"] == [[camisa[r["a"]], "casa"], [camisa[r["b"]], "casa"]]
+
+
+def test_mesma_camisa_no_jogo_vira_fora():
+    s, _, _ = com(2)
+    s._jogadores[1].camisa = s._jogadores[0].camisa
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    r = s.foto(0, T0)["resultados"][0]
+    assert r["camisas"][0][0] == r["camisas"][1][0] and r["camisas"][1][1] == "fora"
+
+
+def test_fantasma_tem_camisa():
+    s, _, _ = com(3)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    contra = next(r for r in s.foto(0, T0)["resultados"] if r["fantasma"])
+    assert contra["camisas"][1][0] in BASE_DO_CLUBE
+    assert contra["camisas"][1][0] != contra["camisas"][0][0]

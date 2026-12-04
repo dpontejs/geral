@@ -19,6 +19,7 @@ from typing import Literal
 
 from geral.games.figurinha import mesa as m
 from geral.games.figurinha.bot import jogar_loja
+from geral.games.figurinha.forca import BASE_DO_CLUBE
 from geral.games.figurinha.mesa import Escalado, JogadaInvalida, Mesa, nova_mesa
 from geral.games.figurinha.modelos import Baralho
 from geral.games.figurinha.partida import simular
@@ -48,6 +49,7 @@ class _Jogador:
     apelido: str
     token: str | None  # bots have none
     nivel: Nivel | None  # a bot's level
+    camisa: str = ""  # the club whose kit this player's whole team wears on the 3D pitch
     mesa: Mesa = field(default_factory=nova_mesa)
     vidas: int = VIDAS
     saldo: int = 0
@@ -111,14 +113,26 @@ class Sala:
             raise ErroSala(409, "room is full")
         apelido = validar_apelido(apelido, [j.apelido for j in self._jogadores])
         token = secrets.token_urlsafe(16)
-        jogador = _Jogador(len(self._jogadores), apelido, token, None, desde=agora)
+        jogador = _Jogador(len(self._jogadores), apelido, token, None, self._camisa(), desde=agora)
         self._jogadores.append(jogador)
         self._tokens[token] = jogador.id
         if self._nivel is not None:  # alone: three bots, and the first shop at once
             for nome in NOMES_BOT[:BOTS_SOZINHO]:
-                self._jogadores.append(_Jogador(len(self._jogadores), nome, None, self._nivel))
+                camisa = self._camisa()
+                self._jogadores.append(
+                    _Jogador(len(self._jogadores), nome, None, self._nivel, camisa)
+                )
             return jogador.id, token, self._nova_loja(agora)
         return jogador.id, token, self._estados(agora)
+
+    def _camisa(self, evitar: str = "") -> str:
+        """A club's kit for a new seat (dev, 2026-12-04: one kit per team): a club nobody wears
+        yet, drawn; all taken, any club but `evitar`."""
+        usadas = {j.camisa for j in self._jogadores} | {evitar}
+        livres = [c for c in BASE_DO_CLUBE if c not in usadas] or [
+            c for c in BASE_DO_CLUBE if c != evitar
+        ]
+        return self._rng.choice(livres)
 
     def pedir(
         self, apelido: str, agora: datetime, time: str | None = None
@@ -336,11 +350,14 @@ class Sala:
             self._jogadores[a].saldo += gols
             if b is not None:
                 self._jogadores[b].saldo -= gols
+            casa = self._jogadores[a].camisa
+            fora = self._camisa(evitar=casa) if b is None else self._jogadores[b].camisa
             resultados.append(
                 {
                     "a": a,
                     "b": b,
                     "fantasma": b is None,
+                    "camisas": [[casa, "casa"], [fora, "fora" if fora == casa else "casa"]],
                     "times": [[e.model_dump() if e else None for e in t] for t in times],
                     **partida.model_dump(),
                 }
@@ -474,6 +491,7 @@ class Sala:
                     "vidas": j.vidas,
                     "saldo": j.saldo,
                     "pronto": j.pronto,
+                    "camisa": j.camisa,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and j.token not in self._tokens,
                 }
