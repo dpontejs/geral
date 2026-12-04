@@ -100,6 +100,15 @@ export function camEspectador(a) {
   const hfov = Math.min(60, Math.max(22, (2 * Math.atan(16 / longe) * 180) / Math.PI));
   return { pos: [...ASSENTO], olha: [a.x * 0.7, 0.8, a.z], hfov };
 }
+/**
+ * The attacker's camera on the free finish (dev, 2026-12-04): higher and further back than the
+ * penalty's, behind the ball `b` he runs onto, so he, the ball ahead of him and the goal are in.
+ */
+export function camConducao(b) {
+  const n = Math.hypot(b.x, b.z) || 1;
+  const d = { x: -b.x / n, z: -b.z / n };
+  return { pos: [b.x - d.x * 9 - d.z * 0.8, 4.2, b.z - d.z * 9 + d.x * 0.8], olha: [b.x * 0.4, 0.2, b.z * 0.35], hfov: 60 };
+}
 /** The finish, as the Mano a Mano: behind the ball, inside the goal, or from the stands. */
 export function camFinal(papel, b) {
   if (papel === "espectador") return { pos: [...ASSENTO], olha: [b.x * 0.5, 0.2, b.z * 0.55], hfov: 60 };
@@ -562,7 +571,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       const b = a.bola(rel);
       porBolaNoChao(b, Math.PI, percorrido(a.bola, 0, rel));
       goleiroParado(t);
-      const fim = camFinal(estado.papel, a.marca);
+      // (the attacker's camera behind the ball at his feet: he runs onto it from there)
+      const fim = estado.papel === "atacante" ? camConducao(a.pe) : camFinal(estado.papel, a.marca);
       const alta = camAlta(p, estado.papel);
       if (estado.papel === "espectador") estado.cam = misturar(camEspectador(p), fim, calmo ? 1 : suave(entre(rel, 200, ARRUMAR_MS + 300)));
       else if (estado.papel === "atacante") estado.cam = misturar(alta, fim, calmo ? 1 : suave(entre(rel, 200, ARRUMAR_MS + 300)));
@@ -618,6 +628,11 @@ export function criarCena(el, { papel = "atacante" } = {}) {
       lance: m.lance,
       lento: 1,
       d,
+      // the free finish (animacao-3d.js FINALIZACOES): from where he stopped with the ball at
+      // his feet (`pe`), pushed on and struck as he runs onto it at the spot
+      conjunto: "livre",
+      limpo: m.limpo !== false,
+      pe: a.pe,
       inicio: new THREE.Vector3(a.parado.x, atacante.quadril, a.parado.z),
       plantio: bolaEm.clone().addScaledVector(d, -0.14).addScaledVector(direita, -0.1),
       voo,
@@ -674,11 +689,18 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   function chutar(tAgora) {
     const tl = estado.tl;
     const t = tAgora;
-    estado.cam = camFinal(estado.papel, tl.bolaEm);
+    // the attacker's camera rides along behind the ball he pushes on, to the spot
+    const conduz = tl.pe ? 1 - (1 - entre(t, tl.t0 + 120, tl.tGolpe - 30)) ** 2 : 1;
+    const segue = tl.pe ? { x: lerp(tl.pe.x, tl.bolaEm.x, conduz), z: lerp(tl.pe.z, tl.bolaEm.z, conduz) } : tl.bolaEm;
+    estado.cam = estado.papel === "atacante" ? camConducao(segue) : camFinal(estado.papel, tl.bolaEm);
     estado.seguir = null;
     animarBatedor(atacante, tempoDoBatedor(t, tl.tGolpe, { calmo }), tl, { calmo }); // with the hit-stop
     moverGoleiro(t, tl);
     const pose = porBola(bolaObj, t, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
+    if (pose.fase === "antes" && tl.pe) {
+      // the push from his feet, rolling on and slowing, at the spot as the boot comes through
+      porBolaNoChao(segue, Math.atan2(tl.d.x, tl.d.z), Math.hypot(segue.x - tl.pe.x, segue.z - tl.pe.z));
+    }
     if (pose.fase !== "antes") {
       const kf = entre(t, tl.tGolpe, tl.tGolpe + 170);
       estouroChute.visible = kf < 1;

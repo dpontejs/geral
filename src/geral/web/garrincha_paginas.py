@@ -24,6 +24,9 @@ REGRAS = [
     "zagueiro aperta quem vai pro lado, mas rouba a finta. Contra qualquer bote, a finta passa.",
     "Passou pelos dois, é o chute: mire no gol e pare a barra na faixa acesa, enquanto quem "
     "defende escolhe o lado do goleiro. Chegou limpo nos dois duelos, a faixa fica maior.",
+    "Na frente do gol fica um zagueiro: chute na direção dele é bloqueado, a não ser que passe "
+    "por cima. Chegou apertado em algum duelo (zagueiro de pé contra o drible pro lado), são "
+    "dois zagueiros.",
     "Cinco posses para cada um, alternando; empatou, alternadas até um marcar e o outro não. "
     "Cada partida tem a sua súmula, no seu link.",
 ]

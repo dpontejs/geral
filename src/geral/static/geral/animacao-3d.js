@@ -111,6 +111,17 @@ export function tipoDeBatida(chute) {
 }
 
 /**
+ * The Garrincha's free finish (dev, 2026-12-04: its own set, not the penalty's), struck on the
+ * run from the chute the server sends: pressed (not `limpo` past the men), a quick toe-poke; hit
+ * hard or aimed high, the laces with all of him (bomba); else placed with the inside (colocada).
+ */
+export function tipoDaFinalizacao(chute, limpo = true) {
+  if (limpo === false) return "bico";
+  if (!chute) return "bomba";
+  return (chute.barra ?? 500) >= 560 || (chute.alvo?.[1] ?? 0) >= 600 ? "bomba" : "colocada";
+}
+
+/**
  * A monotone curve through the keyframes `pts` ([[k, h], ...], k and h rising or flat): smooth
  * (Fritsch-Carlson cubic), from rest at the first and to rest at the last, never overshooting
  * a flat stretch (he stops on the spot, he never steps back).
@@ -165,6 +176,10 @@ const CORRIDA = {
   rene: { dist: 2.1, abre: 0.28, passos: [0.45, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.55, 0.8], ms: 1900, perfil: [[0, 0], [0.08, 0.05], [0.9, 0.93], [1, 1]], inclina: -0.05, bracos: 0.5 },
 };
 const corridaDe = (j) => CORRIDA[j?.jeito?.corrida] ?? null;
+// The free finish's run (the Garrincha): from the ball at his feet, a push and quick strides
+// onto it, leaning in, the arms pumping; his own run-up (jeito) is for penalties.
+const CONDUCAO = { passos: [0.8, 0.95, 1, 1.05, 1.1, 1.25], ms: 1500, inclina: 0.12, bracos: 1.15 };
+const estiloDe = (tl, j) => (tl.conjunto === "livre" ? CONDUCAO : corridaDe(j));
 
 /**
  * Where a kicker with the run-up `jeito` stands before a penalty at `bola` towards `d` (the
@@ -195,7 +210,7 @@ const olhando = (estilo, k) => Math.max(0, ...(estilo?.olha ?? []).map(([a, b]) 
 /** The run's footprints, from where he stands to the plant (once per kick). */
 function planoCorrida(tl, j) {
   if (tl.plano) return tl.plano;
-  const estilo = corridaDe(j) ?? { passos: PASSOS };
+  const estilo = estiloDe(tl, j) ?? { passos: PASSOS };
   const esc = j.grupo.scale.x;
   // The run's times (all known when the kick starts): it ends with the plant foot landing PISA
   // before the strike expected (`tPrevisto`; a late result never brings it earlier).
@@ -204,10 +219,10 @@ function planoCorrida(tl, j) {
   const tPrevisto = tl.tPrevisto ?? tl.tChute + PISA * lento;
   const tFim = tPrevisto - PISA * lento;
   // (a run-up longer than the kick leaves is squeezed into it, never cut)
-  const tIni = Math.max(tAnt, tFim - (corridaDe(j) ? estilo.ms * lento : tl.tChute - tAnt));
+  const tIni = Math.max(tAnt, tFim - (estiloDe(tl, j) ? estilo.ms * lento : tl.tChute - tAnt));
   // He lands the plant still moving (EMBALO) and the hip carries on, braking to the strike: the
   // run is that much shorter, so at the strike the hip is where it always was.
-  const fimDaCorrida = (1 - progressoCorrida(1 - 1e-3, corridaDe(j))) / 1e-3; // its last slope (distance per run time)
+  const fimDaCorrida = (1 - progressoCorrida(1 - 1e-3, estiloDe(tl, j))) / 1e-3; // its last slope (distance per run time)
   const sobra = (fimDaCorrida * (tFim - tIni) ** -1 * (tPrevisto - tFim)) / 2; // the carry, as a part of the run
   const S = tl.inicio.clone().setY(0);
   // (it ends where the wind-up leaned back to, towards the goal whatever the angle he came
@@ -385,6 +400,32 @@ const BATIDAS = {
 };
 
 /**
+ * The free finish's strikes (tipoDaFinalizacao): the penalty's swings, struck at a run: leaning
+ * further into the ball, and the follow-through carrying him on a long step past it, not
+ * stopping on the spot.
+ */
+const FINALIZACOES = {
+  bomba: {
+    ...BATIDAS.peito,
+    golpe: { ...BATIDAS.peito.golpe, inclina: 0.4, avanca: 0.2 },
+    depois: { ...BATIDAS.peito.depois, inclina: 0.28, avanca: 1.4 },
+    passo: 1.3, pulo: 0.2,
+  },
+  colocada: {
+    ...BATIDAS.chapa,
+    golpe: { ...BATIDAS.chapa.golpe, inclina: 0.14, avanca: 0.14 },
+    depois: { ...BATIDAS.chapa.depois, inclina: 0.12, avanca: 1.0 },
+    passo: 1.0, pulo: 0.05,
+  },
+  bico: {
+    ...BATIDAS.bico,
+    golpe: { ...BATIDAS.bico.golpe, inclina: 0.3, avanca: 0.12 },
+    depois: { ...BATIDAS.bico.depois, inclina: 0.2, avanca: 1.1 },
+    passo: 1.1, pulo: 0.12,
+  },
+};
+
+/**
  * The kicker's pose at `t` (ms) of the kick `tl`, pure: where the hip and the feet go, the body
  * (`c`: lean, roll, the hips' turn, the arms...), the kicking leg's own pose over the IK.
  * animarBatedor samples it a beat late for the chest, the arms and the head (overlap).
@@ -397,7 +438,7 @@ function poseDoBatedor(b, t, tl, ef) {
   // The run's times (planoCorrida). The leg cocks on the last stride. A late result holds the
   // wind-up at its top (dev, 2026-12-02: no standing by the ball).
   const { tIni, tFim, tPrevisto } = pl;
-  const estilo = corridaDe(b);
+  const estilo = estiloDe(tl, b);
   const jeito = b.jeito ?? {};
   tl.tArmaFixo = tFim - ARMA * lento; // (the keeper's split step goes with it)
   const kCorrida = (tt) => progressoCorrida(entre(tt, tIni, tFim), estilo);
@@ -454,8 +495,10 @@ function poseDoBatedor(b, t, tl, ef) {
   c.baixa += ef * (estilo?.pulo ? 0.11 : 0.075) * pousa;
   c.inclina += 0.12 * pousa;
   // The strike, once the shot is known (live, only a moment before it: its wind-up blends in).
-  const tipo = tipoDeBatida(tl.lance?.chute);
-  const B = BATIDAS[jeito.pe?.[tipo] ?? tipo]; // his own foot within the server's strike
+  // (two sets: the penalty's, with his own foot within the server's strike; the free finish's)
+  const livre = tl.conjunto === "livre";
+  const tipo = livre ? tipoDaFinalizacao(tl.lance?.chute, tl.limpo) : tipoDeBatida(tl.lance?.chute);
+  const B = livre ? FINALIZACOES[tipo] : BATIDAS[jeito.pe?.[tipo] ?? tipo];
   const wTipo = !tl.lance ? 0 : tl.tTipo == null ? 1 : suave(entre(t, tl.tTipo, tl.tTipo + 120 * lento));
   const armado0 = mistura(ARMADO, B.armado, wTipo);
   const tArma = tl.tArmaFixo ?? Infinity;

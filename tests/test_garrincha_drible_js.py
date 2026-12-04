@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DRIBLE = (ROOT / "src/geral/static/geral/animacao-drible-3d.js").as_uri()
 CENA = (ROOT / "src/geral/static/geral/garrincha-cena.js").as_uri()
+A3 = (ROOT / "src/geral/static/geral/animacao-3d.js").as_uri()
 
 
 def _rodar(corpo: str):
@@ -17,6 +18,7 @@ def _rodar(corpo: str):
     assert node, "node is needed to run the page's module (GitHub's runners have it)"
     script = (
         f"import * as m from {json.dumps(DRIBLE)};import * as c from {json.dumps(CENA)};"
+        f"import * as a3 from {json.dumps(A3)};"
         f"console.log(JSON.stringify({corpo}));"
     )
     feito = subprocess.run(
@@ -106,11 +108,16 @@ def test_roteiro_encadeia_chegadas_duelos_e_o_chute():
         " const r = c.roteiro([limpo, limpo]);"
         " return { d1: r.planos[0].fim, c2: r.chegadas[1].atacante(0), d2: r.planos[1].fim,"
         " a: r.arrumar.atacante(0), marca: r.arrumar.marca, bola: r.arrumar.bola(m.ARRUMAR_MS),"
+        " parado: r.arrumar.atacante(m.ARRUMAR_MS),"
         " sem: c.roteiro([]).arrumar }; })()"
     )
     assert _dist(r["d1"], r["c2"]) < 1e-9
     assert _dist(r["d2"], r["a"]) < 1e-9
-    assert r["marca"]["z"] == 16 and _dist(r["bola"], r["marca"]) < 1e-9
+    # a free finish (dev, 2026-12-04): the ball under control at his feet, a stride ahead of him,
+    # short of the spot it is struck on as he runs onto it
+    assert r["marca"]["z"] == 16
+    assert 0.4 < _dist(r["bola"], r["parado"]) < 0.8
+    assert r["parado"]["z"] > r["bola"]["z"] > r["marca"]["z"] + 1.5
     assert r["sem"] is None
 
 
@@ -287,3 +294,24 @@ def test_espectador_fica_sentado_atras_do_gol_e_aproxima_o_lance_longe():
     assert longe["hfov"] < perto["hfov"]  # far off: the binoculars
     final = _rodar("c.camFinal('espectador', {x: 0, z: 11})")
     assert final["pos"] == longe["pos"]  # the finish from the same seat
+
+
+@pytest.mark.parametrize(
+    ("chute", "limpo", "batida"),
+    [
+        ({"alvo": [200, 300], "barra": 700}, True, "bomba"),  # hit hard
+        ({"alvo": [500, 800], "barra": 500}, True, "bomba"),  # aimed high
+        ({"alvo": [150, 200], "barra": 500}, True, "colocada"),  # low, placed
+        ({"alvo": [150, 200], "barra": 700}, False, "bico"),  # pressed: a quick toe-poke
+    ],
+)
+def test_finalizacao_livre_pela_escolha_do_chute(chute, limpo, batida):
+    feito = _rodar(f"a3.tipoDaFinalizacao({json.dumps(chute)}, {json.dumps(limpo)})")
+    assert feito == batida
+
+
+def test_camera_da_conducao_mais_alta_e_mais_atras_que_a_do_penalti():
+    b = "{x: 1, z: 17.8}"
+    conduz, penalti = _rodar(f"[c.camConducao({b}), c.camFinal('atacante', {b})]")
+    assert conduz["pos"][1] > penalti["pos"][1]  # higher
+    assert conduz["pos"][2] > penalti["pos"][2]  # further back (the goal is at z = 0)
