@@ -54,6 +54,13 @@ class AcaoRecusar(_ComToken):
     jogador: int
 
 
+class AcaoAssistir(_ComToken):
+    """A match on, from the stands (docs/features/espectador.md); None: back to the bracket."""
+
+    tipo: Literal["assistir"]
+    confronto: str | None = Field(default=None, max_length=32)
+
+
 Acao = Annotated[
     AcaoComecar
     | AcaoTrocarTime
@@ -64,7 +71,8 @@ Acao = Annotated[
     | AcaoRevanche
     | AcaoChute
     | AcaoDefesa
-    | AcaoChat,
+    | AcaoChat
+    | AcaoAssistir,
     Field(discriminator="tipo"),
 ]
 

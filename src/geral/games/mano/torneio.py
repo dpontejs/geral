@@ -136,6 +136,9 @@ class Torneio:
         self._proxima_em: datetime | None = None
         self._fecha_em: datetime | None = None  # after the final, the room waits this long
         self._ultima_chave: dict | None = None
+        # who watches which match from the stands (docs/features/espectador.md): their own
+        # match over, or never in this phase; the final opens by itself
+        self._assistindo: dict[int, str] = {}
 
     # --- quem está ---
 
@@ -235,6 +238,7 @@ class Torneio:
             "sair": self._sair,
             "aceitar": self._aceitar,
             "recusar": self._recusar,
+            "assistir": self._assistir,
         }
         tipo = acao.get("tipo")
         dados = {k: v for k, v in acao.items() if k != "tipo"}
@@ -250,6 +254,27 @@ class Torneio:
             eventos = self._repassar(c, c.sala.agir(c.ids.index(jogador), acao, agora), agora)
         j.ultima_acao = agora
         return eventos + self._depois(agora)
+
+    def _assistir(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        """A match on, from the stands; `confronto: None` goes back to the bracket."""
+        alvo = dados.get("confronto")
+        if alvo is None:
+            self._assistindo.pop(jogador, None)
+            return [self._estado(jogador, agora)]
+        if self._jogando(jogador) is not None:
+            raise ErroSala(409, "playing now")
+        c = next((c for c in self._atuais() if c.id == alvo), None)
+        if c is None or c.sala is None or c.resultado() is not None:
+            raise ErroSala(409, "no such match on")
+        self._assistindo[jogador] = c.id
+        return [self._estado(jogador, agora)]
+
+    def _assistido(self, jogador: int) -> _Confronto | None:
+        """The match this one watches, while not playing one of their own."""
+        alvo = self._assistindo.get(jogador)
+        if alvo is None or self._jogando(jogador) is not None:
+            return None
+        return next((c for c in self._atuais() if c.id == alvo and c.sala is not None), None)
 
     def _comecar(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
         if self._fase != "inscricoes":
@@ -417,6 +442,12 @@ class Torneio:
             c = _Confronto(f"{self.id}-{fase[0]}{n}", fase, par)
             self._confrontos.append(c)
             eventos += self._abrir(c, agora)
+        self._assistindo.clear()  # a new phase: back to the bracket
+        final = self._confrontos[-1]
+        if fase == "final" and final.sala is not None:  # the final opens by itself
+            for j in self._inscritos():
+                if j.id not in final.ids:
+                    self._assistindo[j.id] = final.id
         # who is not playing now sees the bracket (the ones playing see their match)
         return eventos + [self._estado(j.id, agora) for j in self._inscritos()]
 
@@ -561,11 +592,13 @@ class Torneio:
                 "publica": self.publica,
             }
         c = self._confronto_de(jogador)
-        base = (
-            c.sala.foto(c.ids.index(jogador), agora)
-            if c is not None and c.sala is not None
-            else {"fase": "torneio", "agora": agora.isoformat()}
-        )
+        if (vendo := self._assistido(jogador)) is not None:
+            assert vendo.sala is not None
+            base = {**vendo.sala.projecao(agora), "assistindo": vendo.id}
+        elif c is not None and c.sala is not None:
+            base = c.sala.foto(c.ids.index(jogador), agora)
+        else:
+            base = {"fase": "torneio", "agora": agora.isoformat()}
         return {
             **base,
             "seq": self._seq,
@@ -581,15 +614,19 @@ class Torneio:
         }
 
     def _repassar(self, c: _Confronto, eventos: list[Evento], agora: datetime) -> list[Evento]:
-        """A match's events as the tournament's: to its people only, with the tournament's seq."""
+        """A match's events as the tournament's, with the tournament's seq: to its people, and
+        what is everyone's to who watches it (a new photo of theirs with each change)."""
         saida = []
+        vendo = [j for j in self._assistindo if (v := self._assistido(j)) is not None and v is c]
+        pessoas = [i for i in c.ids if not self._jogadores[i].bot]
         for e in eventos:
-            pessoas = [i for i in c.ids if not self._jogadores[i].bot]
-            for alvo in pessoas if e.para is None else [c.ids[e.para]]:
+            for alvo in pessoas + vendo if e.para is None else [c.ids[e.para]]:
                 if e.tipo == "estado":
                     saida.append(self._estado(alvo, agora))
                 else:
                     saida.append(self._evento(e.tipo, e.dados, para=alvo))
+        if any(e.tipo == "estado" for e in eventos):  # the room's photos are each player's
+            saida += [self._estado(j, agora) for j in vendo]
         return saida
 
     def _estado(self, jogador: int, agora: datetime) -> Evento:

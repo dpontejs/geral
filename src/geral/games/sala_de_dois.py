@@ -782,6 +782,10 @@ class SalaDeDois:
                 "agora": agora.isoformat(),
                 "publica": self.publica,
             }
+        return self.projecao(agora)
+
+    def projecao(self, agora: datetime) -> dict:
+        """The room as the stands see it (also the tournament's, for who watches a match)."""
         foto = self.foto(0, agora)  # player 0 always exists; its own part is wiped below
         return {
             **foto,

@@ -226,3 +226,17 @@ async def test_campeoes_por_apelido_e_por_time_sem_bots(tmp_path):
                 {"time": "csa", "nome": "CSA", "titulos": 2},
             ],
         }
+
+
+@assincrono
+async def test_assistir_pela_api_so_quem_nao_joga(tmp_path):
+    async with mesa(tmp_path) as m:
+        torneio, tokens = await tres(m)
+        await m.post(f"/salas/{torneio}/acao", token=tokens[0], tipo="comecar")
+        acao = f"/salas/{torneio}/acao"
+        m.relogio.andar(0.5)  # past the rate limit
+        jogando = await m.post(acao, token=tokens[0], tipo="assistir", confronto=f"{torneio}-s1")
+        assert jogando.status_code == 409  # everyone plays a semi
+        m.relogio.andar(0.5)
+        voltar = await m.post(acao, token=tokens[0], tipo="assistir", confronto=None)
+        assert voltar.status_code == 204

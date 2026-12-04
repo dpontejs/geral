@@ -340,7 +340,8 @@ def test_quem_caiu_ve_a_chave_e_quem_passou_joga():
     copa.agir(humanos(segundo)[1], "sair")
     copa.andar(PROXIMA_FASE.total_seconds())
     assert copa.torneio.esta(caiu)
-    assert copa.torneio.foto(caiu, copa.agora)["fase"] == "torneio"
+    visto = copa.torneio.foto(caiu, copa.agora)  # the final opens by itself in the stands
+    assert visto["espectador"] is True and visto["torneio"]["fase"] == "final"
     assert copa.torneio.foto(humanos(primeiro)[0], copa.agora)["fase"] == "escolha"
 
 
@@ -507,3 +508,65 @@ def test_campeao_com_id_zero_aparece_na_chave():
     else:
         raise AssertionError("no seed where 0 wins")
     assert copa.chave()["campeao"]["jogador"] == 0
+
+
+# --- arquibancada (docs/features/espectador.md, 4c) ---
+
+
+def test_quem_caiu_assiste_um_jogo_vivo_sem_ver_escolha():
+    copa = comecada(4)
+    primeiro, segundo = copa.jogos()
+    caiu = humanos(primeiro)[1]
+    derrubar(copa, [caiu])  # lost by W.O., still in the tournament
+    copa.agir(caiu, "assistir", confronto=segundo["id"])
+    foto = copa.torneio.foto(caiu, copa.agora)
+    assert foto["espectador"] is True and foto["assistindo"] == segundo["id"]
+    apelidos = {j["apelido"] for j in foto["jogadores"]}
+    assert apelidos == {segundo["a"]["apelido"], segundo["b"]["apelido"]}
+    quem = humanos(segundo)
+    while (f := copa.torneio.foto(quem[0], copa.agora))["fase"] != "escolha" or f["travou"]["voce"]:
+        copa.andar(0.5)  # the W.O.'s 30 s ran this match on: the next kick's choice
+    copa.eventos = []
+    travar(copa, quem[0])
+    assert copa.torneio.foto(caiu, copa.agora)["escolha"] is None
+    assert "150" not in str([e.dados for e in copa.de(caiu)])  # no one's aim before the kick
+    travar(copa, quem[1])
+    copa.andar(DEPOIS_DA_JANELA)
+    assert [e.para for e in copa.eventos if e.tipo == "cobranca"].count(caiu) == 1
+
+
+def test_quem_esta_jogando_nao_assiste_e_jogo_acabado_nao_se_assiste():
+    copa = comecada(4)
+    primeiro, segundo = copa.jogos()
+    with pytest.raises(ErroSala) as erro:
+        copa.agir(humanos(primeiro)[0], "assistir", confronto=segundo["id"])
+    assert erro.value.status == 409
+    caiu = humanos(primeiro)[1]
+    derrubar(copa, [caiu])
+    with pytest.raises(ErroSala) as erro:
+        copa.agir(caiu, "assistir", confronto=primeiro["id"])  # over
+    assert erro.value.status == 409
+
+
+def test_quem_assiste_volta_para_a_chave():
+    copa = comecada(4)
+    primeiro, segundo = copa.jogos()
+    caiu = humanos(primeiro)[1]
+    derrubar(copa, [caiu])
+    copa.agir(caiu, "assistir", confronto=segundo["id"])
+    copa.agir(caiu, "assistir", confronto=None)
+    foto = copa.torneio.foto(caiu, copa.agora)
+    assert "espectador" not in foto and foto["fase"] == "fim"  # its own match, over
+
+
+def test_final_abre_sozinha_para_quem_nao_joga():
+    copa = comecada(4)
+    primeiro, segundo = copa.jogos()
+    caidos = [humanos(primeiro)[1], humanos(segundo)[1]]
+    derrubar(copa, caidos)
+    copa.andar(PROXIMA_FASE.total_seconds())
+    final = copa.jogos()[0]
+    assert final["fase"] == "final"
+    for caiu in caidos:
+        foto = copa.torneio.foto(caiu, copa.agora)
+        assert foto["espectador"] is True and foto["assistindo"] == final["id"]
