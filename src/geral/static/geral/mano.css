@@ -183,6 +183,9 @@
 .tn-rotulo.vivo { background: var(--lamp); color: var(--ink); animation: tn-pisca 1.2s steps(2) infinite; }
 .tn-rotulo.fim { background: #3A3833; color: var(--on-board); }
 a.tn-rotulo.fim:hover, a.tn-rotulo.fim:focus-visible { background: var(--paper); color: var(--ink); }
+.tn-assistir { display: block; width: 100%; min-height: 36px; margin-top: 6px; font: 800 14px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); background: var(--lamp); border: 0; cursor: pointer; }
+.tn-assistir:hover, .tn-assistir:focus-visible { background: var(--paper); }
+.tn-assistir:disabled { background: #3A3833; color: var(--on-board); cursor: default; }
 .tn-rotulo.alt { background: var(--vermelho); color: #fff; }
 @keyframes tn-pisca { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .tn-rotulo.vivo { animation: none; } }

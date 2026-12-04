@@ -119,6 +119,16 @@ const restam = () => (est && est.prazo ? Math.max(0, (local(est.prazo) - perform
 const outro = () => (est ? est.jogadores[1 - est.voce] : null);
 // In the stands (docs/features/espectador.md): the room with nothing secret, no role of mine.
 const assistindo = () => Boolean(est?.espectador);
+/** The tournament's match I watch is the final (the cup is lifted; else just the end). */
+const vendoAFinal = () => est.torneio?.jogos.find((j) => j.id === est.assistindo)?.fase === "final";
+/** Another match in the stands, or back to mine: the scene starts over for it. */
+function trocouDeJogo(novo) {
+  if (!TORNEIO || !cena || novo.assistindo === est?.assistindo) return;
+  cena.destruir();
+  cena = null;
+  palcoCena.hidden = true; // the next match's scene shows it again (garantirCena)
+  montado = cobrando = pedido = "";
+}
 const papelDaCena = () => (assistindo() ? "espectador" : est.papel);
 /** Who kicks this turn: his index in `jogadores`, or null between turns. */
 function quemBate() {
@@ -605,7 +615,8 @@ async function telaFim() {
       // behind on the score.
       const venceu = est.vencedor;
       const campeao = venceu === null ? null : est.jogadores[venceu];
-      if (TORNEIO && !naFinal()) cena.letreiro(venceu === est.voce ? "CLASSIFICADO" : "ELIMINADO");
+      if (TORNEIO && assistindo() && !vendoAFinal()) cena.letreiro("FIM DE JOGO");
+    else if (TORNEIO && !assistindo() && !naFinal()) cena.letreiro(venceu === est.voce ? "CLASSIFICADO" : "ELIMINADO");
       else if (campeao)
         cena.festejar({
           time: campeao.time,
@@ -762,6 +773,7 @@ function render() {
 function receber(tipo, d) {
   if (tipo === "chat") return chat.receber(d);
   if (tipo === "estado") {
+    trocouDeJogo(d);
     est = d;
     if (est.jogadores?.[1 - est.voce]?.bot) $("#mn-tipo-sala").textContent = "Partida contra o bot."; // not "private"
     recebido = performance.now();
