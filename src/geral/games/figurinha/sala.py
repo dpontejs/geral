@@ -20,6 +20,7 @@ from typing import Literal
 from geral.games.figurinha import mesa as m
 from geral.games.figurinha.bot import jogar_loja
 from geral.games.figurinha.forca import BASE_DO_CLUBE
+from geral.games.figurinha.forca_do_time import setores
 from geral.games.figurinha.mesa import Escalado, JogadaInvalida, Mesa, nova_mesa
 from geral.games.figurinha.modelos import Baralho
 from geral.games.figurinha.partida import simular
@@ -32,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 MAX_JOGADORES = 8
 MAX_ENTRADAS = 2 * MAX_JOGADORES  # seats ever taken while waiting (who leaves keeps the id)
-PRAZO_LOJA = timedelta(seconds=30)
+PRAZO_LOJA = timedelta(seconds=60)  # it closes early when everyone is ready
 PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
@@ -52,6 +53,7 @@ class _Jogador:
     camisa: str = ""  # the club whose kit this player's whole team wears on the 3D pitch
     mesa: Mesa = field(default_factory=nova_mesa)
     vidas: int = VIDAS
+    vidas_antes: int = VIDAS  # before this round's results: the page shows these until the end
     saldo: int = 0
     pronto: bool = False
     conexoes: int = 0
@@ -234,11 +236,11 @@ class Sala:
         i = acao.get("i")
         if not isinstance(i, int) or isinstance(i, bool):
             raise ErroSala(422, "i must be a number")
-        return self._mudar(j, agora, lambda mesa: m.comprar(mesa, i))
+        return self._mudar(j, agora, lambda mesa: m.comprar(mesa, i, self._baralho))
 
     def _vender(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         vaga = _vaga(acao.get("vaga"))
-        return self._mudar(j, agora, lambda mesa: m.vender(mesa, vaga))
+        return self._mudar(j, agora, lambda mesa: m.vender(mesa, vaga, self._baralho))
 
     def _mover(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         de, para = _vaga(acao.get("de")), _vaga(acao.get("para"))
@@ -359,9 +361,15 @@ class Sala:
                     "fantasma": b is None,
                     "camisas": [[casa, "casa"], [fora, "fora" if fora == casa else "casa"]],
                     "times": [[e.model_dump() if e else None for e in t] for t in times],
+                    "setores": [
+                        self._setores(times[0], times[1]),
+                        self._setores(times[1], times[0]),
+                    ],
                     **partida.model_dump(),
                 }
             )
+        for j in self._jogadores:
+            j.vidas_antes = j.vidas
         for j, vidas in zip(
             self._jogadores,
             aplicar([j.vidas for j in self._jogadores], jogos, partidas),
@@ -458,6 +466,7 @@ class Sala:
                     "apelido": j.apelido,
                     "bot": j.bot,
                     "vidas": j.vidas,
+                    "vidas_antes": j.vidas if self._fase != "partida" else j.vidas_antes,
                     "saldo": j.saldo,
                     "colocacao": colocacao[j.id],
                 }
@@ -467,7 +476,14 @@ class Sala:
         }
 
     def _cartas(self, ids: set[str]) -> dict:
-        return {c.id: c.model_dump() for c in self._baralho.cartas if c.id in ids}
+        return {
+            c.id: c.model_dump() | {"preco": m.preco(c)}
+            for c in self._baralho.cartas
+            if c.id in ids
+        }
+
+    def _setores(self, time: list[Escalado | None], adversario: list[Escalado | None]) -> dict:
+        return setores(time, adversario, self._baralho).model_dump(exclude={"ativas"})
 
     def foto(self, jogador: int, agora: datetime) -> dict:
         eu = self._jogadores[jogador]
@@ -489,6 +505,7 @@ class Sala:
                     "apelido": j.apelido,
                     "bot": j.bot,
                     "vidas": j.vidas,
+                    "vidas_antes": j.vidas if self._fase != "partida" else j.vidas_antes,
                     "saldo": j.saldo,
                     "pronto": j.pronto,
                     "camisa": j.camisa,
@@ -498,6 +515,7 @@ class Sala:
                 for j in self._jogadores
             ],
             "mesa": eu.mesa.model_dump(),
+            "setores": self._setores(eu.mesa.time, [None] * m.TIME),
             "cartas": self._cartas(ids),
             "resultados": self._resultados if self._fase in ("partida", "fim") else [],
             "campeao": self._campeao,

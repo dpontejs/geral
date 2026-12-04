@@ -10,7 +10,7 @@ from typing import Literal
 from geral.games.figurinha.forca_do_time import ESTRELA
 from geral.games.figurinha.mesa import (
     BANCO,
-    PRECO,
+    FAIXAS,
     TIME,
     TROCA,
     Escalado,
@@ -18,15 +18,16 @@ from geral.games.figurinha.mesa import (
     Mesa,
     Vaga,
     comprar,
+    preco,
     trocar_loja,
     vender,
 )
 from geral.games.figurinha.modelos import Baralho, Carta
 
 type Nivel = Literal["facil", "dificil"]
+BARATO = FAIXAS[-1][1]
 MARGEM_DE_VENDA = 12  # a card is only swapped for one this much better
 BONUS_CLUBE, BONUS_FUSAO, BONUS_GOLEIRO = 10, 20, 40
-TROCAS_POR_GOLEIRO = 3
 
 
 def _forca(e: Escalado, cartas: dict[str, Carta]) -> int:
@@ -87,31 +88,37 @@ def _foco(mesa: Mesa, cartas: dict[str, Carta]) -> str | None:
     return max(set(clubes), key=lambda c: (clubes.count(c), c)) if clubes else None
 
 
+def _ao_alcance(mesa: Mesa, cartas: dict[str, Carta]) -> list[int]:
+    return [i for i, c in enumerate(mesa.loja) if c is not None and preco(cartas[c]) <= mesa.moedas]
+
+
 def _dificil(
     mesa: Mesa, baralho: Baralho, cartas: dict[str, Carta], semente: str, rodada: int, jogador: int
 ) -> Mesa:
     trocou = False
-    for _ in range(TROCAS_POR_GOLEIRO):  # no goalkeeper owned or offered: look for one
-        if _tem_goleiro(mesa, cartas) or mesa.moedas < PRECO + TROCA:
-            break
-        if any(c is not None and cartas[c].posicao == "GOL" for c in mesa.loja):
-            break
-        mesa = trocar_loja(mesa, baralho, semente, rodada, jogador)
-    while mesa.moedas >= PRECO:
+
+    def trocar(mesa: Mesa) -> Mesa | None:  # one new shop a round, if a card is still affordable
+        if trocou or mesa.moedas < TROCA + BARATO:
+            return None
+        return trocar_loja(mesa, baralho, semente, rodada, jogador)
+
+    while True:
         foco = _foco(mesa, cartas)
         opcoes = sorted(
             (
-                (_valor(cartas[c], mesa, cartas, foco), i)
-                for i, c in enumerate(mesa.loja)
-                if c is not None
+                (_valor(cartas[mesa.loja[i]], mesa, cartas, foco), i)
+                for i in _ao_alcance(mesa, cartas)
             ),
             reverse=True,
         )
         if not opcoes:
-            break
+            if (nova := trocar(mesa)) is None:
+                break
+            mesa, trocou = nova, True
+            continue
         valor, i = opcoes[0]
         try:
-            mesa = comprar(mesa, i)
+            mesa = comprar(mesa, i, baralho)
             continue
         except JogadaInvalida:
             pass
@@ -123,22 +130,18 @@ def _dificil(
             ocupadas.remove(goleiros[0])  # never sell the only goalkeeper
         pior, atual = min(ocupadas, key=lambda par: _forca(par[1], cartas))
         if valor - _forca(atual, cartas) >= MARGEM_DE_VENDA:
-            mesa = comprar(vender(mesa, pior), i)
-        elif not trocou and mesa.moedas >= PRECO + TROCA:
-            mesa = trocar_loja(mesa, baralho, semente, rodada, jogador)
-            trocou = True
+            mesa = comprar(vender(mesa, pior, baralho), i, baralho)
+        elif (nova := trocar(mesa)) is not None:
+            mesa, trocou = nova, True
         else:
             break
     return _escalar(mesa, cartas, goleiro_primeiro=True)
 
 
-def _facil(mesa: Mesa, cartas: dict[str, Carta], rng: Random) -> Mesa:
-    while mesa.moedas >= PRECO:
-        opcoes = [i for i, c in enumerate(mesa.loja) if c is not None]
-        if not opcoes:
-            break
+def _facil(mesa: Mesa, baralho: Baralho, cartas: dict[str, Carta], rng: Random) -> Mesa:
+    while opcoes := _ao_alcance(mesa, cartas):
         try:
-            mesa = comprar(mesa, rng.choice(opcoes))
+            mesa = comprar(mesa, rng.choice(opcoes), baralho)
         except JogadaInvalida:
             break
     return _escalar(mesa, cartas, goleiro_primeiro=False)
@@ -149,5 +152,5 @@ def jogar_loja(
 ) -> Mesa:
     cartas = {c.id: c for c in baralho.cartas}
     if nivel == "facil":
-        return _facil(mesa, cartas, rng)
+        return _facil(mesa, baralho, cartas, rng)
     return _dificil(mesa, baralho, cartas, semente, rodada, jogador)

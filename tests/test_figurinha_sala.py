@@ -7,6 +7,7 @@ from figurinha_fake import baralho
 from geral.games.figurinha.forca import BASE_DO_CLUBE
 from geral.games.figurinha.mesa import Escalado
 from geral.games.figurinha.sala import MAX_JOGADORES, PRAZO_LOJA, PRAZO_PARTIDA, Sala
+from geral.games.figurinha.torneio import VIDAS
 from geral.games.salas import ErroSala
 
 T0 = datetime(2026, 12, 3, 20, 0, tzinfo=UTC)
@@ -222,7 +223,7 @@ def test_revanche_recomeca():
     acao(s, 0, 10_000, tipo="revanche")
     foto = s.foto(0, T0)
     assert (foto["fase"], foto["rodada"], foto["partida"]) == ("loja", 1, 2)
-    assert {j["vidas"] for j in foto["jogadores"]} == {5}
+    assert {j["vidas"] for j in foto["jogadores"]} == {VIDAS}
 
 
 def test_publica_na_lista_so_na_espera():
@@ -252,7 +253,7 @@ def test_fantasmas_com_erro_nao_aplicam_a_rodada_duas_vezes():
     foto = s.foto(0, T0)
     assert foto["fase"] == "partida"
 
-    assert sum(5 - j["vidas"] for j in foto["jogadores"]) == 2  # two matches, one loser each
+    assert sum(VIDAS - j["vidas"] for j in foto["jogadores"]) == 2  # two matches, one loser each
 
 
 def test_anfitriao_sai_na_espera_e_passa_a_vez():
@@ -330,3 +331,40 @@ def test_fantasma_tem_camisa():
     contra = next(r for r in s.foto(0, T0)["resultados"] if r["fantasma"])
     assert contra["camisas"][1][0] in BASE_DO_CLUBE
     assert contra["camisas"][1][0] != contra["camisas"][0][0]
+
+
+def test_prazo_da_loja_e_um_minuto():
+    assert PRAZO_LOJA == timedelta(seconds=60)
+
+
+def test_partida_mostra_as_vidas_de_antes_da_rodada():
+    s, _, _ = com(2)
+    comecar(s)
+    assert [j["vidas_antes"] for j in s.foto(0, T0)["jogadores"]] == [3, 3]
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0 + PRAZO_LOJA)
+    assert [j["vidas_antes"] for j in foto["jogadores"]] == [3, 3]
+    assert sorted(j["vidas"] for j in foto["jogadores"]) == [2, 3]
+
+
+def test_foto_traz_preco_e_setores_do_meu_time():
+    s, _, _ = com(2)
+    comecar(s)
+    s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": TIME})
+    foto = s.foto(0, T0)
+    assert all(c["preco"] == 3 for c in foto["cartas"].values())  # the fake deck is all 70
+    assert set(foto["setores"]) == {"goleiro", "defesa", "meio", "ataque"}
+    assert foto["setores"]["goleiro"] == 70 + 4  # five of club b: chemistry
+
+
+def test_resultado_traz_os_setores_dos_dois():
+    s, _, _ = com(2)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    r = s.foto(0, T0 + PRAZO_LOJA)["resultados"][0]
+    assert len(r["setores"]) == 2 and set(r["setores"][0]) == {
+        "goleiro",
+        "defesa",
+        "meio",
+        "ataque",
+    }

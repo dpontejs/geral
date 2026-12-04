@@ -90,7 +90,9 @@ async def test_tres_jogadores_pela_api(tmp_path):
         ).status_code == 204
         comprou = await m.post(f"/salas/{sala}/acao", token=tokens[1], tipo="comprar", i=0)
         assert comprou.status_code == 204
-        lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["mesa"]["moedas"] == 7)
+        lidos = await ouvinte.ate(
+            lambda tipo, d: tipo == "estado" and d["mesa"]["moedas"] < 10
+        )  # paid its price
         assert lidos[-1][1]["voce"] == 1
         m.andar(1)
         for token in tokens:

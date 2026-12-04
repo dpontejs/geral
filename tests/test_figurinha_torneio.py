@@ -36,7 +36,7 @@ def test_dois_repetem_se_nao_ha_outro():
 
 
 def test_perdedor_perde_vida():
-    assert VIDAS == 5
+    assert VIDAS == 3
     vidas = aplicar([5, 5, 5], [(0, 1), (2, None)], [partida(0), partida(1)])
     assert vidas == [5, 4, 4]
 

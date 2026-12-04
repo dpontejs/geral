@@ -26,10 +26,13 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
   anfitrião recomeça na mesma sala com quem ficou. O anfitrião começa com ≥ 2; depois ninguém
   entra. Sala privada: quem tem o link entra direto, sem aprovação (dev, 2026-12-03). Lista de
   salas abertas como nos outros jogos.
-- **Rodada:** loja de 30 s em paralelo, depois a partida (~30 s). 5 vidas; perder custa 1; até
+- **Rodada:** loja de 60 s em paralelo (fecha antes se todos dão pronto), depois a partida (~30 s).
+  3 vidas (dev, 2026-12-04); perder custa 1; até
   sobrar um ou 8 rodadas (aí vence quem tem mais vida; empate → saldo de gols).
-- **Loja:** 10 moedas por rodada (sobra não acumula); 5 cartas sorteadas. Preços: toda carta
-  custa 3, vender devolve 1, trocar a loja custa 1; sem limite de vezes. Banco de até 3. Três
+- **Loja:** 10 moedas por rodada (sobra não acumula); 5 cartas sorteadas. Preço pela força
+  (dev, 2026-12-04): atual < 70 custa 2, 70–79 custa 3, 80+ custa 4, lenda 5; vender devolve a
+  metade (arredondada para baixo), trocar a loja custa 1; sem limite de vezes. Quem não tem
+  goleiro recebe sempre um na loja (proteção contra azar, dev 2026-12-04). Banco de até 3. Três
   cartas iguais viram uma ★2 (três ★2, uma ★3). *(minha decisão)*
 - **Time:** 5 fixos, goleiro + 4 de linha (dev). Sem vagas por setor: a posição de cada carta
   (ZAG/LAT → defesa, MEI → meio, ATA → ataque) soma no seu setor; o 1º da `ordem` é o goleiro, e

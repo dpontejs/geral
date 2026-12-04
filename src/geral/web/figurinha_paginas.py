@@ -16,14 +16,17 @@ from geral.web import codigo_sala
 REGRAS = [
     "Monte um time de 5 com figurinhas de jogadores da Geral, lendas e de agora: crie a sala e "
     "mande o link para até 7 amigos, ou jogue sozinho contra 3 bots.",
-    "A cada rodada chega um pacotinho com 5 figurinhas e 10 moedas: cada uma custa 3, vender "
-    "devolve 1 e trocar o pacotinho custa 1. Escale tocando na figurinha e depois na vaga; a vaga "
-    "da área é a do goleiro.",
+    "A cada rodada chega um pacotinho com 5 figurinhas e 10 moedas. O preço vai pela força: 2 "
+    "(abaixo de 70), 3 (70 a 79), 4 (80 ou mais) e 5 a lenda; vender devolve a metade e trocar o "
+    "pacotinho custa 1. Enquanto você não tem goleiro, o pacotinho sempre traz um.",
+    "Escale tocando na figurinha e depois na vaga; a vaga da área é a do goleiro. O goleiro segura "
+    "os chutes, o meio decide quem ataca e o ataque contra a defesa decide o gol: as barras "
+    "embaixo do seu time mostram quanto vale cada setor.",
     "Três figurinhas iguais viram uma de duas estrelas, mais forte (e três dessas, uma de três). "
     "Três do mesmo clube em campo, ou três lendas, jogam entrosadas e ganham força.",
     "Quando todos dão pronto, ou o relógio acaba, os times se enfrentam sozinhos: quem perde "
     "perde uma vida. As lendas têm habilidades, como a falta do Zico.",
-    "Começa com 5 vidas; ganha quem sobrar, ou quem tiver mais vida depois de 8 rodadas.",
+    "Começa com 3 vidas; ganha quem sobrar, ou quem tiver mais vida depois de 8 rodadas.",
 ]
 
 

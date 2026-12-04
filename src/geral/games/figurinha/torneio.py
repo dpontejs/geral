@@ -4,7 +4,7 @@ from random import Random
 
 from geral.games.figurinha.partida import Partida
 
-VIDAS = 5
+VIDAS = 3
 RODADAS = 8
 TENTATIVAS = 50  # shuffles looking for a draw without last round's rematches
 
