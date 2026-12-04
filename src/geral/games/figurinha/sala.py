@@ -24,7 +24,7 @@ from geral.games.figurinha.forca_do_time import setores
 from geral.games.figurinha.mesa import Escalado, JogadaInvalida, Mesa, nova_mesa
 from geral.games.figurinha.modelos import Baralho
 from geral.games.figurinha.partida import simular
-from geral.games.figurinha.torneio import VIDAS, Jogo, aplicar, campeao, parear
+from geral.games.figurinha.torneio import RODADAS, VIDAS, Jogo, aplicar, campeao, parear
 from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.sala_de_dois import validar_apelido
 from geral.games.salas import CHAT_INTERVALO, ErroSala, Evento, texto_do_chat
@@ -38,6 +38,15 @@ PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
 BOTS_SOZINHO = 3
+POR_COBRANCA = timedelta(seconds=1.6)  # each kick of a shootout on screen
+
+
+def prazo_da_partida(resultados: list[dict]) -> timedelta:
+    """The round's results stay on screen longer when a match went to penalties."""
+    cobrancas = max((len(r["cobrancas"] or []) for r in resultados), default=0)
+    return PRAZO_PARTIDA + POR_COBRANCA * cobrancas
+
+
 NOMES_BOT = ("Bot Zezé", "Bot Tião", "Bot Lelé")
 
 type Nivel = Literal["facil", "dificil"]
@@ -236,7 +245,8 @@ class Sala:
         i = acao.get("i")
         if not isinstance(i, int) or isinstance(i, bool):
             raise ErroSala(422, "i must be a number")
-        return self._mudar(j, agora, lambda mesa: m.comprar(mesa, i, self._baralho))
+        vaga = None if acao.get("vaga") is None else _vaga(acao.get("vaga"))
+        return self._mudar(j, agora, lambda mesa: m.comprar(mesa, i, self._baralho, vaga))
 
     def _vender(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         vaga = _vaga(acao.get("vaga"))
@@ -388,7 +398,7 @@ class Sala:
         self._resultados = resultados
         self._rodadas.append(resultados)
         self._fase = "partida"
-        self._prazo = agora + PRAZO_PARTIDA
+        self._prazo = agora + prazo_da_partida(resultados)
         return self._estados(agora)
 
     def _fim(self, agora: datetime) -> list[Evento]:
@@ -417,8 +427,12 @@ class Sala:
         if self._fase == "loja":
             return self._resolver(agora)
         if self._fase == "partida":
+            # against bots, the game is over once no person is still in it
+            sem_gente = not any(not j.bot and j.vidas > 0 for j in self._jogadores)
             vencedor = campeao(
-                [j.vidas for j in self._jogadores], self._rodada, [j.saldo for j in self._jogadores]
+                [j.vidas for j in self._jogadores],
+                RODADAS if sem_gente else self._rodada,
+                [j.saldo for j in self._jogadores],
             )
             if vencedor is not None:
                 self._campeao = vencedor

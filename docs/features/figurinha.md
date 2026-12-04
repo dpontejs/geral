@@ -29,7 +29,7 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 - **Rodada:** loja de 60 s em paralelo (fecha antes se todos dão pronto), depois a partida (~30 s).
   3 vidas (dev, 2026-12-04); perder custa 1; até
   sobrar um ou 8 rodadas (aí vence quem tem mais vida; empate → saldo de gols).
-- **Loja:** 10 moedas por rodada (sobra não acumula); 5 cartas sorteadas. Preço pela força
+- **Loja:** renda de 15 moedas na 1ª rodada, depois 11, 12, 13… (dev 2026-12-04; sobra não acumula); 5 cartas sorteadas. Preço pela força
   (dev, 2026-12-04): atual < 70 custa 2, 70–79 custa 3, 80+ custa 4, lenda 5; vender devolve a
   metade (arredondada para baixo), trocar a loja custa 1; sem limite de vezes. Quem não tem
   goleiro recebe sempre um na loja (proteção contra azar, dev 2026-12-04). Banco de até 3. Três

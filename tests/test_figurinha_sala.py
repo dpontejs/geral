@@ -57,7 +57,7 @@ def test_anfitriao_comeca_com_dois():
         s.agir(1, {"tipo": "comecar"}, T0)
     comecar(s)
     foto = s.foto(0, T0)
-    assert (foto["fase"], foto["rodada"], foto["mesa"]["moedas"]) == ("loja", 1, 10)
+    assert (foto["fase"], foto["rodada"], foto["mesa"]["moedas"]) == ("loja", 1, 15)
 
 
 def test_sozinho_tres_bots_e_loja():
@@ -92,16 +92,17 @@ def test_loja_da_foto_e_a_mesma_ao_reconectar():
     s.conectou(0, T0)
     assert s.foto(0, T0)["mesa"] == antes
     acao(s, 0, tipo="comprar", i=0)
-    assert s.foto(0, T0)["mesa"]["moedas"] == 7
+    assert s.foto(0, T0)["mesa"]["moedas"] == 15 - 3  # the fake deck's cards cost 3
 
 
 def test_compra_sem_moeda_409():
     s, _, _ = com(2)
     comecar(s)
-    for n, i in enumerate((0, 1, 2)):
-        acao(s, 0, n + 1, tipo="comprar", i=i)
+    for n, i in enumerate((0, 1, 2, 3)):
+        acao(s, 0, n + 1, tipo="comprar", i=i)  # 15 − 4 × 3 = 3 left
+    acao(s, 0, 6, tipo="trocar_loja")  # 2 left
     with pytest.raises(ErroSala) as erro:
-        acao(s, 0, 9, tipo="comprar", i=3)
+        acao(s, 0, 9, tipo="comprar", i=0)
     assert erro.value.status == 409
 
 
@@ -368,3 +369,37 @@ def test_resultado_traz_os_setores_dos_dois():
         "meio",
         "ataque",
     }
+
+
+def test_contra_bots_acaba_quando_o_humano_cai():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    s._jogadores[0].vidas = 1
+    s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": [None] * 5})
+    agora = T0
+    for _ in range(10):
+        agora += max(PRAZO_LOJA, PRAZO_PARTIDA) * 2
+        s.avancar(agora)
+        foto = s.foto(0, agora)
+        if foto["jogadores"][0]["vidas"] == 0:
+            agora += PRAZO_PARTIDA * 2
+            s.avancar(agora)
+            foto = s.foto(0, agora)
+            break
+    assert foto["fase"] == "fim" and foto["campeao"] in (1, 2, 3)
+
+
+def test_comprar_numa_vaga_pela_sala():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 0, tipo="comprar", i=0, vaga=["time", 2])
+    assert s.foto(0, T0)["mesa"]["time"][2] is not None
+
+
+def test_penaltis_dao_tempo_a_mais():
+    from geral.games.figurinha.sala import prazo_da_partida
+
+    sem = [{"cobrancas": None}]
+    com_ = [{"cobrancas": None}, {"cobrancas": [{}] * 10}]
+    assert prazo_da_partida(sem) == PRAZO_PARTIDA
+    assert prazo_da_partida(com_) > PRAZO_PARTIDA + timedelta(seconds=10)

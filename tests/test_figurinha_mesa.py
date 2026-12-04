@@ -11,6 +11,7 @@ from geral.games.figurinha.mesa import (
     nova_rodada,
     oferta,
     preco,
+    renda,
     trocar_loja,
     vender,
 )
@@ -102,12 +103,16 @@ def test_mover_troca_vagas():
         mover(m, ("time", 7), ("banco", 0))
 
 
-def test_nova_rodada_dez_moedas_sem_acumular():
+def test_renda_cresce_e_a_primeira_monta_o_time():
+    assert [renda(r) for r in range(1, 6)] == [15, 11, 12, 13, 14]
+
+
+def test_nova_rodada_traz_a_renda_sem_acumular():
     m = nova_rodada(
         mesa(moedas=4, trocas=2, time=[Escalado(carta="aGOL0")] + [None] * 4), B, "s", 3, 0
     )
     assert (m.moedas, m.trocas, m.loja, m.time[0]) == (
-        10,
+        12,
         0,
         oferta(B, "s", 3, 0, 0),
         Escalado(carta="aGOL0"),
@@ -144,3 +149,17 @@ def test_quem_tem_goleiro_nao_ganha_outro_a_forca():
     com = mesa(banco=[Escalado(carta="aGOL0"), None, None])
     lojas = [nova_rodada(com, B, str(s), 2, 0).loja for s in range(60)]
     assert any(not any(c.startswith(("aGOL", "bGOL")) for c in loja) for loja in lojas)
+
+
+def test_comprar_direto_numa_vaga():
+    m = comprar(mesa(), 2, B, ("time", 0))
+    assert (m.time[0], m.banco[0]) == (Escalado(carta="bGOL0"), None)
+    ocupado = mesa(time=[Escalado(carta="aGOL0")] + [None] * 4)
+    m = comprar(ocupado, 2, B, ("time", 0))  # who was there goes to the bench
+    assert (m.time[0], m.banco[0]) == (Escalado(carta="bGOL0"), Escalado(carta="aGOL0"))
+
+
+def test_comprar_a_terceira_numa_vaga_funde():
+    time = [Escalado(carta="aMEI0"), Escalado(carta="aMEI0")] + [None] * 3
+    m = comprar(mesa(time=time), 0, B, ("time", 4))
+    assert [e for e in m.time + m.banco if e] == [Escalado(carta="aMEI0", estrelas=2)]

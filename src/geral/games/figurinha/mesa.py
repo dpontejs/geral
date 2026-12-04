@@ -14,7 +14,7 @@ from geral.games.setea0.modelos import JogadaInvalida
 
 __all__ = ["JogadaInvalida"]
 
-MOEDAS = 10  # per round; what is left does not carry over
+PRIMEIRA_RENDA = 15  # enough for a whole team; then 11, 12, 13... (dev 2026-12-04)
 TROCA = 1
 FAIXAS = ((80, 4), (70, 3), (0, 2))  # a current card's price by strength (dev 2026-12-04)
 PRECO_LENDA = 5
@@ -37,6 +37,11 @@ class Mesa(BaseModel):
     trocas: int
     time: list[Escalado | None]  # index 0 is the goalkeeper
     banco: list[Escalado | None]
+
+
+def renda(rodada: int) -> int:
+    """The coins of a round; what is left does not carry over."""
+    return PRIMEIRA_RENDA if rodada == 1 else 9 + rodada
 
 
 def preco(carta: Carta) -> int:
@@ -84,7 +89,7 @@ def oferta(
 def nova_rodada(mesa: Mesa, baralho: Baralho, semente: str, rodada: int, jogador: int) -> Mesa:
     falta = not tem_goleiro(mesa, baralho)
     loja: list[str | None] = list(oferta(baralho, semente, rodada, jogador, 0, falta))
-    return mesa.model_copy(update={"moedas": MOEDAS, "trocas": 0, "loja": loja})
+    return mesa.model_copy(update={"moedas": renda(rodada), "trocas": 0, "loja": loja})
 
 
 def _vagas() -> list[Vaga]:
@@ -119,9 +124,12 @@ def _fundir(vagas: dict[Vaga, Escalado | None], novo: Escalado) -> bool:
     return True
 
 
-def comprar(mesa: Mesa, i: int, baralho: Baralho) -> Mesa:
+def comprar(mesa: Mesa, i: int, baralho: Baralho, vaga: Vaga | None = None) -> Mesa:
     """Buy the shop's card `i`: a third copy fuses before any slot is needed; otherwise it goes
-    to the bench, then to the pitch."""
+    to `vaga` (dragged there; who was in it goes where the card would have), or to the bench,
+    then to the pitch."""
+    if vaga is not None:
+        _ler(mesa, vaga)  # a wrong slot fails before paying
     if not 0 <= i < len(mesa.loja) or mesa.loja[i] is None:
         raise JogadaInvalida("essa figurinha não está na loja")
     custo = preco(_carta(baralho, mesa.loja[i]))
@@ -135,6 +143,8 @@ def comprar(mesa: Mesa, i: int, baralho: Baralho) -> Mesa:
         if livre is None:
             raise JogadaInvalida("sem vaga: venda uma figurinha antes")
         vagas[livre] = novo
+        if vaga is not None:
+            vagas[livre], vagas[vaga] = vagas[vaga], novo
     loja = list(mesa.loja)
     loja[i] = None
     return _com(mesa, vagas, moedas=mesa.moedas - custo, loja=loja)

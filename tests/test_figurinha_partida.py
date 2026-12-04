@@ -135,3 +135,42 @@ def test_autor_do_lance_extra_e_quem_tem_a_habilidade():
     for s in range(30):
         extras = [x for x in simular(A, deles, B, Random(s)).lances if x.habilidade == "zico"]
         assert extras and all(x.autor == "zico" for x in extras)
+
+
+def _empates(n: int = 300):
+    for s in range(n):
+        p = simular(A, BB, B, Random(s))
+        if p.penaltis is not None:
+            yield p
+
+
+def test_cada_cobranca_vem_na_partida():
+    vistos = 0
+    for p in _empates():
+        assert p.cobrancas is not None
+        feitos = [sum(c.gol for c in p.cobrancas if c.time == t) for t in (0, 1)]
+        if feitos[0] != feitos[1]:  # a coin settles only a tie after the sudden death
+            assert tuple(feitos) == p.penaltis
+        assert [c.time for c in p.cobrancas[:2]] == [0, 1]  # they alternate, A first
+        assert all(c.autor in {x.carta for x in (A if c.time == 0 else BB)} for c in p.cobrancas)
+        vistos += 1
+    assert vistos
+
+
+def test_disputa_para_quando_ja_esta_decidida():
+    for p in _empates():
+        gols, batidas = [0, 0], [0, 0]
+        for i, c in enumerate(p.cobrancas):
+            if batidas[c.time] >= 5:  # sudden death: both kick every round
+                break
+            restam = [max(0, 5 - batidas[0]), max(0, 5 - batidas[1])]
+            decidida = gols[0] > gols[1] + restam[1] or gols[1] > gols[0] + restam[0]
+            assert not decidida, f"kick {i} after it was decided"
+            gols[c.time] += c.gol
+            batidas[c.time] += 1
+    assert any(len(p.cobrancas) < 10 for p in _empates())
+
+
+def test_sem_penaltis_sem_cobrancas():
+    p = next(p for s in range(100) if (p := simular(A, BB, B, Random(s))).penaltis is None)
+    assert p.cobrancas is None

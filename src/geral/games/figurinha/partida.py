@@ -40,10 +40,19 @@ class Lance(BaseModel):
     habilidade: str | None  # the card whose ability made or changed the moment
 
 
+class Cobranca(BaseModel):
+    time: Literal[0, 1]  # who kicks
+    autor: str
+    goleiro: str | None
+    gol: bool
+    habilidade: str | None  # the goalkeeper whose ability saved it
+
+
 class Partida(BaseModel):
     placar: tuple[int, int]
     lances: list[Lance]
     penaltis: tuple[int, int] | None
+    cobrancas: list[Cobranca] | None = None  # the shootout, kick by kick
     vencedor: Literal[0, 1]
 
 
@@ -230,40 +239,63 @@ def simular(
         return Partida(
             placar=(placar[0], placar[1]), lances=lances, penaltis=None, vencedor=vencedor
         )
-    penaltis = _penaltis(campos, defesas, rng)
+    penaltis, cobrancas = _penaltis(campos, defesas, rng)
     vencedor = 0 if penaltis[0] > penaltis[1] else 1
     return Partida(
-        placar=(placar[0], placar[1]), lances=lances, penaltis=penaltis, vencedor=vencedor
+        placar=(placar[0], placar[1]),
+        lances=lances,
+        penaltis=penaltis,
+        cobrancas=cobrancas,
+        vencedor=vencedor,
     )
 
 
 def _penaltis(
     campos: list[list[tuple[int, Carta]]], defesas: list[int], rng: Random
-) -> tuple[int, int]:
-    """Five each, then sudden death up to MORTE_SUBITA rounds, then a coin: always ends."""
+) -> tuple[tuple[int, int], list[Cobranca]]:
+    """Five each, stopping once one side cannot catch up; then sudden death up to MORTE_SUBITA
+    rounds, then a coin: always ends."""
     cobradores = [
         [c for vaga, c in campo if vaga != 0] or [c for _, c in campo] for campo in campos
     ]
-    gols = [0, 0]
+    gols, batidas = [0, 0], [0, 0]
+    cobrancas: list[Cobranca] = []
 
-    def cobrar(t: int, n: int) -> None:
+    def cobrar(t: Literal[0, 1]) -> None:
         if not cobradores[t]:
             return
+        autor = cobradores[t][batidas[t] % len(cobradores[t])]
+        batidas[t] += 1
         goleiro = _goleiro(campos[1 - t])
         h = goleiro.habilidade if goleiro else None
-        if h and h.efeito == "defende_penalti" and defesas[1 - t] < h.valor:
+        salvou = h is not None and h.efeito == "defende_penalti" and defesas[1 - t] < h.valor
+        if salvou:
             defesas[1 - t] += 1
-            return
-        gols[t] += rng.random() < BASE_PENALTI
+        gol = not salvou and rng.random() < BASE_PENALTI
+        gols[t] += gol
+        cobrancas.append(
+            Cobranca(
+                time=t,
+                autor=autor.id,
+                goleiro=goleiro.id if goleiro else None,
+                gol=gol,
+                habilidade=goleiro.id if salvou and goleiro else None,
+            )
+        )
 
-    for n in range(COBRANCAS):
-        cobrar(0, n)
-        cobrar(1, n)
-    for n in range(MORTE_SUBITA):
+    def decidida() -> bool:
+        restam = [max(0, COBRANCAS - batidas[t]) if cobradores[t] else 0 for t in (0, 1)]
+        return gols[0] > gols[1] + restam[1] or gols[1] > gols[0] + restam[0]
+
+    for _ in range(COBRANCAS):
+        for t in (0, 1):
+            if not decidida():
+                cobrar(t)
+    for _ in range(MORTE_SUBITA):
         if gols[0] != gols[1]:
             break
-        cobrar(0, COBRANCAS + n)
-        cobrar(1, COBRANCAS + n)
+        cobrar(0)
+        cobrar(1)
     if gols[0] == gols[1]:
         gols[rng.randint(0, 1)] += 1
-    return gols[0], gols[1]
+    return (gols[0], gols[1]), cobrancas
