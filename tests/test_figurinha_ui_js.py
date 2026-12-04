@@ -120,3 +120,13 @@ def test_seletor_do_foco():
     assert rodar('ui.seletorDoFoco({ comprar: "2" })') == '[data-comprar="2"]'
     assert rodar("ui.seletorDoFoco({})") is None
     assert rodar('ui.seletorDoFoco({ vaga: "x\\"]" })') is None  # only what the page writes
+
+
+def test_inicio_dos_lances_pelo_relogio_do_servidor():
+    # the round's results opened at prazo - 30 s; this page got the estado (agora) 12 s into it,
+    # at its own clock 5000 ms: the lances started 12 s - 1 s of lead-in before that
+    estado = {"prazo": "2026-12-04T20:00:30+00:00", "agora": "2026-12-04T20:00:12+00:00"}
+    inicio = rodar(f"ui.inicioDosLances({json.dumps(estado)}, 5000)")
+    assert inicio == 5000 - 12_000 + 1_000
+    cedo = {"prazo": "2026-12-04T20:00:30+00:00", "agora": "2026-12-04T20:00:00+00:00"}
+    assert rodar(f"ui.inicioDosLances({json.dumps(cedo)}, 5000)") == 6000

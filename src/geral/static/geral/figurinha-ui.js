@@ -99,3 +99,14 @@ export function seletorDoFoco(dataset) {
   }
   return null;
 }
+
+const RESULTADO_MS = 30000; // sala.py PRAZO_PARTIDA: the round's results on screen
+const ENTRADA_MS = 1000; // the lances start a beat after the results open (the scene loads)
+
+/** The page-clock time (performance.now() ms) the round's lances started, from the server's clock:
+ * the results opened at `prazo - 30 s`; `recebido` is when this page got the `estado`. A page that
+ * reloads in the middle joins the lance on screen, the same in every browser. */
+export function inicioDosLances({ prazo, agora }, recebido) {
+  const aberto = Date.parse(prazo) - RESULTADO_MS;
+  return recebido - (Date.parse(agora) - aberto) + ENTRADA_MS;
+}

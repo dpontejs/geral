@@ -1,7 +1,9 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, depoisDaQueda, esc, fundeCom, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
+import { criarCena } from "/static/geral/figurinha-cena.js";
+import { roteiro } from "/static/geral/roteiro-lance.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
 
 const raiz = document.getElementById("figurinha");
@@ -292,6 +294,69 @@ function telaLoja() {
   </div>${sala()}</div>`;
 }
 
+// ---- the round's lances in 3D (figurinha-cena.js), kept across redraws of the same round ----
+let cena3d = null; // {chave, el, api}
+const temWebGL = (() => {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+})();
+function largarCena() {
+  cena3d?.api.destruir();
+  cena3d = null;
+}
+/** The lances shown (the mockup's 3–4: goals first, then abilities and the post), in minute order. */
+function decisivosDe(r) {
+  const peso = (l) => (l.tipo === "gol" ? 0 : l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
+  return [...r.lances].sort((x, y) => peso(x) - peso(y)).slice(0, MAX_LANCES).sort((x, y) => x.minuto - y.minuto);
+}
+function placarAte(r, lance) {
+  const gols = [0, 0];
+  for (const l of r.lances) if (l.minuto < lance.minuto && l.tipo === "gol") gols[l.time] += 1;
+  return gols;
+}
+function montarCena(slot, r, decisivos) {
+  const chave = `${SALA}:${est.partida}:${est.rodada}:${r.a}:${r.b}`;
+  if (cena3d?.chave === chave) return slot.replaceWith(cena3d.el);
+  largarCena();
+  const el = document.createElement("div");
+  el.className = "fg-cena-el";
+  slot.replaceWith(el);
+  const itens = decisivos.map((l, i) => {
+    const [ataque, defesa] = l.time === 0 ? [r.times[0], r.times[1]] : [r.times[1], r.times[0]];
+    const kits = { ataque: r.camisas[l.time], defesa: r.camisas[1 - l.time] };
+    return { roteiro: roteiro(l, ataque, defesa, est.cartas, `${chave}:${i}`), kits, lance: l };
+  });
+  const api = criarCena(el, { aoLance: (i) => mostrarLance(r, itens[i].lance, i, decisivos.length) });
+  cena3d = { chave, el, api };
+  api.tocar(itens, { desde: inicioDosLances(est, recebido), cartas: est.cartas }).then(() => mostrarFim(r));
+}
+function mostrarLance(r, l, i, n) {
+  const sobre = cena3d?.el.closest(".fg-palco3d");
+  if (!sobre) return;
+  const [ga, gb] = placarAte(r, l);
+  $(".fg-m3d", sobre).innerHTML = `<span>${esc(nome(r.a))}</span><span class="lamp">${ga}</span><span class="min">${l.minuto}'</span><span class="lamp">${gb}</span><span>${esc(nome(r.b))}</span>`;
+  const c = l.autor && est.cartas[l.autor];
+  const hab = l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
+  $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${esc(c ? nomeCurto(c.nome) : "")}${c ? ", " : ""}${l.minuto}'</b><span>${esc(oQue(narracao(l, est.cartas)))}</span>${hab ? `<span class="fg-hab-lance">★ ${esc(hab)}</span>` : ""}</div>`;
+  sobre.querySelectorAll(".fg-tl i").forEach((el, k) => el.classList.toggle("on", k === i));
+  sobre.querySelectorAll(".fg-tl i").forEach((el, k) => el.classList.toggle("ja", k < i));
+  $(".fg-pular", sobre).hidden = i >= n - 1;
+}
+/** "Zico, 37': gol de falta." -> "Gol de falta.": the name and the minute are already above it. */
+const oQue = (texto) => {
+  const resto = texto.includes("': ") ? texto.split("': ").slice(1).join("': ") : texto;
+  return resto.charAt(0).toUpperCase() + resto.slice(1);
+};
+function mostrarFim(r) {
+  const sobre = cena3d?.el.closest(".fg-palco3d");
+  if (!sobre) return;
+  $(".fg-m3d", sobre).innerHTML = `<span>${esc(nome(r.a))}</span><span class="lamp">${r.placar[0]}</span><span class="min">FIM</span><span class="lamp">${r.placar[1]}</span><span>${esc(nome(r.b))}</span>${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}`;
+}
+
 function telaPartida() {
   const meu = est.resultados.find((r) => r.a === est.voce || r.b === est.voce);
   const outros = est.resultados.filter((r) => r !== meu);
@@ -301,7 +366,15 @@ function telaPartida() {
     return `<div class="fg-jogo ${r === meu ? "meu" : ""}"><span class="${venceu(0) ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${venceu(1) ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
   };
   let jogo = '<p class="fg-fora">Você está fora desta rodada: veja como foram os outros.</p>';
-  if (meu) {
+  const em3d = Boolean(meu && temWebGL && meu.times && meu.camisas);
+  if (em3d) {
+    const decisivos = decisivosDe(meu);
+    jogo = `<div class="fg-palco3d"><div id="fg-cena-slot"></div>
+      <div class="fg-m3d board"></div><div class="fg-autor"></div>
+      <div class="fg-tl">${decisivos.map((l) => `<i>${l.minuto}'${l.tipo === "gol" ? " GOL" : ""}</i>`).join("")}</div>
+      <button type="button" class="fg-pular" data-acao="pular_lance">PULAR ▸▸</button></div>
+      <p class="fine fg-resto">${meu.lances.length - decisivos.length > 0 ? `+${meu.lances.length - decisivos.length} lances sem gol · ` : ""}Final: ${meu.placar[0]} × ${meu.placar[1]}${meu.penaltis ? ` (pênaltis ${meu.penaltis[0]} × ${meu.penaltis[1]})` : ""}</p>`;
+  } else if (meu) {
     // the mockup's 3–4 moments: goals first, then abilities and the post, in minute order
     const peso = (l) => (l.tipo === "gol" ? 0 : l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
     const decisivos = [...meu.lances].sort((x, y) => peso(x) - peso(y)).slice(0, MAX_LANCES).sort((x, y) => x.minuto - y.minuto);
@@ -323,6 +396,7 @@ function telaPartida() {
     .join("");
   palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel">${jogo}</div>
     <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${meu ? linha(meu) : ""}${outros.map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul></div></div>`;
+  if (em3d) montarCena($("#fg-cena-slot"), meu, decisivosDe(meu));
 }
 
 function telaFim() {
@@ -343,6 +417,7 @@ function desenhar() {
 }
 
 function desenharTela() {
+  if (est?.fase !== "partida" && cena3d) largarCena();
   if (!SALA) return telaCriar();
   if (!eu) return telaEntrar();
   if (!est) {
@@ -381,6 +456,7 @@ palco.addEventListener("click", async (ev) => {
     return desenhar();
   }
   const tipo = alvo.dataset.acao;
+  if (tipo === "pular_lance") return cena3d?.api.pular();
   if (tipo === "vender") {
     const vaga = sel;
     sel = null;

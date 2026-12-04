@@ -106,6 +106,25 @@
 .figurinha .fg-letreiro.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .figurinha .fg-letreiro { transition: none; } }
 
+/* ---- the round's lances over the scene (mockup 4/5) ---- */
+.figurinha .fg-palco3d { position: relative; background: #000; }
+.figurinha .fg-cena-el { width: 100%; aspect-ratio: 16 / 9; position: relative; }
+.figurinha .fg-m3d { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 12px; padding: 6px 14px; background: var(--board); border: 2px solid #2a281f; font: 800 18px var(--display); letter-spacing: .06em; color: #F1F5EC; white-space: nowrap; }
+.figurinha .fg-m3d:empty { display: none; }
+.figurinha .fg-m3d .lamp { font: 900 26px var(--dots); color: var(--lamp); text-shadow: 0 0 8px rgba(255, 194, 26, .6); }
+.figurinha .fg-m3d .min { font: 800 13px var(--display); color: var(--fg-onb); }
+.figurinha .fg-m3d small { font: 600 12px var(--body); color: var(--fg-onb); }
+.figurinha .fg-autor { position: absolute; left: 14px; bottom: 14px; z-index: 5; display: flex; gap: 10px; align-items: flex-end; }
+.figurinha .fg-autor:empty { display: none; }
+.figurinha .fg-fala { background: var(--board); color: #F1F5EC; padding: 9px 13px 10px; max-width: 340px; border-left: 4px solid var(--lamp); }
+.figurinha .fg-fala b { display: block; font: 900 22px/1 var(--display); color: var(--lamp); letter-spacing: .02em; }
+.figurinha .fg-fala span { display: block; font: 600 14px/1.3 var(--body); }
+.figurinha .fg-tl { position: absolute; right: 14px; bottom: 14px; z-index: 5; display: flex; gap: 8px; background: rgba(11, 11, 10, .85); padding: 7px 10px; }
+.figurinha .fg-tl i { font: 800 13px var(--display); font-style: normal; letter-spacing: .06em; color: var(--fg-onb); padding: 3px 7px; border: 1px solid #3a382c; }
+.figurinha .fg-tl i.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+.figurinha .fg-tl i.ja { color: var(--lamp); border-color: var(--lamp); }
+.figurinha .fg-pular { position: absolute; left: 14px; top: 14px; z-index: 5; background: rgba(11, 11, 10, .85); color: var(--fg-onb); font: 800 13px var(--display); letter-spacing: .06em; padding: 6px 10px; border: 1px solid #3a382c; cursor: pointer; }
+
 @media (max-width: 640px) {
   .figurinha .fg-placar { gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
   .figurinha .fg-placar .lamp { font-size: 22px; }
@@ -122,7 +141,15 @@
   .figurinha .fg-acoes { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--board); padding: 10px; margin: 0; }
   .figurinha .fg-acoes .btn { flex: 1; padding: 12px 8px; font-size: 15px; }
   .figurinha .fg-pronto { margin-left: 0; }
-  .figurinha .fg-lances .fg-mini { display: none; }
+  .figurinha .fg-lances .fg-mini, .figurinha .fg-autor .fg-mini, .figurinha .fg-tl { display: none; }
+  .figurinha .fg-m3d { top: 6px; left: 6px; transform: none; gap: 6px; padding: 3px 8px; font-size: 12px; }
+  .figurinha .fg-cena-el .mn-tela { top: 6px; right: 6px; font-size: 11px; padding: 4px 7px; min-height: 0; }
+  .figurinha .fg-m3d .lamp { font-size: 16px; }
+  .figurinha .fg-autor { left: 6px; bottom: 6px; }
+  .figurinha .fg-fala { padding: 5px 8px; max-width: 240px; }
+  .figurinha .fg-fala b { font-size: 15px; }
+  .figurinha .fg-fala span { font-size: 11px; }
+  .figurinha .fg-pular { top: auto; bottom: 6px; left: auto; right: 6px; font-size: 11px; }
   .figurinha .fg-banco .rot { display: none; }
   .figurinha .fg-grade { padding-bottom: 70px; }
   /* the chat's button sits above the shop's bar fixed at the bottom */
