@@ -139,3 +139,11 @@ async def test_publica_aparece_nas_abertas(tmp_path):
         assert [(s["jogo"], s["id"], s["anfitriao"], s["jogadores"]) for s in abertas] == [
             ("figurinha", publica["id"], "Cris", 1)
         ]
+
+
+@assincrono
+async def test_assistir_ainda_nao_existe_409(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana", publica=True)).json()
+        resposta = await m.post(f"/salas/{criada['id']}/assistir", apelido="Zé")
+        assert resposta.status_code == 409

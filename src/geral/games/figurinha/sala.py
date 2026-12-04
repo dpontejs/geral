@@ -126,6 +126,10 @@ class Sala:
         """A private room's link lets in whoever has it (dev, 2026-12-03): no approval."""
         return self.entrar(apelido, agora, time)
 
+    def assistir(self, apelido: str, agora: datetime) -> tuple[int, str, list[Evento]]:
+        """The stands (docs/features/espectador.md) are not in the Figurinha yet."""
+        raise ErroSala(409, "no spectators in this game yet")
+
     def na_lista(self) -> dict | None:
         if not self.publica or self.encerrada or self._fase != "espera" or self.cheia():
             return None
