@@ -6,10 +6,10 @@
 // the Mano a Mano's (mano.js). My token for the room stays in localStorage (`garrincha:<id>`).
 import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
 import { criarCena } from "/static/geral/garrincha-cena.js";
-import { larguraFaixa } from "/static/geral/mano-faixa.js";
-import { FESTA_MS } from "/static/geral/mano-festa.js";
+import { larguraFaixa } from "/static/geral/faixa-do-chute.js";
+import { FESTA_MS } from "/static/geral/festa-3d.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
-import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/mano-visual.js";
+import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("garrincha");
@@ -409,7 +409,7 @@ function placar() {
 }
 
 /**
- * The match's stadium (mano-visual.js), the same in both browsers: its shape, sky and crowd,
+ * The match's stadium (visual-jogador.js), the same in both browsers: its shape, sky and crowd,
  * and behind the goal the home fans of one of the two clubs, with their banners.
  */
 function estadio(partida) {

@@ -8,7 +8,7 @@ from pathlib import Path
 from geral.games.mano.regras import FAIXA_CAVADINHA, faixa_boa
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULO = ROOT / "src/geral/static/geral/mano-faixa.js"
+MODULO = ROOT / "src/geral/static/geral/faixa-do-chute.js"
 
 
 def test_faixa_do_cliente_bate_com_a_regra():

@@ -1,7 +1,7 @@
 // The celebrations after a kick (dev, 2026-12-02: they took the place of the goal's replay):
 // the scorer's after a goal, the keeper's after a save or a miss, the kicker's lament. Pure
 // functions of the time since it began (ms), so both browsers draw the same frame; which one
-// comes from each kick's jeito (mano-visual.js). Key poses with eased in-betweens, the chest
+// comes from each kick's jeito (visual-jogador.js). Key poses with eased in-betweens, the chest
 // and the arms a beat behind the hips, as animacao-3d.js. `calmo` (less motion asked): the same
 // poses, no jumps, no wobble.
 import { alturaDoChao, descansar } from "./boneco-3d.js";

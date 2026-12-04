@@ -8,7 +8,7 @@
 // (boneco-3d.js, only imported).
 import * as THREE from "../vendor/three/three.module.js";
 import { aplicarVisual, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
-import { visual } from "./mano-visual.js";
+import { visual } from "./visual-jogador.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const COLUNAS = 3;

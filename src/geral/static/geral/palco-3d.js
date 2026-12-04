@@ -88,7 +88,7 @@ export function criarPalco(
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
   const { rede, gol: golMalha } = montarGol(cena, anisotropia);
   const torroes = criarTorroes(cena);
-  // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
+  // The stadium: the old one until the match's comes (visual-jogador.js estadioDaPartida).
   let estadio = montarEstadio(cena);
   let estadioChave = "{}";
   function trocarEstadio(cfg = {}) {

@@ -3,7 +3,7 @@
 // everyone. mano.js (or garrincha.js) runs the matches (the scene); this draws around them. The
 // HTML builders are pure (node tests them); the crests are the real ones (Team.logo), passed in
 // from the template, never built here.
-import { tituloCampeao } from "./mano-festa.js";
+import { tituloCampeao } from "./festa-3d.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const FASES = { 16: "oitavas", 8: "quartas", 4: "semi", 2: "final" }; // by players in the phase
