@@ -866,7 +866,9 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
     goleiro.grupo.updateMatrixWorld(true);
     const [e, d] = [goleiro.partes.cotoveloE, goleiro.partes.cotoveloD].map((c) => c.children[1].getWorldPosition(new THREE.Vector3()));
     goleiro.grupo.rotation.copy(facing);
-    return e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada) ? e : d;
+    const esquerda = e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada);
+    tl.luva = (esquerda ? goleiro.partes.cotoveloE : goleiro.partes.cotoveloD).children[1]; // the hand that has it
+    return esquerda ? e : d;
   }
 
   function animarBola(t, tl) {
@@ -1024,6 +1026,11 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
       const festa = tl.lance ? planoComemoracao({ fimVoo, ate: estado.proximaEm }) : null;
       if (festa && t >= festa.inicio) comemorarNaCena(t, tl, festa);
       else if (estado.tv) sairDaTv();
+      // a chip caught in the middle stays in his hand, wherever the celebration takes it
+      if (tl.luva && tl.lance?.chute?.cavadinha && t >= fimVoo) {
+        goleiro.grupo.updateMatrixWorld(true);
+        tl.luva.getWorldPosition(bolaObj.bola.position);
+      }
     };
     function parar() {
       parado = true;

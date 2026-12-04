@@ -1,7 +1,7 @@
 # Espectador na arquibancada
 
 - **Data:** 2026-12-03
-- **Status:** entregue (PRs #162, #163 e o da 4c)
+- **Status:** entregue (PRs #162, #163, #164)
 - **ADRs:** —
 
 ## Objetivo
