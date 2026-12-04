@@ -295,7 +295,8 @@ function telaLoja() {
 }
 
 // ---- the round's lances in 3D (figurinha-cena.js), kept across redraws of the same round ----
-let cena3d = null; // {chave, el, api}
+let cena3d = null; // {chave, el, api, faixa: () => void (redraws what is over it)}
+let sem3d = false; // the renderer failed once: this page shows the lances as a list
 const temWebGL = (() => {
   try {
     const c = document.createElement("canvas");
@@ -320,21 +321,35 @@ function placarAte(r, lance) {
 }
 function montarCena(slot, r, decisivos) {
   const chave = `${SALA}:${est.partida}:${est.rodada}:${r.a}:${r.b}`;
-  if (cena3d?.chave === chave) return slot.replaceWith(cena3d.el);
+  if (cena3d?.chave === chave) {
+    // a redraw of the same round: the same scene back in place, and what was over it
+    slot.replaceWith(cena3d.el);
+    return cena3d.faixa();
+  }
   largarCena();
   const el = document.createElement("div");
   el.className = "fg-cena-el";
   slot.replaceWith(el);
-  const itens = decisivos.map((l, i) => {
-    const [ataque, defesa] = l.time === 0 ? [r.times[0], r.times[1]] : [r.times[1], r.times[0]];
-    const kits = { ataque: r.camisas[l.time], defesa: r.camisas[1 - l.time] };
-    return { roteiro: roteiro(l, ataque, defesa, est.cartas, `${chave}:${i}`), kits, lance: l };
-  });
-  const api = criarCena(el, { aoLance: (i) => mostrarLance(r, itens[i].lance, i, decisivos.length) });
-  cena3d = { chave, el, api };
+  const itens = decisivos
+    .map((l, i) => {
+      const [ataque, defesa] = l.time === 0 ? [r.times[0], r.times[1]] : [r.times[1], r.times[0]];
+      const kits = { ataque: r.camisas[l.time], defesa: r.camisas[1 - l.time] };
+      return { roteiro: roteiro(l, ataque, defesa, est.cartas, `${chave}:${i}`), kits, lance: l };
+    })
+    .filter((it) => it.roteiro.chute.de); // nobody to shoot (an empty side): not on screen
+  let api;
+  try {
+    api = criarCena(el, { aoLance: (i) => mostrarLance(r, itens[i].lance, i, itens.length) });
+  } catch {
+    // WebGL refused after all (a blocked driver, a lost context): the list instead
+    sem3d = true;
+    return desenhar();
+  }
+  cena3d = { chave, el, api, faixa: () => {} };
   api.tocar(itens, { desde: inicioDosLances(est, recebido), cartas: est.cartas }).then(() => mostrarFim(r));
 }
 function mostrarLance(r, l, i, n) {
+  if (cena3d) cena3d.faixa = () => mostrarLance(r, l, i, n);
   const sobre = cena3d?.el.closest(".fg-palco3d");
   if (!sobre) return;
   const [ga, gb] = placarAte(r, l);
@@ -352,8 +367,12 @@ const oQue = (texto) => {
   return resto.charAt(0).toUpperCase() + resto.slice(1);
 };
 function mostrarFim(r) {
+  if (cena3d) cena3d.faixa = () => mostrarFim(r);
   const sobre = cena3d?.el.closest(".fg-palco3d");
   if (!sobre) return;
+  $(".fg-autor", sobre).innerHTML = "";
+  $(".fg-pular", sobre).hidden = true;
+  sobre.querySelectorAll(".fg-tl i").forEach((el) => el.classList.replace("on", "ja"));
   $(".fg-m3d", sobre).innerHTML = `<span>${esc(nome(r.a))}</span><span class="lamp">${r.placar[0]}</span><span class="min">FIM</span><span class="lamp">${r.placar[1]}</span><span>${esc(nome(r.b))}</span>${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}`;
 }
 
@@ -366,7 +385,7 @@ function telaPartida() {
     return `<div class="fg-jogo ${r === meu ? "meu" : ""}"><span class="${venceu(0) ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${venceu(1) ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
   };
   let jogo = '<p class="fg-fora">Você está fora desta rodada: veja como foram os outros.</p>';
-  const em3d = Boolean(meu && temWebGL && meu.times && meu.camisas);
+  const em3d = Boolean(meu && temWebGL && !sem3d && meu.times && meu.camisas);
   if (em3d) {
     const decisivos = decisivosDe(meu);
     jogo = `<div class="fg-palco3d"><div id="fg-cena-slot"></div>

@@ -40,9 +40,19 @@ def ids(r: dict, lado: str) -> set[str]:
     return {j["id"] for j in r["jogadores"] if j["lado"] == lado}
 
 
+def carta_de(r: dict, chave: str) -> str:
+    return next(j["id"] for j in r["jogadores"] if j["chave"] == chave)
+
+
+def chave_de(r: dict, id_: str, lado: str | None = None) -> str:
+    return next(
+        j["chave"] for j in r["jogadores"] if j["id"] == id_ and (lado is None or j["lado"] == lado)
+    )
+
+
 def posicao(r: dict, id_: str, t: float) -> tuple[float, float]:
     """Where the script puts a player at `t` (linear between keyframes is enough here)."""
-    quadros = next(j["quadros"] for j in r["jogadores"] if j["id"] == id_)
+    quadros = next(j["quadros"] for j in r["jogadores"] if id_ in (j["id"], j["chave"]))
     if t <= quadros[0][0]:
         return quadros[0][1], quadros[0][2]
     for (t0, x0, z0), (t1, x1, z1) in zip(quadros, quadros[1:], strict=False):
@@ -60,7 +70,7 @@ def test_reproduzivel_pela_semente():
 def test_quem_chuta_e_o_autor():
     for origem in ("jogada", "falta", "penalti"):
         r = roteiro(lance(origem=origem))
-        assert r["chute"]["de"] == "aATA0" and r["autor"] == "aATA0", origem
+        assert carta_de(r, r["chute"]["de"]) == "aATA0" and r["autor"] == "aATA0", origem
 
 
 def test_passes_so_entre_companheiros():
@@ -68,8 +78,9 @@ def test_passes_so_entre_companheiros():
         r = roteiro(lance(), semente=f"p:{s}")
         passes = [e for e in r["bola"] if e["tipo"] == "passe"]
         assert 1 <= len(passes) <= 2
-        assert all({e["de"], e["para"]} <= ids(r, "ataque") for e in passes)
-        assert passes[-1]["para"] == "aATA0"
+        ataque = {j["chave"] for j in r["jogadores"] if j["lado"] == "ataque"}
+        assert all({e["de"], e["para"]} <= ataque for e in passes)
+        assert carta_de(r, passes[-1]["para"]) == "aATA0"
 
 
 def test_falta_tem_barreira_a_nove_metros():
@@ -81,7 +92,7 @@ def test_falta_tem_barreira_a_nove_metros():
         for j in r["jogadores"]
         if j["lado"] == "defesa"
         and not j["goleiro"]
-        and abs(math.dist(posicao(r, j["id"], t), (parada["x"], parada["z"])) - 9.15) < 0.6
+        and abs(math.dist(posicao(r, j["chave"], t), (parada["x"], parada["z"])) - 9.15) < 0.6
     ]
     assert 2 <= len(barreira) <= 3
 
@@ -93,7 +104,7 @@ def test_penalti_da_marca():
     fora_da_area = [
         j for j in r["jogadores"] if not j["goleiro"] and j["id"] != "aATA0"
     ]  # everyone else outside the box when the kick is taken
-    assert all(posicao(r, j["id"], r["chute"]["t"])[1] >= 16.5 for j in fora_da_area)
+    assert all(posicao(r, j["chave"], r["chute"]["t"])[1] >= 16.5 for j in fora_da_area)
 
 
 def test_gol_entra_e_defesa_fica_com_o_goleiro():
@@ -104,7 +115,8 @@ def test_gol_entra_e_defesa_fica_com_o_goleiro():
         defesa = roteiro(lance(tipo="defesa"), semente=f"g:{s}")
         x, _ = defesa["chute"]["alvo"]
         lado = -1 if x < 400 else 1 if x > 600 else 0
-        assert defesa["goleiro"]["lado"] == lado and defesa["goleiro"]["id"] == "bGOL0"
+        assert defesa["goleiro"]["lado"] == lado
+        assert carta_de(defesa, defesa["goleiro"]["chave"]) == "bGOL0"
         trave = roteiro(lance(tipo="trave"), semente=f"g:{s}")
         assert trave["chute"]["alvo"][0] in (0, 1000)
 
@@ -112,7 +124,7 @@ def test_gol_entra_e_defesa_fica_com_o_goleiro():
 def test_sem_goleiro_o_da_vaga_zero_vai_ao_gol():
     defesa = [{"carta": "bZAG1", "estrelas": 1}, *DEFESA[1:]]
     r = roteiro(lance(tipo="defesa", goleiro="bZAG1"), defesa=defesa)
-    assert r["goleiro"]["id"] == "bZAG1"
+    assert carta_de(r, r["goleiro"]["chave"]) == "bZAG1"
     assert posicao(r, "bZAG1", 0)[1] < 2  # on the goal line
 
 
@@ -130,3 +142,31 @@ def test_duracao_cabe_no_resultado():
         assert total <= 26
     for origem in ("falta", "penalti"):
         assert roteiro(lance(origem=origem))["duracao"] <= 4.5
+
+
+def test_mesma_carta_nos_dois_times_sao_dois_jogadores():
+    dos_dois = [{"carta": c, "estrelas": 1} for c in ("bGOL0", "aZAG0", "aMEI0", "aATA0", "aATA1")]
+    r = roteiro(lance(), ataque=dos_dois, defesa=dos_dois)
+    chaves = [j["chave"] for j in r["jogadores"]]
+    assert len(chaves) == len(set(chaves)) == 9
+    a = posicao(r, chave_de(r, "aMEI0", "ataque"), 0)
+    d = posicao(r, chave_de(r, "aMEI0", "defesa"), 0)
+    assert a != d
+
+
+def test_duas_copias_no_mesmo_time():
+    copias = [{"carta": c, "estrelas": 1} for c in ("aGOL0", "aATA0", "aATA0", "aMEI0", None)]
+    r = roteiro(lance(), ataque=copias)
+    assert len([j for j in r["jogadores"] if j["id"] == "aATA0"]) == 2
+
+
+def test_ataque_so_com_o_goleiro():
+    so_goleiro = [{"carta": "aGOL0", "estrelas": 1}, None, None, None, None]
+    for origem in ("jogada", "falta", "penalti"):
+        r = roteiro(lance(origem=origem, autor="aGOL0"), ataque=so_goleiro)
+        assert carta_de(r, r["chute"]["de"]) == "aGOL0", origem
+
+
+def test_goleiro_autor_e_quem_chuta():
+    r = roteiro(lance(origem="falta", autor="aGOL0"))
+    assert carta_de(r, r["chute"]["de"]) == "aGOL0"

@@ -64,8 +64,8 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
   // ---- the players: one doll per card and kit, made on demand, hidden when out of a lance ----
   const bonecos = new Map();
   let cartas = {};
-  function boneco(id, kit, goleiro) {
-    const chave = `${kit[0]}:${kit[1]}:${goleiro ? "g" : "j"}:${id}`;
+  function boneco(quem, id, kit, goleiro) {
+    const chave = `${kit[0]}:${kit[1]}:${goleiro ? "g" : "j"}:${quem}:${id}`;
     if (bonecos.has(chave)) return bonecos.get(chave);
     const papel = goleiro ? "goleiro" : "batedor";
     const j = montarJogador({ camisa: 0xffffff, calcao: 0x111111, meia: 0xffffff, luvas: goleiro ? 0xffffff : null });
@@ -114,10 +114,10 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     for (const b of bonecos.values()) b.j.grupo.visible = false;
     const it = lista[i];
     for (const p of it.roteiro.jogadores) {
-      const b = boneco(p.id, it.kits[p.lado], p.goleiro);
+      const b = boneco(p.chave, p.id, it.kits[p.lado], p.goleiro);
       b.j.grupo.visible = true;
       b.dist = 0;
-      it.elenco[p.id] = b;
+      it.elenco[p.chave] = b;
     }
     it.tl = planejarChute(it, inicio + it.ini * 1000);
     letreiroEl.textContent = "";
@@ -128,8 +128,8 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
   }
 
   /** The foot of a player at `t` (the ball at his feet, a step ahead of him). */
-  function pe(it, id, t) {
-    const p = it.roteiro.jogadores.find((j) => j.id === id);
+  function pe(it, chave, t) {
+    const p = it.roteiro.jogadores.find((j) => j.chave === chave);
     if (!p) return new THREE.Vector3(0, 0.11, 11);
     const [x, z] = posicaoEm(p.quadros, t);
     const [xa, za] = posicaoEm(p.quadros, t - 0.05);
@@ -153,7 +153,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     const bolaEm = pe(it, ch.de, ch.t);
     const d = new THREE.Vector3(-bolaEm.x, 0, -bolaEm.z).normalize();
     const direita = new THREE.Vector3(-d.z, 0, d.x);
-    const [xi, zi] = posicaoEm(r.jogadores.find((j) => j.id === ch.de).quadros, (t0 - base) / 1000);
+    const [xi, zi] = posicaoEm(r.jogadores.find((j) => j.chave === ch.de).quadros, (t0 - base) / 1000);
     const lance = {
       onde: ch.alvo,
       resultado: r.resultado,
@@ -183,7 +183,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     };
     tl.alvoGoleiro = alvoDoGoleiro(lance, voo);
     tl.mergulho = planoMergulho({ tGolpe, chegada: tl.fimVoo, lento: 1, defesa: r.resultado === "defesa" });
-    const g = r.goleiro && it.elenco[r.goleiro.id];
+    const g = r.goleiro && it.elenco[r.goleiro.chave];
     if (g && r.resultado === "defesa") {
       // the ball meets the glove nearer it at the touch (the Garrincha's luvaNoToque)
       const rot = g.j.grupo.rotation.clone();
@@ -212,13 +212,13 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     const r = it.roteiro;
     const tl = it.tl;
     for (const p of r.jogadores) {
-      const b = it.elenco[p.id];
+      const b = it.elenco[p.chave];
       const j = b.j;
       if (p.goleiro) {
         animarGoleiro(j, agora, tl, { calmo, bolaEm: tl.bolaEm });
         continue;
       }
-      if (p.id === r.chute.de && agora >= tl.t0) {
+      if (p.chave === r.chute.de && agora >= tl.t0) {
         animarBatedor(j, agora, tl, { calmo });
         continue;
       }
