@@ -277,6 +277,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     camera.aspect = (el.clientWidth || 16) / (el.clientHeight || 9);
     camera.updateProjectionMatrix();
   });
+  seguir(new THREE.Vector3(0, 0.6, 18), 1); // the TV's view from the start, never the stage's default
 
   function passo(agora) {
     const t0 = (agora - inicio) / 1000;

@@ -123,10 +123,39 @@ def test_seletor_do_foco():
 
 
 def test_inicio_dos_lances_pelo_relogio_do_servidor():
-    # the round's results opened at prazo - 30 s; this page got the estado (agora) 12 s into it,
+    # the round's results opened at `aberto`; this page got the estado (agora) 12 s into it,
     # at its own clock 5000 ms: the lances started 12 s - 1 s of lead-in before that
-    estado = {"prazo": "2026-12-04T20:00:30+00:00", "agora": "2026-12-04T20:00:12+00:00"}
+    estado = {"aberto": "2026-12-04T20:00:00+00:00", "agora": "2026-12-04T20:00:12+00:00"}
     inicio = rodar(f"ui.inicioDosLances({json.dumps(estado)}, 5000)")
     assert inicio == 5000 - 12_000 + 1_000
-    cedo = {"prazo": "2026-12-04T20:00:30+00:00", "agora": "2026-12-04T20:00:00+00:00"}
+    cedo = {"aberto": "2026-12-04T20:00:00+00:00", "agora": "2026-12-04T20:00:00+00:00"}
     assert rodar(f"ui.inicioDosLances({json.dumps(cedo)}, 5000)") == 6000
+
+
+def test_penaltis_de_outro_jogo_nao_atrasam_os_lances():
+    # a shootout elsewhere in the round makes the deadline longer: my lances still start now
+    estado = {
+        "aberto": "2026-12-04T20:00:00+00:00",
+        "agora": "2026-12-04T20:00:00+00:00",
+        "prazo": "2026-12-04T20:01:02+00:00",
+    }
+    assert rodar(f"ui.inicioDosLances({json.dumps(estado)}, 5000)") == 6000
+
+
+def _lance(minuto, tipo, habilidade=None):
+    return {"minuto": minuto, "time": 0, "tipo": tipo, "habilidade": habilidade}
+
+
+def test_todo_gol_aparece_na_tela():
+    # 3 × 6: nine goals and four other moments; every goal on screen, in minute order
+    lances = [_lance(m, "gol") for m in (5, 12, 14, 17, 20, 33, 50, 61, 88)]
+    lances += [_lance(m, "defesa") for m in (2, 40, 70, 80)]
+    vistos = rodar(f"ui.lancesNaTela({json.dumps(lances)})")
+    assert [lance["minuto"] for lance in vistos] == [5, 12, 14, 17, 20, 33, 50, 61, 88]
+
+
+def test_poucos_gols_completam_ate_quatro():
+    lances = [_lance(30, "gol"), _lance(10, "defesa"), _lance(60, "trave"), _lance(70, "defesa")]
+    lances += [_lance(80, "defesa", habilidade="x"), _lance(85, "defesa")]
+    vistos = rodar(f"ui.lancesNaTela({json.dumps(lances)})")
+    assert [lance["minuto"] for lance in vistos] == [10, 30, 60, 80]  # goal, ability, post, save

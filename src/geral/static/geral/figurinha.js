@@ -1,7 +1,7 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
 import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
@@ -16,7 +16,6 @@ const CLUBES = JSON.parse(document.getElementById("fg-clubes").textContent);
 const $ = (s, el = document) => el.querySelector(s);
 const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the portrait's shirt number by position
 const VIDAS = 3; // torneio.py VIDAS
-const MAX_LANCES = 4; // the round's moments on screen (mockup 4, dev 2026-12-04)
 const ERROS = {
   "sem moedas": "Sem moedas para isso.",
   "sem vaga: venda uma figurinha antes": "Sem vaga: venda uma figurinha antes.",
@@ -421,11 +420,7 @@ function largarCena() {
   cena3d?.api.destruir();
   cena3d = null;
 }
-/** The lances shown (the mockup's 3–4: goals first, then abilities and the post), in minute order. */
-function decisivosDe(r) {
-  const peso = (l) => (l.tipo === "gol" ? 0 : l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
-  return [...r.lances].sort((x, y) => peso(x) - peso(y)).slice(0, MAX_LANCES).sort((x, y) => x.minuto - y.minuto);
-}
+const decisivosDe = (r) => lancesNaTela(r.lances);
 /** The shootout as lances of the scene: each kick a penalty with only the kicker and the keeper. */
 function cobrancasDe(r, chave) {
   const sorte = gerador(`${chave}:pen`);

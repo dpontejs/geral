@@ -378,11 +378,11 @@ def test_contra_bots_acaba_quando_o_humano_cai():
     s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": [None] * 5})
     agora = T0
     for _ in range(10):
-        agora += max(PRAZO_LOJA, PRAZO_PARTIDA) * 2
+        agora += timedelta(minutes=5)  # past any deadline (many goals and a shootout: longer)
         s.avancar(agora)
         foto = s.foto(0, agora)
         if foto["jogadores"][0]["vidas"] == 0:
-            agora += PRAZO_PARTIDA * 2
+            agora += timedelta(minutes=5)
             s.avancar(agora)
             foto = s.foto(0, agora)
             break
@@ -399,8 +399,8 @@ def test_comprar_numa_vaga_pela_sala():
 def test_penaltis_dao_tempo_a_mais():
     from geral.games.figurinha.sala import prazo_da_partida
 
-    sem = [{"cobrancas": None}]
-    com_ = [{"cobrancas": None}, {"cobrancas": [{}] * 10}]
+    sem = [{"lances": [], "cobrancas": None}]
+    com_ = [{"lances": [], "cobrancas": None}, {"lances": [], "cobrancas": [{}] * 10}]
     assert prazo_da_partida(sem) == PRAZO_PARTIDA
     assert prazo_da_partida(com_) > PRAZO_PARTIDA + timedelta(seconds=10)
 
@@ -416,3 +416,27 @@ def test_fim_traz_o_time_do_campeao():
     assert foto["fase"] == "fim" and foto["campeao"] == 1
     assert [e["carta"] for e in foto["time_campeao"]] == [e.carta for e in TIME]
     assert all(e.carta in foto["cartas"] for e in TIME)
+
+
+def test_partida_diz_quando_abriu():
+    s, _, _ = com(2)
+    comecar(s)
+    assert s.foto(0, T0)["aberto"] is None
+    s.avancar(T0 + PRAZO_LOJA)
+    assert (
+        s.foto(0, T0 + PRAZO_LOJA + timedelta(seconds=5))["aberto"] == (T0 + PRAZO_LOJA).isoformat()
+    )
+
+
+def test_muitos_gols_dao_tempo_a_mais():
+    from geral.games.figurinha.sala import prazo_da_partida
+
+    def jogo(gols: int, cobrancas: int = 0) -> dict:
+        return {"lances": [{"tipo": "gol"}] * gols, "cobrancas": [{}] * cobrancas or None}
+
+    assert prazo_da_partida([jogo(4), jogo(2)]) == PRAZO_PARTIDA
+    assert prazo_da_partida([jogo(9)]) >= PRAZO_PARTIDA + timedelta(seconds=5 * 6.5)
+    # each match plays on its own screen: the longest decides, not the sum
+    assert prazo_da_partida([jogo(9), jogo(0, 10)]) == max(
+        prazo_da_partida([jogo(9)]), prazo_da_partida([jogo(0, 10)])
+    )

@@ -100,13 +100,22 @@ export function seletorDoFoco(dataset) {
   return null;
 }
 
-const RESULTADO_MS = 30000; // sala.py PRAZO_PARTIDA: the round's results on screen
 const ENTRADA_MS = 1000; // the lances start a beat after the results open (the scene loads)
 
 /** The page-clock time (performance.now() ms) the round's lances started, from the server's clock:
- * the results opened at `prazo - 30 s`; `recebido` is when this page got the `estado`. A page that
- * reloads in the middle joins the lance on screen, the same in every browser. */
-export function inicioDosLances({ prazo, agora }, recebido) {
-  const aberto = Date.parse(prazo) - RESULTADO_MS;
-  return recebido - (Date.parse(agora) - aberto) + ENTRADA_MS;
+ * the results opened at `aberto` (sala.py; not the deadline, which a shootout elsewhere makes
+ * longer); `recebido` is when this page got the `estado`. A page that reloads in the middle joins
+ * the lance on screen, the same in every browser. */
+export function inicioDosLances({ aberto, agora }, recebido) {
+  return recebido - (Date.parse(agora) - Date.parse(aberto)) + ENTRADA_MS;
+}
+
+/** The lances on screen: every goal (a 3 × 6 shows nine), then the abilities, the post and the
+ * saves up to MAX_LANCES, in minute order. sala.py prazo_da_partida gives a long one its time. */
+export const MAX_LANCES = 4; // the round's moments on screen (mockup 4, dev 2026-12-04)
+export function lancesNaTela(lances) {
+  const peso = (l) => (l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
+  const gols = lances.filter((l) => l.tipo === "gol");
+  const outros = lances.filter((l) => l.tipo !== "gol").sort((x, y) => peso(x) - peso(y));
+  return [...gols, ...outros.slice(0, Math.max(0, MAX_LANCES - gols.length))].sort((x, y) => x.minuto - y.minuto);
 }

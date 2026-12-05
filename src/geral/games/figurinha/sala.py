@@ -39,12 +39,19 @@ ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the ho
 INTERVALO_ACAO = timedelta(seconds=0.2)
 BOTS_SOZINHO = 3
 POR_COBRANCA = timedelta(seconds=3.2)  # each kick of a shootout on screen
+POR_LANCE = timedelta(seconds=6.5)  # a goal past the 4 lances PRAZO_PARTIDA holds
+LANCES_NO_PRAZO = 4  # figurinha-ui.js MAX_LANCES
 
 
 def prazo_da_partida(resultados: list[dict]) -> timedelta:
-    """The round's results stay on screen longer when a match went to penalties."""
-    cobrancas = max((len(r["cobrancas"] or []) for r in resultados), default=0)
-    return PRAZO_PARTIDA + POR_COBRANCA * cobrancas
+    """The round's results stay on screen longer for a match with more than 4 goals (every goal
+    is shown) or a shootout; each match plays on its own screen, so the longest decides."""
+
+    def extra(r: dict) -> timedelta:
+        gols = sum(lance["tipo"] == "gol" for lance in r["lances"])
+        return POR_LANCE * max(0, gols - LANCES_NO_PRAZO) + POR_COBRANCA * len(r["cobrancas"] or [])
+
+    return PRAZO_PARTIDA + max((extra(r) for r in resultados), default=timedelta())
 
 
 NOMES_BOT = ("Bot Zezé", "Bot Tião", "Bot Lelé")
@@ -109,6 +116,7 @@ class Sala:
         self._rodada = 0
         self._anterior: dict[int, int] = {}
         self._resultados: list[dict] = []
+        self._aberto: datetime | None = None  # when the round's results opened (lances start)
         self._rodadas: list[list[dict]] = []  # every round's results, for the súmula
         self._campeao: int | None = None
         self._anfitriao = 0  # who starts and asks for the rematch: passes on when they leave
@@ -398,6 +406,7 @@ class Sala:
         self._resultados = resultados
         self._rodadas.append(resultados)
         self._fase = "partida"
+        self._aberto = agora
         self._prazo = agora + prazo_da_partida(resultados)
         return self._estados(agora)
 
@@ -515,6 +524,9 @@ class Sala:
             "partida": self._partida,
             "rodada": self._rodada,
             "prazo": self._prazo.isoformat() if self._prazo else None,
+            "aberto": self._aberto.isoformat()
+            if self._fase == "partida" and self._aberto
+            else None,
             "agora": agora.isoformat(),
             "publica": self.publica,
             "anfitriao": self._anfitriao,
