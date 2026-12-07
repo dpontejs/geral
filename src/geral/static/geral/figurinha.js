@@ -1,10 +1,11 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
+import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
 
 const raiz = document.getElementById("figurinha");
 const API = "/api/jogos/figurinha";
@@ -13,6 +14,8 @@ const PUBLICA = !!raiz.dataset.publica;
 const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
 const palco = document.getElementById("palco");
 const CLUBES = JSON.parse(document.getElementById("fg-clubes").textContent);
+const TIMES = JSON.parse(document.getElementById("fg-times").textContent); // the club selection
+const TIME = Object.fromEntries(TIMES.map((t) => [t.slug, t]));
 const $ = (s, el = document) => el.querySelector(s);
 const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the portrait's shirt number by position
 const VIDAS = 3; // torneio.py VIDAS
@@ -205,9 +208,23 @@ function escolherChip(grupo, aoEscolher = () => {}) {
 }
 const marcado = (grupo, attr) => grupo.querySelector('[aria-pressed="true"]')?.dataset[attr];
 
+// The club first, the form after (as in the Garrincha): each one wears the club they pick.
+let meuTime = null;
+const escolha = criarEscolha({ jogo: SALA ? "Figurinha · Entrar" : "Figurinha · Nova sala", times: TIMES, aoConfirmar: (slug) => ((meuTime = slug), SALA ? telaEntrar() : telaCriar()) });
+const FORM_CODIGO = `<form class="ticket codigo-form" method="get" action="/jogos/figurinha/entrar"><h2>Tem um código?</h2>
+    <p>Te passaram o código da sala? Digite e entre.</p>
+    <div class="link"><input name="codigo" maxlength="9" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Código da sala"><button class="btn" type="submit">Entrar</button></div></form>`;
+function telaEscolha() {
+  palco.innerHTML = `<div id="fg-escolha"></div>${SALA ? "" : `<div class="espera so">${FORM_CODIGO}</div>`}`;
+  escolha.mostrar($("#fg-escolha"), meuTime || timeGuardado(TIMES));
+}
+const trocarTime = (form) => form.querySelector('[data-sl="trocar-time"]').addEventListener("click", telaEscolha);
+
 function telaCriar() {
+  if (!meuTime) return telaEscolha();
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-criar">
     <h2>Nova sala</h2>
+    ${htmlMeuTime(TIME[meuTime])}
     <p>Monte o seu time de figurinhas rodada a rodada e enfrente os amigos. Ganha quem sobrar.</p>
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
     <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="fg-contra">${chips("contra", { amigos: "Online", bot: "Contra 3 bots" }, "amigos")}</div></fieldset>
@@ -217,10 +234,9 @@ function telaCriar() {
     <p class="pr-erro" role="alert" hidden></p>
     <button class="btn lamp-btn" type="submit">Criar sala</button>
   </form>
-  <form class="ticket codigo-form" method="get" action="/jogos/figurinha/entrar"><h2>Tem um código?</h2>
-    <p>Te passaram o código da sala? Digite e entre.</p>
-    <div class="link"><input name="codigo" maxlength="9" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Código da sala"><button class="btn" type="submit">Entrar</button></div></form></div>`;
+  ${FORM_CODIGO}</div>`;
   const form = $("#fg-criar");
+  trocarTime(form);
   const contra = $("#fg-contra");
   escolherChip($("#fg-nivel"));
   escolherChip($("#fg-tipo"));
@@ -232,7 +248,7 @@ function telaCriar() {
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const bot = marcado(contra, "contra") === "bot";
-    const r = await postar("/salas", { apelido: form.apelido.value, bot: bot ? marcado($("#fg-nivel"), "nivel") : null, publica: !bot && marcado($("#fg-tipo"), "tipo") === "publica" });
+    const r = await postar("/salas", { apelido: form.apelido.value, time: meuTime, bot: bot ? marcado($("#fg-nivel"), "nivel") : null, publica: !bot && marcado($("#fg-tipo"), "tipo") === "publica" });
     if (!r.ok) return mostrarErro(form, r);
     // no reload: the token stays in this page even when the storage is blocked
     SALA = r.json.id;
@@ -252,15 +268,17 @@ function mostrarErro(form, r) {
 }
 
 function telaEntrar(motivo = "") {
+  if (!meuTime) return telaEscolha();
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
-    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${motivo ? `<p>${esc(motivo)}</p>` : ""}
+    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${htmlMeuTime(TIME[meuTime])}${motivo ? `<p>${esc(motivo)}</p>` : ""}
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false"></label>
     <p class="pr-erro" role="alert" hidden></p>
     <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
   const form = $("#fg-entrar");
+  trocarTime(form);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const r = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value });
+    const r = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value, time: meuTime });
     if (!r.ok) return mostrarErro(form, r);
     eu = { jogador: r.json.jogador, token: r.json.token };
     gravar(SALA, eu);
@@ -292,26 +310,62 @@ function lerVaga(el) {
   return [lugar, Number(n)];
 }
 
-function vagaHtml(lugar, i, e) {
+function vagaHtml(lugar, i, e, entrosada = false) {
   const marcada = igual(sel, [lugar, i]);
   const c = e && est.cartas[e.carta];
+  const quimica = entrosada && c ? `<span class="fg-quimica">+4</span>` : "";
   const rotulo = lugar === "time" && i === 0 ? "GOL" : "";
   // the selected card's own "sell" (a contextual action: where the eye already is)
   const vender = marcada && c && eu_().vidas > 0 ? `<button type="button" class="fg-vender-aqui" data-acao="vender">VENDER · +${Math.floor(c.preco / 2)}</button>` : "";
-  return `<div class="fg-slot"><button type="button" class="fg-vaga ${marcada ? "marcada" : ""} ${c ? "cheia" : ""} ${lugar === "time" && i === 0 ? "fg-gol" : ""}" data-vaga="${lugar},${i}" aria-pressed="${marcada}" aria-label="${c ? esc(nomeCurto(c.nome)) : "vaga livre"}${rotulo ? " no gol" : ""}">
-    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c, { estrelas: e.estrelas })}</span>` : '<span class="fg-vazia">VAGA</span>'}</button>${vender}</div>`;
+  return `<div class="fg-slot"><button type="button" class="fg-vaga ${marcada ? "marcada" : ""} ${c ? "cheia" : ""} ${entrosada && c ? "entrosada" : ""} ${lugar === "time" && i === 0 ? "fg-gol" : ""}" data-vaga="${lugar},${i}" aria-pressed="${marcada}" aria-label="${c ? esc(nomeCurto(c.nome)) : "vaga livre"}${rotulo ? " no gol" : ""}">
+    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c, { estrelas: e.estrelas })}</span>` : '<span class="fg-vazia">VAGA</span>'}${quimica}</button>${vender}</div>`;
+}
+
+// ---- the first games' hints (figurinha-ui.js dicaDaLoja), kept as seen in this browser ----
+const DICAS_VISTAS = "figurinha:dicas";
+let dicaMostrada = null;
+function dicasVistas() {
+  try {
+    return JSON.parse(localStorage.getItem(DICAS_VISTAS) || "[]");
+  } catch {
+    return [];
+  }
+}
+function verDica(id) {
+  const vistas = dicasVistas();
+  if (vistas.includes(id)) return;
+  try {
+    localStorage.setItem(DICAS_VISTAS, JSON.stringify([...vistas, id]));
+  } catch {
+    // private mode: the hint may show again next time
+  }
+}
+function dicaHtml(fora) {
+  if (fora) return null;
+  let dica = dicaDaLoja(est, dicasVistas());
+  // a hint that showed and is no longer the one (done, or a more urgent one came): seen
+  if (dicaMostrada && dica?.id !== dicaMostrada) {
+    verDica(dicaMostrada);
+    dica = dicaDaLoja(est, dicasVistas());
+  }
+  dicaMostrada = dica?.id ?? null;
+  if (!dica) return null;
+  return { onde: dica.onde, html: `<div class="fg-dica" role="status"><b>DICA</b><span>${esc(dica.texto)}</span><button type="button" data-acao="dica_ok" data-dica="${dica.id}">Entendi</button></div>` };
 }
 
 function telaLoja() {
   const m = est.mesa;
   const fora = eu_().vidas <= 0;
+  const dica = dicaHtml(fora);
   const oferta = m.loja
     .map((id, i) => {
       if (!id) return '<div class="fg-oferta fg-comprada"><span>COMPRADA</span></div>';
       const c = est.cartas[id];
-      return `<div class="fg-oferta" ${fora ? "" : `data-arrasta-loja="${i}"`}>${carta(c, { funde: fundeCom(m, id) })}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${fora || m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
+      const entrosa = entrosaCom(m.time, est.cartas, id);
+      return `<div class="fg-oferta" ${fora ? "" : `data-arrasta-loja="${i}"`}>${entrosa ? `<span class="fg-entrosa">${entrosa}</span>` : ""}${carta(c, { funde: fundeCom(m, id) })}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${fora || m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
     })
     .join("");
+  const entrosadas = vagasEntrosadas(m.time, est.cartas);
   const selosHtml = selos(m.time, est.cartas, CLUBES).map((s) => `<span class="fg-chip ${s.aceso ? "on" : ""}">${esc(s.texto)}</span>`).join("");
   palco.innerHTML = `${placar()}
   ${fora ? '<p class="fg-fora">Você foi eliminado: na hora dos jogos, escolha qual assistir.</p>' : ""}
@@ -319,12 +373,14 @@ function telaLoja() {
     <section class="fg-painel fg-loja" data-solta="vender"><div class="fg-cabeca"><h2>PACOTINHO DA RODADA <small>arraste para o campo · preço pela força</small></h2>
       <div class="fg-acoes" ${fora ? "hidden" : ""}><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
         <button class="btn fg-pronto" type="button" data-acao="pronto" ${eu_().pronto ? "disabled" : ""}>${eu_().pronto ? "Esperando a sala" : "Pronto ▸"}</button></div></div>
+      ${dica?.onde === "loja" ? dica.html : ""}
       <div class="fg-pacote">${oferta}</div>
       ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}</section>
     <section class="fg-painel fg-seu-time"><h2>SEU TIME <small>arraste ou toque na figurinha e depois na vaga · para vender, toque nela ou arraste ao pacotinho</small></h2>
+      ${dica?.onde === "time" ? dica.html : ""}
       <div class="fg-time"><div class="fg-campo"><div class="fg-meio"></div><div class="fg-area"></div>
-        <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i])).join("")}</div>
-        <div class="fg-goleiro">${vagaHtml("time", 0, m.time[0])}</div></div>
+        <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i], entrosadas.includes(i))).join("")}</div>
+        <div class="fg-goleiro">${vagaHtml("time", 0, m.time[0], entrosadas.includes(0))}</div></div>
       <div class="fg-banco"><span class="rot">BANCO</span>${[0, 1, 2].map((i) => vagaHtml("banco", i, m.banco[i])).join("")}</div>
       <div class="fg-lateral">${barras(est.setores)}<div class="fg-chips">${selosHtml}</div></div></div></section>
     ${sala()}
@@ -426,8 +482,16 @@ function revelada() {
 // and the attack are worth, so the shop says what is missing and the result why it went that way
 const SETORES = [["goleiro", "GOL", 99], ["defesa", "DEF", 200], ["meio", "MEI", 200], ["ataque", "ATA", 200]];
 function barras(meu, deles = null) {
-  const barra = (v, max) => `<span class="fg-barra"><i style="width:${Math.min(100, (100 * v) / max)}%"></i></span><b class="lamp">${Math.round(v)}</b>`;
-  return `<div class="fg-setores ${deles ? "dois" : ""}">${SETORES.map(([k, rot, max]) => `<div class="${meu[k] ? "" : "zero"}"><span class="rot">${rot}</span>${barra(meu[k], max)}${deles ? barra(deles[k], max) : ""}</div>`).join("")}
+  // the chemistry's share of a sector in its own colour: it is real strength (forca_do_time.py)
+  const barra = (s, k, max) => {
+    const v = s[k];
+    const q = s.entrosamento?.[k] ?? 0;
+    const pct = (x) => Math.min(100, (100 * x) / max);
+    return `<span class="fg-barra"><i style="width:${pct(v - q)}%"></i>${q ? `<i class="q" style="width:${Math.min(pct(q), 100 - pct(v - q))}%"></i>` : ""}</span><b class="lamp">${Math.round(v)}</b>`;
+  };
+  const temQuimica = [meu, deles].some((s) => s && Object.values(s.entrosamento ?? {}).some(Boolean));
+  return `<div class="fg-setores ${deles ? "dois" : ""}">${SETORES.map(([k, rot, max]) => `<div class="${meu[k] ? "" : "zero"}"><span class="rot">${rot}</span>${barra(meu, k, max)}${deles ? barra(deles, k, max) : ""}</div>`).join("")}
+    ${temQuimica ? '<p class="fine"><span class="fg-q-legenda"></span> vem do entrosamento</p>' : ""}
     <p class="fine">GOL segura os chutes · MEI decide quem ataca · ATA contra DEF decide o gol</p></div>`;
 }
 function largarCena() {
@@ -686,6 +750,11 @@ palco.addEventListener("click", async (ev) => {
   }
   const tipo = alvo.dataset.acao;
   if (tipo === "pular_lance") return cena3d?.api.pular();
+  if (tipo === "dica_ok") {
+    verDica(alvo.dataset.dica);
+    dicaMostrada = null;
+    return desenhar();
+  }
   if (tipo === "sair") {
     // two taps, as the Prancheta's (in-app browsers block the browser's confirm)
     if (est?.fase !== "fim" && !geral.confirmado(alvo, "Sair mesmo? Toque de novo")) return;

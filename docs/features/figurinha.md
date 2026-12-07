@@ -61,7 +61,8 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
   (opção B, para servir a outros jogos), movimento descrito por um **roteiro de dados** (quadros-chave
   por jogador e eventos da bola, calculado no navegador a partir do lance e da semente da sala),
   câmera de **TV lateral acompanhando a bola**, e **cada time da sala com uma camisa só** (o clube de
-  cada jogador fica na figurinha); camisa sorteada na entrada, a de fora quando dois coincidem.
+  cada jogador fica na figurinha); cada um escolhe o clube na entrada, como no Garrincha (dev,
+  2026-12-07; sem escolha, sorteada), e veste a de fora quando dois coincidem num jogo.
 
 ## Baralho (dev: 6 clubes num só, lendas + últimas 3–4 temporadas, 2025/26 primeiro)
 

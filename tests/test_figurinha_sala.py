@@ -356,7 +356,7 @@ def test_foto_traz_preco_e_setores_do_meu_time():
     s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": TIME})
     foto = s.foto(0, T0)
     assert all(c["preco"] == 3 for c in foto["cartas"].values())  # the fake deck is all 70
-    assert set(foto["setores"]) == {"goleiro", "defesa", "meio", "ataque"}
+    assert set(foto["setores"]) == {"goleiro", "defesa", "meio", "ataque", "entrosamento"}
     assert foto["setores"]["goleiro"] == 70 + 4  # five of club b: chemistry
 
 
@@ -365,12 +365,8 @@ def test_resultado_traz_os_setores_dos_dois():
     comecar(s)
     s.avancar(T0 + PRAZO_LOJA)
     r = s.foto(0, T0 + PRAZO_LOJA)["resultados"][0]
-    assert len(r["setores"]) == 2 and set(r["setores"][0]) == {
-        "goleiro",
-        "defesa",
-        "meio",
-        "ataque",
-    }
+    assert len(r["setores"]) == 2
+    assert set(r["setores"][0]) == {"goleiro", "defesa", "meio", "ataque", "entrosamento"}
 
 
 def test_contra_bots_acaba_quando_o_humano_cai():
@@ -589,3 +585,33 @@ def test_revanche_zera_o_visto():
     assert s.foto(0, agora)["fase"] == "partida"  # round 1 again: nobody saw it yet
     s.agir(0, {"tipo": "visto", "rodada": 1}, agora + timedelta(seconds=1))
     assert s.foto(0, agora)["fase"] == "partida"
+
+
+# --- each one picks the club they wear (dev, 2026-12-07, as in the Garrincha) ---
+
+
+def test_quem_escolhe_o_clube_veste_ele():
+    s, _ = nova()
+    s.entrar("Ana", T0, "flamengo")
+    s.entrar("Bia", T0, "flamengo")  # the same club: allowed (the match swaps to "fora")
+    assert [j["camisa"] for j in s.foto(0, T0)["jogadores"]] == ["flamengo", "flamengo"]
+
+
+def test_clube_desconhecido_e_recusado():
+    s, _ = nova()
+    with pytest.raises(ErroSala) as erro:
+        s.entrar("Ana", T0, "barcelona")
+    assert erro.value.status == 422
+
+
+def test_bots_ficam_com_os_clubes_que_sobram():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, "abc")
+    camisas = [j["camisa"] for j in s.foto(0, T0)["jogadores"]]
+    assert camisas[0] == "abc" and "abc" not in camisas[1:] and len(set(camisas)) == 4
+
+
+def test_sem_escolha_continua_sorteando():
+    s, _ = nova()
+    s.entrar("Ana", T0, None)
+    assert s.foto(0, T0)["jogadores"][0]["camisa"] in BASE_DO_CLUBE

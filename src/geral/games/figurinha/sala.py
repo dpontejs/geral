@@ -132,9 +132,12 @@ class Sala:
             raise ErroSala(409, "the game already started")
         if self.cheia():
             raise ErroSala(409, "room is full")
+        if time is not None and time not in BASE_DO_CLUBE:
+            raise ErroSala(422, "unknown club")
         apelido = validar_apelido(apelido, [j.apelido for j in self._jogadores])
         token = secrets.token_urlsafe(16)
-        jogador = _Jogador(len(self._jogadores), apelido, token, None, self._camisa(), desde=agora)
+        camisa = time or self._camisa()  # picked (as in the Garrincha), or drawn
+        jogador = _Jogador(len(self._jogadores), apelido, token, None, camisa, desde=agora)
         self._jogadores.append(jogador)
         self._tokens[token] = jogador.id
         if self._nivel is not None:  # alone: three bots, and the first shop at once

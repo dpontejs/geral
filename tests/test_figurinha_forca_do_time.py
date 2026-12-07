@@ -82,3 +82,17 @@ def test_momento_fica_para_a_simulacao():
 def test_vaga_vazia_conta_zero():
     s = setores(VAZIO, VAZIO, B)
     assert (s.goleiro, s.defesa, s.meio, s.ataque) == (0, 0, 0, 0)
+
+
+def test_quanto_de_cada_setor_vem_do_entrosamento():
+    # three of club a: each one +ENTROSAMENTO in its own sector (the bars show that share)
+    time = [e("aGOL0"), e("aZAG0"), e("aATA0"), e("bMEI0"), None]
+    s = setores(time, VAZIO, B)
+    assert s.entrosamento == {
+        "goleiro": ENTROSAMENTO,
+        "defesa": ENTROSAMENTO,
+        "meio": 0,
+        "ataque": ENTROSAMENTO,
+    }
+    sem = setores([e("aGOL0"), e("bZAG0"), None, None, None], VAZIO, B)
+    assert set(sem.entrosamento.values()) == {0}
