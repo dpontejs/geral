@@ -23,6 +23,7 @@ class Setores(BaseModel):
     meio: float
     ataque: float
     ativas: list[str]  # cards whose ability is on before the match
+    entrosamento: dict[str, float] = {}  # how much of each sector is chemistry (the page's bars)
 
 
 def _em_campo(time: list[Escalado | None], baralho: Baralho) -> list[tuple[int, Carta, int]]:
@@ -50,6 +51,7 @@ def setores(
     clubes = entrosados(time, baralho)
     lendas = sum(carta.epoca == "lenda" for _, carta, _ in campo) >= 3
     soma = {"goleiro": 0.0, "defesa": 0.0, "meio": 0.0, "ataque": 0.0}
+    quimica = dict.fromkeys(soma, 0.0)
     ativas: list[str] = []
 
     def setor_de(vaga: int, carta: Carta) -> str:
@@ -59,8 +61,9 @@ def setores(
         valor = min(99, carta.forca + ESTRELA * (estrelas - 1))
         if (vaga == 0) != (carta.posicao == "GOL"):
             valor *= FORA_DE_POSICAO
-        valor += ENTROSAMENTO * ((carta.clube in clubes) + (lendas and carta.epoca == "lenda"))
-        soma[setor_de(vaga, carta)] += valor
+        extra = ENTROSAMENTO * ((carta.clube in clubes) + (lendas and carta.epoca == "lenda"))
+        soma[setor_de(vaga, carta)] += valor + extra
+        quimica[setor_de(vaga, carta)] += extra
     for vaga, carta, _ in campo:
         if not _fixa(carta, clubes):
             continue
@@ -81,4 +84,4 @@ def setores(
         h = carta.habilidade
         if _fixa(carta, clubes_deles) and h is not None and h.efeito == "anula_atacante":
             soma["ataque"] = max(0.0, soma["ataque"] - ANULA * h.valor)
-    return Setores(**soma, ativas=ativas)
+    return Setores(**soma, ativas=ativas, entrosamento=quimica)

@@ -14,7 +14,11 @@ from geral.games.figurinha.modelos import Habilidade
 ROOT = Path(__file__).resolve().parents[1]
 MODULO = ROOT / "src/geral/static/geral/figurinha-ui.js"
 HAB = Habilidade(gatilho="falta", efeito="lance_extra", valor=2, texto="Falta do Zico")
-B = baralho(carta("zico", "a", "MEI", 95, "lenda", habilidade=HAB), carta("<b>x</b>", "b", "ATA"))
+B = baralho(
+    carta("zico", "a", "MEI", 95, "lenda", habilidade=HAB),
+    carta("<b>x</b>", "b", "ATA"),
+    carta("Lb", "b", "ATA", 91, "lenda"),  # a legend of another club (the fake's are all of a)
+)
 CARTAS = {c.id: c.model_dump() for c in B.cartas}
 
 
@@ -89,7 +93,11 @@ def test_selos_batem_com_o_entrosamento_do_python():
         esperado = entrosados([Escalado(carta=c) if c else None for c in time], B)
         assert acesos == esperado
         lendas = sum(c is not None and CARTAS[c]["epoca"] == "lenda" for c in time)
-        assert {"texto": f"LENDAS {min(lendas, 3)}/3", "aceso": lendas >= 3} in selos
+        bolas = "●" * min(lendas, 3) + "○" * (3 - min(lendas, 3))
+        assert {
+            "texto": f"LENDAS {bolas}" + (" +4" if lendas >= 3 else ""),
+            "aceso": lendas >= 3,
+        } in selos
 
 
 def test_funde_com_duas_iguais():
@@ -170,3 +178,84 @@ def test_placar_antes_de_dois_gols_no_mesmo_minuto():
     todos = json.dumps(lances)
     antes = rodar(f"{todos}.map((x, i, l) => ui.placarAntes(l, x))")
     assert antes == [[0, 0], [1, 0], [1, 1]]
+
+
+def _time(*ids):
+    return [{"carta": c, "estrelas": 1} if c else None for c in ids]
+
+
+def test_selos_mostram_o_progresso_em_bolinhas():
+    nomes = {"a": "Clube A"}
+    dois = rodar(
+        f"ui.selos({json.dumps(_time('aGOL0', 'aZAG0', 'bMEI0'))}, cartas, {json.dumps(nomes)})"
+    )
+    assert {"clube": "a", "texto": "CLUBE A ●●○", "aceso": False} in dois
+    tres = rodar(
+        f"ui.selos({json.dumps(_time('aGOL0', 'aZAG0', 'aMEI0'))}, cartas, {json.dumps(nomes)})"
+    )
+    assert {"clube": "a", "texto": "CLUBE A ●●● +4", "aceso": True} in tres
+
+
+def test_tarja_de_entrosamento_na_loja():
+    def tarja(time, carta):
+        return rodar(f"ui.entrosaCom({json.dumps(time)}, cartas, {json.dumps(carta)})")
+
+    assert tarja(_time("aGOL0"), "aATA0") == "ENTROSA 2/3"
+    assert tarja(_time("aGOL0", "aZAG0"), "aATA0") == "ENTROSA 3/3"
+    assert tarja(_time("bGOL0"), "aATA0") == ""  # nobody of club a yet
+    assert tarja(_time("aGOL0", "aZAG0", "aMEI0"), "aATA0") == ""  # already entrosado
+    assert tarja(_time("L0", "L1"), "Lb") == "LENDAS 3/3"
+
+
+def test_cartas_entrosadas_no_campo():
+    vagas = rodar(
+        f"ui.vagasEntrosadas({json.dumps(_time('aGOL0', 'aZAG0', 'bMEI0', 'aATA0'))}, cartas)"
+    )
+    assert vagas == [0, 1, 3]
+    assert rodar(f"ui.vagasEntrosadas({json.dumps(_time('L0', 'L1', 'L2', 'bMEI0'))}, cartas)") == [
+        0,
+        1,
+        2,
+    ]
+
+
+def _dica(mesa: dict, vistas=(), rodada=1):
+    estado = {"mesa": mesa, "cartas": CARTAS, "rodada": rodada}
+    return rodar(f"ui.dicaDaLoja({json.dumps(estado)}, {json.dumps(list(vistas))})")
+
+
+def _mesa(time=(), banco=(), loja=("aMEI0", "bATA0", "aGOL0", None, None)):
+    def pad(ids, n):
+        return [{"carta": c, "estrelas": 1} if c else None for c in ids] + [None] * (n - len(ids))
+
+    return {"time": pad(time, 5), "banco": pad(banco, 3), "loja": list(loja), "moedas": 10}
+
+
+def test_primeira_dica_e_arrastar():
+    d = _dica(_mesa())
+    assert d["id"] == "arrastar" and d["onde"] == "loja"
+
+
+def test_dica_do_goleiro_quando_a_area_esta_vazia():
+    d = _dica(_mesa(time=(None, "aMEI0")), vistas=["arrastar"])
+    assert d["id"] == "goleiro" and d["onde"] == "time"
+    assert _dica(_mesa(time=("aGOL0", "aMEI0")), vistas=["arrastar"]) is None or (
+        _dica(_mesa(time=("aGOL0", "aMEI0")), vistas=["arrastar"])["id"] != "goleiro"
+    )
+
+
+def test_dica_de_fusao_e_de_entrosamento_quando_aparecem():
+    funde = _mesa(time=("aGOL0", "aMEI0"), banco=("aMEI0",), loja=("aMEI0", None, None, None, None))
+    assert _dica(funde, vistas=["arrastar"])["id"] == "fusao"
+    entrosa = _mesa(time=("aGOL0", "aZAG0"), loja=("aATA0", None, None, None, None))
+    assert _dica(entrosa, vistas=["arrastar", "fusao"])["id"] == "entrosa"
+
+
+def test_dica_do_pronto_com_o_time_montado():
+    cheio = _mesa(time=("aGOL0", "bZAG0", "bMEI0", None, None), loja=(None,) * 5)
+    assert _dica(cheio, vistas=["arrastar", "goleiro", "fusao", "entrosa"])["id"] == "pronto"
+
+
+def test_dica_vista_nao_volta():
+    todas = ["arrastar", "goleiro", "fusao", "entrosa", "pronto"]
+    assert _dica(_mesa(), vistas=todas) is None

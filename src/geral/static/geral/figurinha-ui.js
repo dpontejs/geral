@@ -56,17 +56,45 @@ export function narracao(lance, cartas) {
  * The chemistry tags under the pitch: each club with 3+ cards (lit, +4 each: forca_do_time.py)
  * and the legends n/3. `nomes`: club slug -> name.
  */
-export function selos(time, cartas, nomes = {}) {
+const TRIO = 3; // forca_do_time.py: 3+ of a club, or 3+ legends, on the pitch
+const bolinhas = (n) => "●".repeat(Math.min(n, TRIO)) + "○".repeat(Math.max(0, TRIO - n));
+
+function contas(time, cartas) {
   const em = time.filter(Boolean).map((e) => cartas[e.carta]).filter(Boolean);
   const porClube = {};
   for (const c of em) porClube[c.clube] = (porClube[c.clube] ?? 0) + 1;
+  return { porClube, lendas: em.filter((c) => c.epoca === "lenda").length };
+}
+
+/** The pitch's chemistry as chips with progress dots: "FLAMENGO ●●○", lit with "+4" at three. */
+export function selos(time, cartas, nomes = {}) {
+  const { porClube, lendas } = contas(time, cartas);
   const lista = Object.entries(porClube)
     .filter(([, n]) => n >= 2)
     .sort((a, b) => b[1] - a[1])
-    .map(([clube, n]) => ({ clube, texto: `${(nomes[clube] ?? clube).toUpperCase()} ×${n}${n >= 3 ? " · +4 ENTROSADO" : ""}`, aceso: n >= 3 }));
-  const lendas = em.filter((c) => c.epoca === "lenda").length;
-  lista.push({ texto: `LENDAS ${Math.min(lendas, 3)}/3`, aceso: lendas >= 3 });
+    .map(([clube, n]) => ({ clube, texto: `${(nomes[clube] ?? clube).toUpperCase()} ${bolinhas(n)}${n >= TRIO ? " +4" : ""}`, aceso: n >= TRIO }));
+  lista.push({ texto: `LENDAS ${bolinhas(lendas)}${lendas >= TRIO ? " +4" : ""}`, aceso: lendas >= TRIO });
   return lista;
+}
+
+/** The tag for a shop card that brings a club (or the legends) closer to a trio on the pitch. */
+export function entrosaCom(time, cartas, id) {
+  const c = cartas[id];
+  if (!c) return "";
+  const { porClube, lendas } = contas(time, cartas);
+  const n = porClube[c.clube] ?? 0;
+  if (n >= 1 && n < TRIO) return `ENTROSA ${n + 1}/${TRIO}`;
+  if (c.epoca === "lenda" && lendas >= 1 && lendas < TRIO) return `LENDAS ${lendas + 1}/${TRIO}`;
+  return "";
+}
+
+/** The pitch's slots whose card gets the chemistry's +4 (its club, or the legends, three or more). */
+export function vagasEntrosadas(time, cartas) {
+  const { porClube, lendas } = contas(time, cartas);
+  return time
+    .map((e, i) => [e && cartas[e.carta], i])
+    .filter(([c]) => c && (porClube[c.clube] >= TRIO || (c.epoca === "lenda" && lendas >= TRIO)))
+    .map(([, i]) => i);
 }
 
 /** The tag for a shop card the table already holds two of: buying it fuses (mesa.py _fundir). */
@@ -126,4 +154,47 @@ export function placarAntes(lances, lance) {
   const gols = [0, 0];
   for (const l of lances.slice(0, lances.indexOf(lance))) if (l.tipo === "gol") gols[l.time] += 1;
   return gols;
+}
+
+/**
+ * The first games' hints in the shop (dev, 2026-12-07: "onboarding" in context): one at a time,
+ * the first one whose moment came and that this browser has not dismissed yet. {id, texto, onde:
+ * "loja" | "time"} or null. `estado` is the room's photo (mesa, cartas).
+ */
+const DICAS = [
+  {
+    id: "arrastar",
+    onde: "loja",
+    texto: "Arraste uma figurinha do pacotinho até uma vaga do campo (ou toque em Comprar). O preço vai pela força.",
+    vale: ({ meus }) => meus.length === 0,
+  },
+  {
+    id: "goleiro",
+    onde: "time",
+    texto: "A vaga da área é a do goleiro. Sem um goleiro de verdade ali, seu time leva muito gol.",
+    vale: ({ meus, mesa, cartas }) => meus.length > 0 && cartas[mesa.time[0]?.carta]?.posicao !== "GOL",
+  },
+  {
+    id: "fusao",
+    onde: "loja",
+    texto: "Três figurinhas iguais viram uma só, com ★2 e bem mais forte. A tarja 2/3 no pacotinho avisa.",
+    vale: ({ mesa }) => mesa.loja.some((id) => id && fundeCom(mesa, id)),
+  },
+  {
+    id: "entrosa",
+    onde: "loja",
+    texto: "Três do mesmo clube em campo jogam entrosados: +4 para cada um. A tarja ENTROSA mostra quem fecha o trio.",
+    vale: ({ mesa, cartas }) => mesa.loja.some((id) => id && entrosaCom(mesa.time, cartas, id)),
+  },
+  {
+    id: "pronto",
+    onde: "loja",
+    texto: "Time montado? Toque em Pronto. Os times se enfrentam sozinhos, e quem perde a rodada perde uma vida.",
+    vale: ({ mesa }) => mesa.time.filter(Boolean).length >= 3,
+  },
+];
+export function dicaDaLoja({ mesa, cartas }, vistas = []) {
+  const meus = [...mesa.time, ...mesa.banco].filter(Boolean);
+  const d = DICAS.find((x) => !vistas.includes(x.id) && x.vale({ mesa, cartas, meus }));
+  return d ? { id: d.id, texto: d.texto, onde: d.onde } : null;
 }

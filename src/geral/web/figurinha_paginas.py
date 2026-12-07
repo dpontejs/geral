@@ -10,7 +10,7 @@ from typing import Protocol
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from geral.games.mano.times import TIMES
+from geral.games.mano.times import GRADE, TIMES
 from geral.web import codigo_sala
 
 REGRAS = [
@@ -47,6 +47,7 @@ def paginas_figurinha(figurinha: Salas, render: Callable[..., Response]) -> APIR
             sala_id=sala_id,
             publica=bool(sala_id) and figurinha.publica(sala_id),
             clubes=TIMES,
+            times=GRADE,  # the team selection's grid (as in the Garrincha)
             rules=REGRAS,
         )
 

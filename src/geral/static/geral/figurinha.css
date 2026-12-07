@@ -272,3 +272,36 @@
 .figurinha .fg-tl i[data-gol].ja::after { content: " GOL"; }
 .figurinha .fg-sala h2 .fg-sair { margin-left: auto; cursor: pointer; font-size: 12px; }
 .figurinha .espera .fg-sair { margin-top: 10px; }
+/* ---- chemistry (dev, 2026-12-07): one colour of its own (green) in the shop, on the pitch and in the bars ---- */
+.figurinha .fg-oferta { position: relative; }
+.figurinha .fg-entrosa { position: absolute; top: -10px; left: -8px; z-index: 5; font: 900 12px var(--display); letter-spacing: .06em; background: #5fd17a; color: var(--ink); padding: 3px 7px; transform: rotate(-5deg); box-shadow: 2px 2px 0 #000; }
+.figurinha .fg-vaga.entrosada .fg-mini { box-shadow: 0 0 0 3px var(--fg-q, #5fd17a), 0 0 14px rgba(95, 209, 122, .7); }
+.figurinha .fg-quimica { position: absolute; top: -9px; right: -9px; z-index: 3; font: 900 13px var(--display); background: #5fd17a; color: var(--ink); border: 2px solid #111; padding: 1px 5px; }
+.figurinha .fg-barra { display: flex; }
+.figurinha .fg-barra i { flex: none; }
+.figurinha .fg-barra i.q { background: #5fd17a; }
+.figurinha .fg-q-legenda { display: inline-block; width: 10px; height: 10px; background: #5fd17a; vertical-align: middle; margin-right: 4px; }
+.figurinha .fg-chip.on { box-shadow: 0 0 10px rgba(255, 194, 26, .6); }
+/* ---- the first games' hints ---- */
+.figurinha .fg-dica { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; padding: 9px 12px; background: var(--lamp); color: var(--ink); font: 600 15px/1.3 var(--body); box-shadow: 3px 3px 0 #000; }
+.figurinha .fg-dica b { font: 900 14px var(--display); letter-spacing: .08em; background: var(--ink); color: var(--lamp); padding: 2px 6px; flex: none; }
+.figurinha .fg-dica span { flex: 1; }
+.figurinha .fg-dica button { flex: none; font: 800 13px var(--display); letter-spacing: .06em; background: var(--ink); color: #fff; border: 0; padding: 6px 10px; cursor: pointer; }
+@media (max-width: 640px) { .figurinha .fg-dica { font-size: 13px; gap: 8px; } }
+/* ---- the illustrated guide in "Como jogar" (templates/_figurinha_guia.html.j2) ---- */
+.figurinha .fg-guia { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.figurinha .fg-guia li { display: grid; gap: 4px; background: #f3ead4; border: 2px solid var(--ink); padding: 10px; }
+.figurinha .fg-guia b { font: 900 17px var(--display); letter-spacing: .04em; }
+.figurinha .fg-guia span { font: 500 14px/1.35 var(--body); }
+.figurinha .fg-desenho { height: 64px; display: flex; align-items: center; justify-content: center; gap: 5px; background: #1d7139; border: 2px solid rgba(255, 255, 255, .7); }
+.figurinha .fg-desenho i { width: 22px; height: 30px; background: #FBF6EA; box-shadow: 1px 1px 0 #000; font: 900 9px var(--display); font-style: normal; display: grid; place-items: center; color: var(--ink); }
+.figurinha .fg-desenho em { font: 900 20px var(--display); font-style: normal; color: var(--lamp); }
+.figurinha .fg-d-time { display: grid; grid-template-columns: repeat(4, 22px); justify-content: center; align-content: center; gap: 3px 5px; }
+.figurinha .fg-d-time i { height: 24px; }
+.figurinha .fg-d-time .gol { grid-column: 2 / span 2; width: auto; height: 16px; }
+.figurinha .fg-d-fusao .estrela { width: 28px; height: 38px; background: conic-gradient(from 200deg, #ffd35c, #9be3ff, #ff9cd6, #b4ff9c, #ffd35c); }
+.figurinha .fg-d-entrosa i { border-top: 6px solid #e0473a; }
+.figurinha .fg-d-entrosa em { color: #5fd17a; }
+.figurinha .fg-d-vidas em { color: #e0473a; letter-spacing: 4px; font-size: 26px; }
+.figurinha .fg-guia-detalhes { font: 900 16px var(--display); letter-spacing: .06em; margin: 0 0 6px; }
+@media (max-width: 640px) { .figurinha .fg-guia { grid-template-columns: minmax(0, 1fr); } }
