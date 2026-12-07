@@ -1,6 +1,7 @@
 """The Figurinha's lance script (roteiro-lance.js): a lance of the engine becomes data the 3D
 scene plays. Run with node like the other page modules."""
 
+import functools
 import json
 import math
 import shutil
@@ -178,3 +179,64 @@ def test_disputa_de_penaltis_so_batedor_e_goleiro():
     assert r["duracao"] <= 3.3
     parada = next(e for e in r["bola"] if e["tipo"] == "parada")
     assert (parada["x"], parada["z"]) == (0, 11)
+
+
+# ---- the motion (dev, 2026-12-07: the ball and the man together, defenders reacting) ----------
+
+
+@functools.cache
+def jogadas() -> list[dict]:
+    """30 moves measured with node every 1/30 s (tests/figurinha_movimento.mjs)."""
+    args = [lance(), ATAQUE, DEFESA, CARTAS, [f"m:{s}" for s in range(30)]]
+    feito = subprocess.run(
+        [
+            shutil.which("node"),
+            ROOT / "tests/figurinha_movimento.mjs",
+            MODULO.as_uri(),
+            json.dumps(args),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert feito.returncode == 0, feito.stderr
+    return json.loads(feito.stdout)
+
+
+def test_ninguem_corre_mais_que_um_jogador():
+    for m in jogadas():
+        assert m["vmax"] <= 8.5, m["s"]  # a sprint, not a glide across the pitch
+
+
+def test_a_bola_fica_no_pe_de_quem_conduz():
+    for m in jogadas():
+        assert m["conduz"] <= 0.7, m["s"]  # at his feet, a touch ahead at most
+
+
+def test_a_bola_nunca_salta():
+    for m in jogadas():
+        assert m["salto"] <= 30, m["s"]  # no frame where it teleports (a firm pass is ~25 m/s)
+
+
+def test_o_passe_sai_do_pe_e_chega_no_pe():
+    for m in jogadas():
+        for p in m["passes"]:
+            assert p["sai"] <= 0.7 and p["chega"] <= 0.7, m["s"]
+
+
+def test_o_ultimo_passe_chega_antes_da_finalizacao():
+    for m in jogadas():
+        assert m["folga"] >= 1.0, m["s"]  # the free finish takes the scorer 0.9 s before
+
+
+def test_zagueiros_reagem_a_jogada():
+    for m in jogadas():
+        # someone closes him down from the goal side (nearer the goal at (0, 0) than he is),
+        # leaving at most the yard or two of a real chance
+        autor = m["autor"]
+        assert any(
+            math.dist(autor, z) <= 4.5 and math.hypot(*z) < math.hypot(*autor)
+            for z in m["zagueiros"]
+        ), m["s"]
+        assert all(a > 1 for a in m["andou"]), m["s"]  # nobody stands rooted
+        assert m["perto"] >= 0.5, m["s"]  # nobody walks through another

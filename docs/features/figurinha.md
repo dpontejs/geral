@@ -63,6 +63,12 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
   câmera de **TV lateral acompanhando a bola**, e **cada time da sala com uma camisa só** (o clube de
   cada jogador fica na figurinha); cada um escolhe o clube na entrada, como no Garrincha (dev,
   2026-12-07; sem escolha, sorteada), e veste a de fora quando dois coincidem num jogo.
+- Movimento dos lances (dev, 2026-12-07): **híbrido**. Quem tem a jogada (atacantes e bola) anda por
+  quadros-chave com interpolação de Hermite (velocidade contínua, ninguém para a cada quadro); os
+  zagueiros reagem por **comportamentos de direção** (Reynolds: offset pursuit do lado do gol para quem
+  pressiona, linha que recua e desliza com a bola, separação), simulados no próprio roteiro em passo fixo,
+  então continua puro, semeado e testado no node. A bola fica **presa ao pé** (no ritmo dos toques, rolando),
+  não com física. O passe sai do pé e chega no pé, e o último chega antes da finalização livre começar.
 
 ## Baralho (dev: 6 clubes num só, lendas + últimas 3–4 temporadas, 2025/26 primeiro)
 

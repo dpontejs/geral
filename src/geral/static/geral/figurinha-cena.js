@@ -10,6 +10,7 @@ import { aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestir
 import { criarFesta, tituloCampeao } from "./festa-3d.js";
 import { planoMergulho } from "./mergulho-3d.js";
 import { criarPalco } from "./palco-3d.js";
+import { bolaEm as bolaDoRoteiro, posicaoEm } from "./roteiro-lance.js";
 import { visual } from "./visual-jogador.js";
 
 const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the back's number by position
@@ -25,20 +26,27 @@ const LADOS = { "-1": "esquerda", 1: "direita", 0: "fica" };
 
 const suave = (k) => k * k * (3 - 2 * k);
 const prender = (v, a, b) => Math.max(a, Math.min(b, v));
+const GIRO = 9; // rad/s a man turns at most (no snapping round in a frame)
+const TOQUE = 0.42; // s of a pass's or a first touch's leg swing, the ball leaving at 60% of it
+const RAIO = 0.11; // m, the ball's
+const TORNOZELO = 0.05; // m, a standing man's ankle off the grass
+const _pe = new THREE.Vector3();
 
-/** Where a script puts a player at `t`: eased between keyframes [t, x, z]. */
-export function posicaoEm(quadros, t) {
-  if (t <= quadros[0][0]) return [quadros[0][1], quadros[0][2]];
-  for (let i = 1; i < quadros.length; i++) {
-    const [t1, x1, z1] = quadros[i];
-    const [t0, x0, z0] = quadros[i - 1];
-    if (t <= t1) {
-      const k = suave((t - t0) / (t1 - t0 || 1));
-      return [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k];
-    }
-  }
-  const u = quadros[quadros.length - 1];
-  return [u[1], u[2]];
+/** The angle from `a` to `b` the short way round. */
+const volta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+/**
+ * A touch of the right foot laid over the run's pose, `k` 0-1 through it: the leg back, then
+ * through the ball and on; `forte` 1 for a pass, less for a first touch.
+ */
+function tocarNaBola(j, k, forte) {
+  const p = j.partes;
+  const atras = 0.55 * Math.sin(Math.PI * prender(k / 0.5, 0, 1));
+  const frente = -1.05 * Math.sin(Math.PI * prender((k - 0.4) / 0.6, 0, 1));
+  const w = Math.sin(Math.PI * k);
+  p.pernaD.rotation.x += (forte * (atras + frente) - p.pernaD.rotation.x) * w;
+  p.joelhoD.rotation.x += (Math.max(0.15, 1.3 * atras * forte) - p.joelhoD.rotation.x) * w;
+  p.corpo.rotation.x += 0.1 * forte * w;
 }
 
 /**
@@ -144,6 +152,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
       const b = boneco(p.chave, p.id, it.kits[p.lado], p.goleiro);
       b.j.grupo.visible = true;
       b.dist = 0;
+      b.yaw = null;
       it.elenco[p.chave] = b;
     }
     it.tl = planejarChute(it, inicio + it.ini * 1000);
@@ -152,19 +161,6 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     rede.geometry.attributes.position.array.set(rede.userData.base);
     rede.geometry.attributes.position.needsUpdate = true;
     aoLance(i, it.roteiro);
-  }
-
-  /** The foot of a player at `t` (the ball at his feet, a step ahead of him). */
-  function pe(it, chave, t) {
-    const p = it.roteiro.jogadores.find((j) => j.chave === chave);
-    if (!p) return new THREE.Vector3(0, 0.11, 11);
-    const [x, z] = posicaoEm(p.quadros, t);
-    const [xa, za] = posicaoEm(p.quadros, t - 0.05);
-    const dx = x - xa;
-    const dz = z - za;
-    const n = Math.hypot(dx, dz);
-    const f = n > 0.001 ? 0.45 / n : 0;
-    return new THREE.Vector3(x + dx * f, 0.11, z + dz * f - (n > 0.001 ? 0 : 0.4));
   }
 
   /**
@@ -177,7 +173,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     const parada = r.origem !== "jogada";
     const tGolpe = base + ch.t * 1000;
     const t0 = parada ? base : tGolpe - PASSOS_LIVRE;
-    const bolaEm = pe(it, ch.de, ch.t);
+    const bolaEm = new THREE.Vector3(...bolaDoRoteiro(r, ch.t));
     const d = new THREE.Vector3(-bolaEm.x, 0, -bolaEm.z).normalize();
     const direita = new THREE.Vector3(-d.z, 0, d.x);
     const [xi, zi] = posicaoEm(r.jogadores.find((j) => j.chave === ch.de).quadros, (t0 - base) / 1000);
@@ -223,21 +219,28 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     return tl;
   }
 
-  function bolaEm(it, t) {
-    const r = it.roteiro;
-    let ev = r.bola[0];
-    for (const e of r.bola) if (e.t <= t) ev = e;
-    if (ev.tipo === "parada") return new THREE.Vector3(ev.x, 0.11, ev.z);
-    if (ev.tipo === "com") return pe(it, ev.quem, t);
-    const k = prender((t - ev.t) / ev.dur, 0, 1);
-    const p = pe(it, ev.de, ev.t).lerp(pe(it, ev.para, ev.t + ev.dur), k);
-    p.y = 0.11 + Math.sin(Math.PI * k) * 0.18;
-    return p;
+  const bolaEm = (it, t) => new THREE.Vector3(...bolaDoRoteiro(it.roteiro, t));
+  // the ball rolls along the grass as it goes (turned about the axis across its way)
+  const rolou = { onde: null, eixo: new THREE.Vector3(), q: new THREE.Quaternion() };
+  function rolar(bola) {
+    const b = bolaObj.bola;
+    if (rolou.onde) {
+      const dx = bola.x - rolou.onde.x;
+      const dz = bola.z - rolou.onde.z;
+      const n = Math.hypot(dx, dz);
+      if (n > 1e-4 && n < 2) {
+        rolou.q.setFromAxisAngle(rolou.eixo.set(dz / n, 0, -dx / n), n / RAIO);
+        b.quaternion.premultiply(rolou.q);
+      }
+    }
+    rolou.onde = bola.clone();
   }
 
   function pose(it, t, bola, agora) {
     const r = it.roteiro;
     const tl = it.tl;
+    const dt = Math.min(0.05, (agora - antes) / 1000);
+    const passes = r.bola.filter((e) => e.tipo === "passe");
     for (const p of r.jogadores) {
       const b = it.elenco[p.chave];
       const j = b.j;
@@ -252,14 +255,33 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
       const [x, z] = posicaoEm(p.quadros, t);
       const [xa, za] = posicaoEm(p.quadros, Math.max(0, t - 0.04));
       const v = Math.hypot(x - xa, z - za) / 0.04;
-      b.dist += v * Math.min(0.05, (agora - antes) / 1000);
+      b.dist += v * dt;
       const vel = Math.min(1, v / CORRIDA);
+      const paraBola = Math.atan2(bola.x - x, bola.z - z);
+      // where he faces: where he runs, the ball when he is slow (a defender sooner, side on and
+      // shuffling), and a man the ball is coming to opens up to it in the pass's last half second
+      let quer = vel > PARADO ? Math.atan2(x - xa, z - za) : paraBola;
+      if (p.lado === "defesa" && v < 2.5) quer = paraBola;
+      const vem = passes.find((e) => e.para === p.chave && t > e.t + e.dur - 0.5 && t < e.t + e.dur + 0.2);
+      if (vem) quer += prender(volta(quer, paraBola), -1.2, 1.2);
+      b.yaw = b.yaw == null ? quer : b.yaw + prender(volta(b.yaw, quer), -GIRO * dt, GIRO * dt);
       let queda = 0;
+      let baixa = 0;
       if (vel > PARADO) queda = correr(j, b.dist, vel, { calmo });
-      else if (p.lado === "defesa") marcar(j, agora, { calmo });
+      else if (p.lado === "defesa") baixa = marcar(j, agora, { calmo }).baixa;
       else descansar(j);
-      j.grupo.position.set(x, j.quadril + queda, z);
-      j.grupo.rotation.y = vel > PARADO ? Math.atan2(x - xa, z - za) : Math.atan2(bola.x - x, bola.z - z);
+      // the pass off his foot, and the first touch of the man it comes to
+      const passa = passes.find((e) => e.de === p.chave && Math.abs(t - e.t) < TOQUE);
+      if (passa) tocarNaBola(j, prender((t - passa.t) / TOQUE + 0.6, 0, 1), 1);
+      else if (vem) tocarNaBola(j, prender((t - vem.t - vem.dur) / TOQUE + 0.6, 0, 1), 0.45);
+      j.grupo.position.set(x, j.quadril + queda - baixa, z);
+      j.grupo.rotation.y = b.yaw;
+      if (baixa) {
+        // marcar's crouch on the grass: the lowest of ankles and toes where a standing man's are
+        j.grupo.updateMatrixWorld(true);
+        const y = Math.min(...["tornozeloE", "tornozeloD"].flatMap((k) => [0, 0.13].map((dz) => _pe.set(0, 0, dz).applyMatrix4(j.partes[k].matrixWorld).y)));
+        j.grupo.position.y += TORNOZELO * j.grupo.scale.y - y;
+      }
     }
   }
 
@@ -300,14 +322,28 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
         const r = it.roteiro;
         const tl = it.tl;
         let bola;
+        let posou = false;
         if (agora >= tl.tGolpe) {
+          rolou.onde = null;
           porBola(bolaObj, agora, tl, { bolaEm: tl.bolaEm, fimVoo: tl.fimVoo, calmo });
           bola = bolaObj.bola.position.clone();
+        } else if (r.origem === "jogada" && agora >= tl.t0) {
+          // the free finish: the ball half a stride ahead of him towards goal as he runs onto it
+          // (handed over from the script's), on the spot he strikes it as he winds up
+          pose(it, t, bolaObj.bola.position.clone(), agora);
+          posou = true;
+          const corpo = it.elenco[r.chute.de].j.grupo.position;
+          const frente = new THREE.Vector3(corpo.x, 0.11, corpo.z).addScaledVector(tl.d, 0.5);
+          bola = bolaEm(it, t).lerp(frente, suave(prender((agora - tl.t0) / 200, 0, 1)));
+          bola.lerp(tl.bolaEm, suave(prender((agora - tl.tGolpe + 450) / 330, 0, 1)));
+          bolaObj.bola.position.copy(bola);
+          rolar(bola);
         } else {
           bola = bolaEm(it, t);
           bolaObj.bola.position.copy(bola);
+          rolar(bola);
         }
-        pose(it, t, bola, agora);
+        if (!posou) pose(it, t, bola, agora);
         if (agora > tl.fimVoo) {
           sacudirRede(rede, tl.voo, r.resultado, (agora - tl.fimVoo) / 1000, { calmo });
           if (!letreiroEl.classList.contains("on")) {
@@ -334,6 +370,6 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
       festa.parar();
       palco.destruir();
     },
-    _interno: { palco, bonecos, lista: () => lista },
+    _interno: { palco, bonecos, lista: () => lista, bola: bolaObj },
   };
 }
