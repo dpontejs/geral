@@ -119,3 +119,11 @@ export function lancesNaTela(lances) {
   const outros = lances.filter((l) => l.tipo !== "gol").sort((x, y) => peso(x) - peso(y));
   return [...gols, ...outros.slice(0, Math.max(0, MAX_LANCES - gols.length))].sort((x, y) => x.minuto - y.minuto);
 }
+
+/** The score just before `lance` (an element of `lances`, in minute order): by position, so two
+ * goals in the same minute count one after the other. */
+export function placarAntes(lances, lance) {
+  const gols = [0, 0];
+  for (const l of lances.slice(0, lances.indexOf(lance))) if (l.tipo === "gol") gols[l.time] += 1;
+  return gols;
+}

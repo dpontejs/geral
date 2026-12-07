@@ -159,3 +159,14 @@ def test_poucos_gols_completam_ate_quatro():
     lances += [_lance(80, "defesa", habilidade="x"), _lance(85, "defesa")]
     vistos = rodar(f"ui.lancesNaTela({json.dumps(lances)})")
     assert [lance["minuto"] for lance in vistos] == [10, 30, 60, 80]  # goal, ability, post, save
+
+
+def test_placar_antes_de_dois_gols_no_mesmo_minuto():
+    lances = [
+        {"minuto": 37, "time": 0, "tipo": "gol"},
+        {"minuto": 37, "time": 1, "tipo": "gol"},
+        {"minuto": 50, "time": 0, "tipo": "defesa"},
+    ]
+    todos = json.dumps(lances)
+    antes = rodar(f"{todos}.map((x, i, l) => ui.placarAntes(l, x))")
+    assert antes == [[0, 0], [1, 0], [1, 1]]

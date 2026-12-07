@@ -174,3 +174,13 @@ def test_disputa_para_quando_ja_esta_decidida():
 def test_sem_penaltis_sem_cobrancas():
     p = next(p for s in range(100) if (p := simular(A, BB, B, Random(s))).penaltis is None)
     assert p.cobrancas is None
+
+
+def test_moeda_da_disputa_vira_cobranca():
+    # still level after the sudden death: the last round decides with kicks on record, so the
+    # dots always match the shootout's score (review, 2026-12-06)
+    for s in range(3000):
+        p = simular(A, BB, B, Random(s))
+        if p.cobrancas:
+            feitos = tuple(sum(c.gol for c in p.cobrancas if c.time == t) for t in (0, 1))
+            assert feitos == p.penaltis, s

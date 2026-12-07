@@ -165,3 +165,21 @@ async def test_comprar_arrastando_para_uma_vaga_pela_api(tmp_path):
         lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["mesa"]["moedas"] < 15)
         mesa_ = lidos[-1][1]["mesa"]
         assert mesa_["time"][2] is not None and mesa_["banco"] == [None, None, None]
+
+
+@assincrono
+async def test_anfitriao_fecha_a_aba_e_a_vez_passa_pela_api(tmp_path):
+    from geral.games.figurinha.sala import AUSENCIA
+
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana")).json()
+        sala = criada["id"]
+        bia = (await m.post(f"/salas/{sala}/entrar", apelido="Bia")).json()["token"]
+        caio = (await m.post(f"/salas/{sala}/entrar", apelido="Caio")).json()["token"]
+        ana_aba = await m.ouvir(sala, criada["token"])
+        ouvinte = await m.ouvir(sala, bia)
+        await m.ouvir(sala, caio)
+        await ana_aba.fechar()  # Ana closes the tab
+        m.andar(AUSENCIA.total_seconds() + 1)
+        lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["anfitriao"] == 1)
+        assert lidos[-1][1]["voce"] == 1

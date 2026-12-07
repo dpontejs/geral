@@ -261,17 +261,22 @@ def _penaltis(
     gols, batidas = [0, 0], [0, 0]
     cobrancas: list[Cobranca] = []
 
-    def cobrar(t: Literal[0, 1]) -> None:
+    def cobrar(t: Literal[0, 1], forcado: bool | None = None) -> None:
         if not cobradores[t]:
             return
         autor = cobradores[t][batidas[t] % len(cobradores[t])]
         batidas[t] += 1
         goleiro = _goleiro(campos[1 - t])
         h = goleiro.habilidade if goleiro else None
-        salvou = h is not None and h.efeito == "defende_penalti" and defesas[1 - t] < h.valor
+        salvou = (
+            forcado is None
+            and h is not None
+            and h.efeito == "defende_penalti"
+            and defesas[1 - t] < h.valor
+        )
         if salvou:
             defesas[1 - t] += 1
-        gol = not salvou and rng.random() < BASE_PENALTI
+        gol = not salvou and rng.random() < BASE_PENALTI if forcado is None else forcado
         gols[t] += gol
         cobrancas.append(
             Cobranca(
@@ -296,6 +301,11 @@ def _penaltis(
             break
         cobrar(0)
         cobrar(1)
-    if gols[0] == gols[1]:
+    if gols[0] == gols[1] and all(cobradores):
+        # still level: one last round decided by a draw, kept as kicks so the dots match
+        vence = rng.randint(0, 1)
+        cobrar(0, forcado=vence == 0)
+        cobrar(1, forcado=vence == 1)
+    if gols[0] == gols[1]:  # a side with nobody to kick: a coin, no kick to show
         gols[rng.randint(0, 1)] += 1
     return (gols[0], gols[1]), cobrancas

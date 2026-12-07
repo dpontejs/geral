@@ -35,6 +35,8 @@ def nova(bot=None, fantasmas: Fantasmas | None = None) -> tuple[Sala, Fantasmas]
 def com(n: int, fantasmas: Fantasmas | None = None) -> tuple[Sala, list[str], Fantasmas]:
     s, f = nova(fantasmas=fantasmas)
     tokens = [s.entrar(f"Jog{i}", T0, None)[1] for i in range(n)]
+    for i in range(n):  # each one's page is open (a closed tab is AUSENCIA's tests)
+        s.conectou(i, T0)
     return s, tokens, f
 
 
@@ -440,3 +442,69 @@ def test_muitos_gols_dao_tempo_a_mais():
     assert prazo_da_partida([jogo(9), jogo(0, 10)]) == max(
         prazo_da_partida([jogo(9)]), prazo_da_partida([jogo(0, 10)])
     )
+
+
+# --- who closes the tab (review, 2026-12-06): absent for AUSENCIA counts as gone for waiting ---
+
+
+def _fecha_a_aba(s: Sala, j: int, quando: datetime) -> None:
+    s.conectou(j, T0)
+    s.desconectou(j, quando)
+
+
+def test_loja_nao_espera_quem_fechou_a_aba():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    comecar(s)
+    s.desconectou(2, T0)
+    acao(s, 0, tipo="pronto")
+    acao(s, 1, 2, tipo="pronto")
+    assert s.foto(0, T0)["fase"] == "loja"  # just closed: maybe a reload
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(0, T0 + AUSENCIA)["fase"] == "partida"
+
+
+def test_anfitriao_que_fechou_a_aba_passa_a_vez():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    s.desconectou(0, T0)
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(1, T0 + AUSENCIA)["anfitriao"] == 1
+    s.agir(1, {"tipo": "comecar"}, T0 + AUSENCIA + timedelta(seconds=2))
+    assert s.foto(1, T0 + AUSENCIA)["fase"] == "loja"
+
+
+def test_quem_fechou_a_aba_antes_de_comecar_nao_joga():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    s.desconectou(2, T0)
+    s.agir(0, {"tipo": "comecar"}, T0 + AUSENCIA + timedelta(seconds=1))
+    foto = s.foto(0, T0 + AUSENCIA)
+    assert foto["jogadores"][2]["vidas"] == 0 and foto["jogadores"][2]["saiu"]
+
+
+def test_quem_volta_a_tempo_continua():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(2)
+    comecar(s)
+    s.desconectou(1, T0)
+    s.conectou(1, T0 + timedelta(seconds=5))  # a reload
+    acao(s, 0, tipo="pronto")
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(0, T0 + AUSENCIA)["fase"] == "loja"
+
+
+def test_nao_comeca_so_com_quem_fechou_a_aba():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(2)
+    s.desconectou(1, T0)
+    depois = T0 + AUSENCIA + timedelta(seconds=1)
+    assert s.foto(0, depois)["jogadores"][1]["saiu"]  # the page shows who is really here
+    with pytest.raises(ErroSala) as erro:
+        s.agir(0, {"tipo": "comecar"}, depois)
+    assert erro.value.status == 409

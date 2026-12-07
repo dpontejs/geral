@@ -1,7 +1,7 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, selos, seletorDoFoco } from "/static/geral/figurinha-ui.js";
 import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
@@ -170,7 +170,7 @@ function placar(extra = "") {
 }
 
 function sala() {
-  return `<div class="fg-painel fg-sala"><h2>A SALA</h2><ul>${est.jogadores
+  return `<div class="fg-painel fg-sala"><h2>A SALA <button class="fg-chip fg-sair" type="button" data-acao="sair">SAIR</button></h2><ul>${est.jogadores
     .map((j, i) => `<li class="${i === est.voce ? "eu" : ""} ${vidasDe(j) <= 0 ? "fora" : ""}">${esc(j.apelido)}${i === est.voce ? " (você)" : ""}${j.bot ? " · bot" : ""}${j.saiu ? " · saiu" : ""}${vidasDe(j) <= 0 ? " · eliminado" : est.fase === "loja" && j.pronto && !j.bot ? ' <span class="ok">PRONTO</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span></li>`)
     .join("")}</ul></div>`;
 }
@@ -268,7 +268,8 @@ function telaEspera() {
       <a class="btn secondary" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a></div></div>
     <div class="ticket"><h2>Na sala (${presentes}/8)</h2><ul class="fg-lista">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li>${esc(j.apelido)}${i === est.anfitriao ? " · anfitrião" : ""}${i === est.voce ? " (você)" : ""}</li>`)).join("")}</ul>
       ${anfitriao ? `<button class="btn lamp-btn" type="button" data-acao="comecar" ${presentes < 2 ? "disabled" : ""}>Começar</button>${presentes < 2 ? '<p class="fine">Precisa de pelo menos 2.</p>' : ""}` : `<p>Esperando ${esc(nome(est.anfitriao))} começar.</p>`}
-      ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}</div></div>`;
+      ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}
+      <button class="btn secondary fg-sair" type="button" data-acao="sair">Sair da sala</button></div></div>`;
 }
 
 const igual = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
@@ -401,7 +402,7 @@ const chaveDoJogo = (r) => `${SALA}:${est.partida}:${est.rodada}:${r.a}:${r.b}`;
 const meuJogo = () => est.resultados.find((r) => r.a === est.voce || r.b === est.voce);
 /** The match on screen: mine, or the one picked by who is out of this round (the first by default). */
 const jogoNaTela = () => meuJogo() ?? est.resultados.find((r) => `${r.a}:${r.b}` === assistindo) ?? est.resultados[0];
-const em3dDe = (r) => Boolean(r && temWebGL && !sem3d && r.times && r.camisas);
+const em3dDe = (r) => Boolean(r && temWebGL && !sem3d && r.times && r.camisas && (r.lances.length || r.cobrancas?.length));
 /** The result on screen may show: its scene ended, or there is no scene to wait for. */
 function revelada() {
   const r = jogoNaTela();
@@ -437,10 +438,7 @@ function cobrancasDe(r, chave) {
   }));
 }
 function placarAte(r, lance) {
-  if (lance.disputa) return r.placar;
-  const gols = [0, 0];
-  for (const l of r.lances) if (l.minuto < lance.minuto && l.tipo === "gol") gols[l.time] += 1;
-  return gols;
+  return lance.disputa ? r.placar : placarAntes(r.lances, lance);
 }
 /** "●○●" of each side's kicks before kick `ate` (all of them when `ate` is null). */
 function bolinhas(r, ate = null) {
@@ -495,7 +493,10 @@ function mostrarLance(r, l, i, n) {
   const texto = l.disputa ? `Pênalti para ${nome(l.time === 0 ? r.a : r.b)}.` : oQue(narracao(l, est.cartas));
   $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${titulo}</b><span>${esc(texto)}</span>${hab ? `<span class="fg-hab-lance">★ ${esc(hab)}</span>` : ""}</div>`;
   const marca = l.disputa ? sobre.querySelectorAll(".fg-tl i").length - 1 : i;
-  sobre.querySelectorAll(".fg-tl i").forEach((el, k) => el.classList.toggle("on", k === marca));
+  sobre.querySelectorAll(".fg-tl i").forEach((el, k) => {
+    el.classList.toggle("on", k === marca);
+    if (k <= marca) el.hidden = false;
+  });
   sobre.querySelectorAll(".fg-tl i").forEach((el, k) => el.classList.toggle("ja", k < marca));
   $(".fg-pular", sobre).hidden = i >= n - 1;
 }
@@ -510,7 +511,11 @@ function mostrarFim(r) {
   if (!sobre) return;
   $(".fg-autor", sobre).innerHTML = "";
   $(".fg-pular", sobre).hidden = true;
-  sobre.querySelectorAll(".fg-tl i").forEach((el) => el.classList.replace("on", "ja"));
+  sobre.querySelectorAll(".fg-tl i").forEach((el) => {
+    el.classList.remove("on");
+    el.classList.add("ja");
+    el.hidden = false;
+  });
   const pen = r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : "";
   $(".fg-m3d", sobre).innerHTML = `<span>${esc(nome(r.a))}</span><span class="lamp">${r.placar[0]}</span><span class="min">FIM</span><span class="lamp">${r.placar[1]}</span><span>${esc(nome(r.b))}</span>${pen}`;
   const meu = r.a === est.voce || r.b === est.voce;
@@ -542,7 +547,7 @@ function telaPartida() {
   if (em3d) {
     const decisivos = decisivosDe(naTela);
     lances = [...decisivos, ...cobrancasDe(naTela, chaveDoJogo(naTela))];
-    const marcas = [...decisivos.map((l) => `<i>${l.minuto}'${l.tipo === "gol" ? " GOL" : ""}</i>`), ...(naTela.cobrancas ? ["<i>PÊNALTIS</i>"] : [])];
+    const marcas = [...decisivos.map((l) => `<i ${l.tipo === "gol" ? "data-gol" : ""}>${l.minuto}'</i>`), ...(naTela.cobrancas?.length ? ["<i hidden>PÊNALTIS</i>"] : [])];
     jogo = `${meu ? "" : `<p class="fg-fora">${eu_().vidas <= 0 ? "Você foi eliminado" : "Você folgou nesta rodada"}: escolha um jogo para assistir.</p>`}${escolha}
       <div class="fg-palco3d"><div id="fg-cena-slot"></div>
       <div class="fg-m3d board"></div><div class="fg-autor"></div>
@@ -592,8 +597,9 @@ function telaFim() {
       <ol class="fg-podio">${ordem.slice(0, 3).map((j, k) => `<li class="p${k + 1}"><b>${medalha[k]}</b><span>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""}</span><small>${j.vidas} ${j.vidas === 1 ? "vida" : "vidas"} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</small></li>`).join("")}</ol>
       ${ordem.length > 3 ? `<ol class="fg-lista" start="4">${ordem.slice(3).map((j) => `<li>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</li>`).join("")}</ol>` : ""}
       <div class="acoes">${est.voce === est.anfitriao ? '<button class="btn lamp-btn" type="button" data-acao="revanche">Revanche</button>' : `<p>Esperando ${esc(nome(est.anfitriao))} pedir revanche.</p>`}
-        ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<a class="btn secondary" href="/jogos/figurinha">Nova sala</a></div></div></div>`;
+        ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<button class="btn secondary" type="button" data-acao="sair">Nova sala</button></div></div></div>`;
   if (festa) montarFesta($("#fg-cena-slot"), campeao);
+  else largarCena(); // the last round's scene stops (no champion: the room was closed)
 }
 function montarFesta(slot, campeao) {
   const chave = `fim:${SALA}:${est.partida}`;
@@ -608,7 +614,7 @@ function montarFesta(slot, campeao) {
     cena3d = { chave, el, api, faixa: () => {} };
   } catch {
     sem3d = true;
-    el.remove();
+    el.closest(".fg-festa")?.remove(); // no empty box over the result
   }
 }
 
@@ -665,6 +671,14 @@ palco.addEventListener("click", async (ev) => {
   }
   const tipo = alvo.dataset.acao;
   if (tipo === "pular_lance") return cena3d?.api.pular();
+  if (tipo === "sair") {
+    // two taps, as the Prancheta's (in-app browsers block the browser's confirm)
+    if (est?.fase !== "fim" && !geral.confirmado(alvo, "Sair mesmo? Toque de novo")) return;
+    await acao("sair");
+    esquecer();
+    location.href = "/jogos/figurinha";
+    return;
+  }
   if (tipo === "vender") {
     const vaga = sel;
     sel = null;

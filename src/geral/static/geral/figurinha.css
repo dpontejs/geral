@@ -268,3 +268,7 @@
   .figurinha .fg-pacote .fg-carta { zoom: .88; }
   .figurinha .fg-pacote { gap: 10px; }
 }
+/* the timeline tells a goal once it has been seen (no spoiler, review 2026-12-06) */
+.figurinha .fg-tl i[data-gol].ja::after { content: " GOL"; }
+.figurinha .fg-sala h2 .fg-sair { margin-left: auto; cursor: pointer; font-size: 12px; }
+.figurinha .espera .fg-sair { margin-top: 10px; }

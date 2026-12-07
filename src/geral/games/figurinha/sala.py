@@ -35,6 +35,7 @@ MAX_JOGADORES = 8
 MAX_ENTRADAS = 2 * MAX_JOGADORES  # seats ever taken while waiting (who leaves keeps the id)
 PRAZO_LOJA = timedelta(seconds=60)  # it closes early when everyone is ready
 PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
+AUSENCIA = timedelta(seconds=10)  # no page open for this long: gone (a reload is shorter)
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
 BOTS_SOZINHO = 3
@@ -228,9 +229,14 @@ class Sala:
     def _comecar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         if j.id != self._anfitriao or self._fase != "espera":
             raise ErroSala(409, "only the host starts, while waiting")
-        if len(self._tokens) < 2:
+        aqui = [
+            k for k in self._jogadores if k.token in self._tokens and not self._ausente(k, agora)
+        ]
+        if len(aqui) < 2:
             raise ErroSala(409, "waiting for a second player")
-        for k in self._jogadores:  # who left while waiting is not in the game
+        for k in self._jogadores:  # who left (or closed the tab) while waiting is not in the game
+            if k.token in self._tokens and self._ausente(k, agora):
+                del self._tokens[k.token]
             if k.token not in self._tokens:
                 k.vidas = 0
         return self._nova_loja(agora)
@@ -274,7 +280,7 @@ class Sala:
     def _pronto(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         self._na_loja(j)
         j.pronto = True
-        if self._todos_prontos():
+        if self._todos_prontos(agora):
             return self._resolver(agora)
         return self._estados(agora)
 
@@ -306,7 +312,7 @@ class Sala:
             self.encerrada = True
             self._prazo = None
             return eventos
-        if self._fase == "loja" and self._todos_prontos():
+        if self._fase == "loja" and self._todos_prontos(agora):
             return self._resolver(agora)
         return self._estados(agora)
 
@@ -315,8 +321,29 @@ class Sala:
     def _vivos(self) -> list[_Jogador]:
         return [j for j in self._jogadores if j.vidas > 0]
 
-    def _todos_prontos(self) -> bool:
-        return all(j.pronto or j.token not in self._tokens for j in self._vivos() if not j.bot)
+    def _ausente(self, j: _Jogador, agora: datetime) -> bool:
+        """A person with no page open for AUSENCIA: the room goes on without waiting for them."""
+        return not j.bot and j.conexoes == 0 and j.desde is not None and agora - j.desde >= AUSENCIA
+
+    def _todos_prontos(self, agora: datetime) -> bool:
+        return all(
+            j.pronto or j.token not in self._tokens or self._ausente(j, agora)
+            for j in self._vivos()
+            if not j.bot
+        )
+
+    def _passar_a_vez(self, agora: datetime) -> bool:
+        """The host closed the tab: the first one still here starts or asks for the rematch."""
+        host = self._jogadores[self._anfitriao]
+        if host.token in self._tokens and not self._ausente(host, agora):
+            return False
+        presentes = [
+            i for i in sorted(self._tokens.values()) if not self._ausente(self._jogadores[i], agora)
+        ]
+        if not presentes or presentes[0] == self._anfitriao:
+            return False
+        self._anfitriao = presentes[0]
+        return True
 
     def _nova_loja(self, agora: datetime) -> list[Evento]:
         self._rodada += 1
@@ -332,7 +359,7 @@ class Sala:
                 j.mesa = jogar_loja(
                     j.mesa, self._baralho, j.nivel, rng, self._semente, self._rodada, j.id
                 )
-        if self._todos_prontos():  # everyone in the room is out: the round plays itself
+        if self._todos_prontos(agora):  # everyone in the room is out: the round plays itself
             return self._resolver(agora)
         return self._estados(agora)
 
@@ -431,7 +458,13 @@ class Sala:
         return []
 
     def avancar(self, agora: datetime) -> list[Evento]:
-        if self.encerrada or self._prazo is None or agora < self._prazo:
+        if self.encerrada:
+            return []
+        if self._fase in ("espera", "fim") and self._passar_a_vez(agora):
+            return self._estados(agora)
+        if self._fase == "loja" and self._todos_prontos(agora):
+            return self._resolver(agora)  # the ones still here are ready; the rest closed the tab
+        if self._prazo is None or agora < self._prazo:
             return []
         if self._fase == "loja":
             return self._resolver(agora)
@@ -540,7 +573,7 @@ class Sala:
                     "pronto": j.pronto,
                     "camisa": j.camisa,
                     "presente": j.bot or j.conexoes > 0,
-                    "saiu": not j.bot and j.token not in self._tokens,
+                    "saiu": not j.bot and (j.token not in self._tokens or self._ausente(j, agora)),
                 }
                 for j in self._jogadores
             ],
