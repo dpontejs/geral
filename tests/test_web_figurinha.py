@@ -183,3 +183,17 @@ async def test_anfitriao_fecha_a_aba_e_a_vez_passa_pela_api(tmp_path):
         m.andar(AUSENCIA.total_seconds() + 1)
         lidos = await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["anfitriao"] == 1)
         assert lidos[-1][1]["voce"] == 1
+
+
+@assincrono
+async def test_visto_pela_api(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana", bot="facil")).json()
+        sala, token = criada["id"], criada["token"]
+        ouvinte = await m.ouvir(sala, token)
+        await m.post(f"/salas/{sala}/acao", token=token, tipo="pronto")
+        await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["fase"] == "partida")
+        m.andar(1)
+        r = await m.post(f"/salas/{sala}/acao", token=token, tipo="visto", rodada=1)
+        assert r.status_code == 204, r.text
+        await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["fase"] in ("loja", "fim"))

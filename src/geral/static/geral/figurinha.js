@@ -80,6 +80,19 @@ let recebido = 0; // performance.now() when `est` arrived
 let fonte = null;
 let sel = null; // the slot picked on the pitch or the bench: ["time" | "banco", i]
 let revelado = null; // the key of the round whose 3D lances already ended (its result may show)
+let avisado = null; // the round whose "visto" this page sent (the next shop opens once all did)
+const LEITURA_MS = 3000; // the final score on screen before the page says it saw the match
+const LEITURA_LISTA_MS = 8000; // without the 3D scene, time to read the list of lances
+
+/** Tells the room this page saw its match: the next shop opens once every player's did. */
+function avisarVisto(ms) {
+  const rodada = est.rodada;
+  if (avisado === rodada) return;
+  avisado = rodada;
+  setTimeout(() => {
+    if (est?.fase === "partida" && est.rodada === rodada) acao("visto", { rodada });
+  }, ms);
+}
 const restam = () => (est?.prazo ? Math.max(0, (Date.parse(est.prazo) - Date.parse(est.agora) - (performance.now() - recebido)) / 1000) : 0);
 const relogio = () => {
   const s = Math.ceil(restam());
@@ -165,7 +178,7 @@ function placar(extra = "") {
     ${moedas}
     <div class="fg-g"><span class="rot">VIDAS</span>${coracoes(vidasDe(eu_()))}</div>
     ${extra}
-    <div class="fg-g fg-dir"><span class="rot">${est.fase === "loja" ? "LOJA FECHA EM" : "PRÓXIMA LOJA EM"}</span><span class="lamp" id="fg-relogio">${relogio()}</span></div>
+    ${est.fase === "loja" ? `<div class="fg-g fg-dir"><span class="rot">LOJA FECHA EM</span><span class="lamp" id="fg-relogio">${relogio()}</span></div>` : ""}
   </div>`;
 }
 
@@ -477,6 +490,7 @@ function montarCena(slot, r, lances) {
     cena3d.faixa = () => mostrarFim(r);
     revelado = chave;
     desenhar(); // the side panel and the lives now show the result
+    if (r === meuJogo()) avisarVisto(LEITURA_MS);
   });
 }
 function mostrarLance(r, l, i, n) {
@@ -521,7 +535,7 @@ function mostrarFim(r) {
   const meu = r.a === est.voce || r.b === est.voce;
   const venceu = r.vencedor === (r.a === est.voce ? 0 : 1);
   const linha = meu ? `<span class="${venceu ? "ganhou" : "perdeu"}">${venceu ? "VITÓRIA" : "DERROTA · −1 ♥"}</span>` : `<span class="ganhou">${esc(nome(r.vencedor === 0 ? r.a : r.b))} VENCEU</span>`;
-  $(".fg-apito", sobre).innerHTML = `<b>FIM DE JOGO</b><span class="lamp">${r.placar[0]} × ${r.placar[1]}</span>${pen}${linha}<small>Próxima loja em <span class="fg-relogio-apito">${relogio()}</span></small>`;
+  $(".fg-apito", sobre).innerHTML = `<b>FIM DE JOGO</b><span class="lamp">${r.placar[0]} × ${r.placar[1]}</span>${pen}${linha}<small>${est.jogadores.filter((j) => !j.bot && !j.saiu).length > 1 ? "A loja abre quando todos terminarem de ver o jogo" : "A loja já vai abrir"}</small>`;
   $(".fg-apito", sobre).hidden = false;
 }
 
@@ -578,6 +592,7 @@ function telaPartida() {
   palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel">${jogo}</div>
     <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${naTela ? linha(naTela) : ""}${outros.map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul>${setores}</div></div>`;
   if (em3d) montarCena($("#fg-cena-slot"), naTela, lances);
+  else if (meu) avisarVisto(LEITURA_LISTA_MS);
 }
 
 /** The end: the champion lifts the cup in 3D (festa-3d.js), his team as an album page, the podium. */
@@ -693,7 +708,7 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 setInterval(() => {
-  if (est) document.querySelectorAll("#fg-relogio, .fg-relogio-apito").forEach((el) => (el.textContent = relogio()));
+  if (est) document.querySelectorAll("#fg-relogio").forEach((el) => (el.textContent = relogio()));
 }, 250);
 
 $("#fg-tipo-sala").textContent = SALA ? (PUBLICA ? "Sala pública: aparece nas salas abertas e qualquer um entra." : "Sala privada: entra quem tem o link ou o código.") : "Sala privada por padrão: entra quem tem o link ou o código.";
