@@ -12,7 +12,7 @@
 // attacker low, as the Mano's kicker; the defender higher and to the side, so his man does not
 // hide the attacker); between duels it rises high behind the run; the finish is the Mano a
 // Mano's (the attacker behind the ball, the defender from inside the goal); then TV's shot of
-// the celebration (mano-camera.js, comemoracao-3d.js). With less motion asked, the camera cuts.
+// the celebration (camera-3d.js, comemoracao-3d.js). With less motion asked, the camera cuts.
 import * as THREE from "../vendor/three/three.module.js";
 import { acimaDoChao, animarBatedor, animarGoleiro, ATRASO_PEITO, atrasarPeito, entre, lerp, prender, prontoGoleiro, saiRapido, suave, troncoDe } from "./animacao-3d.js";
 import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
@@ -48,12 +48,13 @@ import {
 } from "./animacao-drible-3d.js";
 import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
-import { aplicarCeu, COR, estouro, montarEstadio, montarGol, montarGramado } from "./campo-3d.js";
-import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./mano-camera.js";
-import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./mano-faixa.js";
-import { criarFesta, tituloCampeao } from "./mano-festa.js";
-import { planoMergulho } from "./mano-mergulho.js";
-import { criarTorroes, nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
+import { COR, estouro } from "./campo-3d.js";
+import { criarPalco } from "./palco-3d.js";
+import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./camera-3d.js";
+import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./faixa-do-chute.js";
+import { criarFesta, tituloCampeao } from "./festa-3d.js";
+import { planoMergulho } from "./mergulho-3d.js";
+import { nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
 
 const VOO = 600; // the ball's flight (sala.py VOO)
 const CORRIDA = 2500; // from both locked to the strike (sala.py CORRIDA)
@@ -161,77 +162,20 @@ export function roteiro(duelos, chave = "") {
  * Build the scene inside `el`. `papel`: "atacante" | "defensor" | "espectador" (the camera's side).
  */
 export function criarCena(el, { papel = "atacante" } = {}) {
-  el.classList.add("mn", "gr");
-  el.innerHTML = `
-    <canvas class="mn-canvas" aria-label="Cena do Garrincha"></canvas>
-    <div class="mn-cortina"></div>
-    <div class="mn-hud"></div>
-    <button type="button" class="mn-tela" aria-label="Tela cheia">⛶ tela cheia</button>
-    <div class="mn-gire" role="status"><span class="lamp">Gire o celular</span></div>`;
-  const canvas = el.querySelector(".mn-canvas");
-  const cortina = el.querySelector(".mn-cortina");
-  let cortinaRelogio = null;
-  function fecharCortina() {
-    if (cortina.classList.contains("fechada")) return;
-    cortina.classList.add("fechada");
-    clearTimeout(cortinaRelogio);
-    cortinaRelogio = setTimeout(abrirCortina, 1600);
-  }
-  function abrirCortina() {
-    clearTimeout(cortinaRelogio);
-    cortina.classList.remove("fechada");
-  }
-  /** A cut: dark at once, then the fade in. */
-  function piscarCortina() {
-    cortina.classList.add("fechada", "ja");
-    void cortina.offsetWidth;
-    cortina.classList.remove("ja");
-    requestAnimationFrame(abrirCortina);
-  }
-  const hud = el.querySelector(".mn-hud");
-  const botaoTela = el.querySelector(".mn-tela");
-  botaoTela.hidden = !document.fullscreenEnabled;
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  const cena = new THREE.Scene();
-  cena.background = new THREE.Color(COR.board);
-  cena.fog = new THREE.Fog(COR.board, 55, 180);
-  const hemi = new THREE.HemisphereLight(0xfff1d0, 0x1a2a1f, 1.4);
-  cena.add(hemi);
-  const sol = new THREE.DirectionalLight(0xffe6b0, 1.7);
-  sol.position.set(-30, 60, 57);
-  sol.target.position.set(0, 0, 17);
-  sol.castShadow = true;
-  // the whole run, goal to midfield, in the sun's shadow map
-  sol.shadow.mapSize.set(2048, 2048);
-  Object.assign(sol.shadow.camera, { left: -22, right: 22, top: 26, bottom: -26, near: 30, far: 130 });
-  sol.shadow.bias = -0.0005;
-  sol.shadow.normalBias = 0.02;
-  cena.add(sol, sol.target);
-  const contra = new THREE.DirectionalLight(0xd6e2ff, 0.8);
-  contra.position.set(40, 50, -60);
-  cena.add(contra);
-
-  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const gramado = montarGramado(cena, anisotropia);
-  cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  const { rede, gol: golMalha } = montarGol(cena, anisotropia);
-  const torroes = criarTorroes(cena);
-  // The stadium: the old one until the match's comes (mano-visual.js estadioDaPartida).
-  let estadio = montarEstadio(cena);
-  let estadioChave = "{}";
-  function trocarEstadio(cfg = {}) {
-    const chave = JSON.stringify(cfg);
-    if (chave === estadioChave) return;
-    estadioChave = chave;
-    estadio.descartar();
-    estadio = montarEstadio(cena, cfg);
-    gramado.vestir(cfg);
-    aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, 10);
-  }
+  const palco = criarPalco(el, {
+    classes: ["mn", "gr"],
+    rotulo: "Cena do Garrincha",
+    neblina: [55, 180],
+    // the whole run, goal to midfield, in the sun's shadow map
+    sol: { posicao: [-30, 60, 57], alvo: [0, 0, 17], mapa: 2048, caixa: { left: -22, right: 22, top: 26, bottom: -26, near: 30, far: 130 } },
+    ceuZ: 10,
+  });
+  const { canvas, hud, renderer, cena, camera, anisotropia, gramado, rede, golMalha, torroes } = palco;
+  const cortina = palco.cortina.el;
+  const fecharCortina = palco.cortina.fechar;
+  const abrirCortina = palco.cortina.abrir;
+  const piscarCortina = palco.cortina.piscar;
+  const trocarEstadio = palco.trocarEstadio;
 
   const atacante = montarJogador({ camisa: COR.papel, calcao: COR.tinta, meia: COR.papel });
   const zagueiros = ZAGUEIROS.map(() => montarJogador({ camisa: COR.tintaSoft, calcao: COR.tinta, meia: COR.tintaSoft }));
@@ -254,7 +198,6 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   const estouroGol = estouro(COR.lamp, 12);
   cena.add(estouroChute, estouroGol);
 
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 400);
   const calmo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const festa = criarFesta(THREE, {
     cena,
@@ -279,7 +222,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     cam: camAlta(INICIO),
     tremor: 0,
     zoom: 1,
-    tv: null, // {posicao, olhar}: TV's shot of the celebration (mano-camera.js)
+    tv: null, // {posicao, olhar}: TV's shot of the celebration (camera-3d.js)
     seguir: null,
     letreiro: "", // the sign the current moment put up
     animacao: null,
@@ -304,71 +247,21 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  function ajustar() {
-    const w = el.clientWidth;
-    const h = el.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    posicionarCamera();
-  }
-  const observador = new ResizeObserver(ajustar);
-  observador.observe(el);
-
-  // ---- fullscreen --------------------------------------------------------------------------
-  const emTelaCheia = () => document.fullscreenElement === el;
-  botaoTela.addEventListener("click", async () => {
-    try {
-      if (emTelaCheia()) await document.exitFullscreen();
-      else {
-        await el.requestFullscreen({ navigationUI: "hide" });
-        try {
-          await screen.orientation?.lock?.("landscape");
-        } catch {
-          // desktop browsers refuse orientation locks
-        }
-      }
-    } catch {
-      // fullscreen refused (iframe, iOS Safari): the 16:9 scene stays in the page
-    }
-  });
-  const aoTelaCheia = () => {
-    botaoTela.textContent = emTelaCheia() ? "✕ sair da tela cheia" : "⛶ tela cheia";
-    el.classList.toggle("mn-cheia", emTelaCheia());
-    ajustar();
-  };
-  document.addEventListener("fullscreenchange", aoTelaCheia);
+  palco.aoAjustar(posicionarCamera);
+  const ajustar = palco.ajustar;
+  const emTelaCheia = palco.emTelaCheia;
 
   // ---- loop --------------------------------------------------------------------------------
-  function quadro() {
-    if (estado.destruida) return;
-    try {
-      if (estado.animacao) estado.animacao(performance.now());
-      const agora = performance.now();
-      const r = estado.reacao;
-      estadio.atualizar(agora, r ? reacaoDaTorcida(agora - r.t0, r.resultado, { calmo }) : 0); // the flag, the flares, the rain, the crowd
-      torroes.mostrar(agora, estado.nuvens, camera);
-      soltarPlacar();
-      sombras.atualizar();
-      const tremor = calmo ? 0 : estado.tremor;
-      const fov = camera.fov;
-      if (estado.zoom !== 1) {
-        camera.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / estado.zoom) * 180) / Math.PI;
-        camera.updateProjectionMatrix();
-      }
-      if (tremor > 0) {
-        const t = performance.now();
-        const desvio = new THREE.Vector3(Math.sin(t * 0.091) * tremor, Math.cos(t * 0.077) * tremor * 0.7, 0).applyQuaternion(camera.quaternion);
-        camera.position.add(desvio);
-        renderer.render(cena, camera);
-        camera.position.sub(desvio);
-      } else renderer.render(cena, camera);
-      if (estado.zoom !== 1) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
-    } finally {
-      requestAnimationFrame(quadro);
-    }
+  function passo() {
+    if (estado.animacao) estado.animacao(performance.now());
+    const agora = performance.now();
+    const r = estado.reacao;
+    palco.estadio().atualizar(agora, r ? reacaoDaTorcida(agora - r.t0, r.resultado, { calmo }) : 0); // the flag, the flares, the rain, the crowd
+    torroes.mostrar(agora, estado.nuvens, camera);
+    soltarPlacar();
+    sombras.atualizar();
+    // The goal's shake and the strike's push-in (palco-3d.js desenhar).
+    palco.desenhar({ zoom: estado.zoom, tremor: calmo ? 0 : estado.tremor });
   }
 
   // ---- the players on the clock --------------------------------------------------------------
@@ -661,7 +554,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /**
    * The celebration (dev, 2026-12-02: in the goal's replay's place), as the Mano a Mano's: the
    * scorer after a goal, the keeper after a save or a miss (the attacker lamenting), from where
-   * the finish left them (comemoracao-3d.js), on TV's shot (mano-camera.js).
+   * the finish left them (comemoracao-3d.js), on TV's shot (camera-3d.js).
    */
   function comemorarNaCena(t, tl, festa) {
     const res = tl.lance.resultado;
@@ -798,7 +691,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   }
 
   /** nomes: [{time, apelido} | name, ...]; series [[bool...], [bool...]] per possession; gols. */
-  // A new score waits for the kick's sign (mano-camera.js): the goal is not on the board
+  // A new score waits for the kick's sign (camera-3d.js): the goal is not on the board
   // while the ball is still in the air. quadro() lets it through.
   let placarPendente = null;
   function placar(dados) {
@@ -1111,7 +1004,7 @@ export function criarCena(el, { papel = "atacante" } = {}) {
   /** Back to the start of a possession: choices, sign and celebration cleared. */
   /**
    * The match's presentation (dev, 2026-12-02), as the Mano a Mano's: `inicio` to `ate`, the
-   * camera flying round the stadium down to the first possession's (mano-camera.js), the board
+   * camera flying round the stadium down to the first possession's (camera-3d.js), the board
    * with both crests, teams and nicknames (`lados`). Less motion asked: no flight, the board.
    */
   function apresentar({ inicio, ate, lados, estadio = "", papel = estado.papel }) {
@@ -1172,13 +1065,13 @@ export function criarCena(el, { papel = "atacante" } = {}) {
 
   mostrarParado();
   ajustar();
-  requestAnimationFrame(quadro);
+  palco.rodar(passo);
 
   const api = {
     mostrar,
     apresentar,
     vestir,
-    /** The match's stadium (mano-visual.js estadioDaPartida, plus `faixas`); the same one is kept. */
+    /** The match's stadium (visual-jogador.js estadioDaPartida, plus `faixas`); the same one is kept. */
     estadio: trocarEstadio,
     festejar,
     reiniciar,
@@ -1198,20 +1091,8 @@ export function criarCena(el, { papel = "atacante" } = {}) {
     destruir() {
       pedidoAtual?.();
       festa.parar();
-      if (emTelaCheia()) document.exitFullscreen().catch(() => {});
-      cena.traverse((o) => {
-        o.geometry?.dispose();
-        for (const mat of [].concat(o.material ?? [])) {
-          mat.map?.dispose();
-          mat.dispose();
-        }
-      });
-      renderer.forceContextLoss();
       estado.destruida = true;
-      observador.disconnect();
-      document.removeEventListener("fullscreenchange", aoTelaCheia);
-      renderer.dispose();
-      el.innerHTML = "";
+      palco.destruir();
     },
     _interno: { THREE, cena, camera, renderer, estado, atacante, zagueiros, goleiro, bola, aplicar, posicionarCamera },
   };

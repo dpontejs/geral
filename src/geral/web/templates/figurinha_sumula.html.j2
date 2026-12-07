@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% block title %}Súmula da sala {{ sumula.sala or sala_id }} · Figurinha · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/figurinha.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+{# What is left of a room at its link: the champion, the final table and every round's scores. #}
+{% set jogadores = sumula.jogadores %}
+{% macro quem(i) %}{{ "Fantasma" if i is none else jogadores[i].apelido }}{% endmacro %}
+<section class="jogo wall figurinha">
+  <div class="wrap">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Figurinha</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    <div class="palco pr" id="fg-sumula"><div class="espera so"><div class="ticket fg-fim">
+      <p class="fine">Sala {{ sumula.sala | upper }} · partida {{ sumula.partida }}</p>
+      <h2>{% if sumula.campeao is not none %}{{ jogadores[sumula.campeao].apelido }} levou a sala{% else %}Sala encerrada{% endif %}</h2>
+      <table class="fg-tabela"><thead><tr><th></th><th>Jogador</th><th>Vidas</th><th>Saldo</th></tr></thead><tbody>
+        {% for j in jogadores | sort(attribute="colocacao") %}<tr><td>{{ j.colocacao }}º</td><td>{{ j.apelido }}{% if j.bot %} · bot{% endif %}</td><td>{{ j.vidas }}</td><td>{{ "%+d" | format(j.saldo) }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% for rodada in sumula.rodadas %}<h3>Rodada {{ loop.index }}</h3><ul class="fg-lista">
+        {% for r in rodada %}<li>{{ quem(r.a) }} {{ r.placar[0] }} × {{ r.placar[1] }} {{ quem(r.b) }}{% if r.penaltis %} (pênaltis {{ r.penaltis[0] }} × {{ r.penaltis[1] }}){% endif %}</li>{% endfor %}
+      </ul>{% endfor %}
+      <div class="acoes"><a class="btn lamp-btn" href="/jogos/figurinha">Nova sala</a><button class="btn secondary" type="button" data-copiar="{{ public_url }}/jogos/figurinha/s/{{ sumula.id }}">Copiar link</button></div>
+    </div></div></div>
+    {% set rules_key = "figurinha" %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script>
+  document.querySelectorAll("[data-copiar]").forEach((botao) => botao.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(botao.dataset.copiar); botao.textContent = "Copiado"; } catch { /* the link is on screen */ }
+  }));
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+[
+  {"id_jogo": "1", "mandante": {"id": "20042", "nome": "ABC", "atletas": [
+      {"apelido": "01 - Matheus", "goleiro": "true", "entrou_jogando": "true", "reserva": "false"},
+      {"apelido": "09 - Wallyson ", "goleiro": "false", "entrou_jogando": "true", "reserva": "false"},
+      {"apelido": "12 - Reserva", "goleiro": "true", "entrou_jogando": "false", "reserva": "true"}]},
+   "visitante": {"id": "20108", "nome": "Asa", "atletas": [
+      {"apelido": "10 - Didi", "goleiro": "false", "entrou_jogando": "true", "reserva": "false"}]}},
+  {"id_jogo": "2", "mandante": {"id": "20045", "nome": "CSA", "atletas": [
+      {"apelido": "07 - Ninguém", "goleiro": "false", "entrou_jogando": "true", "reserva": "false"}]},
+   "visitante": {"id": "20042", "nome": "ABC", "atletas": [
+      {"apelido": "9 - Wallyson", "goleiro": "false", "entrou_jogando": "true", "reserva": "false"},
+      {"apelido": "20 - Gênesis", "goleiro": "false", "entrou_jogando": "true", "reserva": "false"}]}},
+  {"id_jogo": "3", "mandante": {"id": "20042", "nome": "ABC"},
+   "visitante": {"id": "20045", "nome": "CSA", "atletas": []}}
+]

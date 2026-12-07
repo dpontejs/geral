@@ -1,0 +1,339 @@
+# Figurinha: as 48 lendas, 8 por clube (dev, 2026-12-03); força 86-95, acima de qualquer atual.
+# RASCUNHO de Claude (2026-12-03): lista a revisar com o dev. Um jogador vira lenda de um só clube.
+# id = Wikidata (elenco do 7a0 ou lendas da Carreira).
+
+[[lenda]]
+id = "Q9594032"
+clube = "abc"
+nome = "Alberi"
+posicao = "ATA"
+forca = 92
+
+[[lenda]]
+id = "Q929290"
+clube = "abc"
+nome = "Marinho Chagas"
+posicao = "LAT"
+forca = 90
+
+[[lenda]]
+id = "Q2712917"
+clube = "abc"
+nome = "Dequinha"
+posicao = "MEI"
+forca = 88
+
+[[lenda]]
+id = "Q6298319"
+clube = "abc"
+nome = "João Paulo"
+posicao = "ATA"
+forca = 88
+
+[[lenda]]
+id = "Q14628966"
+clube = "abc"
+nome = "Éderson"
+posicao = "ATA"
+forca = 87
+
+[[lenda]]
+id = "Q3940035"
+clube = "abc"
+nome = "Rodriguinho"
+posicao = "MEI"
+forca = 86
+
+[[lenda]]
+id = "Q1372468"
+clube = "abc"
+nome = "Gladstone"
+posicao = "ZAG"
+forca = 86
+
+[[lenda]]
+id = "Q1607691"
+clube = "abc"
+nome = "Ronaldo Giovanelli"
+posicao = "GOL"
+forca = 87
+
+[[lenda]]
+id = "Q2294362"
+clube = "csa"
+nome = "Dida"
+posicao = "MEI"
+forca = 92
+
+[[lenda]]
+id = "Q10304797"
+clube = "csa"
+nome = "Jacozinho"
+posicao = "ATA"
+forca = 89
+
+[[lenda]]
+id = "Q10313501"
+clube = "csa"
+nome = "Peu"
+posicao = "ATA"
+forca = 89
+
+[[lenda]]
+id = "Q659634"
+clube = "csa"
+nome = "Deco"
+posicao = "MEI"
+forca = 90
+
+[[lenda]]
+id = "Q1117392"
+clube = "csa"
+nome = "Adriano Gabiru"
+posicao = "MEI"
+forca = 86
+
+[[lenda]]
+id = "Q2441504"
+clube = "csa"
+nome = "Catanha"
+posicao = "ATA"
+forca = 87
+
+[[lenda]]
+id = "Q191634"
+clube = "csa"
+nome = "Felipão"
+posicao = "ZAG"
+forca = 86
+
+[[lenda]]
+id = "Q1895537"
+clube = "csa"
+nome = "Paulo Sérgio"
+posicao = "GOL"
+forca = 87
+
+[[lenda]]
+id = "Q3640481"
+clube = "nautico"
+nome = "Bita"
+posicao = "ATA"
+forca = 92
+
+[[lenda]]
+id = "Q3960898"
+clube = "nautico"
+nome = "Kuki"
+posicao = "ATA"
+forca = 90
+
+[[lenda]]
+id = "Q10310413"
+clube = "nautico"
+nome = "Nado"
+posicao = "ATA"
+forca = 89
+
+[[lenda]]
+id = "Q1255932"
+clube = "nautico"
+nome = "Robgol"
+posicao = "ATA"
+forca = 89
+
+[[lenda]]
+id = "Q6095981"
+clube = "nautico"
+nome = "Ivan Brondi"
+posicao = "MEI"
+forca = 88
+
+[[lenda]]
+id = "Q10288671"
+clube = "nautico"
+nome = "Gena"
+posicao = "LAT"
+forca = 87
+
+[[lenda]]
+id = "Q503242"
+clube = "nautico"
+nome = "Fabiano Eller"
+posicao = "ZAG"
+forca = 87
+
+[[lenda]]
+id = "Q11764396"
+clube = "nautico"
+nome = "Lula Monstrinho"
+posicao = "GOL"
+forca = 89
+
+[[lenda]]
+id = "Q47526"
+clube = "flamengo"
+nome = "Zico"
+posicao = "MEI"
+forca = 95
+
+[[lenda]]
+id = "Q311424"
+clube = "flamengo"
+nome = "Júnior"
+posicao = "LAT"
+forca = 92
+
+[[lenda]]
+id = "Q969872"
+clube = "flamengo"
+nome = "Leandro"
+posicao = "LAT"
+forca = 91
+
+[[lenda]]
+id = "Q927507"
+clube = "flamengo"
+nome = "Mozer"
+posicao = "ZAG"
+forca = 91
+
+[[lenda]]
+id = "Q170452"
+clube = "flamengo"
+nome = "Adriano"
+posicao = "ATA"
+forca = 92
+
+[[lenda]]
+id = "Q207085"
+clube = "flamengo"
+nome = "Zizinho"
+posicao = "MEI"
+forca = 93
+
+[[lenda]]
+id = "Q311739"
+clube = "flamengo"
+nome = "Leônidas"
+posicao = "ATA"
+forca = 93
+
+[[lenda]]
+id = "Q182459"
+clube = "flamengo"
+nome = "Júlio César"
+posicao = "GOL"
+forca = 92
+
+[[lenda]]
+id = "Q550019"
+clube = "vasco"
+nome = "Roberto Dinamite"
+posicao = "ATA"
+forca = 95
+
+[[lenda]]
+id = "Q178649"
+clube = "vasco"
+nome = "Romário"
+posicao = "ATA"
+forca = 95
+
+[[lenda]]
+id = "Q203451"
+clube = "vasco"
+nome = "Juninho Pernambucano"
+posicao = "MEI"
+forca = 93
+
+[[lenda]]
+id = "Q445541"
+clube = "vasco"
+nome = "Edmundo"
+posicao = "ATA"
+forca = 92
+
+[[lenda]]
+id = "Q332012"
+clube = "vasco"
+nome = "Ademir de Menezes"
+posicao = "ATA"
+forca = 93
+
+[[lenda]]
+id = "Q262826"
+clube = "vasco"
+nome = "Bellini"
+posicao = "ZAG"
+forca = 91
+
+[[lenda]]
+id = "Q2579383"
+clube = "vasco"
+nome = "Felipe"
+posicao = "LAT"
+forca = 90
+
+[[lenda]]
+id = "Q703920"
+clube = "vasco"
+nome = "Barbosa"
+posicao = "GOL"
+forca = 92
+
+[[lenda]]
+id = "Q355742"
+clube = "palmeiras"
+nome = "Ademir da Guia"
+posicao = "MEI"
+forca = 95
+
+[[lenda]]
+id = "Q342474"
+clube = "palmeiras"
+nome = "Marcos"
+posicao = "GOL"
+forca = 93
+
+[[lenda]]
+id = "Q299693"
+clube = "palmeiras"
+nome = "Djalma Santos"
+posicao = "LAT"
+forca = 93
+
+[[lenda]]
+id = "Q178683"
+clube = "palmeiras"
+nome = "Cafu"
+posicao = "LAT"
+forca = 91
+
+[[lenda]]
+id = "Q195426"
+clube = "palmeiras"
+nome = "Evair"
+posicao = "ATA"
+forca = 92
+
+[[lenda]]
+id = "Q507815"
+clube = "palmeiras"
+nome = "Alex"
+posicao = "MEI"
+forca = 92
+
+[[lenda]]
+id = "Q316436"
+clube = "palmeiras"
+nome = "César Sampaio"
+posicao = "MEI"
+forca = 90
+
+[[lenda]]
+id = "Q483577"
+clube = "palmeiras"
+nome = "Rivaldo"
+posicao = "MEI"
+forca = 93

@@ -1,0 +1,28 @@
+{% extends "base.html.j2" %}
+{% block title %}Figurinha · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/figurinha.css?v={{ asset_version }}">
+{# figurinha.js imports its modules by their plain path: this pins every one to the deploy's version. #}
+<script type="importmap">{"imports": {"/static/geral/animacao-3d.js": "/static/geral/animacao-3d.js?v={{ asset_version }}", "/static/geral/animacao-drible-3d.js": "/static/geral/animacao-drible-3d.js?v={{ asset_version }}", "/static/geral/bola-3d.js": "/static/geral/bola-3d.js?v={{ asset_version }}", "/static/geral/boneco-3d.js": "/static/geral/boneco-3d.js?v={{ asset_version }}", "/static/geral/campo-3d.js": "/static/geral/campo-3d.js?v={{ asset_version }}", "/static/geral/festa-3d.js": "/static/geral/festa-3d.js?v={{ asset_version }}", "/static/geral/figurinha-cena.js": "/static/geral/figurinha-cena.js?v={{ asset_version }}", "/static/geral/figurinha-ui.js": "/static/geral/figurinha-ui.js?v={{ asset_version }}", "/static/geral/juice-3d.js": "/static/geral/juice-3d.js?v={{ asset_version }}", "/static/geral/mergulho-3d.js": "/static/geral/mergulho-3d.js?v={{ asset_version }}", "/static/geral/palco-3d.js": "/static/geral/palco-3d.js?v={{ asset_version }}", "/static/geral/retrato-3d.js": "/static/geral/retrato-3d.js?v={{ asset_version }}", "/static/geral/roteiro-lance.js": "/static/geral/roteiro-lance.js?v={{ asset_version }}", "/static/geral/visual-jogador.js": "/static/geral/visual-jogador.js?v={{ asset_version }}"}}</script>{% endblock %}
+{% block content %}
+{# The screens (create, join, waiting, the shop, the round, the end) are drawn by figurinha.js from
+   the server's `estado` (docs/features/figurinha.md). #}
+<section class="jogo wall figurinha">
+  <div class="wrap" id="figurinha" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-url="{{ public_url }}">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Figurinha</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "figurinha" %}{% include "_salas_abertas.html.j2" %}{% endif %}
+    <script type="application/json" id="fg-clubes">{{ clubes | tojson }}</script>
+    <div class="palco pr" id="palco" aria-live="polite">
+      <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Figurinha é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
+    </div>
+    <p class="credit pr"><span id="fg-tipo-sala"></span></p>
+    {% set rules_key = "figurinha" %}{% set rules_alone = false %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script src="/static/geral/chat.js?v={{ asset_version }}" defer></script>
+<script type="module" src="/static/geral/figurinha.js?v={{ asset_version }}"></script>
+{% endblock %}

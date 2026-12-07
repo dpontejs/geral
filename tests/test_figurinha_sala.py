@@ -1,0 +1,510 @@
+import random
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from figurinha_fake import baralho
+
+from geral.games.figurinha.forca import BASE_DO_CLUBE
+from geral.games.figurinha.mesa import Escalado
+from geral.games.figurinha.sala import MAX_JOGADORES, PRAZO_LOJA, PRAZO_PARTIDA, Sala
+from geral.games.figurinha.torneio import VIDAS
+from geral.games.salas import ErroSala
+
+T0 = datetime(2026, 12, 3, 20, 0, tzinfo=UTC)
+B = baralho()
+TIME = [Escalado(carta=c) for c in ("bGOL0", "bZAG0", "bLAT0", "bMEI0", "bATA0")]
+
+
+class Fantasmas:
+    def __init__(self, guardados: dict[int, list[Escalado]] | None = None) -> None:
+        self.guardados = dict(guardados or {})
+        self.novos: list[tuple[int, list[Escalado]]] = []
+
+    def buscar(self, rodada: int) -> list[Escalado] | None:
+        return self.guardados.get(rodada)
+
+    def guardar(self, rodada: int, time: list[Escalado]) -> None:
+        self.novos.append((rodada, time))
+
+
+def nova(bot=None, fantasmas: Fantasmas | None = None) -> tuple[Sala, Fantasmas]:
+    f = fantasmas or Fantasmas()
+    return Sala("abc123", bot, T0, random.Random(5), B, f.buscar, f.guardar), f
+
+
+def com(n: int, fantasmas: Fantasmas | None = None) -> tuple[Sala, list[str], Fantasmas]:
+    s, f = nova(fantasmas=fantasmas)
+    tokens = [s.entrar(f"Jog{i}", T0, None)[1] for i in range(n)]
+    for i in range(n):  # each one's page is open (a closed tab is AUSENCIA's tests)
+        s.conectou(i, T0)
+    return s, tokens, f
+
+
+def comecar(s: Sala) -> list:
+    return s.agir(0, {"tipo": "comecar"}, T0)
+
+
+def acao(s: Sala, j: int, segundos: float = 1, **dados) -> list:
+    return s.agir(j, dados, T0 + timedelta(seconds=segundos))
+
+
+def test_anfitriao_comeca_com_dois():
+    s, _ = nova()
+    s.entrar("Ana", T0, None)
+    with pytest.raises(ErroSala) as erro:
+        comecar(s)
+    assert erro.value.status == 409
+    s.entrar("Bia", T0, None)
+    with pytest.raises(ErroSala):
+        s.agir(1, {"tipo": "comecar"}, T0)
+    comecar(s)
+    foto = s.foto(0, T0)
+    assert (foto["fase"], foto["rodada"], foto["mesa"]["moedas"]) == ("loja", 1, 15)
+
+
+def test_sozinho_tres_bots_e_loja():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "loja"
+    assert [j["bot"] for j in foto["jogadores"]] == [False, True, True, True]
+    assert s.cheia()
+
+
+def test_entrar_depois_de_comecar_409():
+    s, _, _ = com(2)
+    comecar(s)
+    with pytest.raises(ErroSala) as erro:
+        s.entrar("Caio", T0, None)
+    assert erro.value.status == 409
+
+
+def test_nove_nao_entram():
+    s, _, _ = com(MAX_JOGADORES)
+    assert s.cheia()
+    with pytest.raises(ErroSala):
+        s.entrar("Nono", T0, None)
+
+
+def test_loja_da_foto_e_a_mesma_ao_reconectar():
+    s, _, _ = com(2)
+    comecar(s)
+    antes = s.foto(0, T0)["mesa"]
+    s.desconectou(0, T0)
+    s.conectou(0, T0)
+    assert s.foto(0, T0)["mesa"] == antes
+    acao(s, 0, tipo="comprar", i=0)
+    assert s.foto(0, T0)["mesa"]["moedas"] == 15 - 3  # the fake deck's cards cost 3
+
+
+def test_compra_sem_moeda_409():
+    s, _, _ = com(2)
+    comecar(s)
+    for n, i in enumerate((0, 1, 2, 3)):
+        acao(s, 0, n + 1, tipo="comprar", i=i)  # 15 − 4 × 3 = 3 left
+    acao(s, 0, 6, tipo="trocar_loja")  # 2 left
+    with pytest.raises(ErroSala) as erro:
+        acao(s, 0, 9, tipo="comprar", i=0)
+    assert erro.value.status == 409
+
+
+def test_acao_invalida_422():
+    s, _, _ = com(2)
+    comecar(s)
+    with pytest.raises(ErroSala) as erro:
+        acao(s, 0, tipo="vender", vaga="time")
+    assert erro.value.status == 422
+
+
+def test_loja_dos_outros_e_secreta():
+    s, _, _ = com(3)
+    eventos = comecar(s) + acao(s, 1, tipo="comprar", i=0) + acao(s, 2, 2, tipo="pronto")
+    for evento in eventos:
+        if evento.tipo == "estado":
+            assert evento.para == evento.dados["voce"]
+            for jogador in evento.dados["jogadores"]:
+                assert not {"mesa", "loja", "banco", "moedas", "time"} & set(jogador)
+
+
+def test_todos_prontos_encerram_a_loja():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 0, tipo="pronto")
+    assert s.foto(0, T0)["fase"] == "loja"
+    acao(s, 1, tipo="pronto")
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "partida" and len(foto["resultados"]) == 1
+
+
+def test_prazo_encerra_a_loja():
+    s, _, _ = com(2)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    assert s.foto(0, T0)["fase"] == "partida"
+
+
+def test_impar_ganha_fantasma_guardado():
+    s, _, _ = com(3, Fantasmas({1: TIME}))
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    contra = [r for r in s.foto(0, T0)["resultados"] if r["fantasma"]]
+    assert len(contra) == 1 and contra[0]["times"][1] == [e.model_dump() for e in TIME]
+
+
+def test_sem_fantasma_vira_bot():
+    s, _, _ = com(3)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    contra = [r for r in s.foto(0, T0)["resultados"] if r["fantasma"]]
+    assert len(contra) == 1 and sum(e is not None for e in contra[0]["times"][1]) >= 1
+
+
+def test_guarda_o_time_de_cada_humano():
+    s, _, f = com(2)
+    comecar(s)
+    for j in (0, 1):
+        acao(s, j, tipo="comprar", i=0)
+        acao(s, j, 2, tipo="mover", de=["banco", 0], para=["time", 0])
+    s.avancar(T0 + PRAZO_LOJA)
+    assert [r for r, _ in f.novos] == [1, 1]
+
+
+def test_quem_saiu_segue_jogando():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 1, tipo="sair")
+    acao(s, 0, tipo="pronto")
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "partida"
+    assert foto["jogadores"][1]["saiu"] and foto["resultados"][0]["b"] in (0, 1)
+
+
+def test_eliminado_nao_compra_mas_conversa():
+    s, _, _ = com(3)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    s._jogadores[2].vidas = 0
+    s.avancar(T0 + PRAZO_LOJA + PRAZO_PARTIDA)
+    with pytest.raises(ErroSala) as erro:
+        acao(s, 2, 100, tipo="comprar", i=0)
+    assert erro.value.status == 409
+    assert acao(s, 2, 101, tipo="chat", texto="boa sorte")[0].tipo == "chat"
+
+
+def jogar_ate_o_fim(s: Sala) -> list:
+    eventos, agora = [], T0
+    for _ in range(40):
+        agora += max(PRAZO_LOJA, PRAZO_PARTIDA)
+        eventos += s.avancar(agora)
+        if s.foto(0, agora)["fase"] == "fim":
+            break
+    return eventos
+
+
+def test_ultimo_de_pe_vai_ao_fim_com_sumula():
+    s, _, _ = com(2)
+    comecar(s)
+    fim = [e for e in jogar_ate_o_fim(s) if e.tipo == "fim"]
+    sumula = fim[0].dados["sumula"]
+    assert sumula["id"] == "abc123-1" and sumula["campeao"] in (0, 1)
+    assert sorted(j["colocacao"] for j in sumula["jogadores"]) == [1, 2]
+
+
+def test_sem_humano_encerra():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 0, tipo="sair")
+    assert not s.encerrada
+    acao(s, 1, tipo="sair")
+    assert s.encerrada
+
+
+def test_revanche_recomeca():
+    s, _, _ = com(2)
+    comecar(s)
+    jogar_ate_o_fim(s)
+    acao(s, 0, 10_000, tipo="revanche")
+    foto = s.foto(0, T0)
+    assert (foto["fase"], foto["rodada"], foto["partida"]) == ("loja", 1, 2)
+    assert {j["vidas"] for j in foto["jogadores"]} == {VIDAS}
+
+
+def test_publica_na_lista_so_na_espera():
+    s, _, _ = com(2)
+    assert s.na_lista() is None
+    s.publica = True
+    assert s.na_lista() == {"anfitriao": "Jog0", "time": None, "jogadores": 2}
+    comecar(s)
+    assert s.na_lista() is None
+
+
+class Quebrado(Fantasmas):
+    def buscar(self, rodada):
+        raise RuntimeError("database is locked")
+
+    def guardar(self, rodada, time):
+        raise RuntimeError("database is locked")
+
+
+def test_fantasmas_com_erro_nao_aplicam_a_rodada_duas_vezes():
+    s, _, _ = com(3, Quebrado())
+    comecar(s)
+    for j in range(3):
+        acao(s, j, tipo="comprar", i=0)
+        acao(s, j, 2, tipo="mover", de=["banco", 0], para=["time", 0])
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "partida"
+
+    assert sum(VIDAS - j["vidas"] for j in foto["jogadores"]) == 2  # two matches, one loser each
+
+
+def test_anfitriao_sai_na_espera_e_passa_a_vez():
+    s, _, _ = com(3)
+    s.publica = True
+    acao(s, 0, tipo="sair")
+    assert s.na_lista() == {"anfitriao": "Jog1", "time": None, "jogadores": 2}
+    s.agir(1, {"tipo": "comecar"}, T0)
+    foto = s.foto(1, T0)
+    assert foto["fase"] == "loja" and foto["jogadores"][0]["vidas"] == 0
+
+
+def test_quem_saiu_na_espera_nao_conta_para_comecar():
+    s, _, _ = com(2)
+    acao(s, 1, tipo="sair")
+    with pytest.raises(ErroSala):
+        comecar(s)
+
+
+def test_quem_saiu_nao_vira_fantasma_de_novo():
+    s, _, f = com(2)
+    comecar(s)
+    for j in (0, 1):
+        acao(s, j, tipo="comprar", i=0)
+        acao(s, j, 2, tipo="mover", de=["banco", 0], para=["time", 0])
+    acao(s, 1, 3, tipo="sair")
+    s.avancar(T0 + PRAZO_LOJA)
+    assert len(f.novos) == 1
+
+
+def test_foto_diz_quem_e_o_anfitriao():
+    s, _, _ = com(3)
+    assert s.foto(2, T0)["anfitriao"] == 0
+    acao(s, 0, tipo="sair")
+    assert s.foto(2, T0)["anfitriao"] == 1
+
+
+def test_camisas_diferentes_ate_acabar():
+    s, _, _ = com(8)
+    camisas = [j["camisa"] for j in s.foto(0, T0)["jogadores"]]
+    assert len(set(camisas[:6])) == 6  # the six clubs first
+    assert set(camisas) <= set(BASE_DO_CLUBE)
+
+
+def test_bots_tem_camisa():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    camisas = [j["camisa"] for j in s.foto(0, T0)["jogadores"]]
+    assert len(set(camisas)) == 4
+
+
+def test_resultado_traz_as_camisas():
+    s, _, _ = com(2)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0)
+    r = foto["resultados"][0]
+    camisa = {i: j["camisa"] for i, j in enumerate(foto["jogadores"])}
+    assert r["camisas"] == [[camisa[r["a"]], "casa"], [camisa[r["b"]], "casa"]]
+
+
+def test_mesma_camisa_no_jogo_vira_fora():
+    s, _, _ = com(2)
+    s._jogadores[1].camisa = s._jogadores[0].camisa
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    r = s.foto(0, T0)["resultados"][0]
+    assert r["camisas"][0][0] == r["camisas"][1][0] and r["camisas"][1][1] == "fora"
+
+
+def test_fantasma_tem_camisa():
+    s, _, _ = com(3)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    contra = next(r for r in s.foto(0, T0)["resultados"] if r["fantasma"])
+    assert contra["camisas"][1][0] in BASE_DO_CLUBE
+    assert contra["camisas"][1][0] != contra["camisas"][0][0]
+
+
+def test_prazo_da_loja_e_um_minuto():
+    assert PRAZO_LOJA == timedelta(seconds=60)
+
+
+def test_partida_mostra_as_vidas_de_antes_da_rodada():
+    s, _, _ = com(2)
+    comecar(s)
+    assert [j["vidas_antes"] for j in s.foto(0, T0)["jogadores"]] == [3, 3]
+    s.avancar(T0 + PRAZO_LOJA)
+    foto = s.foto(0, T0 + PRAZO_LOJA)
+    assert [j["vidas_antes"] for j in foto["jogadores"]] == [3, 3]
+    assert sorted(j["vidas"] for j in foto["jogadores"]) == [2, 3]
+
+
+def test_foto_traz_preco_e_setores_do_meu_time():
+    s, _, _ = com(2)
+    comecar(s)
+    s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": TIME})
+    foto = s.foto(0, T0)
+    assert all(c["preco"] == 3 for c in foto["cartas"].values())  # the fake deck is all 70
+    assert set(foto["setores"]) == {"goleiro", "defesa", "meio", "ataque"}
+    assert foto["setores"]["goleiro"] == 70 + 4  # five of club b: chemistry
+
+
+def test_resultado_traz_os_setores_dos_dois():
+    s, _, _ = com(2)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    r = s.foto(0, T0 + PRAZO_LOJA)["resultados"][0]
+    assert len(r["setores"]) == 2 and set(r["setores"][0]) == {
+        "goleiro",
+        "defesa",
+        "meio",
+        "ataque",
+    }
+
+
+def test_contra_bots_acaba_quando_o_humano_cai():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    s._jogadores[0].vidas = 1
+    s._jogadores[0].mesa = s._jogadores[0].mesa.model_copy(update={"time": [None] * 5})
+    agora = T0
+    for _ in range(10):
+        agora += timedelta(minutes=5)  # past any deadline (many goals and a shootout: longer)
+        s.avancar(agora)
+        foto = s.foto(0, agora)
+        if foto["jogadores"][0]["vidas"] == 0:
+            agora += timedelta(minutes=5)
+            s.avancar(agora)
+            foto = s.foto(0, agora)
+            break
+    assert foto["fase"] == "fim" and foto["campeao"] in (1, 2, 3)
+
+
+def test_comprar_numa_vaga_pela_sala():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 0, tipo="comprar", i=0, vaga=["time", 2])
+    assert s.foto(0, T0)["mesa"]["time"][2] is not None
+
+
+def test_penaltis_dao_tempo_a_mais():
+    from geral.games.figurinha.sala import prazo_da_partida
+
+    sem = [{"lances": [], "cobrancas": None}]
+    com_ = [{"lances": [], "cobrancas": None}, {"lances": [], "cobrancas": [{}] * 10}]
+    assert prazo_da_partida(sem) == PRAZO_PARTIDA
+    assert prazo_da_partida(com_) > PRAZO_PARTIDA + timedelta(seconds=10)
+
+
+def test_fim_traz_o_time_do_campeao():
+    s, _, _ = com(2)
+    comecar(s)
+    s._jogadores[1].mesa = s._jogadores[1].mesa.model_copy(update={"time": TIME})
+    s._jogadores[0].vidas = 0
+    s.avancar(T0 + PRAZO_LOJA)
+    s.avancar(T0 + PRAZO_LOJA * 4)
+    foto = s.foto(0, T0 + PRAZO_LOJA * 4)
+    assert foto["fase"] == "fim" and foto["campeao"] == 1
+    assert [e["carta"] for e in foto["time_campeao"]] == [e.carta for e in TIME]
+    assert all(e.carta in foto["cartas"] for e in TIME)
+
+
+def test_partida_diz_quando_abriu():
+    s, _, _ = com(2)
+    comecar(s)
+    assert s.foto(0, T0)["aberto"] is None
+    s.avancar(T0 + PRAZO_LOJA)
+    assert (
+        s.foto(0, T0 + PRAZO_LOJA + timedelta(seconds=5))["aberto"] == (T0 + PRAZO_LOJA).isoformat()
+    )
+
+
+def test_muitos_gols_dao_tempo_a_mais():
+    from geral.games.figurinha.sala import prazo_da_partida
+
+    def jogo(gols: int, cobrancas: int = 0) -> dict:
+        return {"lances": [{"tipo": "gol"}] * gols, "cobrancas": [{}] * cobrancas or None}
+
+    assert prazo_da_partida([jogo(4), jogo(2)]) == PRAZO_PARTIDA
+    assert prazo_da_partida([jogo(9)]) >= PRAZO_PARTIDA + timedelta(seconds=5 * 6.5)
+    # each match plays on its own screen: the longest decides, not the sum
+    assert prazo_da_partida([jogo(9), jogo(0, 10)]) == max(
+        prazo_da_partida([jogo(9)]), prazo_da_partida([jogo(0, 10)])
+    )
+
+
+# --- who closes the tab (review, 2026-12-06): absent for AUSENCIA counts as gone for waiting ---
+
+
+def _fecha_a_aba(s: Sala, j: int, quando: datetime) -> None:
+    s.conectou(j, T0)
+    s.desconectou(j, quando)
+
+
+def test_loja_nao_espera_quem_fechou_a_aba():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    comecar(s)
+    s.desconectou(2, T0)
+    acao(s, 0, tipo="pronto")
+    acao(s, 1, 2, tipo="pronto")
+    assert s.foto(0, T0)["fase"] == "loja"  # just closed: maybe a reload
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(0, T0 + AUSENCIA)["fase"] == "partida"
+
+
+def test_anfitriao_que_fechou_a_aba_passa_a_vez():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    s.desconectou(0, T0)
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(1, T0 + AUSENCIA)["anfitriao"] == 1
+    s.agir(1, {"tipo": "comecar"}, T0 + AUSENCIA + timedelta(seconds=2))
+    assert s.foto(1, T0 + AUSENCIA)["fase"] == "loja"
+
+
+def test_quem_fechou_a_aba_antes_de_comecar_nao_joga():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(3)
+    s.desconectou(2, T0)
+    s.agir(0, {"tipo": "comecar"}, T0 + AUSENCIA + timedelta(seconds=1))
+    foto = s.foto(0, T0 + AUSENCIA)
+    assert foto["jogadores"][2]["vidas"] == 0 and foto["jogadores"][2]["saiu"]
+
+
+def test_quem_volta_a_tempo_continua():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(2)
+    comecar(s)
+    s.desconectou(1, T0)
+    s.conectou(1, T0 + timedelta(seconds=5))  # a reload
+    acao(s, 0, tipo="pronto")
+    s.avancar(T0 + AUSENCIA + timedelta(seconds=1))
+    assert s.foto(0, T0 + AUSENCIA)["fase"] == "loja"
+
+
+def test_nao_comeca_so_com_quem_fechou_a_aba():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, _, _ = com(2)
+    s.desconectou(1, T0)
+    depois = T0 + AUSENCIA + timedelta(seconds=1)
+    assert s.foto(0, depois)["jogadores"][1]["saiu"]  # the page shows who is really here
+    with pytest.raises(ErroSala) as erro:
+        s.agir(0, {"tipo": "comecar"}, depois)
+    assert erro.value.status == 409

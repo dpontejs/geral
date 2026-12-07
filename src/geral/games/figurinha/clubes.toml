@@ -1,0 +1,10 @@
+# Figurinha: força base de cada clube para as cartas atuais (forca.py soma até AMPLITUDE pelo
+# percentil do jogador no clube). Primeira calibragem de Claude (2026-12-03); a ordem dos clubes
+# é a ordem em que o baralho é montado.
+[base]
+flamengo = 66
+palmeiras = 66
+vasco = 62
+nautico = 56
+abc = 54
+csa = 54

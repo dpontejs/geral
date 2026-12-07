@@ -1,4 +1,4 @@
-"""The camera's timing (mano-camera.js): the push-in at the strike, the celebration's shot."""
+"""The camera's timing (camera-3d.js): the push-in at the strike, the celebration's shot."""
 
 import json
 import shutil
@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULO = ROOT / "src/geral/static/geral/mano-camera.js"
+MODULO = ROOT / "src/geral/static/geral/camera-3d.js"
 
 
 def _rodar(corpo: str):

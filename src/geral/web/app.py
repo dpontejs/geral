@@ -75,6 +75,8 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
+from geral.web.figurinha import criar_figurinha
+from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
@@ -420,6 +422,12 @@ def create_app(
         if settings.GARRINCHA
         else None
     )
+    # Figurinha: the same hub, behind its flag until its screens are in.
+    figurinha = (
+        criar_figurinha(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.FIGURINHA
+        else None
+    )
     # The Mano's tournament: the same hub, behind its flag until its screens are in.
     torneio = (
         criar_torneio_mano(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
@@ -704,6 +712,20 @@ def create_app(
                 if garrincha
                 else []  # behind its flag until it is playable
             ),
+            *(
+                [
+                    {
+                        "path": "figurinha",
+                        "name": "Figurinha",
+                        "desc": "Monte um time de figurinhas, lendas e craques de agora, rodada a "
+                        "rodada, e enfrente até 7 amigos ou 3 bots: ganha quem sobrar.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if figurinha
+                else []  # behind its flag until it is out
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -744,8 +766,14 @@ def create_app(
             if torneio_garrincha and settings.GARRINCHA_TORNEIO_LACO
             else None
         )
+        laco_figurinha = (
+            asyncio.create_task(figurinha.rodar())
+            if figurinha and settings.FIGURINHA_LACO
+            else None
+        )
         yield
-        for tarefa in (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha):
+        lacos = (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha)
+        for tarefa in (*lacos, laco_figurinha):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -760,8 +788,10 @@ def create_app(
         app.include_router(torneio.router)
     if torneio_garrincha:
         app.include_router(torneio_garrincha.router)
+    if figurinha:
+        app.include_router(figurinha.router)
     # The open rooms list (/jogos and each game's page): any hub with `abertas()` joins it.
-    hubs = (prancheta, mano, garrincha, torneio, torneio_garrincha)
+    hubs = (prancheta, mano, garrincha, torneio, torneio_garrincha, figurinha)
     app.include_router(rota_abertas([h for h in hubs if h], now))
     app.include_router(
         paginas_prancheta(
@@ -782,6 +812,13 @@ def create_app(
                 garrincha,
                 lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("garrincha", "geral"), **c),
                 torneio_garrincha,
+            )
+        )
+    if figurinha:
+        app.include_router(
+            paginas_figurinha(
+                figurinha,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("figurinha", "geral"), **c),
             )
         )
     if legacy_team:

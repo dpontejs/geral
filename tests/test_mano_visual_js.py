@@ -1,4 +1,4 @@
-"""The kicker's look is the same in both browsers and changes from kick to kick (mano-visual.js)."""
+"""The kicker's look is the same in both browsers and changes kick to kick (visual-jogador.js)."""
 
 import json
 import shutil
@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULO = ROOT / "src/geral/static/geral/mano-visual.js"
+MODULO = ROOT / "src/geral/static/geral/visual-jogador.js"
 
 
 def rodar(corpo: str):

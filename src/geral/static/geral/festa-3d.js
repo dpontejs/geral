@@ -2,12 +2,12 @@
 // kicker and a few teammates in the team's kit, their keeper (the 1), gathered by the penalty
 // spot; one lifts a plain low-poly cup (lamp yellow, no real competition's), the others jump with
 // their arms up, lamp-yellow confetti falls and the camera slowly goes round them. Both browsers
-// show the same men: the looks come from mano-visual.js, seeded by the room and the match.
+// show the same men: the looks come from visual-jogador.js, seeded by the room and the match.
 //
 // The timing and the placement are pure (node tests them); the meshes are built with the THREE
 // that mano-cena.js passes in, so this module imports nothing heavy.
 
-import { visual } from "./mano-visual.js";
+import { visual } from "./visual-jogador.js";
 
 /** How long the celebration plays (ms); then it holds its last pose. */
 export const FESTA_MS = 7000;

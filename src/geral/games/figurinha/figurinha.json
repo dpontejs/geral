@@ -1,0 +1,3975 @@
+{
+ "versao": "acd33e6707d0",
+ "cartas": [
+  {
+   "id": "Q9594032",
+   "nome": "Alberi",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Rei do Frasqueirão: cresce no 2º tempo"
+   }
+  },
+  {
+   "id": "Q929290",
+   "nome": "Marinho Chagas",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 4,
+    "texto": "Lateral que vira meia: apoia o tempo todo"
+   }
+  },
+  {
+   "id": "Q2712917",
+   "nome": "Dequinha",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 88,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "contagia",
+    "valor": 2,
+    "texto": "Maestro antigo: +2 aos do mesmo clube"
+   }
+  },
+  {
+   "id": "Q6298319",
+   "nome": "João Paulo",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 88,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Artilheiro da virada"
+   }
+  },
+  {
+   "id": "Q14628966",
+   "nome": "Éderson",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 3,
+    "texto": "Faro de gol"
+   }
+  },
+  {
+   "id": "Q3940035",
+   "nome": "Rodriguinho",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Bola parada vira chance"
+   }
+  },
+  {
+   "id": "Q1372468",
+   "nome": "Gladstone",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 4,
+    "texto": "Xerife da área"
+   }
+  },
+  {
+   "id": "Q1607691",
+   "nome": "Ronaldo Giovanelli",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "defende_penalti",
+    "valor": 1,
+    "texto": "Pega o 1º pênalti da partida"
+   }
+  },
+  {
+   "id": "Q2294362",
+   "nome": "Dida",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Craque alagoano: gol de qualquer jeito"
+   }
+  },
+  {
+   "id": "Q10304797",
+   "nome": "Jacozinho",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 89,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Perdendo, inventa uma jogada"
+   }
+  },
+  {
+   "id": "Q10313501",
+   "nome": "Peu",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 89,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Ídolo azulino: rende mais entrosado"
+   }
+  },
+  {
+   "id": "Q659634",
+   "nome": "Deco",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 6,
+    "texto": "Mago do meio-campo"
+   }
+  },
+  {
+   "id": "Q1117392",
+   "nome": "Adriano Gabiru",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "meio",
+    "valor": 4,
+    "texto": "Fôlego no 2º tempo"
+   }
+  },
+  {
+   "id": "Q2441504",
+   "nome": "Catanha",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 3,
+    "texto": "Centroavante de área"
+   }
+  },
+  {
+   "id": "Q191634",
+   "nome": "Felipão",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "anula_atacante",
+    "valor": 5,
+    "texto": "Zagueiro duro: apaga o melhor atacante"
+   }
+  },
+  {
+   "id": "Q1895537",
+   "nome": "Paulo Sérgio",
+   "clube": "csa",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "defende_penalti",
+    "valor": 1,
+    "texto": "Pega o 1º pênalti da partida"
+   }
+  },
+  {
+   "id": "Q3640481",
+   "nome": "Bita",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Artilheiro dos Aflitos"
+   }
+  },
+  {
+   "id": "Q3960898",
+   "nome": "Kuki",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Não desiste: cresce perdendo"
+   }
+  },
+  {
+   "id": "Q10310413",
+   "nome": "Nado",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 89,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Decide no fim"
+   }
+  },
+  {
+   "id": "Q1255932",
+   "nome": "Robgol",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 89,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Robgol: sempre arranja mais uma chance"
+   }
+  },
+  {
+   "id": "Q6095981",
+   "nome": "Ivan Brondi",
+   "clube": "nautico",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 88,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "contagia",
+    "valor": 2,
+    "texto": "Cérebro alvirrubro: +2 aos do clube"
+   }
+  },
+  {
+   "id": "Q10288671",
+   "nome": "Gena",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 3,
+    "texto": "Lateral que segura o lado"
+   }
+  },
+  {
+   "id": "Q503242",
+   "nome": "Fabiano Eller",
+   "clube": "nautico",
+   "posicao": "ZAG",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Zaga firme"
+   }
+  },
+  {
+   "id": "Q11764396",
+   "nome": "Lula Monstrinho",
+   "clube": "nautico",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 89,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Monstrinho: fecha o gol"
+   }
+  },
+  {
+   "id": "Q47526",
+   "nome": "Zico",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 95,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 2,
+    "texto": "Falta do Zico: duas chances de bola parada"
+   }
+  },
+  {
+   "id": "Q311424",
+   "nome": "Júnior",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 5,
+    "texto": "Maestro da lateral"
+   }
+  },
+  {
+   "id": "Q969872",
+   "nome": "Leandro",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 91,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 4,
+    "texto": "Lateral clássico: defende e apoia"
+   }
+  },
+  {
+   "id": "Q927507",
+   "nome": "Mozer",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "lenda",
+   "forca": 91,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "anula_atacante",
+    "valor": 5,
+    "texto": "Apaga o melhor atacante rival"
+   }
+  },
+  {
+   "id": "Q170452",
+   "nome": "Adriano",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 7,
+    "texto": "Imperador: chute que ninguém segura"
+   }
+  },
+  {
+   "id": "Q207085",
+   "nome": "Zizinho",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "contagia",
+    "valor": 3,
+    "texto": "Mestre Ziza: +3 aos do mesmo clube"
+   }
+  },
+  {
+   "id": "Q311739",
+   "nome": "Leônidas",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Diamante Negro: bicicleta na hora certa"
+   }
+  },
+  {
+   "id": "Q182459",
+   "nome": "Júlio César",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "defende_penalti",
+    "valor": 1,
+    "texto": "Pega o 1º pênalti da partida"
+   }
+  },
+  {
+   "id": "Q550019",
+   "nome": "Roberto Dinamite",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 95,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 8,
+    "texto": "Dinamite: maior artilheiro do clube"
+   }
+  },
+  {
+   "id": "Q178649",
+   "nome": "Romário",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 95,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 8,
+    "texto": "Baixinho decide no 2º tempo"
+   }
+  },
+  {
+   "id": "Q203451",
+   "nome": "Juninho Pernambucano",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 2,
+    "texto": "Rei das faltas: duas chances"
+   }
+  },
+  {
+   "id": "Q445541",
+   "nome": "Edmundo",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 7,
+    "texto": "Animal: cresce quando aperta"
+   }
+  },
+  {
+   "id": "Q332012",
+   "nome": "Ademir de Menezes",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Queixada: artilheiro de Copa"
+   }
+  },
+  {
+   "id": "Q262826",
+   "nome": "Bellini",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "lenda",
+   "forca": 91,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 6,
+    "texto": "Capitão: segura a zaga"
+   }
+  },
+  {
+   "id": "Q2579383",
+   "nome": "Felipe",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 4,
+    "texto": "Lateral-meia que cria"
+   }
+  },
+  {
+   "id": "Q703920",
+   "nome": "Barbosa",
+   "clube": "vasco",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Barbosa: fecha o gol"
+   }
+  },
+  {
+   "id": "Q355742",
+   "nome": "Ademir da Guia",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 95,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 8,
+    "texto": "Divino: dono do meio-campo"
+   }
+  },
+  {
+   "id": "Q342474",
+   "nome": "Marcos",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "defende_penalti",
+    "valor": 2,
+    "texto": "São Marcos: pega os 2 primeiros pênaltis"
+   }
+  },
+  {
+   "id": "Q299693",
+   "nome": "Djalma Santos",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Lateral de Copa"
+   }
+  },
+  {
+   "id": "Q178683",
+   "nome": "Cafu",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 91,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Fôlego infinito no 2º tempo"
+   }
+  },
+  {
+   "id": "Q195426",
+   "nome": "Evair",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Matador: cava mais um pênalti"
+   }
+  },
+  {
+   "id": "Q507815",
+   "nome": "Alex",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "contagia",
+    "valor": 2,
+    "texto": "Camisa 10: +2 aos do mesmo clube"
+   }
+  },
+  {
+   "id": "Q316436",
+   "nome": "César Sampaio",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "anula_atacante",
+    "valor": 4,
+    "texto": "Volante que marca o melhor rival"
+   }
+  },
+  {
+   "id": "Q483577",
+   "nome": "Rivaldo",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 93,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 7,
+    "texto": "Gênio da virada"
+   }
+  },
+  {
+   "id": "Q88130791",
+   "nome": "Carlos Alcaraz",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q551192",
+   "nome": "Alex Sandro",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20916833",
+   "nome": "Allan",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q23638974",
+   "nome": "Ayrton Lucas",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19956526",
+   "nome": "Bruno Henrique",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q28531145",
+   "nome": "Fabrício Bruno",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q42308363",
+   "nome": "Carlinhos",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19362872",
+   "nome": "Jorge Carrascal",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q7121706",
+   "nome": "Pablo",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q110881805",
+   "nome": "Cleiton",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q130634245",
+   "nome": "Daniel Sales",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q437329",
+   "nome": "Danilo Luiz da Silva",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q193706",
+   "nome": "David Luiz",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q13578003",
+   "nome": "Giorgian de Arrascaeta",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 6,
+    "texto": "Arrascaeta: o passe que decide"
+   }
+  },
+  {
+   "id": "Q20994037",
+   "nome": "Nicolás de la Cruz",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q30123152",
+   "nome": "Emerson Royal",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q17385902",
+   "nome": "Everton Cebolinha",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q4025436",
+   "nome": "Éverton Ribeiro",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q126365061",
+   "nome": "Evertton Araújo",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q350547",
+   "nome": "Filipe Luís",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q138975313",
+   "nome": "Joaquín Freitas",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q13646572",
+   "nome": "Gabigol",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Gabigol: aparece no fim"
+   }
+  },
+  {
+   "id": "Q18617137",
+   "nome": "Gerson Santos da Silva",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q131300424",
+   "nome": "Guilherme Gomes",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q5621422",
+   "nome": "Gustavo Henrique",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q110884245",
+   "nome": "Igor Jesus",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q131516105",
+   "nome": "João Victor",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q137362878",
+   "nome": "Johnny Góes",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q3810078",
+   "nome": "Jorginho",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q50841898",
+   "nome": "Juninho",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55816003",
+   "nome": "Léo Ortiz",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q18199184",
+   "nome": "Léo Pereira",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q140047971",
+   "nome": "Léo Nannetti",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q117184158",
+   "nome": "Lorran",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q30089624",
+   "nome": "Lucas Paquetá",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q25175962",
+   "nome": "Luiz Araújo",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q110884250",
+   "nome": "Marcos Paulo",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q3869209",
+   "nome": "Marinho",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q114658064",
+   "nome": "Matheus Gonçalves",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55081237",
+   "nome": "Thuler",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q59656516",
+   "nome": "Matheuzinho",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q60048692",
+   "nome": "Michael",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q104839804",
+   "nome": "Otávio",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q47491410",
+   "nome": "Pedro",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Pedro: finalização de área"
+   }
+  },
+  {
+   "id": "Q110884224",
+   "nome": "Petterson Novaes",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q60842120",
+   "nome": "Gonzalo Plata",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q16911636",
+   "nome": "Erick Pulgar",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q97169033",
+   "nome": "Ramon",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q3438450",
+   "nome": "Rodrigo Caio",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q67222776",
+   "nome": "Samuel Lino",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q912172",
+   "nome": "Saúl Ñíguez",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q131194303",
+   "nome": "Shola Ogundana",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q132213617",
+   "nome": "Iago Teodoro",
+   "clube": "flamengo",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q18394141",
+   "nome": "Thiago Maia",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q101247266",
+   "nome": "Anthony Valencia",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q13422031",
+   "nome": "Guillermo Varela",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q111940807",
+   "nome": "Andrew Ventura",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q111983266",
+   "nome": "Victor Hugo",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q192671",
+   "nome": "Arturo Vidal",
+   "clube": "flamengo",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q28663925",
+   "nome": "Matías Viña",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q63064186",
+   "nome": "Vitor Gabriel",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q110882542",
+   "nome": "Wesley",
+   "clube": "flamengo",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q130635636",
+   "nome": "Wallace Yan",
+   "clube": "flamengo",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q136379066",
+   "nome": "Dyogo Alves",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q64577950",
+   "nome": "Hugo Souza",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q110882015",
+   "nome": "Matheus Cunha",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20736318",
+   "nome": "Agustín Rossi",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q4682353",
+   "nome": "Santos",
+   "clube": "flamengo",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q132307478",
+   "nome": "Allan",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q60737114",
+   "nome": "Iván Angulo",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q65378670",
+   "nome": "Jhon Arias",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q138027366",
+   "nome": "Arthur",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q28665426",
+   "nome": "Artur",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q27728364",
+   "nome": "Eduard Atuesta",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20872721",
+   "nome": "Alexander Barboza",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q101230488",
+   "nome": "Breno Lopes",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Breno Lopes: o gol do fim"
+   }
+  },
+  {
+   "id": "Q66685601",
+   "nome": "Bruno Fuchs",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q48851846",
+   "nome": "Bruno Rodrigues",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q29117869",
+   "nome": "Bruno Tabata",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q66372460",
+   "nome": "Caio Paulista",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q21005273",
+   "nome": "Carlos Eduardo",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q1341709",
+   "nome": "Dudu",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "ataque",
+    "valor": 4,
+    "texto": "Dudu: rende mais com o Palmeiras junto"
+   }
+  },
+  {
+   "id": "Q110644260",
+   "nome": "Endrick",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 4,
+    "texto": "Endrick: entra e decide"
+   }
+  },
+  {
+   "id": "Q115332579",
+   "nome": "Estêvão",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 4,
+    "texto": "Estêvão: drible de menino"
+   }
+  },
+  {
+   "id": "Q127040237",
+   "nome": "Fabiano",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q109283084",
+   "nome": "Fabinho",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q794628",
+   "nome": "Felipe Anderson",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q60842145",
+   "nome": "Gabriel Menino",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 82,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q112854266",
+   "nome": "Agustín Giay",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q1033783",
+   "nome": "Gustavo Gómez",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 5,
+    "texto": "Gómez: capitão da zaga"
+   }
+  },
+  {
+   "id": "Q28145562",
+   "nome": "Jailson",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q123463461",
+   "nome": "Jefté",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q116536519",
+   "nome": "Jhon Jhon",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q20048114",
+   "nome": "Jorge",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q65718617",
+   "nome": "Khellven",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q18618525",
+   "nome": "Benjamín Kuscevic",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q84314136",
+   "nome": "Lázaro Vinícius",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q104903216",
+   "nome": "Flaco López",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 84,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q3087907",
+   "nome": "Luan Garcia",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q78069297",
+   "nome": "Lucas Esteves",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q14755607",
+   "nome": "Lucas Evangelista",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q123440263",
+   "nome": "Luighi",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q114825343",
+   "nome": "Luís Guilherme",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q218611",
+   "nome": "Marcos Rocha",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19866008",
+   "nome": "Marlon Freitas",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q97608024",
+   "nome": "Emiliano Martínez",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q29169290",
+   "nome": "Matheus Fernandes",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 82,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q65718498",
+   "nome": "Maurício",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q15690175",
+   "nome": "Mayke",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q35066509",
+   "nome": "Miguel Merentiel",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q110449941",
+   "nome": "Micael",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q60842143",
+   "nome": "Aníbal Moreno",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q32984822",
+   "nome": "Murilo",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q39079181",
+   "nome": "Paulinho",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q123284959",
+   "nome": "Kaique Pereira",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q35066458",
+   "nome": "Joaquín Piquerez",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "defesa",
+    "valor": 3,
+    "texto": "Piquerez: lateral que apoia"
+   }
+  },
+  {
+   "id": "Q94733205",
+   "nome": "Rafael Navarro",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q117322318",
+   "nome": "Richard Ríos",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q124527746",
+   "nome": "Rômulo",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q28748046",
+   "nome": "Rony",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 3,
+    "texto": "Rony: correria que abre espaço"
+   }
+  },
+  {
+   "id": "Q111016177",
+   "nome": "Vitor Roque",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q110160871",
+   "nome": "Ramón Sosa",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q27982962",
+   "nome": "Facundo Torres",
+   "clube": "palmeiras",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q112082231",
+   "nome": "Vanderlan",
+   "clube": "palmeiras",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q120277811",
+   "nome": "Vitor Reis",
+   "clube": "palmeiras",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q19519846",
+   "nome": "Zé Rafael",
+   "clube": "palmeiras",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q116815357",
+   "nome": "Bruno Bertinato",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q115518500",
+   "nome": "Carlos Miguel",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q6756582",
+   "nome": "Marcelo Lomba",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q26256234",
+   "nome": "Vinicius Silvestre",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q8040741",
+   "nome": "Weverton",
+   "clube": "palmeiras",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 85,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q107004368",
+   "nome": "Adson",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q515938",
+   "nome": "Alex Teixeira",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 82,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q2846132",
+   "nome": "Anderson Conceição",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q106171073",
+   "nome": "Andrey Santos",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 3,
+    "texto": "Andrey: volante da base"
+   }
+  },
+  {
+   "id": "Q34567761",
+   "nome": "Brenner",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q56367995",
+   "nome": "Bruno Duarte",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q57293130",
+   "nome": "Manuel Capasso",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5873250",
+   "nome": "Gabriel Carabajal",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q26838147",
+   "nome": "Carlos Cuesta",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q116985588",
+   "nome": "Cauan Barros",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q42126337",
+   "nome": "Facundo Colidio",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q118592236",
+   "nome": "Cuiabano",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55894679",
+   "nome": "Daniel Fuzato",
+   "clube": "vasco",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q27839473",
+   "nome": "David",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q2080087",
+   "nome": "Edimar",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q107598809",
+   "nome": "Figueiredo",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q124340471",
+   "nome": "Lucas Freitas",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q18686237",
+   "nome": "Gabriel Dias",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q68224438",
+   "nome": "Gabriel Pec",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q106804819",
+   "nome": "Matías Galarza",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q42227698",
+   "nome": "Benjamin Garré",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q116215934",
+   "nome": "Andrés Gómez",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q106766381",
+   "nome": "Marino Hinestroza",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q60736971",
+   "nome": "Hugo Moura",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q23771909",
+   "nome": "Jair",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q66678529",
+   "nome": "João Victor",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q15696639",
+   "nome": "Mauricio Lemos",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q23008026",
+   "nome": "Léo",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q120367509",
+   "nome": "Alan Lescano",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q106261374",
+   "nome": "Loide Augusto",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q66678685",
+   "nome": "Lucas Piton",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q560329",
+   "nome": "Maicon",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q53568345",
+   "nome": "Matheus Barbosa",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q109318489",
+   "nome": "Matheus França",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q329524",
+   "nome": "Gary Medel",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5559952",
+   "nome": "Jean David",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q59209019",
+   "nome": "Miranda",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q316836",
+   "nome": "Nenê",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Nenê: bola parada perigosa"
+   }
+  },
+  {
+   "id": "Q108532924",
+   "nome": "Nuno Moreira",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q59209514",
+   "nome": "Luca Orellano",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q20994101",
+   "nome": "Pablo Galdames",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q56248486",
+   "nome": "Carlos Palacios",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q106925417",
+   "nome": "Paulo Henrique",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q376247",
+   "nome": "Dimitri Payet",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Payet: falta com efeito"
+   }
+  },
+  {
+   "id": "Q63699796",
+   "nome": "Pedro Raul",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q118109881",
+   "nome": "Gabriel Pereira",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q311872",
+   "nome": "Philippe Coutinho",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "meio",
+    "valor": 5,
+    "texto": "Coutinho: volta para casa e cria"
+   }
+  },
+  {
+   "id": "Q115937989",
+   "nome": "Rayan",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 82,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q112914550",
+   "nome": "Robert Renan",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q31763164",
+   "nome": "Robson Bambu",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q23907269",
+   "nome": "Puma Rodríguez",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q123406992",
+   "nome": "Johan Rojas",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q110818507",
+   "nome": "Rwan Cruz",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q120434440",
+   "nome": "Alan Saldivia",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q56378908",
+   "nome": "Santiago Sosa",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q1524118",
+   "nome": "Souza",
+   "clube": "vasco",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 82,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q29951707",
+   "nome": "Claudio Spinelli",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q24049261",
+   "nome": "Tchê Tchê",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q18277749",
+   "nome": "Thiago Mendes",
+   "clube": "vasco",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q15146754",
+   "nome": "Pablo Vegetti",
+   "clube": "vasco",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Vegetti: pirata da virada"
+   }
+  },
+  {
+   "id": "Q17411267",
+   "nome": "Victor Luis",
+   "clube": "vasco",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q65030052",
+   "nome": "Ivan",
+   "clube": "vasco",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q21020124",
+   "nome": "Léo Jardim",
+   "clube": "vasco",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q16589813",
+   "nome": "Leandro Barcia",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q993576",
+   "nome": "Bruno Mezenga",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q5360745",
+   "nome": "Souza",
+   "clube": "nautico",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q6121721",
+   "nome": "Jael",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q6170371",
+   "nome": "Jean Carlos",
+   "clube": "nautico",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q65030454",
+   "nome": "Jonas Toró",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55281296",
+   "nome": "Júnior Todinho",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 58,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q1738411",
+   "nome": "Kelvin",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q137605903",
+   "nome": "Léo Jance",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q61677128",
+   "nome": "Marcos Júnior",
+   "clube": "nautico",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q6786982",
+   "nome": "Matheus Carvalho",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q21245150",
+   "nome": "Matheus Ribeiro",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q7155258",
+   "nome": "Paulo Miranda",
+   "clube": "nautico",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q13780654",
+   "nome": "Rafael Vaz",
+   "clube": "nautico",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q19519836",
+   "nome": "Reginaldo",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q137363024",
+   "nome": "Renan Bragança",
+   "clube": "nautico",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q24006455",
+   "nome": "Lucas Ribamar",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q886577",
+   "nome": "Victor Andrade",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q3178444",
+   "nome": "Victor Ferraz",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q4013742",
+   "nome": "Vinícius",
+   "clube": "nautico",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55364060",
+   "nome": "Yuri",
+   "clube": "nautico",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20081128",
+   "nome": "Gastón Guruceaga",
+   "clube": "nautico",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q481370",
+   "nome": "Muriel",
+   "clube": "nautico",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q16940984",
+   "nome": "Vagner",
+   "clube": "nautico",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q770796",
+   "nome": "Adryan",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q18204980",
+   "nome": "Alex Silva",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q65718441",
+   "nome": "Daniel",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 55,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q21284911",
+   "nome": "Diego Jardel",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q16337384",
+   "nome": "Edson (Edson Felipe da Cruz)",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q1390921",
+   "nome": "Fabrício",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q23664663",
+   "nome": "Felipe Garcia",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q210142",
+   "nome": "Geílson",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q63386726",
+   "nome": "Lucas Tocantins",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q15831089",
+   "nome": "Luiz Gustavo",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q3869198",
+   "nome": "Márcio Azevedo",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q16940388",
+   "nome": "Octávio",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q15441909",
+   "nome": "Paulinho Moccelin",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 61,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q2752693",
+   "nome": "Renan Bressan",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q116174958",
+   "nome": "Richardson",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 58,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20048349",
+   "nome": "Romário (Romário Guilherme dos Santos)",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 66,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q67522021",
+   "nome": "Simão Bertelli",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q54858439",
+   "nome": "Thonny Anderson",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q2005429",
+   "nome": "Wallyson",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "ataque",
+    "valor": 5,
+    "texto": "Wallyson: rende mais com o ABC junto"
+   }
+  },
+  {
+   "id": "Q108368864",
+   "nome": "Welligton",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q3742285",
+   "nome": "Felipe Garcia",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:ADEILSON",
+   "nome": "Adeilson",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:ALISSON TADDEI",
+   "nome": "Alisson Taddei",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:ANDERSON ROSA",
+   "nome": "Anderson Rosa",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:BRUNO BISPO",
+   "nome": "Bruno Bispo",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:BRUNO LEITE",
+   "nome": "Bruno Leite",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:CAYO TENORIO",
+   "nome": "Cayo Tenorio",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:DUDU MANDAI",
+   "nome": "Dudu Mandai",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:FELIPE",
+   "nome": "Felipe",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:IAN CARLO",
+   "nome": "Ian Carlo",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:IGOR BAHIA",
+   "nome": "Igor Bahia",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JHOSEFER",
+   "nome": "Jhosefer",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JOAO PEDRO",
+   "nome": "Joao Pedro",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JOAOZINHO",
+   "nome": "Joãozinho",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JONATHA CARLOS",
+   "nome": "Jonatha Carlos",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:JONATHAN",
+   "nome": "Jonathan",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUCAS MARQUES",
+   "nome": "Lucas Marques",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUCAS MOTA",
+   "nome": "Lucas Mota",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUCAS SAMPAIO",
+   "nome": "Lucas Sampaio",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUCAS SOUZA",
+   "nome": "Lucas Souza",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:LUIZ FERNANDO",
+   "nome": "Luiz Fernando",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MANOEL",
+   "nome": "Manoel",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MATHEUS ALVES",
+   "nome": "Matheus Alves",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MATHEUS MARTINS",
+   "nome": "Matheus Martins",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:MATHEUS ROCHA",
+   "nome": "Matheus Rocha",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:ORLANDO JUNIOR",
+   "nome": "Orlando Junior",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:PATRIC",
+   "nome": "Patric",
+   "clube": "abc",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:PEDRO PAULO",
+   "nome": "Pedro Paulo",
+   "clube": "abc",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:RANDERSON",
+   "nome": "Randerson",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:RIKELMI",
+   "nome": "Rikelmi",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:WELLINGTON CARVALHO",
+   "nome": "Wellington Carvalho",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:WELLINGTON REIS",
+   "nome": "Wellington Reis",
+   "clube": "abc",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:WINDSON",
+   "nome": "Windson",
+   "clube": "abc",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:abc:YTALO",
+   "nome": "Ytalo",
+   "clube": "abc",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 60,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q16939570",
+   "nome": "Pará",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5615958",
+   "nome": "Camacho",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q2056454",
+   "nome": "Ciel",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q5042023",
+   "nome": "Eduardo",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5392604",
+   "nome": "Ernandes",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5417414",
+   "nome": "Éverton Silva",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q125179897",
+   "nome": "Fabrício",
+   "clube": "csa",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q97504370",
+   "nome": "Gabriel Taliari",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 57,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q25714036",
+   "nome": "Jean Cléber",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q19968639",
+   "nome": "Jonathan",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q16940565",
+   "nome": "Rafael Forster",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q65029721",
+   "nome": "Rayan",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q59388",
+   "nome": "Rhayner",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q10363354",
+   "nome": "Roberto",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q20641405",
+   "nome": "Rômulo Souza",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:AILTON",
+   "nome": "Ailton",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:BETAO",
+   "nome": "Betão",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:BRAYANN",
+   "nome": "Brayann",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:CACHOEIRA",
+   "nome": "Cachoeira",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 71,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:CAIO HILA",
+   "nome": "Caio Hila",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:DUDU",
+   "nome": "Dudu",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:ENZO",
+   "nome": "Enzo",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:FELIPE ALBUQUERQUE",
+   "nome": "Felipe Albuquerque",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:FELIX JORGE",
+   "nome": "Felix Jorge",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:GABRIEL FELIX",
+   "nome": "Gabriel Felix",
+   "clube": "csa",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:GABRIEL VIEIRA",
+   "nome": "Gabriel Vieira",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:GUSTAVO NICOLA",
+   "nome": "Gustavo Nicola",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:IGOR BAHIA",
+   "nome": "Igor Bahia",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 61,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:ISLAN",
+   "nome": "Islan",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:KAIKE",
+   "nome": "Kaike",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:KAYLLAN",
+   "nome": "Kayllan",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:LUCAO",
+   "nome": "Lucão",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:LUCAS",
+   "nome": "Lucas",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 59,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:LUCIANO",
+   "nome": "Luciano",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:LUIZ GUSTAVO",
+   "nome": "Luiz Gustavo",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:MARCAO",
+   "nome": "Marcão",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 61,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:MATHEUS MELO",
+   "nome": "Matheus Melo",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:RAMON",
+   "nome": "Ramon",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:RIAN",
+   "nome": "Rian",
+   "clube": "csa",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:RONALDO MENDES",
+   "nome": "Ronaldo Mendes",
+   "clube": "csa",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 56,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:SILAS",
+   "nome": "Silas",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:TIAGO MARQUES",
+   "nome": "Tiago Marques",
+   "clube": "csa",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 68,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:VANDER",
+   "nome": "Vander",
+   "clube": "csa",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 54,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:WELLERSON",
+   "nome": "Wellerson",
+   "clube": "csa",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "cbf:csa:YAGO",
+   "nome": "Yago",
+   "clube": "csa",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 65,
+   "peso": 2,
+   "habilidade": null
+  }
+ ]
+}

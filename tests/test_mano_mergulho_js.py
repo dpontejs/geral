@@ -1,4 +1,4 @@
-"""The keeper's dive timed from the ball (mano-mergulho.js): full stretch as the ball arrives."""
+"""The keeper's dive timed from the ball (mergulho-3d.js): full stretch as the ball arrives."""
 
 import json
 import shutil
@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULO = ROOT / "src/geral/static/geral/mano-mergulho.js"
+MODULO = ROOT / "src/geral/static/geral/mergulho-3d.js"
 
 
 def _rodar(corpo: str):

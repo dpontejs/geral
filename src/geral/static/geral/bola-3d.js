@@ -7,7 +7,7 @@ import * as THREE from "../vendor/three/three.module.js";
 import { entre, NO_PE, prender, suave } from "./animacao-3d.js";
 import { EIXO_Z } from "./boneco-3d.js";
 import { COR, folgaDaRede, fundoDaRede, GOL } from "./campo-3d.js";
-import { relogio } from "./mano-mergulho.js";
+import { relogio } from "./mergulho-3d.js";
 
 export const DIST_BARREIRA = 9.15;
 

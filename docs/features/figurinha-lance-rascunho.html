@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figurinha · lances em 3D (rascunho)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Doto:wght@900&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../src/geral/static/geral/jogos.css">
+<link rel="stylesheet" href="../../src/geral/static/geral/mano.css">
+<link rel="stylesheet" href="../../src/geral/static/geral/figurinha.css">
+<style>
+  :root { --display: "Big Shoulders Display", Impact, sans-serif; --dots: "Doto", monospace; --body: "Barlow", Arial, sans-serif; --lamp: #FFC21A; --board: #0B0B0A; --ink: #14231A; }
+  body { margin: 0; background: #0B0B0A; }
+  .figurinha { max-width: 1280px; }
+  #cena { width: 100%; aspect-ratio: 16 / 9; position: relative; }
+</style></head>
+<body><div class="figurinha"><div id="cena"></div></div>
+<script type="module">
+// Rascunho da fatia 4b: três lances com cartas de verdade, para fotos e GIFs (sem servidor).
+// ?so=jogada|falta|penalti toca só um.
+import { criarCena } from "../../src/geral/static/geral/figurinha-cena.js";
+import { roteiro } from "../../src/geral/static/geral/roteiro-lance.js";
+
+const cartas = Object.fromEntries((await (await fetch("../../src/geral/games/figurinha/figurinha.json")).json()).cartas.map((c) => [c.id, c]));
+const time = (ids) => ids.map((id) => ({ carta: id, estrelas: 1 }));
+const ana = time(["Q182459", "Q969872", "Q47526", "Q178649", "Q47491410"]); // Júlio César, Leandro, Zico, Romário, Pedro
+const bia = time(["Q342474", "Q262826", "Q299693", "Q316436", "Q195426"]); // Marcos, Bellini, Djalma Santos, César Sampaio, Evair
+const kits = { ataque: ["flamengo", "casa"], defesa: ["palmeiras", "casa"] };
+const LANCES = {
+  jogada: { minuto: 12, time: 0, tipo: "gol", origem: "jogada", autor: "Q178649", goleiro: "Q342474", habilidade: null },
+  falta: { minuto: 37, time: 0, tipo: "defesa", origem: "falta", autor: "Q47526", goleiro: "Q342474", habilidade: "Q47526" },
+  penalti: { minuto: 81, time: 0, tipo: "trave", origem: "penalti", autor: "Q47491410", goleiro: "Q342474", habilidade: null },
+};
+const so = new URLSearchParams(location.search).get("so");
+const itens = Object.entries(LANCES)
+  .filter(([nome]) => !so || nome === so)
+  .map(([nome, lance]) => ({ roteiro: roteiro(lance, ana, bia, cartas, `rascunho:${nome}`), kits }));
+const cena = criarCena(document.getElementById("cena"));
+await document.fonts.ready;
+cena.tocar(itens, { cartas });
+window.__figurinha = { cena, itens };
+window.__pronto = true;
+</script></body></html>

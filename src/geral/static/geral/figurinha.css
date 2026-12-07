@@ -1,0 +1,274 @@
+/* Figurinha (docs/features/figurinha.md): the sticker "A · álbum antigo" and the screens of the
+   mockups approved by the dev on 2026-12-04 (~/geral-figurinha-fotos/mockup). Scoped to .figurinha. */
+.figurinha { --fg-off: #2a281f; --fg-onb: #D9D4C8; }
+
+/* ---- the sticker ---- */
+.figurinha .fg-carta { width: 150px; height: 212px; background: #FBF6EA; padding: 8px; box-shadow: 0 2px 0 #cdbf9f, 0 6px 14px rgba(0, 0, 0, .35); position: relative; font-family: var(--display); color: var(--ink); text-align: left; --cor: #3a3a3a; }
+.figurinha .fg-foto { height: 122px; position: relative; overflow: hidden; background: var(--cor); }
+.figurinha .fg-foto::after { content: ""; position: absolute; inset: 0; background: radial-gradient(rgba(255, 255, 255, .18) 1px, transparent 1.4px) 0 0 / 5px 5px; }
+.figurinha .fg-foto img { position: absolute; left: 50%; bottom: -6px; width: 150px; transform: translateX(-50%); z-index: 1; }
+.figurinha .fg-no { position: absolute; top: 12px; left: 12px; z-index: 2; font: 800 12px var(--display); color: #fff; background: rgba(0, 0, 0, .45); padding: 1px 5px; }
+.figurinha .fg-esc { position: absolute; top: 11px; right: 11px; z-index: 2; width: 23px; image-rendering: pixelated; }
+.figurinha .fg-nome { font: 900 19px/1 var(--display); text-transform: uppercase; margin: 6px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figurinha .fg-meta { display: flex; justify-content: space-between; font: 800 12px var(--display); letter-spacing: .06em; color: var(--ink-soft, #3F3C36); }
+.figurinha .fg-forca { font: 900 20px/1 var(--display); color: var(--ink); }
+.figurinha .fg-hab { font: 600 10.5px/1.15 var(--body); color: var(--ink-soft, #3F3C36); border-top: 1px dashed #b9ab8a; padding-top: 3px; margin-top: 3px; }
+.figurinha .fg-lenda { background: linear-gradient(135deg, #f7e7b0, #FBF6EA 40%, #f3dc92); }
+.figurinha .fg-faixa { position: absolute; top: 96px; left: -6px; z-index: 3; background: var(--lamp); font: 900 13px var(--display); padding: 2px 9px 2px 7px; letter-spacing: .08em; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+.figurinha .fg-brilho .fg-foto { background: conic-gradient(from 200deg, #ffd35c, #9be3ff, #ff9cd6, #b4ff9c, #ffd35c); }
+.figurinha .fg-estrelas { color: var(--lamp); font-size: 13px; letter-spacing: 1px; text-shadow: 0 0 1px #000, 0 1px 0 #000; }
+.figurinha .fg-funde { position: absolute; top: -10px; right: -10px; z-index: 4; background: var(--lamp); color: var(--ink); font: 900 13px var(--display); padding: 4px 7px; transform: rotate(6deg); box-shadow: 2px 2px 0 #000; }
+.figurinha .fg-mini { display: block; width: 93px; height: 132px; position: relative; }
+.figurinha .fg-mini .fg-carta { transform: scale(.62); transform-origin: top left; position: absolute; top: 0; left: 0; }
+
+/* ---- the board ---- */
+.figurinha .fg-placar { display: flex; align-items: center; gap: 26px; padding: 12px 20px; background: var(--board); color: var(--fg-onb); font: 800 15px var(--display); letter-spacing: .08em; margin-bottom: 14px; }
+.figurinha .fg-placar .lamp { font: 900 30px/1 var(--dots); color: var(--lamp); text-shadow: 0 0 8px rgba(255, 194, 26, .55); }
+.figurinha .fg-g { display: flex; align-items: center; gap: 10px; }
+.figurinha .fg-dir { margin-left: auto; }
+.figurinha .fg-moedas i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 6px rgba(255, 194, 26, .7); margin-right: 3px; }
+.figurinha .fg-moedas i.off { background: #2b2920; box-shadow: none; }
+.figurinha .fg-vida { color: #e0473a; font-size: 20px; letter-spacing: 2px; }
+.figurinha .fg-vida.off { color: #3a2a28; }
+
+.figurinha .fg-grade { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; }
+.figurinha .fg-grade > div, .figurinha .fg-painel { min-width: 0; }
+.figurinha .fg-painel { background: rgba(11, 11, 10, .88); padding: 16px 18px 18px; color: #F1F5EC; margin-bottom: 14px; }
+.figurinha .fg-painel h2 { font: 900 22px var(--display); color: var(--lamp); margin: 0 0 12px; letter-spacing: .06em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.figurinha .fg-painel h2 small { font: 600 14px var(--body); color: var(--fg-onb); letter-spacing: 0; }
+
+/* ---- the shop ---- */
+.figurinha .fg-pacote { display: flex; gap: 14px; overflow-x: auto; padding: 12px 4px 4px; }
+.figurinha .fg-oferta { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.figurinha .fg-comprada { width: 150px; height: 212px; border: 2px dashed #3a382c; display: grid; place-items: center; color: #6b6656; font: 800 15px var(--display); letter-spacing: .08em; }
+.figurinha .fg-comprar { font-size: 15px; padding: 7px 14px; min-height: 0; }
+.figurinha .fg-acoes { display: flex; gap: 10px; margin-top: 14px; align-items: center; }
+.figurinha .fg-pronto { margin-left: auto; outline: 2px solid var(--lamp); }
+.figurinha .fg-aviso, .figurinha .fg-fora { color: var(--lamp); font: 600 15px var(--body); margin: 10px 0 0; }
+.figurinha .fg-fora { background: rgba(11, 11, 10, .88); padding: 12px 16px; margin: 0 0 14px; }
+
+.figurinha .fg-time { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 14px; }
+.figurinha .fg-campo { position: relative; overflow: hidden; min-height: 350px; background: repeating-linear-gradient(0deg, #1d7139 0 40px, #21803f 40px 80px); border: 2px solid rgba(255, 255, 255, .75); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 22px 8px 18px; }
+.figurinha .fg-meio { position: absolute; left: 50%; top: -60px; transform: translateX(-50%); width: 120px; height: 120px; border: 2px solid rgba(255, 255, 255, .75); border-radius: 50%; }
+.figurinha .fg-area { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); width: 260px; height: 110px; border: 2px solid rgba(255, 255, 255, .75); border-bottom: 0; }
+.figurinha .fg-linha { display: flex; gap: 14px; justify-content: center; position: relative; }
+.figurinha .fg-goleiro { position: relative; }
+.figurinha .fg-vaga { position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: #F1F5EC; }
+.figurinha .fg-vaga.marcada .fg-mini, .figurinha .fg-vaga.marcada .fg-vazia { outline: 4px solid var(--lamp); outline-offset: 3px; }
+.figurinha .fg-vaga:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px; }
+.figurinha .fg-vazia { width: 93px; height: 132px; border: 2px dashed rgba(255, 255, 255, .6); display: grid; place-items: center; color: rgba(255, 255, 255, .75); font: 800 13px var(--display); letter-spacing: .06em; }
+.figurinha .fg-rot { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font: 800 11px var(--display); letter-spacing: .08em; }
+.figurinha .fg-banco { display: flex; flex-direction: column; gap: 6px; align-items: center; background: rgba(0, 0, 0, .3); padding: 8px 0; }
+.figurinha .fg-banco .rot { font: 800 13px var(--display); color: var(--fg-onb); letter-spacing: .08em; }
+.figurinha .fg-chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.figurinha .fg-chip { font: 800 13px var(--display); letter-spacing: .06em; padding: 4px 10px; background: #1c1b16; color: var(--fg-onb); border: 1px solid #3a382c; }
+.figurinha .fg-chip.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+.figurinha button.fg-vender { cursor: pointer; }
+.figurinha button.fg-vender:disabled { opacity: .45; cursor: default; }
+
+/* ---- the room, the round ---- */
+.figurinha .fg-sala ul, .figurinha .fg-rodada ul { margin: 0; padding: 0; }
+.figurinha .fg-sala li, .figurinha .fg-rodada li { list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--fg-off); font: 600 15px var(--body); }
+.figurinha .fg-sala li.eu { color: var(--lamp); }
+.figurinha .fg-sala li.fora { opacity: .45; }
+.figurinha .fg-sala .ok { font: 800 11px var(--display); letter-spacing: .08em; background: var(--turf); color: var(--lamp); padding: 2px 6px; }
+.figurinha .fg-sala .v, .figurinha .fg-rodada .v { margin-left: auto; color: #e0473a; letter-spacing: 1px; }
+.figurinha .fg-rodada li { justify-content: space-between; }
+.figurinha .fg-rodada .menos { color: var(--lamp); font: 800 13px var(--display); margin-left: 6px; }
+.figurinha .fg-jogo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--fg-off); font: 600 15px var(--body); }
+.figurinha .fg-jogo .pl { font: 900 22px var(--dots); color: var(--lamp); text-align: center; white-space: nowrap; }
+.figurinha .fg-jogo .d { text-align: right; }
+.figurinha .fg-jogo .perdeu { opacity: .6; }
+.figurinha .fg-jogo small { display: block; font: 600 12px var(--body); color: var(--fg-onb); }
+.figurinha .fg-jogo.meu { background: #1c1b14; margin: 0 -10px; padding: 10px; }
+.figurinha .fg-marcador { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 10px; background: var(--board); font: 800 20px var(--display); letter-spacing: .06em; color: #F1F5EC; margin-bottom: 14px; }
+.figurinha .fg-marcador .lamp { font: 900 34px var(--dots); color: var(--lamp); text-shadow: 0 0 8px rgba(255, 194, 26, .6); }
+.figurinha .fg-lances { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.figurinha .fg-lances li { display: flex; gap: 14px; align-items: center; background: #151410; padding: 8px 12px; border-left: 4px solid #3a382c; }
+.figurinha .fg-lances li.gol { border-left-color: var(--lamp); }
+.figurinha .fg-lances b { display: block; font: 900 20px var(--display); color: var(--lamp); letter-spacing: .04em; }
+.figurinha .fg-lances span { font: 600 15px var(--body); }
+.figurinha .fg-hab-lance { display: inline-block; margin-top: 6px; background: var(--lamp); color: var(--ink); font: 800 12px var(--display) !important; letter-spacing: .06em; padding: 2px 7px; }
+.figurinha .fg-resto { color: var(--fg-onb); margin: 10px 0 0; }
+.figurinha .fg-pen { color: var(--lamp); font: 800 17px var(--display); margin: 12px 0 0; }
+.figurinha .fg-lista { margin: 0; padding-left: 20px; }
+.figurinha .fg-lista li { padding: 3px 0; }
+.figurinha .fg-codigo b { font: 900 24px var(--dots); letter-spacing: .1em; }
+.figurinha .fg-tabela { border-collapse: collapse; width: 100%; max-width: 480px; }
+.figurinha .fg-tabela td, .figurinha .fg-tabela th { padding: 6px 8px; text-align: left; border-bottom: 1px solid #cdbf9f; }
+.figurinha .fg-carregando { color: #F1F5EC; font: 600 18px var(--body); }
+
+/* ---- the 3D lances (figurinha-cena.js) ---- */
+.figurinha .fg-cena { position: relative; }
+/* the lances play inside the page at 16:9, also in portrait: no "turn the phone" sign here */
+.figurinha .fg-cena .mn-gire { display: none !important; }
+.figurinha .fg-letreiro { position: absolute; top: 30%; left: 0; right: 0; text-align: center; font: 900 clamp(36px, 7vw, 76px) var(--dots); color: var(--lamp); letter-spacing: .12em; text-shadow: 0 0 18px rgba(255, 194, 26, .9), 0 0 3px #000; opacity: 0; transform: scale(.9); transition: opacity .25s, transform .25s; pointer-events: none; }
+.figurinha .fg-letreiro.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .figurinha .fg-letreiro { transition: none; } }
+
+/* ---- the round's lances over the scene (mockup 4/5) ---- */
+.figurinha .fg-palco3d { position: relative; background: #000; }
+.figurinha .fg-cena-el { width: 100%; aspect-ratio: 16 / 9; position: relative; }
+.figurinha .fg-m3d { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 12px; padding: 6px 14px; background: var(--board); border: 2px solid #2a281f; font: 800 18px var(--display); letter-spacing: .06em; color: #F1F5EC; white-space: nowrap; }
+.figurinha .fg-m3d:empty { display: none; }
+.figurinha .fg-m3d .lamp { font: 900 26px var(--dots); color: var(--lamp); text-shadow: 0 0 8px rgba(255, 194, 26, .6); }
+.figurinha .fg-m3d .min { font: 800 13px var(--display); color: var(--fg-onb); }
+.figurinha .fg-m3d small { font: 600 12px var(--body); color: var(--fg-onb); }
+.figurinha .fg-autor { position: absolute; left: 14px; bottom: 14px; z-index: 5; display: flex; gap: 10px; align-items: flex-end; }
+.figurinha .fg-autor:empty { display: none; }
+.figurinha .fg-fala { background: var(--board); color: #F1F5EC; padding: 9px 13px 10px; max-width: 340px; border-left: 4px solid var(--lamp); }
+.figurinha .fg-fala b { display: block; font: 900 22px/1 var(--display); color: var(--lamp); letter-spacing: .02em; }
+.figurinha .fg-fala span { display: block; font: 600 14px/1.3 var(--body); }
+.figurinha .fg-tl { position: absolute; right: 14px; bottom: 14px; z-index: 5; display: flex; gap: 8px; background: rgba(11, 11, 10, .85); padding: 7px 10px; }
+.figurinha .fg-tl i { font: 800 13px var(--display); font-style: normal; letter-spacing: .06em; color: var(--fg-onb); padding: 3px 7px; border: 1px solid #3a382c; }
+.figurinha .fg-tl i.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+.figurinha .fg-tl i.ja { color: var(--lamp); border-color: var(--lamp); }
+.figurinha .fg-setores { margin-top: 12px; display: grid; gap: 4px; }
+.figurinha .fg-setores > div { display: grid; grid-template-columns: 36px 1fr 34px; align-items: center; gap: 8px; }
+.figurinha .fg-setores.dois > div { grid-template-columns: 36px 1fr 34px 1fr 34px; }
+.figurinha .fg-setores .rot { font: 800 12px var(--display); letter-spacing: .08em; }
+.figurinha .fg-setores .lamp { font: 900 15px var(--dots); text-align: right; }
+.figurinha .fg-barra { height: 10px; background: #1c1b16; border: 1px solid #3a382c; }
+.figurinha .fg-barra i { display: block; height: 100%; background: var(--lamp); }
+.figurinha .fg-setores .zero .rot, .figurinha .fg-setores .zero .lamp { color: #e0533d; }
+.figurinha .fg-setores .fine { margin: 2px 0 0; color: var(--fg-onb); }
+.figurinha .fg-apito { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(11, 11, 10, .9); color: #F1F5EC; text-align: center; }
+.figurinha .fg-apito[hidden] { display: none; }
+.figurinha .fg-apito b { font: 900 34px var(--display); letter-spacing: .08em; }
+.figurinha .fg-apito .lamp { font: 900 44px var(--dots); color: var(--lamp); text-shadow: 0 0 10px rgba(255, 194, 26, .6); }
+.figurinha .fg-apito .ganhou { font: 800 20px var(--display); color: var(--lamp); }
+.figurinha .fg-apito .perdeu { font: 800 20px var(--display); color: #e0533d; }
+.figurinha .fg-apito small { font: 600 13px var(--body); color: var(--fg-onb); }
+.figurinha .fg-pular { position: absolute; left: 14px; top: 14px; z-index: 5; background: rgba(11, 11, 10, .85); color: var(--fg-onb); font: 800 13px var(--display); letter-spacing: .06em; padding: 6px 10px; border: 1px solid #3a382c; cursor: pointer; }
+
+/* ---- the shop's table (dev, 2026-12-04): the whole table in one screen, no scrolling ---- */
+.figurinha .fg-mesa { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 0 14px; align-items: start; }
+.figurinha .fg-mesa .fg-sala { grid-column: 2; grid-row: 1 / span 2; }
+.figurinha .fg-loja, .figurinha .fg-seu-time { grid-column: 1; }
+.figurinha .fg-loja { position: relative; }
+.figurinha .fg-loja.fg-alvo { outline: 3px dashed #e0533d; outline-offset: -3px; }
+.figurinha .fg-time { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "campo lateral" "campo banco"; align-items: start; }
+.figurinha .fg-time .fg-campo { grid-area: campo; }
+.figurinha .fg-time .fg-lateral { grid-area: lateral; }
+.figurinha .fg-time .fg-banco { grid-area: banco; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; }
+.figurinha .fg-time .fg-banco .rot { width: 100%; text-align: center; }
+.figurinha .fg-oferta { gap: 0; }
+.figurinha .fg-comprar { margin-top: -14px; position: relative; z-index: 2; }
+.figurinha .fg-carta, .figurinha .fg-carta img { user-select: none; -webkit-user-drag: none; }
+.figurinha .fg-campo { min-height: 310px; padding: 18px 8px 12px; }
+.figurinha .fg-lateral .fg-setores { margin-top: 0; }
+.figurinha .fg-lateral .fg-setores > div { grid-template-columns: 34px 1fr 30px; }
+.figurinha .fg-slot { position: relative; }
+.figurinha .fg-vender-aqui { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); z-index: 4; white-space: nowrap; font: 900 13px var(--display); letter-spacing: .06em; background: #e0533d; color: #fff; border: 2px solid #111; padding: 4px 8px; cursor: pointer; box-shadow: 2px 2px 0 #000; }
+.figurinha .fg-vaga.fg-alvo .fg-mini, .figurinha .fg-vaga.fg-alvo .fg-vazia { outline: 4px dashed var(--lamp); outline-offset: 3px; }
+.figurinha .fg-vaga.cheia, .figurinha [data-arrasta-loja] .fg-carta { cursor: grab; }
+.figurinha .fg-vaga.cheia { touch-action: none; }
+.figurinha [data-arrasta-loja] { touch-action: pan-x; }
+.figurinha .fg-fantasma { position: fixed; z-index: 1000; pointer-events: none; opacity: .92; transform: rotate(-4deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
+.figurinha .fg-fantasma .fg-carta { transform-origin: top left; }
+@media (min-width: 641px) {
+  /* the shop's buttons share the title's row: they take their own room, never over the cards */
+  .figurinha .fg-cabeca { display: flex; align-items: center; gap: 12px; }
+  .figurinha .fg-cabeca h2 { flex: 1; min-width: 0; margin: 0; }
+  .figurinha .fg-cabeca .fg-acoes { margin: 0; flex: none; }
+  .figurinha .fg-cabeca .fg-acoes .btn { padding: 8px 14px; font-size: 17px; }
+  .figurinha .fg-loja h2 small { font-size: 13px; }
+}
+@media (max-width: 1000px) and (min-width: 641px) {
+  .figurinha .fg-mesa { grid-template-columns: minmax(0, 1fr); }
+  .figurinha .fg-mesa .fg-sala { grid-column: 1; grid-row: auto; }
+}
+
+/* ---- who is out watches a match of the round; the shootout's dots ---- */
+.figurinha .fg-assistir { margin: 0 0 10px; }
+.figurinha .fg-assistir .chip { border-color: var(--fg-onb); color: var(--fg-onb); }
+.figurinha .fg-assistir .chip[aria-pressed="true"] { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+.figurinha .fg-bol { font: 900 18px var(--body); color: var(--lamp); letter-spacing: 2px; }
+
+/* ---- the end: the cup in 3D, the champion's team as an album page, the podium ---- */
+.figurinha .fg-fim-tela { display: grid; gap: 14px; max-width: 900px; margin: 0 auto; }
+.figurinha .fg-festa { border: 3px solid var(--ink); }
+.figurinha .fg-fim { max-width: none; }
+.figurinha .fg-lugar { font: 800 20px var(--display); letter-spacing: .04em; margin: 0 0 12px; }
+.figurinha .fg-album { background: #e9dcc0; border: 2px dashed #b9ab8a; padding: 10px 12px 14px; margin-bottom: 14px; }
+.figurinha .fg-album .rot { font: 800 13px var(--display); letter-spacing: .1em; }
+.figurinha .fg-album-cartas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.figurinha .fg-podio { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; align-items: end; text-align: center; }
+.figurinha .fg-podio li { background: var(--ink); color: #F1F5EC; padding: 10px 6px; display: grid; gap: 2px; }
+.figurinha .fg-podio li b { font: 900 26px var(--dots); color: var(--lamp); }
+.figurinha .fg-podio li span { font: 800 17px var(--display); }
+.figurinha .fg-podio li small { font: 600 12px var(--body); color: var(--fg-onb); }
+.figurinha .fg-podio .p1 { order: 2; padding-top: 22px; }
+.figurinha .fg-podio .p2 { order: 1; }
+.figurinha .fg-podio .p3 { order: 3; }
+
+@media (max-width: 640px) {
+  .figurinha .fg-placar { gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
+  .figurinha .fg-placar .lamp { font-size: 22px; }
+  .figurinha .fg-placar .rot { display: none; }
+  .figurinha .fg-grade { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .figurinha .fg-painel h2 small { display: none; }
+  .figurinha .fg-time { grid-template-columns: minmax(0, 1fr); }
+  .figurinha .fg-campo { min-height: 300px; }
+  .figurinha .fg-linha { gap: 6px; }
+  .figurinha .fg-mini, .figurinha .fg-vazia { width: 72px; height: 102px; }
+  .figurinha .fg-mini .fg-carta { transform: scale(.48); }
+  .figurinha .fg-area { width: 180px; height: 90px; }
+  .figurinha .fg-banco { flex-direction: row; justify-content: center; gap: 8px; }
+  .figurinha .fg-acoes { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--board); padding: 10px; margin: 0; }
+  .figurinha .fg-acoes .btn { flex: 1; padding: 12px 8px; font-size: 15px; }
+  .figurinha .fg-pronto { margin-left: 0; }
+  .figurinha .fg-lances .fg-mini, .figurinha .fg-autor .fg-mini, .figurinha .fg-tl { display: none; }
+  .figurinha .fg-m3d { top: 6px; left: 6px; transform: none; gap: 6px; padding: 3px 8px; font-size: 12px; }
+  .figurinha .fg-cena-el .mn-tela { top: 6px; right: 6px; font-size: 11px; padding: 4px 7px; min-height: 0; }
+  .figurinha .fg-m3d .lamp { font-size: 16px; }
+  .figurinha .fg-autor { left: 6px; bottom: 6px; }
+  .figurinha .fg-fala { padding: 5px 8px; max-width: 240px; }
+  .figurinha .fg-fala b { font-size: 15px; }
+  .figurinha .fg-fala span { font-size: 11px; }
+  .figurinha .fg-pular { top: auto; bottom: 6px; left: auto; right: 6px; font-size: 11px; }
+  .figurinha .fg-banco .rot { display: none; }
+  .figurinha .fg-grade { padding-bottom: 70px; }
+  /* the chat's button sits above the shop's bar fixed at the bottom */
+  body:has(.figurinha .fg-acoes:not([hidden])) .chat { bottom: 84px; }
+}
+.figurinha .fg-letreiro-festa { top: auto; bottom: 7%; font-size: clamp(22px, 4.2vw, 46px); }
+@media (max-width: 640px) {
+  .figurinha .fg-mesa { grid-template-columns: minmax(0, 1fr); }
+  .figurinha .fg-mesa .fg-sala { grid-column: 1; grid-row: auto; }
+  .figurinha .fg-time { display: flex; flex-direction: column; gap: 10px; }
+  /* the sectors as one line over the pitch: GOL 74 · DEF 60 · MEI 0 · ATA 88 */
+  .figurinha .fg-lateral { order: -1; }
+  .figurinha .fg-lateral .fg-setores { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .figurinha .fg-lateral .fg-setores > div { grid-template-columns: auto auto; justify-content: center; gap: 4px; }
+  .figurinha .fg-lateral .fg-barra, .figurinha .fg-lateral .fg-setores .fine { display: none; }
+  .figurinha .fg-lateral .fg-chips { margin-top: 6px; }
+  .figurinha .fg-vender-aqui { font-size: 11px; padding: 3px 5px; }
+  .figurinha .fg-podio li span { font-size: 14px; }
+}
+@media (min-width: 641px) {
+  /* the table fits 1280 × 800 without scrolling (dev, 2026-12-04) */
+  .figurinha .fg-placar { margin-bottom: 10px; padding: 8px 20px; }
+  .figurinha .fg-mesa .fg-painel { margin-bottom: 10px; padding: 12px 16px 14px; }
+  .figurinha .fg-mesa .fg-painel h2 { margin-bottom: 8px; }
+  .figurinha .fg-lateral .fg-setores { gap: 2px; }
+  .figurinha .fg-lateral .fg-setores .fine { font-size: 12px; line-height: 1.3; }
+  .figurinha .fg-pacote { padding-top: 6px; }
+}
+@media (max-width: 640px) {
+  /* the shop's cards smaller and the coins as a number: the pitch comes up the screen */
+  .figurinha .fg-pacote .fg-carta { zoom: .68; }
+  .figurinha .fg-pacote .fg-comprada { width: 102px; height: 144px; }
+  .figurinha .fg-pacote { gap: 8px; padding-top: 4px; }
+  .figurinha .fg-comprar { font-size: 13px; padding: 5px 8px; margin-top: -10px; }
+  .figurinha .fg-moedas { display: none; }
+}
+@media (max-width: 1200px) and (min-width: 641px) {
+  /* five cards still side by side next to the room's column */
+  .figurinha .fg-pacote .fg-carta { zoom: .88; }
+  .figurinha .fg-pacote { gap: 10px; }
+}
+/* the timeline tells a goal once it has been seen (no spoiler, review 2026-12-06) */
+.figurinha .fg-tl i[data-gol].ja::after { content: " GOL"; }
+.figurinha .fg-sala h2 .fg-sair { margin-left: auto; cursor: pointer; font-size: 12px; }
+.figurinha .espera .fg-sair { margin-top: 10px; }

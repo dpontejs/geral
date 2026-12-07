@@ -1,4 +1,4 @@
-// The shared 3D players: the rounded cartoon rig, hair and skin (mano-visual.js), the clubs'
+// The shared 3D players: the rounded cartoon rig, hair and skin (visual-jogador.js), the clubs'
 // kits and the number on the back, and the contact shadows that keep everyone on the grass.
 import * as THREE from "../vendor/three/three.module.js";
 import { COR, claro } from "./campo-3d.js";
@@ -190,9 +190,9 @@ function descansar(j) {
   p.cotoveloD.rotation.x = -0.25;
 }
 
-/** A player's look ({pele, cabelo, corCabelo, faixa, escala}, mano-visual.js). */
+/** A player's look ({pele, cabelo, corCabelo, faixa, escala}, visual-jogador.js). */
 function aplicarVisual(j, v) {
-  j.jeito = v?.jeito ?? null; // how he moves (mano-visual.js jeito): animacao-3d.js reads it
+  j.jeito = v?.jeito ?? null; // how he moves (visual-jogador.js jeito): animacao-3d.js reads it
   if (!v) return;
   j.mats.pele.color.set(v.pele);
   j.mats.cabelo.color.set(v.corCabelo);
