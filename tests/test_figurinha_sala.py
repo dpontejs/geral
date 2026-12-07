@@ -508,3 +508,84 @@ def test_nao_comeca_so_com_quem_fechou_a_aba():
     with pytest.raises(ErroSala) as erro:
         s.agir(0, {"tipo": "comecar"}, depois)
     assert erro.value.status == 409
+
+
+# --- the next shop as soon as everyone saw their match (dev, 2026-12-07): no fixed wait ---
+
+
+def _na_partida(n: int = 2):
+    s, tokens, f = com(n)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    assert s.foto(0, T0 + PRAZO_LOJA)["fase"] == "partida"
+    return s
+
+
+def test_loja_abre_quando_todos_viram_o_jogo():
+    s = _na_partida()
+    agora = T0 + PRAZO_LOJA + timedelta(seconds=12)
+    s.agir(0, {"tipo": "visto", "rodada": 1}, agora)
+    assert s.foto(0, agora)["fase"] == "partida"  # the other one is still watching
+    s.agir(1, {"tipo": "visto", "rodada": 1}, agora)
+    foto = s.foto(0, agora)
+    assert (foto["fase"], foto["rodada"]) == ("loja", 2)
+
+
+def test_contra_bots_a_loja_abre_quando_o_humano_ve():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    s.conectou(0, T0)
+    s.agir(0, {"tipo": "pronto"}, T0)
+    assert s.foto(0, T0)["fase"] == "partida"
+    s.agir(0, {"tipo": "visto", "rodada": 1}, T0 + timedelta(seconds=8))
+    assert s.foto(0, T0)["fase"] in ("loja", "fim")
+
+
+def test_visto_de_outra_rodada_nao_conta():
+    s = _na_partida()
+    agora = T0 + PRAZO_LOJA + timedelta(seconds=5)
+    s.agir(0, {"tipo": "visto", "rodada": 7}, agora)
+    s.agir(1, {"tipo": "visto", "rodada": 1}, agora)
+    assert s.foto(0, agora)["fase"] == "partida"
+
+
+def test_visto_fora_da_partida_nao_quebra():
+    s, _, _ = com(2)
+    comecar(s)
+    assert s.agir(0, {"tipo": "visto", "rodada": 1}, T0 + timedelta(seconds=1)) == []
+
+
+def test_eliminado_de_antes_e_quem_fechou_a_aba_nao_seguram():
+    s, _, _ = com(4)
+    comecar(s)
+    s._jogadores[3].vidas = 0  # out since an earlier round: only watching
+    s.avancar(T0 + PRAZO_LOJA)
+    s.desconectou(2, T0 + PRAZO_LOJA)  # closed the tab mid-round
+    agora = T0 + PRAZO_LOJA + timedelta(seconds=20)
+    s.agir(0, {"tipo": "visto", "rodada": 1}, agora)
+    s.agir(1, {"tipo": "visto", "rodada": 1}, agora)
+    assert s.foto(0, agora)["fase"] == "loja"
+
+
+def test_sem_visto_o_prazo_continua_valendo():
+    s = _na_partida()
+    from geral.games.figurinha.sala import prazo_da_partida
+
+    fim = T0 + PRAZO_LOJA + prazo_da_partida(s._resultados)
+    s.avancar(fim)
+    assert s.foto(0, fim)["fase"] == "loja"
+
+
+def test_revanche_zera_o_visto():
+    s, _, _ = com(2)
+    comecar(s)
+    jogar_ate_o_fim(s)
+    rodada_final = s.foto(0, T0)["rodada"]
+    for j in s._jogadores:
+        j.visto = 1 if rodada_final != 1 else rodada_final
+    acao(s, 0, 10_000, tipo="revanche")
+    agora = T0 + timedelta(seconds=10_000) + PRAZO_LOJA
+    s.avancar(agora)
+    assert s.foto(0, agora)["fase"] == "partida"  # round 1 again: nobody saw it yet
+    s.agir(0, {"tipo": "visto", "rodada": 1}, agora + timedelta(seconds=1))
+    assert s.foto(0, agora)["fase"] == "partida"

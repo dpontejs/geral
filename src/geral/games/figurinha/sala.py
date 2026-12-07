@@ -71,6 +71,7 @@ class _Jogador:
     mesa: Mesa = field(default_factory=nova_mesa)
     vidas: int = VIDAS
     vidas_antes: int = VIDAS  # before this round's results: the page shows these until the end
+    visto: int = 0  # the last round whose match this person saw to the end
     saldo: int = 0
     pronto: bool = False
     conexoes: int = 0
@@ -203,6 +204,7 @@ class Sala:
             "mover": self._mover,
             "trocar_loja": self._trocar,
             "pronto": self._pronto,
+            "visto": self._visto,
             "revanche": self._revanche,
             "sair": self._sair,
         }.get(acao.get("tipo"))
@@ -284,6 +286,30 @@ class Sala:
             return self._resolver(agora)
         return self._estados(agora)
 
+    def _visto(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        """The page saw its match to the end: the next shop opens once everyone did (no fixed
+        wait, dev 2026-12-07); the deadline stays as the limit for a page that never says so."""
+        rodada = acao.get("rodada")
+        if not isinstance(rodada, int) or isinstance(rodada, bool):
+            raise ErroSala(422, "rodada must be a number")
+        if self._fase != "partida" or rodada != self._rodada:
+            return []  # late or early: nothing to do
+        j.visto = rodada
+        if self._todos_viram(agora):
+            return self._depois_da_partida(agora)
+        return []
+
+    def _todos_viram(self, agora: datetime) -> bool:
+        """Who played this round and is still here saw it (already out before it: only watching)."""
+        return all(
+            j.visto == self._rodada
+            for j in self._jogadores
+            if not j.bot
+            and j.vidas_antes > 0
+            and j.token in self._tokens
+            and not self._ausente(j, agora)
+        )
+
     def _revanche(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         if j.id != self._anfitriao or self._fase != "fim":
             raise ErroSala(409, "only the host asks for a rematch, at the end")
@@ -298,6 +324,7 @@ class Sala:
         for k in self._jogadores:
             k.mesa = nova_mesa()
             k.saldo = 0
+            k.visto = 0  # the new game's round 1 is not the old one's
             k.vidas = VIDAS if k.bot or k.token in self._tokens else 0  # who left stays out
         return self._nova_loja(agora)
 
@@ -469,21 +496,24 @@ class Sala:
         if self._fase == "loja":
             return self._resolver(agora)
         if self._fase == "partida":
-            # against bots, the game is over once no person is still in it
-            sem_gente = not any(not j.bot and j.vidas > 0 for j in self._jogadores)
-            vencedor = campeao(
-                [j.vidas for j in self._jogadores],
-                RODADAS if sem_gente else self._rodada,
-                [j.saldo for j in self._jogadores],
-            )
-            if vencedor is not None:
-                self._campeao = vencedor
-                return self._fim(agora)
-            return self._nova_loja(agora)
+            return self._depois_da_partida(agora)
         if self._fase == "fim":
             self.encerrada = True
             self._prazo = None
         return []
+
+    def _depois_da_partida(self, agora: datetime) -> list[Evento]:
+        # against bots, the game is over once no person is still in it
+        sem_gente = not any(not j.bot and j.vidas > 0 for j in self._jogadores)
+        vencedor = campeao(
+            [j.vidas for j in self._jogadores],
+            RODADAS if sem_gente else self._rodada,
+            [j.saldo for j in self._jogadores],
+        )
+        if vencedor is not None:
+            self._campeao = vencedor
+            return self._fim(agora)
+        return self._nova_loja(agora)
 
     def encerrar(self, agora: datetime) -> list[Evento]:
         """The hub's cleanup: a game in progress keeps its súmula as it stands."""

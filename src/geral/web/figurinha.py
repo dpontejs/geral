@@ -68,12 +68,18 @@ class AcaoMover(_ComToken):
     para: Vaga
 
 
+class AcaoVisto(_ComToken):
+    tipo: Literal["visto"]
+    rodada: StrictInt  # the page saw this round's match to the end
+
+
 class AcaoSimples(_ComToken):
     tipo: Literal["trocar_loja", "pronto", "comecar", "revanche", "sair"]
 
 
 Acao = Annotated[
-    AcaoComprar | AcaoVender | AcaoMover | AcaoSimples | AcaoChat, Field(discriminator="tipo")
+    AcaoComprar | AcaoVender | AcaoMover | AcaoVisto | AcaoSimples | AcaoChat,
+    Field(discriminator="tipo"),
 ]
 
 
