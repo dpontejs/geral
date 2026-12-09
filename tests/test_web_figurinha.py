@@ -1,6 +1,7 @@
 """The Figurinha's API on the rooms hub, its ghosts in SQLite and the flag that keeps it off."""
 
 import asyncio
+import json
 import random
 import sqlite3
 from contextlib import asynccontextmanager, closing
@@ -197,3 +198,61 @@ async def test_visto_pela_api(tmp_path):
         r = await m.post(f"/salas/{sala}/acao", token=token, tipo="visto", rodada=1)
         assert r.status_code == 204, r.text
         await ouvinte.ate(lambda tipo, d: tipo == "estado" and d["fase"] in ("loja", "fim"))
+
+
+@assincrono
+async def test_cancelar_o_pronto_pela_api(tmp_path):
+    async with mesa(tmp_path) as m:
+        criada = (await m.post("/salas", apelido="Ana")).json()
+        sala = criada["id"]
+        bia = (await m.post(f"/salas/{sala}/entrar", apelido="Bia")).json()["token"]
+        ouvinte = await m.ouvir(sala, bia)
+        for tipo in ("comecar", "pronto", "cancelar_pronto"):
+            r = await m.post(f"/salas/{sala}/acao", token=criada["token"], tipo=tipo)
+            assert r.status_code == 204, r.text
+            m.relogio.andar(1)
+            pronto = tipo == "pronto"
+            await ouvinte.ate(
+                lambda t, d, pronto=pronto: (
+                    t == "estado" and d["fase"] == "loja" and d["jogadores"][0]["pronto"] is pronto
+                )
+            )
+
+
+def _partida_acabou(db, id_: str, campeao: int | None, *jogadores: tuple[str, bool]) -> None:
+    dados = {"campeao": campeao, "jogadores": [{"apelido": a, "bot": b} for a, b in jogadores]}
+    db.execute(
+        "INSERT INTO figurinha_sumulas (id, sala, criada_em, encerrada_em, dados)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (id_, id_, id_, id_, json.dumps(dados)),
+    )
+
+
+@assincrono
+async def test_campeoes_so_de_salas_com_gente(tmp_path):
+    async with mesa(tmp_path) as m:
+        assert m.hub.campeoes() == {"apelidos": [], "times": []}
+        ana, bia, bot = ("Ana", False), ("Bia", False), ("Bot Zezé", True)
+        with closing(sqlite3.connect(m.db)) as db, db:
+            _partida_acabou(db, "a", 0, ana, bia)
+            _partida_acabou(db, "b", 1, ana, bia)
+            _partida_acabou(db, "c", 1, bia, ("ANA", False))
+            _partida_acabou(db, "d", 0, bia, bot)  # alone against bots: does not count
+            _partida_acabou(db, "e", None, ana, bia)  # closed unfinished
+        assert m.hub.campeoes()["apelidos"] == [
+            {"apelido": "ANA", "titulos": 2},
+            {"apelido": "Bia", "titulos": 1},
+        ]
+
+
+@assincrono
+async def test_fantasma_antigo_perde_as_estrelas(tmp_path):
+    """Teams stored before 2026-12-09 may hold fused cards: they play with the plain strength."""
+    async with mesa(tmp_path) as m:
+        velho = json.dumps([{"carta": "Q47526", "estrelas": 3}, None, None, None, None])
+        with closing(sqlite3.connect(m.db)) as db, db:
+            db.execute(
+                "INSERT INTO figurinha_fantasmas (rodada, time, criado_em) VALUES (1, ?, 'x')",
+                (velho,),
+            )
+        assert m.hub.buscar_fantasma(1) == [Escalado(carta="Q47526"), *[None] * 4]

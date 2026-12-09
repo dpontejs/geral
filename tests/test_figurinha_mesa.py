@@ -41,6 +41,22 @@ def test_loja_sem_repetir():
         assert len(loja) == len(set(loja)) == 5
 
 
+def test_loja_nao_traz_figurinha_que_o_jogador_ja_tem():
+    meus = [Escalado(carta=c) for c in ("aGOL0", "aZAG0", "aMEI0", "aATA0", "bLAT0")]
+    com = mesa(time=meus, banco=[Escalado(carta="bATA0"), None, None])
+    sem_goleiro = mesa(time=[None, *meus[1:]])
+    for m in (com, sem_goleiro):
+        tenho = {e.carta for e in m.time + m.banco if e}
+        for s in range(60):
+            for nova in (nova_rodada(m, B, str(s), 2, 0), trocar_loja(m, B, str(s), 2, 0)):
+                assert len(nova.loja) == 5 and not tenho & set(nova.loja), s
+
+
+def test_vendida_pode_voltar_a_loja():
+    m = vender(mesa(banco=[Escalado(carta="aMEI0"), None, None]), ("banco", 0), B)
+    assert any("aMEI0" in nova_rodada(m, B, str(s), 2, 0).loja for s in range(60))
+
+
 def test_comprar_custa_o_preco_e_vai_para_o_banco():
     m = comprar(mesa(), 1, B)
     assert (m.moedas, m.banco[0], m.loja[1]) == (7, Escalado(carta="aATA0"), None)
@@ -60,26 +76,6 @@ def test_sem_vaga_falha():
     cheio = [Escalado(carta="bZAG0")] * 3
     with pytest.raises(JogadaInvalida):
         comprar(mesa(banco=cheio, time=[Escalado(carta="bLAT0")] * 5), 1, B)
-
-
-def test_tres_iguais_viram_estrela():
-    m = comprar(comprar(comprar(mesa(moedas=9), 0, B), 3, B), 4, B)
-    estrelas = [e for e in m.time + m.banco if e]
-    assert estrelas == [Escalado(carta="aMEI0", estrelas=2)]
-
-
-def test_terceira_igual_funde_com_tudo_cheio():
-    time = [Escalado(carta="aMEI0"), Escalado(carta="aMEI0")] + [Escalado(carta="bLAT0")] * 3
-    m = comprar(mesa(time=time, banco=[Escalado(carta="bZAG0")] * 3), 0, B)
-    assert m.time[0] == Escalado(carta="aMEI0", estrelas=2)
-    assert m.time[1] is None
-
-
-def test_cascata_ate_tres_estrelas():
-    dois = Escalado(carta="aMEI0", estrelas=2)
-    um = Escalado(carta="aMEI0")
-    m = comprar(mesa(time=[dois, dois, um, um, None]), 3, B)
-    assert [e for e in m.time + m.banco if e] == [Escalado(carta="aMEI0", estrelas=3)]
 
 
 def test_vender_devolve_metade_do_preco():
@@ -114,7 +110,7 @@ def test_nova_rodada_traz_a_renda_sem_acumular():
     assert (m.moedas, m.trocas, m.loja, m.time[0]) == (
         12,
         0,
-        oferta(B, "s", 3, 0, 0),
+        oferta(B, "s", 3, 0, 0, minhas={"aGOL0"}),
         Escalado(carta="aGOL0"),
     )
     assert nova_mesa().moedas == 0
@@ -157,9 +153,3 @@ def test_comprar_direto_numa_vaga():
     ocupado = mesa(time=[Escalado(carta="aGOL0")] + [None] * 4)
     m = comprar(ocupado, 2, B, ("time", 0))  # who was there goes to the bench
     assert (m.time[0], m.banco[0]) == (Escalado(carta="bGOL0"), Escalado(carta="aGOL0"))
-
-
-def test_comprar_a_terceira_numa_vaga_funde():
-    time = [Escalado(carta="aMEI0"), Escalado(carta="aMEI0")] + [None] * 3
-    m = comprar(mesa(time=time), 0, B, ("time", 4))
-    assert [e for e in m.time + m.banco if e] == [Escalado(carta="aMEI0", estrelas=2)]

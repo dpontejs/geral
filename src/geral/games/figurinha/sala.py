@@ -1,11 +1,12 @@
 """A Figurinha room: up to eight players (or one and three bots), pure, clock injected.
 
 Phases: `espera` (the host starts it with two or more), then rounds of `loja` (everyone shops at
-once, 30 s) and `partida` (the round's matches, shown for 30 s), until one is left or the eighth
-round (`fim`, with the súmula). Who leaves or drops keeps playing with the team left on the pitch
-(no W.O.). The ghosts (teams stored from real rooms) come in through `buscar_fantasma` and
-`guardar_fantasma`, which the hub wires to SQLite. Every method receives `agora` and returns the
-events the hub delivers (`geral.web.salas`); each player sees only their own table.
+once, 60 s) and `partida` (the round's matches, shown for 30 s), until one is left or the eighth
+round (`fim`, with the súmula; a rematch starts once everyone still here asked for it). Who leaves
+or drops keeps playing with the team left on the pitch (no W.O.). The ghosts (teams stored from
+real rooms) come in through `buscar_fantasma` and `guardar_fantasma`, which the hub wires to
+SQLite. Every method receives `agora` and returns the events the hub delivers (`geral.web.salas`);
+each player sees only their own table.
 """
 
 import logging
@@ -36,7 +37,7 @@ MAX_ENTRADAS = 2 * MAX_JOGADORES  # seats ever taken while waiting (who leaves k
 PRAZO_LOJA = timedelta(seconds=60)  # it closes early when everyone is ready
 PRAZO_PARTIDA = timedelta(seconds=30)  # the round's matches on screen
 AUSENCIA = timedelta(seconds=10)  # no page open for this long: gone (a reload is shorter)
-ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the host's rematch
+ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
 BOTS_SOZINHO = 3
 POR_COBRANCA = timedelta(seconds=3.2)  # each kick of a shootout on screen
@@ -74,6 +75,8 @@ class _Jogador:
     visto: int = 0  # the last round whose match this person saw to the end
     saldo: int = 0
     pronto: bool = False
+    topou: bool = False  # asked for the rematch, at the end
+    vitorias: int = 0  # games won in this room, over the rematches
     conexoes: int = 0
     desde: datetime | None = None
     ultima_acao: datetime | None = None
@@ -207,6 +210,7 @@ class Sala:
             "mover": self._mover,
             "trocar_loja": self._trocar,
             "pronto": self._pronto,
+            "cancelar_pronto": self._cancelar_pronto,
             "visto": self._visto,
             "revanche": self._revanche,
             "sair": self._sair,
@@ -289,6 +293,11 @@ class Sala:
             return self._resolver(agora)
         return self._estados(agora)
 
+    def _cancelar_pronto(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        self._na_loja(j)
+        j.pronto = False
+        return self._estados(agora)
+
     def _visto(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         """The page saw its match to the end: the next shop opens once everyone did (no fixed
         wait, dev 2026-12-07); the deadline stays as the limit for a page that never says so."""
@@ -300,22 +309,43 @@ class Sala:
         j.visto = rodada
         if self._todos_viram(agora):
             return self._depois_da_partida(agora)
-        return []
+        return self._estados(agora)  # the others may now show this match's result
 
-    def _todos_viram(self, agora: datetime) -> bool:
-        """Who played this round and is still here saw it (already out before it: only watching)."""
-        return all(
+    def _viu(self, j: _Jogador, agora: datetime) -> bool:
+        """Nobody to wait for: saw this round's match, or a bot, gone, or out before the round."""
+        return (
             j.visto == self._rodada
-            for j in self._jogadores
-            if not j.bot
-            and j.vidas_antes > 0
-            and j.token in self._tokens
-            and not self._ausente(j, agora)
+            or j.bot
+            or j.vidas_antes <= 0
+            or j.token not in self._tokens
+            or self._ausente(j, agora)
         )
 
+    def _todos_viram(self, agora: datetime) -> bool:
+        return all(self._viu(j, agora) for j in self._jogadores)
+
     def _revanche(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
-        if j.id != self._anfitriao or self._fase != "fim":
-            raise ErroSala(409, "only the host asks for a rematch, at the end")
+        """Each one asks for it; it starts once everyone still here did (dev, 2026-12-09)."""
+        if self._fase != "fim":
+            raise ErroSala(409, "a rematch is asked for at the end")
+        if len(self._para_revanche(agora)) < 2:
+            raise ErroSala(409, "waiting for a second player")
+        j.topou = True
+        return self._recomecar(agora) if self._todos_toparam(agora) else self._estados(agora)
+
+    def _para_revanche(self, agora: datetime) -> list[_Jogador]:
+        return [
+            j
+            for j in self._jogadores
+            if j.bot or (j.token in self._tokens and not self._ausente(j, agora))
+        ]
+
+    def _todos_toparam(self, agora: datetime) -> bool:
+        aqui = self._para_revanche(agora)
+        gente = [j for j in aqui if not j.bot]
+        return len(aqui) >= 2 and bool(gente) and all(j.topou for j in gente)
+
+    def _recomecar(self, agora: datetime) -> list[Evento]:
         self._partida += 1
         self.partida_desde = agora
         self._semente = str(self._rng.getrandbits(64))
@@ -328,7 +358,8 @@ class Sala:
             k.mesa = nova_mesa()
             k.saldo = 0
             k.visto = 0  # the new game's round 1 is not the old one's
-            k.vidas = VIDAS if k.bot or k.token in self._tokens else 0  # who left stays out
+            # who left stays out, and who closed the tab without asking for it only watches
+            k.vidas = VIDAS if k.bot or (k.topou and k.token in self._tokens) else 0
         return self._nova_loja(agora)
 
     def _sair(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
@@ -363,7 +394,7 @@ class Sala:
         )
 
     def _passar_a_vez(self, agora: datetime) -> bool:
-        """The host closed the tab: the first one still here starts or asks for the rematch."""
+        """The host closed the tab: the first one still here starts the game."""
         host = self._jogadores[self._anfitriao]
         if host.token in self._tokens and not self._ausente(host, agora):
             return False
@@ -470,6 +501,8 @@ class Sala:
     def _fim(self, agora: datetime) -> list[Evento]:
         self._fase = "fim"
         self._prazo = agora + ESPERA_FIM
+        for j in self._jogadores:
+            j.topou = False
         return [*self._estados(agora), self._evento("fim", {"sumula": self._sumula()})]
 
     # --- relógio e conexão ---
@@ -490,8 +523,10 @@ class Sala:
     def avancar(self, agora: datetime) -> list[Evento]:
         if self.encerrada:
             return []
-        if self._fase in ("espera", "fim") and self._passar_a_vez(agora):
+        if self._fase == "espera" and self._passar_a_vez(agora):
             return self._estados(agora)
+        if self._fase == "fim" and self._todos_toparam(agora):
+            return self._recomecar(agora)  # the ones it was waiting for left
         if self._fase == "loja" and self._todos_prontos(agora):
             return self._resolver(agora)  # the ones still here are ready; the rest closed the tab
         if self._prazo is None or agora < self._prazo:
@@ -515,6 +550,7 @@ class Sala:
         )
         if vencedor is not None:
             self._campeao = vencedor
+            self._jogadores[vencedor].vitorias += 1
             return self._fim(agora)
         return self._nova_loja(agora)
 
@@ -604,6 +640,9 @@ class Sala:
                     "vidas_antes": j.vidas if self._fase != "partida" else j.vidas_antes,
                     "saldo": j.saldo,
                     "pronto": j.pronto,
+                    "viu": self._viu(j, agora),
+                    "topou": j.topou,
+                    "vitorias": j.vitorias,
                     "camisa": j.camisa,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and (j.token not in self._tokens or self._ausente(j, agora)),
@@ -613,7 +652,10 @@ class Sala:
             "mesa": eu.mesa.model_dump(),
             "setores": self._setores(eu.mesa.time, [None] * m.TIME),
             "cartas": self._cartas(ids),
-            "resultados": self._resultados if self._fase in ("partida", "fim") else [],
+            # who is out spends the shop looking at the last round, not at a dead table
+            "resultados": self._resultados
+            if self._fase in ("partida", "fim") or eu.vidas <= 0
+            else [],
             "campeao": self._campeao,
             "time_campeao": [e.model_dump() if e else None for e in campeao] if campeao else None,
             "sumula": f"{self.id}-{self._partida}" if self._fase == "fim" else None,

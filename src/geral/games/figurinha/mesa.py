@@ -4,6 +4,7 @@ Pure functions that return a new `Mesa`; every draw is `Random(f"{semente}:...")
 shows the same shop. A wrong move raises `JogadaInvalida` (the room answers 409).
 """
 
+from collections.abc import Collection
 from random import Random
 from typing import Literal
 
@@ -28,7 +29,6 @@ class Escalado(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     carta: str
-    estrelas: Literal[1, 2, 3] = 1
 
 
 class Mesa(BaseModel):
@@ -69,12 +69,23 @@ def nova_mesa() -> Mesa:
 
 
 def oferta(
-    baralho: Baralho, semente: str, rodada: int, jogador: int, trocas: int, goleiro: bool = False
+    baralho: Baralho,
+    semente: str,
+    rodada: int,
+    jogador: int,
+    trocas: int,
+    goleiro: bool = False,
+    minhas: Collection[str] = (),
 ) -> list[str]:
-    """Five different cards, drawn by `peso`; legends only from RODADA_DAS_LENDAS on. With
-    `goleiro` (the player has none) the last card is a goalkeeper if the draw brought none."""
+    """Five different cards, drawn by `peso`, none of `minhas` (what the player already has: dev,
+    2026-12-09); legends only from RODADA_DAS_LENDAS on. With `goleiro` (the player has none) the
+    last card is a goalkeeper if the draw brought none."""
     rng = Random(f"{semente}:{rodada}:{jogador}:{trocas}")
-    cartas = [c for c in baralho.cartas if c.epoca == "atual" or rodada >= RODADA_DAS_LENDAS]
+    cartas = [
+        c
+        for c in baralho.cartas
+        if c.id not in minhas and (c.epoca == "atual" or rodada >= RODADA_DAS_LENDAS)
+    ]
     escolhidas: list[str] = []
     while len(escolhidas) < LOJA and cartas:
         carta = rng.choices(cartas, weights=[c.peso for c in cartas])[0]
@@ -86,9 +97,16 @@ def oferta(
     return escolhidas
 
 
-def nova_rodada(mesa: Mesa, baralho: Baralho, semente: str, rodada: int, jogador: int) -> Mesa:
+def _loja(
+    mesa: Mesa, baralho: Baralho, semente: str, rodada: int, jogador: int, trocas: int
+) -> list[str | None]:
+    minhas = {e.carta for e in mesa.time + mesa.banco if e is not None}
     falta = not tem_goleiro(mesa, baralho)
-    loja: list[str | None] = list(oferta(baralho, semente, rodada, jogador, 0, falta))
+    return list(oferta(baralho, semente, rodada, jogador, trocas, falta, minhas))
+
+
+def nova_rodada(mesa: Mesa, baralho: Baralho, semente: str, rodada: int, jogador: int) -> Mesa:
+    loja = _loja(mesa, baralho, semente, rodada, jogador, 0)
     return mesa.model_copy(update={"moedas": renda(rodada), "trocas": 0, "loja": loja})
 
 
@@ -110,24 +128,9 @@ def _com(mesa: Mesa, vagas: dict[Vaga, Escalado | None], **update) -> Mesa:
     return mesa.model_copy(update={"time": time, "banco": banco, **update})
 
 
-def _fundir(vagas: dict[Vaga, Escalado | None], novo: Escalado) -> bool:
-    """With two copies of `novo` already there, the three become one star higher in the oldest
-    copy's slot (pitch before bench), fusing again if that makes a third copy."""
-    iguais = [v for v in _vagas() if vagas[v] == novo]
-    if novo.estrelas == 3 or len(iguais) < 2:
-        return False
-    primeira, segunda = iguais[:2]
-    vagas[primeira] = vagas[segunda] = None
-    maior = Escalado(carta=novo.carta, estrelas=novo.estrelas + 1)
-    if not _fundir(vagas, maior):
-        vagas[primeira] = maior
-    return True
-
-
 def comprar(mesa: Mesa, i: int, baralho: Baralho, vaga: Vaga | None = None) -> Mesa:
-    """Buy the shop's card `i`: a third copy fuses before any slot is needed; otherwise it goes
-    to `vaga` (dragged there; who was in it goes where the card would have), or to the bench,
-    then to the pitch."""
+    """Buy the shop's card `i`: it goes to `vaga` (dragged there; who was in it goes where the
+    card would have), or to the bench, then to the pitch."""
     if vaga is not None:
         _ler(mesa, vaga)  # a wrong slot fails before paying
     if not 0 <= i < len(mesa.loja) or mesa.loja[i] is None:
@@ -137,14 +140,13 @@ def comprar(mesa: Mesa, i: int, baralho: Baralho, vaga: Vaga | None = None) -> M
         raise JogadaInvalida("sem moedas")
     vagas = {v: _ler(mesa, v) for v in _vagas()}
     novo = Escalado(carta=mesa.loja[i])
-    if not _fundir(vagas, novo):
-        ordem = [("banco", j) for j in range(BANCO)] + [("time", j) for j in range(TIME)]
-        livre = next((v for v in ordem if vagas[v] is None), None)
-        if livre is None:
-            raise JogadaInvalida("sem vaga: venda uma figurinha antes")
-        vagas[livre] = novo
-        if vaga is not None:
-            vagas[livre], vagas[vaga] = vagas[vaga], novo
+    ordem = [("banco", j) for j in range(BANCO)] + [("time", j) for j in range(TIME)]
+    livre = next((v for v in ordem if vagas[v] is None), None)
+    if livre is None:
+        raise JogadaInvalida("sem vaga: venda uma figurinha antes")
+    vagas[livre] = novo
+    if vaga is not None:
+        vagas[livre], vagas[vaga] = vagas[vaga], novo
     loja = list(mesa.loja)
     loja[i] = None
     return _com(mesa, vagas, moedas=mesa.moedas - custo, loja=loja)
@@ -163,8 +165,7 @@ def trocar_loja(mesa: Mesa, baralho: Baralho, semente: str, rodada: int, jogador
     if mesa.moedas < TROCA:
         raise JogadaInvalida("sem moedas")
     trocas = mesa.trocas + 1
-    falta = not tem_goleiro(mesa, baralho)
-    loja: list[str | None] = list(oferta(baralho, semente, rodada, jogador, trocas, falta))
+    loja = _loja(mesa, baralho, semente, rodada, jogador, trocas)
     return mesa.model_copy(update={"moedas": mesa.moedas - TROCA, "trocas": trocas, "loja": loja})
 
 

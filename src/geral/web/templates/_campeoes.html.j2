@@ -1,8 +1,8 @@
-{# The tournaments' champions on a game's front page, by nickname and by club, from the súmulas
+{# The champions (the tournaments', or `campeoes_titulo`) on a game's front page, by nickname and by club, from the súmulas
    (`Hub.campeoes`); nothing shows until someone wins one. #}
 {% if campeoes and campeoes.apelidos %}
 <section class="campeoes board" aria-labelledby="campeoes-tit">
-  <h2 class="lamp" id="campeoes-tit">Campeões dos torneios</h2>
+  <h2 class="lamp" id="campeoes-tit">{{ campeoes_titulo | default("Campeões dos torneios") }}</h2>
   <div class="campeoes-cols">
     <div>
       <h3>Por apelido</h3>
@@ -10,12 +10,12 @@
         {% for c in campeoes.apelidos %}<li><span class="anf">{{ c.apelido }}</span><span class="lamp">{{ c.titulos }} {{ "título" if c.titulos == 1 else "títulos" }}</span></li>{% endfor %}
       </ol>
     </div>
-    <div>
+    {% if campeoes.times %}<div>
       <h3>Por time</h3>
       <ol>
         {% for c in campeoes.times %}<li><span class="anf"><img src="/static/geral/escudos-16bit/{{ c.time }}.png" alt="" width="32" height="32">{{ c.nome }}</span><span class="lamp">{{ c.titulos }} {{ "título" if c.titulos == 1 else "títulos" }}</span></li>{% endfor %}
       </ol>
-    </div>
+    </div>{% endif %}
   </div>
 </section>
 {% endif %}

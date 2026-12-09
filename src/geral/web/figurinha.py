@@ -74,7 +74,7 @@ class AcaoVisto(_ComToken):
 
 
 class AcaoSimples(_ComToken):
-    tipo: Literal["trocar_loja", "pronto", "comecar", "revanche", "sair"]
+    tipo: Literal["trocar_loja", "pronto", "cancelar_pronto", "comecar", "revanche", "sair"]
 
 
 Acao = Annotated[
@@ -129,6 +129,17 @@ class Figurinha(Hub):
         if any(e is not None and e.carta not in cartas for e in time):
             return None  # a deck import dropped one of its cards: a bot plays instead
         return time
+
+    def _titulos(self, db: sqlite3.Connection) -> list[tuple]:
+        """The games won, by nickname only: rooms with two people or more (bots are no title)."""
+        return db.execute(
+            "WITH s AS (SELECT encerrada_em, dados, json_extract(dados, '$.jogadores['"
+            " || json_extract(dados, '$.campeao') || ']') AS campeao FROM figurinha_sumulas)"
+            " SELECT json_extract(campeao, '$.apelido'), NULL, NULL FROM s"
+            " WHERE json_extract(campeao, '$.bot') = 0 AND (SELECT count(*)"
+            " FROM json_each(dados, '$.jogadores') WHERE json_extract(value, '$.bot') = 0) >= 2"
+            " ORDER BY encerrada_em"
+        ).fetchall()
 
     def _nova_sala(self, sala_id: str, corpo: BaseModel, agora: datetime) -> Sala:
         assert isinstance(corpo, NovaSala)

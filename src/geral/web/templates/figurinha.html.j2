@@ -15,6 +15,7 @@
     {% include "_game_tabs.html.j2" %}
     <div class="game-title"><h1>Figurinha</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
     {% if not sala_id %}{% set jogo = "figurinha" %}{% include "_salas_abertas.html.j2" %}{% endif %}
+    {% include "_campeoes.html.j2" %}
     <script type="application/json" id="fg-clubes">{{ clubes | tojson }}</script>
     <script type="application/json" id="fg-times">{{ times | tojson }}</script>
     <div class="palco pr" id="palco" aria-live="polite">

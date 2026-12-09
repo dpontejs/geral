@@ -1,7 +1,7 @@
 // Figurinha: the page. Every screen is drawn from the server's `estado` (geral/games/figurinha/
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
-import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, fundeCom, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
+import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
@@ -171,11 +171,18 @@ function carta(c, opcoes = {}) {
 const eu_ = () => est.jogadores[est.voce];
 const nome = (i) => (i == null ? "Fantasma" : est.jogadores[i]?.apelido ?? "");
 const coracoes = (n) => `<b class="fg-vida">${"♥".repeat(Math.max(0, n))}</b><b class="fg-vida off">${"♥".repeat(Math.max(0, VIDAS - n))}</b>`;
-/** Lives on screen: during the round, the ones before it until my match is over (no spoiler). */
-const vidasDe = (j) => (est.fase === "partida" && !revelada() ? j.vidas_antes : j.vidas);
+/** A match's result may be on this page (figurinha-ui.js resultadoAberto). */
+const aberto = (r) => resultadoAberto(r, est.jogadores, { naTela: r === jogoNaTela(), revelada: revelada() });
+/** Lives on screen: during the round, the ones before it until that player's result may show. */
+function vidasDe(j) {
+  if (est.fase !== "partida") return j.vidas;
+  const i = est.jogadores.indexOf(j);
+  const r = est.resultados.find((x) => x.a === i || x.b === i);
+  return r && !aberto(r) ? j.vidas_antes : j.vidas;
+}
 
 function placar(extra = "") {
-  const moedas = est.fase === "loja" ? `<div class="fg-g"><span class="rot">MOEDAS</span><span class="fg-moedas">${"<i></i>".repeat(est.mesa.moedas)}${'<i class="off"></i>'.repeat(Math.max(0, 10 - est.mesa.moedas))}</span><span class="lamp">${est.mesa.moedas}</span></div>` : "";
+  const moedas = est.fase === "loja" && eu_().vidas > 0 ? `<div class="fg-g"><span class="rot">MOEDAS</span><span class="fg-moedas">${"<i></i>".repeat(est.mesa.moedas)}${'<i class="off"></i>'.repeat(Math.max(0, 10 - est.mesa.moedas))}</span><span class="lamp">${est.mesa.moedas}</span></div>` : "";
   return `<div class="fg-placar board">
     <div class="fg-g"><span class="rot">RODADA</span><span class="lamp">${est.rodada}/8</span></div>
     ${moedas}
@@ -255,7 +262,7 @@ function telaCriar() {
     eu = { jogador: r.json.jogador, token: r.json.token };
     gravar(SALA, eu);
     history.replaceState(null, "", `/jogos/figurinha/s/${SALA}`);
-    $("[data-salas-abertas]")?.remove();
+    document.querySelectorAll("[data-salas-abertas], .campeoes").forEach((el) => el.remove());
     conectar();
     desenhar();
   });
@@ -316,9 +323,9 @@ function vagaHtml(lugar, i, e, entrosada = false) {
   const quimica = entrosada && c ? `<span class="fg-quimica">+4</span>` : "";
   const rotulo = lugar === "time" && i === 0 ? "GOL" : "";
   // the selected card's own "sell" (a contextual action: where the eye already is)
-  const vender = marcada && c && eu_().vidas > 0 ? `<button type="button" class="fg-vender-aqui" data-acao="vender">VENDER · +${Math.floor(c.preco / 2)}</button>` : "";
+  const vender = marcada && c ? `<button type="button" class="fg-vender-aqui" data-acao="vender">VENDER · +${Math.floor(c.preco / 2)}</button>` : "";
   return `<div class="fg-slot"><button type="button" class="fg-vaga ${marcada ? "marcada" : ""} ${c ? "cheia" : ""} ${entrosada && c ? "entrosada" : ""} ${lugar === "time" && i === 0 ? "fg-gol" : ""}" data-vaga="${lugar},${i}" aria-pressed="${marcada}" aria-label="${c ? esc(nomeCurto(c.nome)) : "vaga livre"}${rotulo ? " no gol" : ""}">
-    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c, { estrelas: e.estrelas })}</span>` : '<span class="fg-vazia">VAGA</span>'}${quimica}</button>${vender}</div>`;
+    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c)}</span>` : '<span class="fg-vazia">VAGA</span>'}${quimica}</button>${vender}</div>`;
 }
 
 // ---- the first games' hints (figurinha-ui.js dicaDaLoja), kept as seen in this browser ----
@@ -340,8 +347,7 @@ function verDica(id) {
     // private mode: the hint may show again next time
   }
 }
-function dicaHtml(fora) {
-  if (fora) return null;
+function dicaHtml() {
   let dica = dicaDaLoja(est, dicasVistas());
   // a hint that showed and is no longer the one (done, or a more urgent one came): seen
   if (dicaMostrada && dica?.id !== dicaMostrada) {
@@ -355,24 +361,23 @@ function dicaHtml(fora) {
 
 function telaLoja() {
   const m = est.mesa;
-  const fora = eu_().vidas <= 0;
-  const dica = dicaHtml(fora);
+  if (eu_().vidas <= 0) return telaArquibancada();
+  const dica = dicaHtml();
   const oferta = m.loja
     .map((id, i) => {
       if (!id) return '<div class="fg-oferta fg-comprada"><span>COMPRADA</span></div>';
       const c = est.cartas[id];
       const entrosa = entrosaCom(m.time, est.cartas, id);
-      return `<div class="fg-oferta" ${fora ? "" : `data-arrasta-loja="${i}"`}>${entrosa ? `<span class="fg-entrosa">${entrosa}</span>` : ""}${carta(c, { funde: fundeCom(m, id) })}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${fora || m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
+      return `<div class="fg-oferta" data-arrasta-loja="${i}">${entrosa ? `<span class="fg-entrosa">${entrosa}</span>` : ""}${carta(c)}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
     })
     .join("");
   const entrosadas = vagasEntrosadas(m.time, est.cartas);
   const selosHtml = selos(m.time, est.cartas, CLUBES).map((s) => `<span class="fg-chip ${s.aceso ? "on" : ""}">${esc(s.texto)}</span>`).join("");
   palco.innerHTML = `${placar()}
-  ${fora ? '<p class="fg-fora">Você foi eliminado: na hora dos jogos, escolha qual assistir.</p>' : ""}
   <div class="fg-mesa">
     <section class="fg-painel fg-loja" data-solta="vender"><div class="fg-cabeca"><h2>PACOTINHO DA RODADA <small>arraste para o campo · preço pela força</small></h2>
-      <div class="fg-acoes" ${fora ? "hidden" : ""}><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
-        <button class="btn fg-pronto" type="button" data-acao="pronto" ${eu_().pronto ? "disabled" : ""}>${eu_().pronto ? "Esperando a sala" : "Pronto ▸"}</button></div></div>
+      <div class="fg-acoes"><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
+        ${eu_().pronto ? '<button class="btn fg-pronto" type="button" data-acao="cancelar_pronto">✕ Cancelar pronto</button>' : '<button class="btn fg-pronto" type="button" data-acao="pronto">Pronto ▸</button>'}</div></div>
       ${dica?.onde === "loja" ? dica.html : ""}
       <div class="fg-pacote">${oferta}</div>
       ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}</section>
@@ -385,6 +390,21 @@ function telaLoja() {
       <div class="fg-lateral">${barras(est.setores)}<div class="fg-chips">${selosHtml}</div></div></div></section>
     ${sala()}
   </div>`;
+}
+
+/** Out of the game, during the shop: the last round and who is still in it, until the next matches. */
+function telaArquibancada() {
+  const vivos = est.jogadores.map((j, i) => ({ ...j, i })).filter((j) => j.vidas > 0);
+  const times = vivos
+    .map((j) => {
+      const r = est.resultados.find((x) => x.a === j.i || x.b === j.i);
+      const time = (r?.times[r.a === j.i ? 0 : 1] ?? []).filter(Boolean);
+      return `<section class="fg-vivo"><h3>${esc(j.apelido)} <span class="v">${"♥".repeat(j.vidas)}</span></h3><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></section>`;
+    })
+    .join("");
+  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel"><h2>NA ARQUIBANCADA <small>quem segue no jogo está na loja; os próximos jogos abrem aqui</small></h2>
+      ${times}</div>
+    <div>${est.resultados.length ? `<div class="fg-painel fg-rodada"><h2>RODADA ${est.rodada - 1}</h2>${est.resultados.map((r) => linhaDoJogo(r, false, true)).join("")}</div>` : ""}${sala()}</div></div>`;
 }
 
 // ---- dragging: a shop card to a slot buys and lines it up, a slot to another swaps them, a slot
@@ -603,17 +623,18 @@ function mostrarFim(r) {
   $(".fg-apito", sobre).hidden = false;
 }
 
+/** A match of the round: its score, or "em jogo" while the result may not show. */
+function linhaDoJogo(r, destaque, mostra) {
+  const classe = `fg-jogo ${destaque ? "meu" : ""}`;
+  if (!mostra) return `<div class="${classe}"><span>${esc(nome(r.a))}</span><span class="pl">em jogo</span><span class="d">${esc(nome(r.b))}</span></div>`;
+  const [ga, gb] = r.placar;
+  return `<div class="${classe}"><span class="${r.vencedor === 0 ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${r.vencedor === 1 ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
+}
+
 function telaPartida() {
   const meu = meuJogo();
   const naTela = jogoNaTela();
-  const outros = est.resultados.filter((r) => r !== naTela);
-  const aberto = revelada();
-  const linha = (r) => {
-    if (r === naTela && !aberto) return `<div class="fg-jogo meu"><span>${esc(nome(r.a))}</span><span class="pl">em jogo</span><span class="d">${esc(nome(r.b))}</span></div>`;
-    const [ga, gb] = r.placar;
-    const venceu = (lado) => r.vencedor === lado;
-    return `<div class="fg-jogo ${r === naTela ? "meu" : ""}"><span class="${venceu(0) ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${venceu(1) ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
-  };
+  const linha = (r) => linhaDoJogo(r, r === naTela, aberto(r));
   // who is out of the round picks which match to watch
   const escolha =
     !meu && est.resultados.length > 1
@@ -632,7 +653,7 @@ function telaPartida() {
       <div class="fg-tl">${marcas.join("")}</div>
       <button type="button" class="fg-pular" data-acao="pular_lance">PULAR ▸▸</button>
       <div class="fg-apito" role="status" hidden></div></div>
-      ${aberto && naTela.lances.length > decisivos.length ? `<p class="fine fg-resto">+${naTela.lances.length - decisivos.length} lances sem gol</p>` : ""}`;
+      ${aberto(naTela) && naTela.lances.length > decisivos.length ? `<p class="fine fg-resto">+${naTela.lances.length - decisivos.length} lances sem gol</p>` : ""}`;
   } else if (naTela) {
     // the mockup's 3–4 moments: goals first, then abilities and the post, in minute order
     const decisivos = decisivosDe(naTela);
@@ -648,13 +669,13 @@ function telaPartida() {
   }
   const vidas = est.jogadores
     .map((j) => {
-      const perdeu = aberto && j.vidas_antes > j.vidas;
+      const perdeu = j.vidas_antes > vidasDe(j);
       return `<li>${esc(j.apelido)}<span><span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span>${perdeu ? '<span class="menos">−1</span>' : ""}</span></li>`;
     })
     .join("");
   const setores = naTela?.setores ? `<h2>SETOR A SETOR <small>${esc(nome(naTela.a))} · ${esc(nome(naTela.b))}</small></h2>${barras(naTela.setores[0], naTela.setores[1])}` : "";
   palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel">${jogo}</div>
-    <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${naTela ? linha(naTela) : ""}${outros.map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul>${setores}</div></div>`;
+    <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${[naTela, ...est.resultados.filter((r) => r !== naTela)].filter(Boolean).map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul>${setores}</div></div>`;
   if (em3d) montarCena($("#fg-cena-slot"), naTela, lances);
   else if (meu) avisarVisto(LEITURA_LISTA_MS);
 }
@@ -672,13 +693,28 @@ function telaFim() {
     <div class="ticket fg-fim">
       <h2>${campeao ? `${esc(campeao.apelido)} levou a sala` : "Fim de jogo"}</h2>
       <p class="fg-lugar">${est.campeao === est.voce ? "Você é o campeão!" : `Você ficou em ${lugar}º lugar.`}</p>
-      ${time.length ? `<div class="fg-album"><span class="rot">O TIME CAMPEÃO</span><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta], { estrelas: e.estrelas })}</span>`).join("")}</div></div>` : ""}
+      ${time.length ? `<div class="fg-album"><span class="rot">O TIME CAMPEÃO</span><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></div>` : ""}
       <ol class="fg-podio">${ordem.slice(0, 3).map((j, k) => `<li class="p${k + 1}"><b>${medalha[k]}</b><span>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""}</span><small>${j.vidas} ${j.vidas === 1 ? "vida" : "vidas"} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</small></li>`).join("")}</ol>
       ${ordem.length > 3 ? `<ol class="fg-lista" start="4">${ordem.slice(3).map((j) => `<li>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</li>`).join("")}</ol>` : ""}
-      <div class="acoes">${est.voce === est.anfitriao ? '<button class="btn lamp-btn" type="button" data-acao="revanche">Revanche</button>' : `<p>Esperando ${esc(nome(est.anfitriao))} pedir revanche.</p>`}
+      ${vitorias()}
+      ${revanche()}
+      <div class="acoes">
         ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<button class="btn secondary" type="button" data-acao="sair">Nova sala</button></div></div></div>`;
   if (festa) montarFesta($("#fg-cena-slot"), campeao);
   else largarCena(); // the last round's scene stops (no champion: the room was closed)
+}
+/** The games each one won in this room, over the rematches. */
+function vitorias() {
+  const lista = est.jogadores.filter((j) => !j.saiu || j.vitorias).sort((a, b) => b.vitorias - a.vitorias);
+  return `<div class="fg-vitorias"><span class="rot">VITÓRIAS NA SALA</span><ol>${lista.map((j) => `<li><span>${esc(j.apelido)}</span><b>${j.vitorias}</b></li>`).join("")}</ol></div>`;
+}
+/** The rematch: each one asks for it, and it starts once everyone still here did (sala.py). */
+function revanche() {
+  const gente = est.jogadores.filter((j) => !j.bot && !j.saiu);
+  const faltam = gente.filter((j) => !j.topou).map((j) => j.apelido);
+  if (gente.length < 2 && !est.jogadores.some((j) => j.bot)) return '<p class="fg-revanche">Todo mundo saiu. Crie outra sala para jogar de novo.</p>';
+  const quem = gente.length > 1 && faltam.length < gente.length ? `<p>Toparam ${gente.length - faltam.length} de ${gente.length}. Falta ${esc(faltam.join(", "))}.</p>` : "";
+  return `<div class="fg-revanche" role="status">${eu_().topou ? "" : '<button class="btn lamp-btn" type="button" data-acao="revanche">Revanche</button>'}${quem}${aviso ? `<p class="pr-erro">${esc(aviso)}</p>` : ""}</div>`;
 }
 function montarFesta(slot, campeao) {
   const chave = `fim:${SALA}:${est.partida}`;

@@ -43,19 +43,14 @@ def test_carta_escapa_o_nome():
 
 
 def test_carta_lenda_tem_tarja_e_habilidade():
-    html = rodar("ui.cartaHtml(cartas.zico, { estrelas: 2 })")
-    assert "LENDA" in html and "Falta do Zico" in html
-    assert ">99<" in html  # 95 + 8 for the second star, capped like forca_do_time.py
-    assert ">78<" in rodar("ui.cartaHtml(cartas.aMEI0, { estrelas: 2 })")  # 70 + 8
+    html = rodar("ui.cartaHtml(cartas.zico)")
+    assert "LENDA" in html and "Falta do Zico" in html and ">95<" in html
+    assert "★" not in html  # no repeated stickers, no stars (dev, 2026-12-09)
 
 
 def test_carta_com_a_cor_do_clube():
     assert 'style="--cor:#B3121B"' in rodar('ui.cartaHtml(cartas.aMEI0, { cor: "#B3121B" })')
     assert "--cor" not in rodar('ui.cartaHtml(cartas.aMEI0, { cor: "red;}" })')  # only #hex
-
-
-def test_carta_com_selo_de_fusao():
-    assert "2/3 → ★2" in rodar('ui.cartaHtml(cartas.aMEI0, { funde: "2/3 → ★2" })')
 
 
 def lance(**kw) -> dict:
@@ -98,15 +93,6 @@ def test_selos_batem_com_o_entrosamento_do_python():
             "texto": f"LENDAS {bolas}" + (" +4" if lendas >= 3 else ""),
             "aceso": lendas >= 3,
         } in selos
-
-
-def test_funde_com_duas_iguais():
-    mesa = {"time": [{"carta": "zico", "estrelas": 1}, None, None, None, None]}
-    mesa["banco"] = [{"carta": "zico", "estrelas": 1}, None, None]
-    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "zico")') == "2/3 → ★2"
-    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "aMEI0")') == ""
-    mesa["time"][1] = mesa["time"][2] = {"carta": "zico", "estrelas": 2}
-    assert rodar(f'ui.fundeCom({json.dumps(mesa)}, "zico")') == "2/3 → ★3"
 
 
 def test_depois_da_queda():
@@ -244,18 +230,36 @@ def test_dica_do_goleiro_quando_a_area_esta_vazia():
     )
 
 
-def test_dica_de_fusao_e_de_entrosamento_quando_aparecem():
-    funde = _mesa(time=("aGOL0", "aMEI0"), banco=("aMEI0",), loja=("aMEI0", None, None, None, None))
-    assert _dica(funde, vistas=["arrastar"])["id"] == "fusao"
+def test_dica_de_entrosamento_quando_aparece():
     entrosa = _mesa(time=("aGOL0", "aZAG0"), loja=("aATA0", None, None, None, None))
-    assert _dica(entrosa, vistas=["arrastar", "fusao"])["id"] == "entrosa"
+    assert _dica(entrosa, vistas=["arrastar"])["id"] == "entrosa"
 
 
 def test_dica_do_pronto_com_o_time_montado():
     cheio = _mesa(time=("aGOL0", "bZAG0", "bMEI0", None, None), loja=(None,) * 5)
-    assert _dica(cheio, vistas=["arrastar", "goleiro", "fusao", "entrosa"])["id"] == "pronto"
+    assert _dica(cheio, vistas=["arrastar", "goleiro", "entrosa"])["id"] == "pronto"
 
 
 def test_dica_vista_nao_volta():
-    todas = ["arrastar", "goleiro", "fusao", "entrosa", "pronto"]
+    todas = ["arrastar", "goleiro", "entrosa", "pronto"]
     assert _dica(_mesa(), vistas=todas) is None
+
+
+def _aberto(r: dict, viu: list[bool], revelada: bool, na_tela: bool = False) -> bool:
+    jogadores = json.dumps([{"viu": v} for v in viu])
+    ctx = f"{{ naTela: {json.dumps(na_tela)}, revelada: {json.dumps(revelada)} }}"
+    return rodar(f"ui.resultadoAberto({json.dumps(r)}, {jogadores}, {ctx})")
+
+
+def test_resultado_dos_outros_so_quando_eles_terminam_de_ver():
+    outro = {"a": 1, "b": 2}
+    assert not _aberto(outro, [True, True, False], revelada=True)  # 2 is still watching
+    assert _aberto(outro, [True, True, True], revelada=True)
+    assert not _aberto(outro, [False, True, True], revelada=False)  # my own match first
+    assert _aberto({"a": 1, "b": None}, [True, True], revelada=True)  # a ghost sees nothing
+
+
+def test_resultado_do_jogo_na_tela_abre_com_a_cena():
+    meu = {"a": 0, "b": 1}
+    assert _aberto(meu, [False, False], revelada=True, na_tela=True)
+    assert not _aberto(meu, [True, True], revelada=False, na_tela=True)
