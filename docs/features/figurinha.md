@@ -61,6 +61,9 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 - A loja é o pacotinho da rodada (abrir o pacote revela as 5).
 - Visual decidido por mockups com o dev na fatia 4: carta "A · álbum antigo", loja e resultado
   aprovados em 2026-12-04 (`~/geral-figurinha-fotos/mockup`).
+- Padronização (dev, 2026-12-09): placar, botões, convite e tarja iguais aos dos outros jogos; painéis
+  da mesa em preto, convite e fim em papel; campo deitado no computador e em pé no celular; a tela cheia
+  leva a grade toda. Na classificação final, quem cai mais tarde fica na frente.
 - Lances em 3D (dev, 2026-12-04): cena própria sobre `palco-3d.js`, com os 5 de cada lado em campo
   (opção B, para servir a outros jogos), movimento descrito por um **roteiro de dados** (quadros-chave
   por jogador e eventos da bola, calculado no navegador a partir do lance e da semente da sala),

@@ -73,6 +73,7 @@ class _Jogador:
     vidas: int = VIDAS
     vidas_antes: int = VIDAS  # before this round's results: the page shows these until the end
     visto: int = 0  # the last round whose match this person saw to the end
+    caiu: int = 0  # the round they were eliminated in
     saldo: int = 0
     pronto: bool = False
     topou: bool = False  # asked for the rematch, at the end
@@ -357,6 +358,7 @@ class Sala:
         for k in self._jogadores:
             k.mesa = nova_mesa()
             k.saldo = 0
+            k.caiu = 0
             k.visto = 0  # the new game's round 1 is not the old one's
             # who left stays out, and who closed the tab without asking for it only watches
             k.vidas = VIDAS if k.bot or (k.topou and k.token in self._tokens) else 0
@@ -481,6 +483,8 @@ class Sala:
             aplicar([j.vidas for j in self._jogadores], jogos, partidas),
             strict=True,
         ):
+            if j.vidas > 0 and vidas == 0:
+                j.caiu = self._rodada
             j.vidas = vidas
         self._anterior = {a: b for a, b in jogos if b is not None} | {
             b: a for a, b in jogos if b is not None
@@ -568,7 +572,7 @@ class Sala:
     def _colocacao(self) -> list[int]:
         ordem = sorted(
             self._jogadores,
-            key=lambda j: (j.id != self._campeao, -j.vidas, -j.saldo, j.id),
+            key=lambda j: (j.id != self._campeao, -j.vidas, -j.caiu, -j.saldo, j.id),
         )
         lugar = {j.id: n + 1 for n, j in enumerate(ordem)}
         return [lugar[j.id] for j in self._jogadores]
@@ -615,6 +619,7 @@ class Sala:
         ids = {c for c in eu.mesa.loja if c} | {e.carta for e in eu.mesa.time + eu.mesa.banco if e}
         for r in self._resultados:
             ids |= {e["carta"] for t in r["times"] for e in t if e}
+        colocacao = self._colocacao()
         campeao = None
         if self._fase == "fim" and self._campeao is not None:
             campeao = self._jogadores[self._campeao].mesa.time
@@ -643,6 +648,7 @@ class Sala:
                     "viu": self._viu(j, agora),
                     "topou": j.topou,
                     "vitorias": j.vitorias,
+                    "colocacao": colocacao[j.id],
                     "camisa": j.camisa,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and (j.token not in self._tokens or self._ausente(j, agora)),

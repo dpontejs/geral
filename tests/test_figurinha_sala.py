@@ -731,3 +731,23 @@ def test_eliminado_ve_a_ultima_rodada_durante_a_loja():
     assert s.foto(2, agora)["fase"] == "loja"
     assert len(s.foto(2, agora)["resultados"]) == 2
     assert s.foto(0, agora)["resultados"] == []
+
+
+def test_quem_cai_depois_fica_na_frente():
+    s, _, _ = com(4)
+    comecar(s)
+    for j in s._jogadores:
+        j.vidas = 1
+    s.avancar(T0 + PRAZO_LOJA)
+    primeiros = {i for i, j in enumerate(s._jogadores) if j.vidas == 0}
+    assert len(primeiros) == 2
+    for i in primeiros:
+        s._jogadores[i].saldo = 50  # goal difference does not beat lasting longer
+    agora = T0
+    while s.foto(0, agora)["fase"] != "fim":
+        agora += timedelta(minutes=5)
+        s.avancar(agora)
+    foto = s.foto(0, agora)
+    lugares = [j["colocacao"] for j in foto["jogadores"]]
+    assert lugares[foto["campeao"]] == 1
+    assert {lugares[i] for i in primeiros} == {3, 4}

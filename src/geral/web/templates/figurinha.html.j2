@@ -18,9 +18,9 @@
     {% include "_campeoes.html.j2" %}
     <script type="application/json" id="fg-clubes">{{ clubes | tojson }}</script>
     <script type="application/json" id="fg-times">{{ times | tojson }}</script>
-    <div class="palco pr" id="palco" aria-live="polite">
+    <div id="fg-tela"><div class="palco pr" id="palco" aria-live="polite">
       <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Figurinha é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
-    </div>
+    </div></div>
     <p class="credit pr"><span id="fg-tipo-sala"></span></p>
     {% set rules_key = "figurinha" %}{% set rules_extra = "_figurinha_guia.html.j2" %}{% include "_regras.html.j2" %}
   </div>

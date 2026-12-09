@@ -13,12 +13,14 @@ let SALA = raiz.dataset.sala;
 const PUBLICA = !!raiz.dataset.publica;
 const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
 const palco = document.getElementById("palco");
+const telaToda = document.getElementById("fg-tela"); // what goes fullscreen: outlives the redraws, and holds the chat
 const CLUBES = JSON.parse(document.getElementById("fg-clubes").textContent);
 const TIMES = JSON.parse(document.getElementById("fg-times").textContent); // the club selection
 const TIME = Object.fromEntries(TIMES.map((t) => [t.slug, t]));
 const $ = (s, el = document) => el.querySelector(s);
 const NUMERO = { GOL: 1, ZAG: 4, LAT: 2, MEI: 8, ATA: 9 }; // the portrait's shirt number by position
 const VIDAS = 3; // torneio.py VIDAS
+const MAX_JOGADORES = 8; // sala.py MAX_JOGADORES
 const ERROS = {
   "sem moedas": "Sem moedas para isso.",
   "sem vaga: venda uma figurinha antes": "Sem vaga: venda uma figurinha antes.",
@@ -29,6 +31,9 @@ const ERROS = {
   "nickname not allowed": "Esse apelido não vale.",
   "the game already started": "Essa sala já começou. Crie outra!",
   "room is full": "A sala está cheia.",
+  "room not found": "Essa sala já fechou. Crie outra!",
+  "too many rooms, try later": "Muitas salas criadas daqui agora. Tente de novo daqui a pouco.",
+  "offline": "Sem conexão. Tente de novo.",
 };
 
 // ---- who I am in this room (the token survives a reload) ---------------------------------------
@@ -64,7 +69,7 @@ async function postar(caminho, corpo) {
     const json = r.status === 204 ? null : await r.json().catch(() => null);
     return { ok: r.ok, status: r.status, json };
   } catch {
-    return { ok: false, status: 0, json: { erro: "Sem conexão. Tente de novo." } };
+    return { ok: false, status: 0, json: { erro: "offline" } };
   }
 }
 let aviso = "";
@@ -183,18 +188,25 @@ function vidasDe(j) {
 
 function placar(extra = "") {
   const moedas = est.fase === "loja" && eu_().vidas > 0 ? `<div class="fg-g"><span class="rot">MOEDAS</span><span class="fg-moedas">${"<i></i>".repeat(est.mesa.moedas)}${'<i class="off"></i>'.repeat(Math.max(0, 10 - est.mesa.moedas))}</span><span class="lamp">${est.mesa.moedas}</span></div>` : "";
-  return `<div class="fg-placar board">
+  return `<div class="fg-placar placar board">
     <div class="fg-g"><span class="rot">RODADA</span><span class="lamp">${est.rodada}/8</span></div>
     ${moedas}
     <div class="fg-g"><span class="rot">VIDAS</span>${coracoes(vidasDe(eu_()))}</div>
     ${extra}
     ${est.fase === "loja" ? `<div class="fg-g fg-dir"><span class="rot">LOJA FECHA EM</span><span class="lamp" id="fg-relogio">${relogio()}</span></div>` : ""}
+    ${botaoTela(est.fase === "loja" ? "" : "fg-dir")}
   </div>`;
+}
+/** The whole table in fullscreen (none on the iPhone, whose Safari refuses it). */
+function botaoTela(classe = "") {
+  if (!document.fullscreenEnabled) return "";
+  const rotulo = document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia";
+  return `<button class="btn fg-p fg-cheia ${classe}" type="button" data-acao="tela_cheia" aria-label="${rotulo}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M1.5 6V1.5H6M10 1.5h4.5V6M14.5 10v4.5H10M6 14.5H1.5V10"/></svg><span>${rotulo}</span></button>`;
 }
 
 function sala() {
-  return `<div class="fg-painel fg-sala"><h2>A SALA <button class="fg-chip fg-sair" type="button" data-acao="sair">SAIR</button></h2><ul>${est.jogadores
-    .map((j, i) => `<li class="${i === est.voce ? "eu" : ""} ${vidasDe(j) <= 0 ? "fora" : ""}">${esc(j.apelido)}${i === est.voce ? " (você)" : ""}${j.bot ? " · bot" : ""}${j.saiu ? " · saiu" : ""}${vidasDe(j) <= 0 ? " · eliminado" : est.fase === "loja" && j.pronto && !j.bot ? ' <span class="ok">PRONTO</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span></li>`)
+  return `<div class="ticket fg-painel"><div class="fg-cabeca"><h2>A sala</h2><div class="fg-acoes"><button class="btn secondary fg-p" type="button" data-acao="sair">Sair</button></div></div><ul class="fg-linhas">${est.jogadores
+    .map((j, i) => `<li class="${i === est.voce ? "eu" : ""} ${vidasDe(j) <= 0 ? "fora" : ""}"><span>${esc(j.apelido)}${i === est.voce ? " (você)" : ""}${j.bot ? " · bot" : ""}${j.saiu ? " · saiu" : ""}${vidasDe(j) <= 0 ? " · eliminado" : ""}</span>${vidasDe(j) > 0 && est.fase === "loja" && j.pronto && !j.bot ? '<span class="fg-tag">Pronto</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span></li>`)
     .join("")}</ul></div>`;
 }
 
@@ -270,7 +282,7 @@ function telaCriar() {
 
 function mostrarErro(form, r) {
   const p = $(".pr-erro", form);
-  p.textContent = ERROS[r.json?.erro] ?? r.json?.erro ?? "Não deu certo. Tente de novo.";
+  p.textContent = ERROS[r.json?.erro] ?? "Não deu certo. Tente de novo.";
   p.hidden = false;
 }
 
@@ -299,15 +311,14 @@ function telaEspera() {
   const presentes = est.jogadores.filter((j) => !j.saiu).length;
   const anfitriao = est.voce === est.anfitriao;
   palco.innerHTML = `<div class="espera">
-    <div class="ticket"><h2>Chame a turma</h2><p>Mande o link ou o código: até 8 pessoas.</p>
-      <div class="link"><input readonly value="${esc(link)}" aria-label="Link da sala"></div>
-      <p class="fg-codigo">Código <b>${esc(SALA.toUpperCase())}</b></p>
-      <div class="acoes"><button class="btn secondary" type="button" data-copiar="${esc(link)}">Copiar link</button>
-      <a class="btn secondary" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a></div></div>
-    <div class="ticket"><h2>Na sala (${presentes}/8)</h2><ul class="fg-lista">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li>${esc(j.apelido)}${i === est.anfitriao ? " · anfitrião" : ""}${i === est.voce ? " (você)" : ""}</li>`)).join("")}</ul>
+    <div class="ticket"><h2>Chame a turma</h2><p>Mande o link no grupo, ou passe o código da sala: cabem até ${MAX_JOGADORES}, e quem chega entra direto.</p>
+      <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
+      <div class="link"><code>${esc(link)}</code><button class="btn" type="button" data-copiar="${esc(link)}">Copiar</button></div>
+      <div class="acoes"><a class="btn secondary" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a></div></div>
+    <div class="ticket"><h2>Na sala (${presentes}/${MAX_JOGADORES})</h2><ul class="vagas">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li class="jog${i === est.voce ? " voce" : ""}"><span class="nome">${esc(j.apelido)}${i === est.voce ? " <i>você</i>" : ""}</span><span class="st">${i === est.anfitriao ? '<span class="selo">anfitrião</span>' : esc(TIME[j.camisa]?.nome ?? "na sala")}</span></li>`)).join("")}${"<li class='vazia'>vaga</li>".repeat(Math.max(0, MAX_JOGADORES - presentes))}</ul>
       ${anfitriao ? `<button class="btn lamp-btn" type="button" data-acao="comecar" ${presentes < 2 ? "disabled" : ""}>Começar</button>${presentes < 2 ? '<p class="fine">Precisa de pelo menos 2.</p>' : ""}` : `<p>Esperando ${esc(nome(est.anfitriao))} começar.</p>`}
       ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}
-      <button class="btn secondary fg-sair" type="button" data-acao="sair">Sair da sala</button></div></div>`;
+      <button class="btn secondary" type="button" data-acao="sair">Sair da sala</button></div></div>`;
 }
 
 const igual = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
@@ -320,12 +331,12 @@ function lerVaga(el) {
 function vagaHtml(lugar, i, e, entrosada = false) {
   const marcada = igual(sel, [lugar, i]);
   const c = e && est.cartas[e.carta];
-  const quimica = entrosada && c ? `<span class="fg-quimica">+4</span>` : "";
+  const quimica = entrosada && c ? `<span class="fg-tag q fg-quimica">+4</span>` : "";
   const rotulo = lugar === "time" && i === 0 ? "GOL" : "";
   // the selected card's own "sell" (a contextual action: where the eye already is)
-  const vender = marcada && c ? `<button type="button" class="fg-vender-aqui" data-acao="vender">VENDER · +${Math.floor(c.preco / 2)}</button>` : "";
+  const vender = marcada && c ? `<button type="button" class="btn fg-vender-aqui" data-acao="vender">Vender · +${Math.floor(c.preco / 2)}</button>` : "";
   return `<div class="fg-slot"><button type="button" class="fg-vaga ${marcada ? "marcada" : ""} ${c ? "cheia" : ""} ${entrosada && c ? "entrosada" : ""} ${lugar === "time" && i === 0 ? "fg-gol" : ""}" data-vaga="${lugar},${i}" aria-pressed="${marcada}" aria-label="${c ? esc(nomeCurto(c.nome)) : "vaga livre"}${rotulo ? " no gol" : ""}">
-    ${rotulo ? `<span class="fg-rot">${rotulo}</span>` : ""}${c ? `<span class="fg-mini">${carta(c)}</span>` : '<span class="fg-vazia">VAGA</span>'}${quimica}</button>${vender}</div>`;
+    ${c ? `<span class="fg-mini">${carta(c)}</span>` : `<span class="fg-vazia">${rotulo || "VAGA"}</span>`}${quimica}</button>${vender}</div>`;
 }
 
 // ---- the first games' hints (figurinha-ui.js dicaDaLoja), kept as seen in this browser ----
@@ -356,7 +367,7 @@ function dicaHtml() {
   }
   dicaMostrada = dica?.id ?? null;
   if (!dica) return null;
-  return { onde: dica.onde, html: `<div class="fg-dica" role="status"><b>DICA</b><span>${esc(dica.texto)}</span><button type="button" data-acao="dica_ok" data-dica="${dica.id}">Entendi</button></div>` };
+  return { onde: dica.onde, html: `<div class="fg-dica" role="status"><span>${esc(dica.texto)}</span><button class="btn fg-p" type="button" data-acao="dica_ok" data-dica="${dica.id}">Entendi</button></div>` };
 }
 
 function telaLoja() {
@@ -368,28 +379,33 @@ function telaLoja() {
       if (!id) return '<div class="fg-oferta fg-comprada"><span>COMPRADA</span></div>';
       const c = est.cartas[id];
       const entrosa = entrosaCom(m.time, est.cartas, id);
-      return `<div class="fg-oferta" data-arrasta-loja="${i}">${entrosa ? `<span class="fg-entrosa">${entrosa}</span>` : ""}${carta(c)}<button class="btn lamp-btn fg-comprar" type="button" data-comprar="${i}" ${m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
+      return `<div class="fg-oferta" data-arrasta-loja="${i}">${entrosa ? `<span class="fg-tag q">${entrosa}</span>` : ""}${carta(c)}<button class="btn fg-p fg-comprar" type="button" data-comprar="${i}" ${m.moedas < c.preco ? "disabled" : ""}>Comprar · ${c.preco}</button></div>`;
     })
     .join("");
   const entrosadas = vagasEntrosadas(m.time, est.cartas);
-  const selosHtml = selos(m.time, est.cartas, CLUBES).map((s) => `<span class="fg-chip ${s.aceso ? "on" : ""}">${esc(s.texto)}</span>`).join("");
+  const selosHtml = selos(m.time, est.cartas, CLUBES).map((s) => `<span class="fg-tag ${s.aceso ? "q" : "vazada"}">${esc(s.texto)}</span>`).join("");
   palco.innerHTML = `${placar()}
   <div class="fg-mesa">
-    <section class="fg-painel fg-loja" data-solta="vender"><div class="fg-cabeca"><h2>PACOTINHO DA RODADA <small>arraste para o campo · preço pela força</small></h2>
-      <div class="fg-acoes"><button class="btn secondary" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>↻ Novo pacotinho · 1</button>
-        ${eu_().pronto ? '<button class="btn fg-pronto" type="button" data-acao="cancelar_pronto">✕ Cancelar pronto</button>' : '<button class="btn fg-pronto" type="button" data-acao="pronto">Pronto ▸</button>'}</div></div>
+    <section class="ticket fg-painel fg-loja" data-solta="vender"><div class="fg-cabeca"><h2>Pacotinho</h2><span class="fg-nota">Arraste para o campo ou toque em Comprar.</span>
+      <div class="fg-acoes"><button class="btn secondary fg-p" type="button" data-acao="trocar_loja" ${m.moedas < 1 ? "disabled" : ""}>Trocar · 1</button>
+        ${eu_().pronto ? '<button class="btn secondary fg-p" type="button" data-acao="cancelar_pronto">Cancelar pronto</button>' : '<button class="btn lamp-btn fg-p" type="button" data-acao="pronto">Pronto</button>'}</div></div>
       ${dica?.onde === "loja" ? dica.html : ""}
       <div class="fg-pacote">${oferta}</div>
-      ${aviso ? `<p class="fg-aviso" role="alert">${esc(aviso)}</p>` : ""}</section>
-    <section class="fg-painel fg-seu-time"><h2>SEU TIME <small>arraste ou toque na figurinha e depois na vaga · para vender, toque nela ou arraste ao pacotinho</small></h2>
+      ${aviso ? `<p class="pr-erro fg-aviso" role="alert">${esc(aviso)}</p>` : ""}</section>
+    <div class="fg-lado">${sala()}</div>
+    <section class="ticket fg-painel fg-seu-time"><div class="fg-cabeca"><h2>Seu time</h2><span class="fg-nota">${notaDoTime()}</span><div class="fg-selos">${selosHtml}</div></div>
       ${dica?.onde === "time" ? dica.html : ""}
-      <div class="fg-time"><div class="fg-campo"><div class="fg-meio"></div><div class="fg-area"></div>
-        <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i], entrosadas.includes(i))).join("")}</div>
-        <div class="fg-goleiro">${vagaHtml("time", 0, m.time[0], entrosadas.includes(0))}</div></div>
-      <div class="fg-banco"><span class="rot">BANCO</span>${[0, 1, 2].map((i) => vagaHtml("banco", i, m.banco[i])).join("")}</div>
-      <div class="fg-lateral">${barras(est.setores)}<div class="fg-chips">${selosHtml}</div></div></div></section>
-    ${sala()}
+      ${barras(est.setores)}
+      <div class="fg-time"><div class="fg-campo">${vagaHtml("time", 0, m.time[0], entrosadas.includes(0))}
+        <div class="fg-linha">${[1, 2, 3, 4].map((i) => vagaHtml("time", i, m.time[i], entrosadas.includes(i))).join("")}</div></div>
+      <div class="fg-banco"><span class="rot">Banco</span>${[0, 1, 2].map((i) => vagaHtml("banco", i, m.banco[i])).join("")}</div></div></section>
   </div>`;
+}
+/** What to do with the slots, or the ability of the one picked (the small sticker has no room for it). */
+function notaDoTime() {
+  const c = sel && naMesa(sel) && est.cartas[naMesa(sel).carta];
+  if (!c) return "Toque na figurinha para trocar de vaga ou vender.";
+  return `${esc(nomeCurto(c.nome))}: ${c.habilidade ? esc(c.habilidade.texto) : "toque na vaga para onde vai."}`;
 }
 
 /** Out of the game, during the shop: the last round and who is still in it, until the next matches. */
@@ -402,9 +418,9 @@ function telaArquibancada() {
       return `<section class="fg-vivo"><h3>${esc(j.apelido)} <span class="v">${"♥".repeat(j.vidas)}</span></h3><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></section>`;
     })
     .join("");
-  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel"><h2>NA ARQUIBANCADA <small>quem segue no jogo está na loja; os próximos jogos abrem aqui</small></h2>
+  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="ticket fg-painel"><h2>Na arquibancada</h2><p class="fg-nota">Você foi eliminado. Quem segue no jogo está na loja, e os próximos jogos abrem aqui sozinhos.</p>
       ${times}</div>
-    <div>${est.resultados.length ? `<div class="fg-painel fg-rodada"><h2>RODADA ${est.rodada - 1}</h2>${est.resultados.map((r) => linhaDoJogo(r, false, true)).join("")}</div>` : ""}${sala()}</div></div>`;
+    <div class="fg-lado">${est.resultados.length ? `<div class="ticket fg-painel"><h2>Rodada ${est.rodada - 1}</h2>${est.resultados.map((r) => linhaDoJogo(r, false, true)).join("")}</div>` : ""}${sala()}</div></div>`;
 }
 
 // ---- dragging: a shop card to a slot buys and lines it up, a slot to another swaps them, a slot
@@ -437,13 +453,12 @@ window.addEventListener("pointermove", (ev) => {
     if (Math.hypot(ev.clientX - arrasto.x0, ev.clientY - arrasto.y0) < 8) return;
     const r = arrasto.el.getBoundingClientRect();
     const f = document.createElement("div");
-    f.className = "fg-fantasma";
+    f.className = `fg-fantasma ${arrasto.tipo === "vaga" ? "fg-mini" : ""}`;
     f.style.width = `${r.width}px`;
     f.style.height = `${r.height}px`;
     const copia = arrasto.el.cloneNode(true);
-    copia.style.transform = `scale(${r.width / 150})`;
     f.append(copia);
-    raiz.append(f);
+    telaToda.append(f);
     arrasto.fantasma = f;
     arrasto.dx = arrasto.x0 - r.left;
     arrasto.dy = arrasto.y0 - r.top;
@@ -507,12 +522,9 @@ function barras(meu, deles = null) {
     const v = s[k];
     const q = s.entrosamento?.[k] ?? 0;
     const pct = (x) => Math.min(100, (100 * x) / max);
-    return `<span class="fg-barra"><i style="width:${pct(v - q)}%"></i>${q ? `<i class="q" style="width:${Math.min(pct(q), 100 - pct(v - q))}%"></i>` : ""}</span><b class="lamp">${Math.round(v)}</b>`;
+    return `<span class="fg-barra"><i style="width:${pct(v - q)}%"></i>${q ? `<i class="q" style="width:${Math.min(pct(q), 100 - pct(v - q))}%"></i>` : ""}</span><b>${Math.round(v)}</b>`;
   };
-  const temQuimica = [meu, deles].some((s) => s && Object.values(s.entrosamento ?? {}).some(Boolean));
-  return `<div class="fg-setores ${deles ? "dois" : ""}">${SETORES.map(([k, rot, max]) => `<div class="${meu[k] ? "" : "zero"}"><span class="rot">${rot}</span>${barra(meu, k, max)}${deles ? barra(deles, k, max) : ""}</div>`).join("")}
-    ${temQuimica ? '<p class="fine"><span class="fg-q-legenda"></span> vem do entrosamento</p>' : ""}
-    <p class="fine">GOL segura os chutes · MEI decide quem ataca · ATA contra DEF decide o gol</p></div>`;
+  return `<div class="fg-setores ${deles ? "dois" : ""}">${SETORES.map(([k, rot, max]) => `<div class="${meu[k] ? "" : "zero"}"><span class="rot">${rot}</span>${barra(meu, k, max)}${deles ? barra(deles, k, max) : ""}</div>`).join("")}</div>`;
 }
 function largarCena() {
   cena3d?.api.destruir();
@@ -589,7 +601,7 @@ function mostrarLance(r, l, i, n) {
   const hab = l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
   const titulo = l.disputa ? `${esc(c ? nomeCurto(c.nome) : "")}, cobrança ${Math.floor(l.k / 2) + 1}` : `${esc(c ? nomeCurto(c.nome) : "")}${c ? ", " : ""}${l.minuto}'`;
   const texto = l.disputa ? `Pênalti para ${nome(l.time === 0 ? r.a : r.b)}.` : oQue(narracao(l, est.cartas));
-  $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${titulo}</b><span>${esc(texto)}</span>${hab ? `<span class="fg-hab-lance">★ ${esc(hab)}</span>` : ""}</div>`;
+  $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${titulo}</b><span>${esc(texto)}</span>${hab ? `<span class="fg-tag">${esc(hab)}</span>` : ""}</div>`;
   const marca = l.disputa ? sobre.querySelectorAll(".fg-tl i").length - 1 : i;
   sobre.querySelectorAll(".fg-tl i").forEach((el, k) => {
     el.classList.toggle("on", k === marca);
@@ -626,7 +638,7 @@ function mostrarFim(r) {
 /** A match of the round: its score, or "em jogo" while the result may not show. */
 function linhaDoJogo(r, destaque, mostra) {
   const classe = `fg-jogo ${destaque ? "meu" : ""}`;
-  if (!mostra) return `<div class="${classe}"><span>${esc(nome(r.a))}</span><span class="pl">em jogo</span><span class="d">${esc(nome(r.b))}</span></div>`;
+  if (!mostra) return `<div class="${classe}"><span>${esc(nome(r.a))}</span><span class="pl vivo">em jogo</span><span class="d">${esc(nome(r.b))}</span></div>`;
   const [ga, gb] = r.placar;
   return `<div class="${classe}"><span class="${r.vencedor === 0 ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${ga} × ${gb}</span><span class="d ${r.vencedor === 1 ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
 }
@@ -638,7 +650,7 @@ function telaPartida() {
   // who is out of the round picks which match to watch
   const escolha =
     !meu && est.resultados.length > 1
-      ? `<div class="chips fg-assistir" role="group" aria-label="Qual jogo assistir">${est.resultados.map((r) => `<button class="chip" type="button" data-assistir="${r.a}:${r.b}" aria-pressed="${r === naTela}">${esc(nome(r.a))} × ${esc(nome(r.b))}</button>`).join("")}</div>`
+      ? `<div class="ticket fg-painel"><p>Você foi eliminado: escolha o jogo para assistir.</p><div class="chips" role="group" aria-label="Qual jogo assistir">${est.resultados.map((r) => `<button class="chip" type="button" data-assistir="${r.a}:${r.b}" aria-pressed="${r === naTela}">${esc(nome(r.a))} × ${esc(nome(r.b))}</button>`).join("")}</div></div>`
       : "";
   let jogo = "";
   const em3d = em3dDe(naTela);
@@ -647,42 +659,41 @@ function telaPartida() {
     const decisivos = decisivosDe(naTela);
     lances = [...decisivos, ...cobrancasDe(naTela, chaveDoJogo(naTela))];
     const marcas = [...decisivos.map((l) => `<i ${l.tipo === "gol" ? "data-gol" : ""}>${l.minuto}'</i>`), ...(naTela.cobrancas?.length ? ["<i hidden>PÊNALTIS</i>"] : [])];
-    jogo = `${meu ? "" : `<p class="fg-fora">${eu_().vidas <= 0 ? "Você foi eliminado" : "Você folgou nesta rodada"}: escolha um jogo para assistir.</p>`}${escolha}
+    jogo = `${meu ? "" : `${escolha}`}
       <div class="fg-palco3d"><div id="fg-cena-slot"></div>
       <div class="fg-m3d board"></div><div class="fg-autor"></div>
       <div class="fg-tl">${marcas.join("")}</div>
-      <button type="button" class="fg-pular" data-acao="pular_lance">PULAR ▸▸</button>
-      <div class="fg-apito" role="status" hidden></div></div>
-      ${aberto(naTela) && naTela.lances.length > decisivos.length ? `<p class="fine fg-resto">+${naTela.lances.length - decisivos.length} lances sem gol</p>` : ""}`;
+      <button type="button" class="btn fg-p fg-pular" data-acao="pular_lance">Pular</button>
+      <div class="fg-apito" role="status" hidden></div></div>`;
   } else if (naTela) {
     // the mockup's 3–4 moments: goals first, then abilities and the post, in minute order
     const decisivos = decisivosDe(naTela);
     const resto = naTela.lances.length - decisivos.length;
-    jogo = `${escolha}<div class="fg-marcador board"><span>${esc(nome(naTela.a))}</span><span class="lamp">${naTela.placar[0]} × ${naTela.placar[1]}</span><span>${esc(nome(naTela.b))}</span></div>
+    jogo = `${escolha}<div class="ticket fg-painel"><h2>${esc(nome(naTela.a))} ${naTela.placar[0]} × ${naTela.placar[1]} ${esc(nome(naTela.b))}</h2>
       <ol class="fg-lances">${decisivos
         .map((l) => {
           const c = l.autor && est.cartas[l.autor];
           const hab = l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
-          return `<li class="${l.tipo === "gol" ? "gol" : ""}">${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div><b>${l.tipo === "gol" ? "GOL" : l.tipo === "trave" ? "TRAVE" : "DEFESA"} · ${esc(l.time === 0 ? nome(naTela.a) : nome(naTela.b))}</b><span>${esc(narracao(l, est.cartas))}</span>${hab ? `<span class="fg-hab-lance">★ ${esc(hab)}</span>` : ""}</div></li>`;
+          return `<li class="${l.tipo === "gol" ? "gol" : ""}">${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div><b>${l.tipo === "gol" ? "GOL" : l.tipo === "trave" ? "TRAVE" : "DEFESA"} · ${esc(l.time === 0 ? nome(naTela.a) : nome(naTela.b))}</b><span>${esc(narracao(l, est.cartas))}</span>${hab ? `<span class="fg-tag">${esc(hab)}</span>` : ""}</div></li>`;
         })
-        .join("")}</ol>${resto > 0 ? `<p class="fine fg-resto">+${resto} ${resto === 1 ? "lance" : "lances"} sem gol</p>` : ""}${naTela.penaltis ? `<p class="fg-pen">Pênaltis: ${naTela.penaltis[0]} × ${naTela.penaltis[1]} <span class="fg-bol">${bolinhas(naTela).join(" · ")}</span></p>` : ""}`;
+        .join("")}</ol>${resto > 0 ? `<p class="fine">+${resto} ${resto === 1 ? "lance" : "lances"} sem gol</p>` : ""}${naTela.penaltis ? `<p>Pênaltis: ${naTela.penaltis[0]} × ${naTela.penaltis[1]} <span class="fg-bol">${bolinhas(naTela).join(" · ")}</span></p>` : ""}</div>`;
   }
   const vidas = est.jogadores
     .map((j) => {
       const perdeu = j.vidas_antes > vidasDe(j);
-      return `<li>${esc(j.apelido)}<span><span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span>${perdeu ? '<span class="menos">−1</span>' : ""}</span></li>`;
+      return `<li><span>${esc(j.apelido)}</span>${perdeu ? '<span class="fg-tag">−1</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, vidasDe(j)))}</span></li>`;
     })
     .join("");
-  const setores = naTela?.setores ? `<h2>SETOR A SETOR <small>${esc(nome(naTela.a))} · ${esc(nome(naTela.b))}</small></h2>${barras(naTela.setores[0], naTela.setores[1])}` : "";
-  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-painel">${jogo}</div>
-    <div class="fg-painel fg-rodada"><h2>A RODADA</h2>${[naTela, ...est.resultados.filter((r) => r !== naTela)].filter(Boolean).map(linha).join("")}<h2>VIDAS</h2><ul>${vidas}</ul>${setores}</div></div>`;
+  const setores = naTela?.setores ? `<div class="ticket fg-painel"><h2>Setor a setor</h2><p class="fg-nota">${esc(nome(naTela.a))} à esquerda, ${esc(nome(naTela.b))} à direita.</p>${barras(naTela.setores[0], naTela.setores[1])}</div>` : "";
+  palco.innerHTML = `${placar()}<div class="fg-grade"><div class="fg-jogo-col">${jogo}</div>
+    <div class="fg-lado"><div class="ticket fg-painel"><h2>A rodada</h2>${[naTela, ...est.resultados.filter((r) => r !== naTela)].filter(Boolean).map(linha).join("")}</div><div class="ticket fg-painel"><h2>Vidas</h2><ul class="fg-linhas">${vidas}</ul></div>${setores}</div></div>`;
   if (em3d) montarCena($("#fg-cena-slot"), naTela, lances);
   else if (meu) avisarVisto(LEITURA_LISTA_MS);
 }
 
 /** The end: the champion lifts the cup in 3D (festa-3d.js), his team as an album page, the podium. */
 function telaFim() {
-  const ordem = est.jogadores.map((j, i) => ({ ...j, i })).sort((a, b) => (a.i === est.campeao ? -1 : b.i === est.campeao ? 1 : b.vidas - a.vidas || b.saldo - a.saldo || a.i - b.i));
+  const ordem = est.jogadores.map((j, i) => ({ ...j, i })).sort((a, b) => a.colocacao - b.colocacao);
   const campeao = est.campeao != null ? est.jogadores[est.campeao] : null;
   const lugar = ordem.findIndex((j) => j.i === est.voce) + 1;
   const time = (est.time_campeao ?? []).filter(Boolean);
@@ -693,27 +704,27 @@ function telaFim() {
     <div class="ticket fg-fim">
       <h2>${campeao ? `${esc(campeao.apelido)} levou a sala` : "Fim de jogo"}</h2>
       <p class="fg-lugar">${est.campeao === est.voce ? "Você é o campeão!" : `Você ficou em ${lugar}º lugar.`}</p>
-      ${time.length ? `<div class="fg-album"><span class="rot">O TIME CAMPEÃO</span><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></div>` : ""}
+      ${time.length ? `<div class="fg-album"><span class="rot">O time campeão</span><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></div>` : ""}
       <ol class="fg-podio">${ordem.slice(0, 3).map((j, k) => `<li class="p${k + 1}"><b>${medalha[k]}</b><span>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""}</span><small>${j.vidas} ${j.vidas === 1 ? "vida" : "vidas"} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</small></li>`).join("")}</ol>
       ${ordem.length > 3 ? `<ol class="fg-lista" start="4">${ordem.slice(3).map((j) => `<li>${esc(j.apelido)}${j.i === est.voce ? " (você)" : ""} · saldo ${j.saldo > 0 ? "+" : ""}${j.saldo}</li>`).join("")}</ol>` : ""}
       ${vitorias()}
       ${revanche()}
       <div class="acoes">
-        ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<button class="btn secondary" type="button" data-acao="sair">Nova sala</button></div></div></div>`;
+        ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<button class="btn secondary" type="button" data-acao="sair">Nova sala</button>${document.fullscreenElement ? botaoTela("secondary") : ""}</div></div></div>`;
   if (festa) montarFesta($("#fg-cena-slot"), campeao);
   else largarCena(); // the last round's scene stops (no champion: the room was closed)
 }
 /** The games each one won in this room, over the rematches. */
 function vitorias() {
   const lista = est.jogadores.filter((j) => !j.saiu || j.vitorias).sort((a, b) => b.vitorias - a.vitorias);
-  return `<div class="fg-vitorias"><span class="rot">VITÓRIAS NA SALA</span><ol>${lista.map((j) => `<li><span>${esc(j.apelido)}</span><b>${j.vitorias}</b></li>`).join("")}</ol></div>`;
+  return `<div class="fg-vitorias"><h3>Vitórias na sala</h3><ol class="fg-linhas">${lista.map((j) => `<li><span>${esc(j.apelido)}</span><b>${j.vitorias}</b></li>`).join("")}</ol></div>`;
 }
 /** The rematch: each one asks for it, and it starts once everyone still here did (sala.py). */
 function revanche() {
   const gente = est.jogadores.filter((j) => !j.bot && !j.saiu);
   const faltam = gente.filter((j) => !j.topou).map((j) => j.apelido);
   if (gente.length < 2 && !est.jogadores.some((j) => j.bot)) return '<p class="fg-revanche">Todo mundo saiu. Crie outra sala para jogar de novo.</p>';
-  const quem = gente.length > 1 && faltam.length < gente.length ? `<p>Toparam ${gente.length - faltam.length} de ${gente.length}. Falta ${esc(faltam.join(", "))}.</p>` : "";
+  const quem = gente.length > 1 && faltam.length < gente.length ? `<p>Toparam ${gente.length - faltam.length} de ${gente.length}. ${faltam.length > 1 ? "Faltam" : "Falta"} ${esc(faltam.join(", "))}.</p>` : "";
   return `<div class="fg-revanche" role="status">${eu_().topou ? "" : '<button class="btn lamp-btn" type="button" data-acao="revanche">Revanche</button>'}${quem}${aviso ? `<p class="pr-erro">${esc(aviso)}</p>` : ""}</div>`;
 }
 function montarFesta(slot, campeao) {
@@ -785,6 +796,14 @@ palco.addEventListener("click", async (ev) => {
     return desenhar();
   }
   const tipo = alvo.dataset.acao;
+  if (tipo === "tela_cheia") {
+    try {
+      await (document.fullscreenElement ? document.exitFullscreen() : telaToda.requestFullscreen({ navigationUI: "hide" }));
+    } catch {
+      // refused (an iframe): the table stays in the page
+    }
+    return;
+  }
   if (tipo === "pular_lance") return cena3d?.api.pular();
   if (tipo === "dica_ok") {
     verDica(alvo.dataset.dica);
@@ -812,6 +831,7 @@ document.addEventListener("keydown", (ev) => {
     desenhar();
   }
 });
+document.addEventListener("fullscreenchange", () => est && desenhar()); // the button's label
 setInterval(() => {
   if (est) document.querySelectorAll("#fg-relogio").forEach((el) => (el.textContent = relogio()));
 }, 250);

@@ -173,3 +173,19 @@ def test_campeoes_na_pagina_do_jogo(cliente):
     assert "Por time" not in html
     assert "Campeões do" not in cliente(hub).get("/jogos/figurinha/s/k7m2qx").text
     assert "Campeões do" not in cliente(FigurinhaFalso()).get("/jogos/figurinha").text
+
+
+def test_erros_de_criar_e_entrar_em_portugues():
+    """What the API refuses a form with is shown on the page: never the raw English reason."""
+    js = (ESTATICO / "figurinha.js").read_text(encoding="utf-8")
+    for motivo in (
+        "too many rooms, try later",
+        "room not found",
+        "room is full",
+        "the game already started",
+        "nickname already in the room",
+        "nickname must have 2 to 16 characters",
+        "nickname not allowed",
+    ):
+        assert f'"{motivo}": "' in js, motivo
+    assert "?? r.json?.erro ??" not in js  # an unknown reason falls to the generic message
