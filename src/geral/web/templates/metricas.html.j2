@@ -1,0 +1,151 @@
+{% extends "base.html.j2" %}
+{% block title %}Métricas · Geral{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<style>
+.mt .wrap { padding-block: 36px 56px; }
+.mt h1 { font-size: clamp(40px, 5vw, 64px); }
+.mt h2 { font-size: 26px; }
+.mt .topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+.mt .periodo { display: flex; border: 3px solid var(--ink); background: var(--paper); font: 800 17px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
+.mt .periodo a { padding: 14px 16px; text-decoration: none; }
+.mt .periodo a:hover { background: var(--paper-2); }
+.mt .periodo a[aria-current] { background: var(--turf); color: var(--paper); }
+.mt .nota { margin: 12px 0 0; color: var(--ink-soft); max-width: 70ch; }
+.mt .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 24px 0; border: 3px solid var(--ink); background: var(--paper); }
+.mt .kpis > div { padding: 18px 20px; border-left: 1px solid var(--concrete-lt); }
+.mt .kpis > div:first-child { border-left: 0; }
+.mt .kpis dt { font-weight: 600; }
+.mt .kpis dd { margin: 0; }
+.mt .kpis .valor { font: 900 52px/1.1 var(--display); }
+.mt .kpis .extra { font-size: 15px; line-height: 1.35; color: var(--ink-soft); }
+.mt .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.mt .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; align-items: start; }
+.mt .folha { background: var(--paper); border: 3px solid var(--ink); padding: 18px 20px; min-width: 0; }
+.mt .folha header { all: unset; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 30px; }
+.mt .lido { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt .grafico { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; margin-top: 18px; font-size: 13px; line-height: 1; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.mt .eixo { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin-block: -6px; }
+.mt .barras { display: flex; height: 160px; border-bottom: 1px solid var(--ink-soft); background: linear-gradient(var(--concrete-lt) 0 0) 0 0 / 100% 1px no-repeat, linear-gradient(var(--concrete-lt) 0 0) 0 50% / 100% 1px no-repeat; touch-action: pan-y; }
+.mt .barras i { flex: 1 1 0; min-width: 0; display: flex; align-items: end; justify-content: center; padding-inline: 1px; }
+.mt .barras i::before { content: ""; width: 100%; max-width: 24px; height: var(--h); background: var(--pitch); border-radius: 4px 4px 0 0; }
+.mt .p90 .barras i { padding-inline: .5px; }
+.mt .p90 .barras i::before { border-radius: 2px 2px 0 0; }
+.mt .barras i.aceso::before { background: var(--turf); }
+.mt .barras i.aceso { background: rgba(20, 35, 26, .1); }
+.mt .datas { grid-column: 2; display: flex; justify-content: space-between; padding-top: 4px; }
+.mt .lista { list-style: none; margin: 14px 0 0; padding: 0; }
+.mt .lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
+.mt .lista b { font-variant-numeric: tabular-nums; }
+.mt .lista span { overflow-wrap: anywhere; }
+.mt .lista i { grid-column: 1 / -1; height: 8px; width: var(--w); min-width: 2px; background: var(--pitch); border-radius: 0 4px 4px 0; }
+.mt details { margin-top: 24px; }
+.mt summary { cursor: pointer; font: 900 26px/1 var(--display); text-transform: uppercase; }
+.mt .rolo { overflow-x: auto; margin-top: 12px; }
+.mt .rolo .panel th:first-child, .mt .rolo .panel td:first-child { display: table-cell; }
+.mt .rolo .panel :is(th, td):not(:first-child) { text-align: right; }
+@media (max-width: 900px) {
+  .mt .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mt .kpis > div:nth-child(3) { border-left: 0; }
+  .mt .kpis > div:nth-child(n + 3) { border-top: 1px solid var(--concrete-lt); }
+  .mt .grade { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) { .mt .kpis > div { padding: 14px 12px; } .mt .kpis .valor { font-size: 42px; } }
+</style>{% endblock %}
+{%- macro n(valor) -%}{{ "{:,}".format(valor).replace(",", ".") }}{%- endmacro -%}
+{%- macro variacao(agora, antes) -%}
+{%- if antes -%}
+{%- set pct = ((agora - antes) * 100 / antes)|round|int -%}
+{% if pct > 0 %}▲ {{ pct }}% a mais{% elif pct < 0 %}▼ {{ -pct }}% a menos{% else %}igual{% endif %} que nos {{ periodo }} dias antes
+{%- else -%}sem período anterior para comparar{%- endif -%}
+{%- endmacro -%}
+{%- macro grafico(titulo, valores) -%}
+{%- set topo = teto(valores|max) -%}
+<section class="folha">
+  <header><h2>{{ titulo }}</h2><span class="lido" data-lido></span></header>
+  <div class="grafico p{{ periodo }}" aria-hidden="true">
+    <div class="eixo"><span>{{ n(topo) }}</span><span>{{ n(topo // 2) }}</span><span>0</span></div>
+    <div class="barras" data-barras>
+      {%- for v in valores %}<i style="--h:{{ (v * 100 / topo)|round(2) }}%" data-dia="{{ painel.dias[loop.index0].strftime('%d/%m') }}" data-valor="{{ n(v) }}"></i>{% endfor -%}
+    </div>
+    <div class="datas"><span>{{ painel.dias[0].strftime("%d/%m") }}</span><span>hoje</span></div>
+  </div>
+</section>
+{%- endmacro -%}
+{%- macro lista(titulo, itens, vazio) -%}
+<section class="folha">
+  <h2>{{ titulo }}</h2>
+  {% if itens %}
+  <ul class="lista">
+    {% for qual, total in itens %}
+    <li><span>{{ qual }}</span><b>{{ n(total) }}</b><i style="--w:{{ (total * 100 / itens[0][1])|round(2) }}%"></i></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="nota">{{ vazio }}</p>{% endif %}
+</section>
+{%- endmacro -%}
+{% block content %}
+{% set contados = painel.dias_contados %}
+<div class="mt">
+  <div class="wrap">
+    <div class="topo">
+      <h1>Métricas</h1>
+      <nav class="periodo" aria-label="Período">
+        {% for d in ("7", "30", "90") %}<a href="/metricas?{{ {'t': token, 'dias': d}|urlencode }}"{% if d == periodo %} aria-current="page"{% endif %}>{{ d }} dias</a>{% endfor %}
+      </nav>
+    </div>
+    <p class="nota">
+      {%- if painel.desde %}Acessos, jogos do dia e jogo da velha são contados desde {{ painel.desde.strftime("%d/%m/%Y") }}. Antes disso, só há as partidas dos outros jogos e as inscrições.
+      {%- else %}Nenhum acesso contado ainda. As partidas guardadas e as inscrições já aparecem.{% endif -%}
+    </p>
+    <dl class="kpis">
+      <div><dt>Visitantes por dia</dt><dd class="valor">{{ n((painel.visitantes|sum / contados)|round|int if contados else 0) }}</dd><dd class="extra">{{ n(painel.visitantes[-1]) }} hoje; {{ variacao(painel.visitantes|sum, painel.visitantes_antes) }}</dd></div>
+      <div><dt>Páginas vistas</dt><dd class="valor">{{ n(painel.visitas|sum) }}</dd><dd class="extra">{{ n(painel.visitas[-1]) }} hoje; {{ variacao(painel.visitas|sum, painel.visitas_antes) }}</dd></div>
+      <div><dt>Partidas</dt><dd class="valor">{{ n(painel.partidas|sum) }}</dd><dd class="extra">{{ n(painel.partidas[-1]) }} hoje; {{ variacao(painel.partidas|sum, painel.partidas_antes) }}</dd></div>
+      <div><dt>Inscritos</dt><dd class="valor">{{ n(painel.ativos[-1]) }}</dd><dd class="extra">{{ n(painel.novos|sum) }} entraram e {{ n(painel.saidas|sum) }} saíram em {{ periodo }} dias</dd></div>
+    </dl>
+    <div class="grade">
+      {{ grafico("Visitantes por dia", painel.visitantes) }}
+      {{ grafico("Partidas por dia", painel.partidas) }}
+      {{ grafico("Inscritos no total", painel.ativos) }}
+      {{ grafico("Novos inscritos por dia", painel.novos) }}
+    </div>
+    <div class="grade tres">
+      {{ lista("Partidas por jogo", por_jogo, "Nenhuma partida no período.") }}
+      {{ lista("Páginas mais vistas", por_secao, "Nenhum acesso no período.") }}
+      {{ lista("Inscritos por torcida", por_torcida, "Ninguém inscrito ainda.") }}
+    </div>
+    <details class="folha">
+      <summary>Dia a dia</summary>
+      <div class="rolo">
+        <table class="panel">
+          <thead><tr><th>Dia</th><th>Visitantes</th><th>Páginas</th><th>Partidas</th><th>Entraram</th><th>Saíram</th><th>Inscritos</th></tr></thead>
+          <tbody>
+          {% for i in range(painel.dias|length - 1, -1, -1) %}
+            <tr><td>{{ painel.dias[i].strftime("%d/%m") }}</td>{% for s in (painel.visitantes, painel.visitas, painel.partidas, painel.novos, painel.saidas, painel.ativos) %}<td>{{ n(s[i]) }}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</div>
+<script>
+// Pointing at (or dragging over) a day writes its number beside the chart's title.
+for (const barras of document.querySelectorAll("[data-barras]")) {
+  const lido = barras.closest("section").querySelector("[data-lido]");
+  const dias = [...barras.children];
+  const ler = (dia) => {
+    for (const d of dias) d.classList.toggle("aceso", d === dia);
+    lido.textContent = dia ? `${dia.dataset.dia}: ${dia.dataset.valor}` : "";
+  };
+  const apontar = (e) => {
+    const caixa = barras.getBoundingClientRect();
+    const i = Math.floor(((e.clientX - caixa.left) / caixa.width) * dias.length);
+    ler(dias[Math.min(dias.length - 1, Math.max(0, i))]);
+  };
+  barras.addEventListener("pointermove", apontar);
+  barras.addEventListener("pointerdown", apontar);
+  barras.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && ler(null));
+}
+</script>
+{% endblock %}

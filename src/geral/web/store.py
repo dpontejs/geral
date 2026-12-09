@@ -37,6 +37,11 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     activated_at TEXT,
     PRIMARY KEY (email, team)
 );
+-- Who left and was deleted (purge): only the dates, for the owner's metrics.
+CREATE TABLE IF NOT EXISTS ex_inscritos (
+    confirmed_at TEXT NOT NULL,
+    unsubscribed_at TEXT NOT NULL
+);
 -- Every confirmation e-mail sent: the daily cap counts e-mails, not people.
 CREATE TABLE IF NOT EXISTS confirmations_sent (
     email TEXT NOT NULL,
@@ -652,12 +657,17 @@ class SubscriberStore:
             (now - timedelta(days=2)).isoformat(),
         )
         self._run("DELETE FROM subscriptions WHERE status = 'pending' AND created_at < ?", cutoff)
-        rows = self._run(
-            "DELETE FROM subscribers WHERE"
-            " (status = 'pending' AND COALESCE(confirmation_sent_at, created_at) < ?)"
-            " OR (status = 'unsubscribed' AND unsubscribed_at < ?)"
-            " RETURNING email",
-            cutoff,
-            cutoff,
+        stale = (
+            " WHERE ((status = 'pending' AND COALESCE(confirmation_sent_at, created_at) < ?)"
+            " OR (status = 'unsubscribed' AND unsubscribed_at < ?))"
         )
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT INTO ex_inscritos SELECT confirmed_at, unsubscribed_at FROM subscribers"
+                f"{stale} AND confirmed_at IS NOT NULL AND unsubscribed_at IS NOT NULL",
+                (cutoff, cutoff),
+            )
+            rows = db.execute(
+                f"DELETE FROM subscribers{stale} RETURNING email", (cutoff, cutoff)
+            ).fetchall()
         return len(rows)
