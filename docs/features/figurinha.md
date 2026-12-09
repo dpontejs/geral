@@ -15,25 +15,25 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 ## Fora de escopo
 
 - Futebol de botão 3D e corrida de um toque (guardados), campo inteiro com 10 bonecos se mexendo,
-  narração em texto, ranking, modo diário, torneio, habilidade para cartas que não são lendas.
+  narração em texto, modo diário, torneio, habilidade para cartas que não são lendas.
 
 ## Regras (decididas com o dev em 2026-12-03; números são calibragem minha)
 
 - **Sala:** 2 a 8 por link/código; sala nova de N jogadores sobre `Hub`/`SalaDeJogo` de
   `web/salas.py` (lista de jogadores e entrada como a da Prancheta, `web/prancheta.py`); sozinho =
   você + 3 adversários entre bots e fantasmas (só bots enquanto não houver fantasma guardado).
-  Quem sai ou cai continua com o último time, jogando sozinho até ser eliminado; `revanche` do
-  anfitrião recomeça na mesma sala com quem ficou. O anfitrião começa com ≥ 2; depois ninguém
+  Quem sai ou cai continua com o último time, jogando sozinho até ser eliminado; a revanche
+  recomeça na mesma sala quando todos os presentes topam (dev, 2026-12-09). O anfitrião começa com ≥ 2; depois ninguém
   entra. Sala privada: quem tem o link entra direto, sem aprovação (dev, 2026-12-03). Lista de
   salas abertas como nos outros jogos.
-- **Rodada:** loja de 60 s em paralelo (fecha antes se todos dão pronto), depois a partida (~30 s).
+- **Rodada:** loja de 60 s em paralelo (fecha antes se todos dão pronto; dá para cancelar o pronto), depois a partida (~30 s).
   3 vidas (dev, 2026-12-04); perder custa 1; até
   sobrar um ou 8 rodadas (aí vence quem tem mais vida; empate → saldo de gols).
 - **Loja:** renda de 15 moedas na 1ª rodada, depois 11, 12, 13… (dev 2026-12-04; sobra não acumula); 5 cartas sorteadas. Preço pela força
   (dev, 2026-12-04): atual < 70 custa 2, 70–79 custa 3, 80+ custa 4, lenda 5; vender devolve a
-  metade (arredondada para baixo), trocar a loja custa 1; sem limite de vezes. Quem não tem
-  goleiro recebe sempre um na loja (proteção contra azar, dev 2026-12-04). Banco de até 3. Três
-  cartas iguais viram uma ★2 (três ★2, uma ★3). *(minha decisão)*
+  metade (arredondada para baixo), trocar a loja custa 1; sem limite de vezes. O pacotinho nunca
+  traz uma figurinha que o jogador já tem (dev, 2026-12-09): a fusão em ★2/★3 saiu do jogo. Quem não tem
+  goleiro recebe sempre um na loja (proteção contra azar, dev 2026-12-04). Banco de até 3.
 - **Time:** 5 fixos, goleiro + 4 de linha (dev). Sem vagas por setor: a posição de cada carta
   (ZAG/LAT → defesa, MEI → meio, ATA → ataque) soma no seu setor; o 1º da `ordem` é o goleiro, e
   só ali há castigo fora de posição (de linha no gol vale pouco). *(minha decisão)*
@@ -44,6 +44,10 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 - **Habilidades:** as 48 lendas e os ídolos ainda em atividade, escritas por mim e revisadas pelo dev; vocabulário
   fechado de gatilho + efeito em `habilidades.toml` (ex.: Zico, "falta vira lance extra"; Dida,
   "defende o 1º pênalti"). A lista completa vem no PR do baralho.
+- **Sem spoiler e ranking (dev, 2026-12-09):** o resultado de um jogo só aparece para os outros
+  quando quem jogou terminou de ver; o eliminado passa a loja na arquibancada, com a última rodada e
+  os times vivos. Vitórias da sala somam nas revanches; a página do jogo mostra os campeões por
+  apelido, só de salas com 2 pessoas ou mais.
 - **Pareamento:** sorteado evitando repetir a rodada anterior; número ímpar → um fantasma.
 - **Bot:** `facil` compra ao acaso; `dificil` fecha num clube e segura goleiro. Fantasma = time
   guardado de uma sala real na mesma rodada, mostrado sem apelido ("Fantasma · 3 do Vasco"):
@@ -52,11 +56,14 @@ Nome "Figurinha" (dev, 2026-12-03), que também dá a estética (abaixo).
 ## Estética (dev, 2026-12-03: seguir a figurinha)
 
 - Cada carta é uma figurinha de álbum antigo: moldura, retrato do boneco 3D do jogador (pele,
-  cabelo, uniforme do clube), nome e clube embaixo; ★ como figurinha brilhante. Sem imitar marca
+  cabelo, uniforme do clube), nome e clube embaixo. Sem imitar marca
   real de álbum (nada de Panini).
-- A loja é o pacotinho da rodada (abrir o pacote revela as 5); juntar 3 repetidas é a fusão.
+- A loja é o pacotinho da rodada (abrir o pacote revela as 5).
 - Visual decidido por mockups com o dev na fatia 4: carta "A · álbum antigo", loja e resultado
   aprovados em 2026-12-04 (`~/geral-figurinha-fotos/mockup`).
+- Padronização (dev, 2026-12-09): placar, botões, convite e tarja iguais aos dos outros jogos; painéis
+  da mesa em preto, convite e fim em papel; campo deitado no computador e em pé no celular; a tela cheia
+  leva a grade toda. Na classificação final, quem cai mais tarde fica na frente.
 - Lances em 3D (dev, 2026-12-04): cena própria sobre `palco-3d.js`, com os 5 de cada lado em campo
   (opção B, para servir a outros jogos), movimento descrito por um **roteiro de dados** (quadros-chave
   por jogador e eventos da bola, calculado no navegador a partir do lance e da semente da sala),
@@ -103,7 +110,6 @@ class Carta(BaseModel):
 # geral/games/figurinha/mesa.py (fatia 2): Mesa = moedas, loja, trocas, time (5), banco (3)
 class Escalado(BaseModel):
     carta: str
-    estrelas: Literal[1, 2, 3]
 
 
 # geral/games/figurinha/partida.py (fatia 2); ~10 lances por partida, a cena mostra 3–4
@@ -134,7 +140,7 @@ def jogar_loja(mesa, baralho, nivel, rng, semente, rodada, jogador) -> Mesa: ...
 
 - **API** `/api/jogos/figurinha`: `POST /salas` (201), `POST /salas/{id}/entrar`, `POST
   /salas/{id}/acao` (204; `comprar {i}`, `vender {vaga}`, `mover {de, para}`, `trocar_loja`,
-  `pronto`, `revanche`, `sair`), `GET /salas/{id}/eventos` (SSE). Erros como no Mano: 409 fase
+  `pronto`, `cancelar_pronto`, `revanche`, `sair`), `GET /salas/{id}/eventos` (SSE). Erros como no Mano: 409 fase
   errada / sem moeda, 422 ação inválida, 404 sala.
 - **Páginas:** `/jogos/figurinha`, `/jogos/figurinha/s/{id}` (viva → jogo, encerrada → súmula),
   nas fatias 4–5; a fatia 3 é só a API (`comecar` do anfitrião). Flag `FIGURINHA` (padrão `False`)
@@ -145,7 +151,7 @@ def jogar_loja(mesa, baralho, nivel, rng, semente, rodada, jogador) -> Mesa: ...
 ## Critérios de aceite (como testes)
 
 - [ ] `test_loja_reproduzivel`: mesma semente/rodada/jogador/trocas → mesmas 5 cartas.
-- [ ] `test_tres_iguais_viram_estrela`: comprar a 3ª igual funde em ★2 e libera as vagas.
+- [x] `test_loja_nao_traz_figurinha_que_o_jogador_ja_tem`.
 - [ ] `test_compra_sem_moeda_409` e `test_acao_fora_da_loja_409`.
 - [ ] `test_loja_dos_outros_e_secreta`: nenhum evento entrega a loja ou o banco de outro jogador.
 - [ ] `test_sem_goleiro_leva_mais_gol`: 10 mil partidas → time sem goleiro sofre bem mais.
@@ -160,7 +166,7 @@ def jogar_loja(mesa, baralho, nivel, rng, semente, rodada, jogador) -> Mesa: ...
 
 0. `palco-3d.js` extraído de `mano-cena.js`/`garrincha-cena.js` e `mano-*` comuns renomeados, sem mudar pixel (fotos antes/depois).
 1. Baralho: import (setea0 + lendas + CBF), `posicoes.toml`, força comparável, `habilidades.toml` para o dev revisar.
-2. Motor: loja, fusão, simulação, habilidades, bots, calibragem (Python puro).
+2. Motor: loja, simulação, habilidades, bots, calibragem (Python puro).
 3. Sala N jogadores, API, SSE, fantasmas, súmula atrás da flag.
 4. Tela da loja e lances 3D no rascunho, com fotos para o dev.
 5. Cola (`figurinha.js`), entrada na lista de jogos; flag ligada.

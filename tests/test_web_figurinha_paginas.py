@@ -33,10 +33,14 @@ SUMULA = {
 class FigurinhaFalso:
     """Only what the pages ask of the server's hub."""
 
-    def __init__(self, vivas=(), sumulas=None, publicas=()) -> None:
+    def __init__(self, vivas=(), sumulas=None, publicas=(), campeoes=()) -> None:
         self.vivas = set(vivas)
         self.publicas = set(publicas)
         self.sumulas = sumulas or {}
+        self._campeoes = list(campeoes)
+
+    def campeoes(self) -> dict[str, list[dict]]:
+        return {"apelidos": self._campeoes, "times": []}
 
     def viva(self, sala_id: str) -> bool:
         return sala_id in self.vivas
@@ -160,3 +164,28 @@ def test_cartao_e_aba_so_com_a_flag(store, mailer, clock):
     assert 'href="/jogos/figurinha"' in ligada.get("/jogos/mano").text  # in every game's tabs
     propria = ligada.get("/jogos/figurinha").text
     assert 'href="/jogos/figurinha" aria-current="page">Figurinha' in propria
+
+
+def test_campeoes_na_pagina_do_jogo(cliente):
+    hub = FigurinhaFalso(vivas={"k7m2qx"}, campeoes=[{"apelido": "<Ana>", "titulos": 2}])
+    html = cliente(hub).get("/jogos/figurinha").text
+    assert "Campeões do Figurinha" in html and "&lt;Ana&gt;" in html and "2 títulos" in html
+    assert "Por time" not in html
+    assert "Campeões do" not in cliente(hub).get("/jogos/figurinha/s/k7m2qx").text
+    assert "Campeões do" not in cliente(FigurinhaFalso()).get("/jogos/figurinha").text
+
+
+def test_erros_de_criar_e_entrar_em_portugues():
+    """What the API refuses a form with is shown on the page: never the raw English reason."""
+    js = (ESTATICO / "figurinha.js").read_text(encoding="utf-8")
+    for motivo in (
+        "too many rooms, try later",
+        "room not found",
+        "room is full",
+        "the game already started",
+        "nickname already in the room",
+        "nickname must have 2 to 16 characters",
+        "nickname not allowed",
+    ):
+        assert f'"{motivo}": "' in js, motivo
+    assert "?? r.json?.erro ??" not in js  # an unknown reason falls to the generic message

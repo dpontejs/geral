@@ -1,13 +1,12 @@
 """The bots of a solo room (and of whoever left): they shop and line up like a player.
 
-`facil` buys at random; `dificil` closes on one club, goes after copies that fuse, keeps a
-goalkeeper in goal and sells its weakest card for a clearly better one.
+`facil` buys at random; `dificil` closes on one club, keeps a goalkeeper in goal and sells its
+weakest card for a clearly better one.
 """
 
 from random import Random
 from typing import Literal
 
-from geral.games.figurinha.forca_do_time import ESTRELA
 from geral.games.figurinha.mesa import (
     BANCO,
     FAIXAS,
@@ -27,11 +26,11 @@ from geral.games.figurinha.modelos import Baralho, Carta
 type Nivel = Literal["facil", "dificil"]
 BARATO = FAIXAS[-1][1]
 MARGEM_DE_VENDA = 12  # a card is only swapped for one this much better
-BONUS_CLUBE, BONUS_FUSAO, BONUS_GOLEIRO = 10, 20, 40
+BONUS_CLUBE, BONUS_GOLEIRO = 10, 40
 
 
 def _forca(e: Escalado, cartas: dict[str, Carta]) -> int:
-    return cartas[e.carta].forca + ESTRELA * (e.estrelas - 1)
+    return cartas[e.carta].forca
 
 
 def _escalados(mesa: Mesa) -> list[Escalado]:
@@ -68,12 +67,9 @@ def _escalar(mesa: Mesa, cartas: dict[str, Carta], goleiro_primeiro: bool) -> Me
 
 
 def _valor(carta: Carta, mesa: Mesa, cartas: dict[str, Carta], foco: str | None) -> int:
-    meus = _escalados(mesa)
     valor = carta.forca
     if carta.clube == foco:
         valor += BONUS_CLUBE
-    if sum(e.carta == carta.id for e in meus) >= 1:
-        valor += BONUS_FUSAO
     if carta.posicao == "GOL" and not _tem_goleiro(mesa, cartas):
         valor += BONUS_GOLEIRO
     return valor

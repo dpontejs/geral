@@ -21,6 +21,7 @@ B = baralho(
     carta("zico", "d", "MEI", 70, habilidade=hab("falta", "lance_extra", 2)),
     carta("folego", "f", "MEI", 70, habilidade=hab("segundo_tempo", "meio", 20)),
     carta("fMEI", "f", "MEI", 70),
+    carta("muro", "e", "GOL", 99, "lenda"),
     carta("guru", "e", "MEI", 70, habilidade=hab("sempre", "contagia", 20)),
     carta("guru2", "e", "MEI", 70, habilidade=hab("sempre", "contagia", 20)),
     *[
@@ -102,10 +103,10 @@ def test_lendas_vencem_atuais_fracos():
     assert sum(simular(lendas, A, B, Random(s)).vencedor == 0 for s in range(1_000)) >= 800
 
 
-def test_goleiro_estrela_tres_nao_quebra():
+def test_goleiro_forte_demais_nao_quebra():
     # 99 + entrosamento + lendas + 2 × contagia 20 = 147: past GOLEIRO_NEUTRO
     muralha = [
-        Escalado(carta="craque0", estrelas=3),
+        e("muro"),
         e("guru"),
         e("guru2"),
         e("craque1"),

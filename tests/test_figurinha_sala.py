@@ -224,6 +224,10 @@ def test_revanche_recomeca():
     comecar(s)
     jogar_ate_o_fim(s)
     acao(s, 0, 10_000, tipo="revanche")
+    foto = s.foto(1, T0)
+    assert foto["fase"] == "fim"  # nobody is taken to a new game without asking (dev, 2026-12-09)
+    assert [j["topou"] for j in foto["jogadores"]] == [True, False]
+    acao(s, 1, 10_001, tipo="revanche")
     foto = s.foto(0, T0)
     assert (foto["fase"], foto["rodada"], foto["partida"]) == ("loja", 1, 2)
     assert {j["vidas"] for j in foto["jogadores"]} == {VIDAS}
@@ -580,6 +584,7 @@ def test_revanche_zera_o_visto():
     for j in s._jogadores:
         j.visto = 1 if rodada_final != 1 else rodada_final
     acao(s, 0, 10_000, tipo="revanche")
+    acao(s, 1, 10_000, tipo="revanche")
     agora = T0 + timedelta(seconds=10_000) + PRAZO_LOJA
     s.avancar(agora)
     assert s.foto(0, agora)["fase"] == "partida"  # round 1 again: nobody saw it yet
@@ -615,3 +620,134 @@ def test_sem_escolha_continua_sorteando():
     s, _ = nova()
     s.entrar("Ana", T0, None)
     assert s.foto(0, T0)["jogadores"][0]["camisa"] in BASE_DO_CLUBE
+
+
+# --- the dev's list of 2026-12-09 ---
+
+
+def test_cancelar_o_pronto():
+    s, _, _ = com(2)
+    comecar(s)
+    acao(s, 0, tipo="pronto")
+    eventos = acao(s, 0, 2, tipo="cancelar_pronto")
+    assert {e.para for e in eventos} == {0, 1}  # the others see it too
+    assert not s.foto(1, T0)["jogadores"][0]["pronto"]
+    acao(s, 1, 3, tipo="pronto")
+    assert s.foto(0, T0)["fase"] == "loja"  # 0 is shopping again
+    acao(s, 0, 4, tipo="pronto")
+    assert s.foto(0, T0)["fase"] == "partida"
+    with pytest.raises(ErroSala) as erro:
+        acao(s, 0, 5, tipo="cancelar_pronto")
+    assert erro.value.status == 409
+
+
+def _no_fim(n: int) -> tuple[Sala, datetime]:
+    s, _, _ = com(n)
+    comecar(s)
+    jogar_ate_o_fim(s)
+    foto = s.foto(0, T0)
+    assert foto["fase"] == "fim"
+    return s, datetime.fromisoformat(foto["prazo"]) - timedelta(minutes=9)  # just ended
+
+
+def test_revanche_nao_espera_quem_saiu_ou_fechou_a_aba():
+    from geral.games.figurinha.sala import AUSENCIA
+
+    s, agora = _no_fim(4)
+    s.agir(0, {"tipo": "revanche"}, agora)
+    s.agir(1, {"tipo": "revanche"}, agora)
+    s.agir(2, {"tipo": "sair"}, agora)
+    s.desconectou(3, agora)
+    s.avancar(agora + timedelta(seconds=1))
+    assert s.foto(0, agora)["fase"] == "fim"  # 3 may be reloading
+    depois = agora + AUSENCIA
+    s.avancar(depois)
+    foto = s.foto(0, depois)
+    assert foto["fase"] == "loja"
+    assert [j["vidas"] for j in foto["jogadores"]] == [VIDAS, VIDAS, 0, 0]
+
+
+def test_revanche_sem_adversario_409():
+    s, agora = _no_fim(2)
+    s.agir(1, {"tipo": "sair"}, agora)
+    with pytest.raises(ErroSala) as erro:
+        s.agir(0, {"tipo": "revanche"}, agora)
+    assert erro.value.status == 409
+
+
+def test_revanche_de_quem_ficou_so_nao_comeca():
+    s, agora = _no_fim(2)
+    s.agir(0, {"tipo": "revanche"}, agora)
+    s.agir(1, {"tipo": "sair"}, agora)
+    s.avancar(agora + timedelta(seconds=1))
+    assert s.foto(0, agora)["fase"] == "fim"
+
+
+def test_revanche_contra_bots_comeca_na_hora():
+    s, _ = nova(bot="facil")
+    s.entrar("Ana", T0, None)
+    s.conectou(0, T0)
+    jogar_ate_o_fim(s)
+    agora = T0 + timedelta(seconds=10_000)
+    s.agir(0, {"tipo": "revanche"}, agora)
+    foto = s.foto(0, agora)
+    assert foto["fase"] == "loja" and {j["vidas"] for j in foto["jogadores"]} == {VIDAS}
+
+
+def test_vitorias_da_sala_somam_nas_revanches():
+    s, agora = _no_fim(2)
+    primeiro = s.foto(0, agora)["campeao"]
+    assert [j["vitorias"] for j in s.foto(0, agora)["jogadores"]] == [
+        int(primeiro == 0),
+        int(primeiro == 1),
+    ]
+    for j in (0, 1):
+        s.agir(j, {"tipo": "revanche"}, agora)
+    while s.foto(0, agora)["fase"] != "fim":
+        agora += timedelta(minutes=5)
+        s.avancar(agora)
+    foto = s.foto(0, agora)
+    assert sum(j["vitorias"] for j in foto["jogadores"]) == 2
+    assert foto["jogadores"][foto["campeao"]]["vitorias"] >= 1
+    assert not any(j["topou"] for j in foto["jogadores"])  # asked again after every game
+
+
+def test_todos_sabem_quem_ja_viu_o_proprio_jogo():
+    s = _na_partida(4)
+    agora = T0 + PRAZO_LOJA + timedelta(seconds=5)
+    assert not any(j["viu"] for j in s.foto(0, agora)["jogadores"])
+    eventos = s.agir(2, {"tipo": "visto", "rodada": 1}, agora)
+    assert {e.para for e in eventos} == {0, 1, 2, 3}
+    assert [j["viu"] for j in s.foto(0, agora)["jogadores"]] == [False, False, True, False]
+
+
+def test_eliminado_ve_a_ultima_rodada_durante_a_loja():
+    s, _, _ = com(3)
+    comecar(s)
+    s.avancar(T0 + PRAZO_LOJA)
+    s._jogadores[2].vidas = 0
+    agora = T0 + PRAZO_LOJA * 4
+    s.avancar(agora)
+    assert s.foto(2, agora)["fase"] == "loja"
+    assert len(s.foto(2, agora)["resultados"]) == 2
+    assert s.foto(0, agora)["resultados"] == []
+
+
+def test_quem_cai_depois_fica_na_frente():
+    s, _, _ = com(4)
+    comecar(s)
+    for j in s._jogadores:
+        j.vidas = 1
+    s.avancar(T0 + PRAZO_LOJA)
+    primeiros = {i for i, j in enumerate(s._jogadores) if j.vidas == 0}
+    assert len(primeiros) == 2
+    for i in primeiros:
+        s._jogadores[i].saldo = 50  # goal difference does not beat lasting longer
+    agora = T0
+    while s.foto(0, agora)["fase"] != "fim":
+        agora += timedelta(minutes=5)
+        s.avancar(agora)
+    foto = s.foto(0, agora)
+    lugares = [j["colocacao"] for j in foto["jogadores"]]
+    assert lugares[foto["campeao"]] == 1
+    assert {lugares[i] for i in primeiros} == {3, 4}

@@ -3,7 +3,6 @@
 
 export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const ESTRELA = 8; // forca_do_time.py ESTRELA
 const ORIGEM = { jogada: "", falta: "de falta", penalti: "de pênalti" };
 
 /** "Edson (Edson Felipe da Cruz)" -> "Edson": the name printed on the sticker. */
@@ -18,23 +17,20 @@ export function numeroDaFigurinha(id) {
 
 /**
  * A sticker's HTML. `foto`: the portrait's data URL (retrato-3d.js), or none (no WebGL: the
- * club's colour alone). `funde`: the "2/3 → ★2" tag of a copy that would fuse. `cor`: the photo's
- * background, the club's (retrato-3d.js corDoClube).
+ * club's colour alone). `cor`: the photo's background, the club's (retrato-3d.js corDoClube).
  */
-export function cartaHtml(carta, { estrelas = 1, foto = null, funde = "", cor = "" } = {}) {
+export function cartaHtml(carta, { foto = null, cor = "" } = {}) {
   const lenda = carta.epoca === "lenda";
-  const forca = Math.min(99, carta.forca + ESTRELA * (estrelas - 1));
   const hab = carta.habilidade?.texto;
-  const classes = ["fg-carta", `fg-${esc(carta.clube)}`, lenda ? "fg-lenda" : "", estrelas > 1 ? "fg-brilho" : ""].filter(Boolean).join(" ");
+  const classes = ["fg-carta", `fg-${esc(carta.clube)}`, lenda ? "fg-lenda" : ""].filter(Boolean).join(" ");
   return (
     `<div class="${classes}" data-carta="${esc(carta.id)}"${/^#[0-9a-f]{3,8}$/i.test(cor) ? ` style="--cor:${cor}"` : ""}>` +
     `<div class="fg-foto">${foto ? `<img src="${esc(foto)}" alt="">` : ""}</div>` +
     `<span class="fg-no">Nº ${String(numeroDaFigurinha(carta.id)).padStart(3, "0")}</span>` +
     `<img class="fg-esc" src="/static/geral/escudos-16bit/${esc(carta.clube)}.png" alt="">` +
     (lenda ? '<span class="fg-faixa">LENDA</span>' : "") +
-    (funde ? `<span class="fg-funde">${esc(funde)}</span>` : "") +
     `<div class="fg-nome">${esc(nomeCurto(carta.nome))}</div>` +
-    `<div class="fg-meta"><span>${esc(carta.posicao)} <span class="fg-estrelas" aria-label="${estrelas} estrela${estrelas > 1 ? "s" : ""}">${"★".repeat(estrelas)}</span></span><span class="fg-forca">${forca}</span></div>` +
+    `<div class="fg-meta"><span>${esc(carta.posicao)}</span><span class="fg-forca">${carta.forca}</span></div>` +
     (hab ? `<div class="fg-hab">${esc(hab)}</div>` : "") +
     "</div>"
   );
@@ -97,14 +93,6 @@ export function vagasEntrosadas(time, cartas) {
     .map(([, i]) => i);
 }
 
-/** The tag for a shop card the table already holds two of: buying it fuses (mesa.py _fundir). */
-export function fundeCom(mesa, id) {
-  const todos = [...(mesa.time ?? []), ...(mesa.banco ?? [])].filter((e) => e && e.carta === id);
-  const conta = (n) => todos.filter((e) => e.estrelas === n).length;
-  if (conta(1) < 2) return "";
-  return conta(2) >= 2 ? "2/3 → ★3" : "2/3 → ★2";
-}
-
 /**
  * What the page does when its events stream drops, from three answers: the room's page status,
  * whether it now shows the súmula, and the events URL's status with our token. A gone token (403:
@@ -148,6 +136,12 @@ export function lancesNaTela(lances) {
   return [...gols, ...outros.slice(0, Math.max(0, MAX_LANCES - gols.length))].sort((x, y) => x.minuto - y.minuto);
 }
 
+/** A match's result may show: the one on screen when its scene ends; another one only after mine,
+ * and once both of its players saw it (`viu`, sala.py), so nobody reads it here before them. */
+export function resultadoAberto(r, jogadores, { naTela, revelada }) {
+  return revelada && (naTela || [r.a, r.b].every((i) => i == null || jogadores[i].viu));
+}
+
 /** The score just before `lance` (an element of `lances`, in minute order): by position, so two
  * goals in the same minute count one after the other. */
 export function placarAntes(lances, lance) {
@@ -173,12 +167,6 @@ const DICAS = [
     onde: "time",
     texto: "A vaga da área é a do goleiro. Sem um goleiro de verdade ali, seu time leva muito gol.",
     vale: ({ meus, mesa, cartas }) => meus.length > 0 && cartas[mesa.time[0]?.carta]?.posicao !== "GOL",
-  },
-  {
-    id: "fusao",
-    onde: "loja",
-    texto: "Três figurinhas iguais viram uma só, com ★2 e bem mais forte. A tarja 2/3 no pacotinho avisa.",
-    vale: ({ mesa }) => mesa.loja.some((id) => id && fundeCom(mesa, id)),
   },
   {
     id: "entrosa",

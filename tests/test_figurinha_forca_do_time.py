@@ -1,12 +1,12 @@
 from figurinha_fake import baralho, carta
 
-from geral.games.figurinha.forca_do_time import ENTROSAMENTO, ESTRELA, setores
+from geral.games.figurinha.forca_do_time import ENTROSAMENTO, setores
 from geral.games.figurinha.mesa import Escalado
 from geral.games.figurinha.modelos import Habilidade
 
 
-def e(id_: str, estrelas: int = 1) -> Escalado:
-    return Escalado(carta=id_, estrelas=estrelas)
+def e(id_: str) -> Escalado:
+    return Escalado(carta=id_)
 
 
 def hab(gatilho: str, efeito: str, valor: int) -> Habilidade:
@@ -28,11 +28,6 @@ VAZIO = [None] * 5
 def test_linha_no_gol_vale_metade():
     assert setores([e("aGOL0")] + [None] * 4, VAZIO, B).goleiro == 70
     assert setores([e("aMEI0")] + [None] * 4, VAZIO, B).goleiro == 35
-
-
-def test_estrela_soma_8():
-    assert ESTRELA == 8
-    assert setores([None, e("aATA0", 3)] + [None] * 3, VAZIO, B).ataque == 70 + 16
 
 
 def test_setor_pela_posicao():

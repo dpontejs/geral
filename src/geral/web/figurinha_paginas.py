@@ -23,10 +23,11 @@ REGRAS = [
     "Arraste a figurinha para a vaga, ou toque nela e depois na vaga; a vaga da área é a do "
     "goleiro. O goleiro segura os chutes, o meio decide quem ataca e o ataque contra a defesa "
     "decide o gol: as barras ao lado do seu time mostram quanto vale cada setor.",
-    "Três figurinhas iguais viram uma de duas estrelas, mais forte (e três dessas, uma de três). "
-    "Três do mesmo clube em campo, ou três lendas, jogam entrosadas e ganham força.",
-    "Quando todos dão pronto, ou o relógio acaba, os times se enfrentam sozinhos: quem perde "
-    "perde uma vida. As lendas têm habilidades, como a falta do Zico.",
+    "O pacotinho nunca traz uma figurinha que você já tem. Três do mesmo clube em campo, ou três "
+    "lendas, jogam entrosadas e ganham força.",
+    "Quando todos dão pronto (dá para cancelar enquanto a sala espera), ou o relógio acaba, os "
+    "times se enfrentam sozinhos: quem perde perde uma vida. As lendas têm habilidades, como a "
+    "falta do Zico.",
     "Começa com 3 vidas; ganha quem sobrar, ou quem tiver mais vida depois de 8 rodadas.",
 ]
 
@@ -35,6 +36,7 @@ class Salas(Protocol):
     def viva(self, sala_id: str) -> bool: ...
     def publica(self, sala_id: str) -> bool: ...
     def sumula(self, id_: str) -> dict | None: ...
+    def campeoes(self) -> dict[str, list[dict]]: ...
 
 
 def paginas_figurinha(figurinha: Salas, render: Callable[..., Response]) -> APIRouter:
@@ -49,6 +51,8 @@ def paginas_figurinha(figurinha: Salas, render: Callable[..., Response]) -> APIR
             clubes=TIMES,
             times=GRADE,  # the team selection's grid (as in the Garrincha)
             rules=REGRAS,
+            campeoes={} if sala_id else figurinha.campeoes(),
+            campeoes_titulo="Campeões do Figurinha",
         )
 
     @router.get("/jogos/figurinha", response_class=HTMLResponse)
