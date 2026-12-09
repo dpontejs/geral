@@ -1,0 +1,14 @@
+{% extends "base.html.j2" %}
+{% block title %}Métricas · Geral{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="msg wall">
+  <div class="wrap">
+    <div class="sheet">
+      <h1>Métricas</h1>
+      <p>Esta página é só do dono da Geral e abre por um link enviado ao e-mail dele. O link vale 30 dias.</p>
+      <form method="post" action="/metricas/link"><button class="btn">Mandar o link</button></form>
+    </div>
+  </div>
+</section>
+{% endblock %}

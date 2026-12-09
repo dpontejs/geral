@@ -84,6 +84,7 @@ from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
 from geral.web.mano_torneio import criar_torneio_mano
+from geral.web.metricas import ContaVisitas, MetricasStore, quem, teto
 from geral.web.notes import NoteStore
 from geral.web.palette import club_palette
 from geral.web.prancheta import criar_prancheta
@@ -125,6 +126,8 @@ TOP_REQUESTS = 10
 REQUESTS_IN_EMAIL = 5
 PANEL_PURPOSE = "team-requests"
 PANEL_MAX_AGE = timedelta(days=30)
+METRICS_PURPOSE = "metrics"  # the owner's numbers (/metricas), same age as the panel
+METRICS_LINKS_PER_HOUR = 3  # anyone can press the button; only the owner gets the e-mail
 REVIEW_PURPOSE = "review"  # the owner's review page (one link per draft e-mail)
 REVIEW_MAX_AGE = timedelta(days=7)
 SCORE_RE = re.compile(r"^(\d)-(\d)$")
@@ -403,6 +406,8 @@ def create_app(
     duel_limiter = RateLimiter(DUELS_PER_NETWORK, timedelta(hours=1))
     banners = BannerStore(store.path)  # `geral especial`: a title on top of one team's edition
     notes = NoteStore(store.path)  # `geral novidade`: on top of each team's next edition
+    metricas = MetricasStore(store.path, secret)  # the owner's numbers, same SQLite
+    metrics_limiter = RateLimiter(METRICS_LINKS_PER_HOUR, timedelta(hours=1))
     placar = PlacarStore(store.path)  # Carreira's Fábrica de craques: its own table, same SQLite
     placar_limiter = RateLimiter(CARREIRAS_POR_REDE, timedelta(hours=1))
     setea0_store = Setea0Store(store.path)  # 7a0 campaigns kept for their links, same SQLite
@@ -832,6 +837,7 @@ def create_app(
 
     # Brands (mascot, e-mail logo, link preview) of the hub and of every team.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    app.add_middleware(ContaVisitas, store=metricas, now=now)
     app.add_middleware(VendorCache)  # pinned libraries: zipped and cached for a year
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -1746,8 +1752,13 @@ def create_app(
             max_guesses=craque.MAX_GUESSES,
         )
 
+    def count_game(request: Request, game: str, puzzle: str) -> None:
+        """A finished game that nothing else records: once a day per person and puzzle (reopening
+        the page sends the guesses again)."""
+        metricas.partida(game, f"{puzzle}|{quem(request.scope)}", now())
+
     @app.post("/api/jogos/craque-do-dia/{edition}/{number}")
-    def craque_guess(edition: str, number: int, body: WordGuessesIn):
+    def craque_guess(request: Request, edition: str, number: int, body: WordGuessesIn):
         games = craque_editions().get(edition)
         if not games or not 1 <= number <= craque_number():
             return JSONResponse({"detail": "puzzle not found"}, status_code=404)
@@ -1756,7 +1767,10 @@ def create_app(
             return JSONResponse(
                 {"detail": f"cada chute precisa de {len(answer.answer)} letras"}, status_code=422
             )
-        return craque.judge(answer, body.guesses)
+        verdict = craque.judge(answer, body.guesses)
+        if verdict.over:
+            count_game(request, "craque-do-dia", f"{edition}/{number}")
+        return verdict
 
     def carreira_edicoes() -> list[str]:
         return ["geral"]  # one Carreira for everyone: the fan picks the starting club
@@ -2266,7 +2280,7 @@ def create_app(
         )
 
     @app.post("/api/jogos/onde-jogou/{edition}/{number}")
-    def onde_jogou_guess(edition: str, number: int, body: ClubGuessesIn):
+    def onde_jogou_guess(request: Request, edition: str, number: int, body: ClubGuessesIn):
         players = career_editions().get(edition)
         if not players or not 1 <= number <= career_number():
             return JSONResponse({"detail": "puzzle not found"}, status_code=404)
@@ -2277,7 +2291,10 @@ def create_app(
                 return JSONResponse({"detail": f"Clube desconhecido: {text}"}, status_code=422)
             clubs.append(club)
         jogador = daily_player("onde-jogou", edition, players, number)
-        return onde_jogou.judge(data, jogador, clubs, body.desistiu, given_clubs(edition))
+        verdict = onde_jogou.judge(data, jogador, clubs, body.desistiu, given_clubs(edition))
+        if verdict.over:
+            count_game(request, "onde-jogou", f"{edition}/{number}")
+        return verdict
 
     def duel_judge(code: str, jogadas: list[dict]):
         base = velha()
@@ -2328,6 +2345,8 @@ def create_app(
             return duel_error(error)
         if joined is None:
             return JSONResponse({"detail": "both players are in"}, status_code=409)
+        # Duels are deleted in a day: counted here, as they start.
+        metricas.partida("velha", duel_id, now())
         return {"token": joined[0], "lado": joined[1]}
 
     @app.post("/api/jogos/velha/partidas/{duel_id}/revanche")
@@ -2335,8 +2354,11 @@ def create_app(
         board = velha_tabuleiro.make_board(velha(), random.Random())
         try:
             new_id, token, side = duels.rematch(duel_id, body.token, now(), duel_judge, board.code)
+            started = duels.get(new_id, now(), duel_judge).complete
         except (DuelNotFound, NotYourTurn, DuelConflict) as error:
             return duel_error(error)
+        if started:
+            metricas.partida("velha", new_id, now())
         return {"id": new_id, "token": token, "lado": side}
 
     @app.post("/api/jogos/velha/partidas/{duel_id}/jogada")
@@ -2436,13 +2458,15 @@ def create_app(
         }
 
     @app.post("/api/jogos/velha/duelo")
-    def velha_duel(body: DuelIn):
+    def velha_duel(request: Request, body: DuelIn):
         base = velha()
         try:
             board = velha_tabuleiro.parse_board(base, body.tabuleiro)
             state = velha_duelo.judge_duel(base, board, body.jogadas)
         except ValueError as error:  # GuessError too: a bad board or move
             return JSONResponse({"detail": str(error)}, status_code=422)
+        if state.over:
+            count_game(request, "velha", body.tabuleiro)
         names = {q: base.players[q].nome for q in state.jogadores.values()}
         return state.model_dump() | {"nomes": names}
 
@@ -2488,7 +2512,7 @@ def create_app(
         ]
 
     @app.post("/api/jogos/velha/{edition}/{number}")
-    def velha_guess(edition: str, number: int, body: VelhaIn):
+    def velha_guess(request: Request, edition: str, number: int, body: VelhaIn):
         if edition != "geral" or not 1 <= number <= velha_number():
             return JSONResponse({"detail": "puzzle not found"}, status_code=404)
         base = velha()
@@ -2496,6 +2520,8 @@ def create_app(
             verdict = velha_judge.judge_solo(base, velha_board(number), body.chutes)
         except velha_judge.GuessError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
+        if verdict.over:
+            count_game(request, "velha", f"{edition}/{number}")
         shown = set(verdict.casas.values())
         for cell in verdict.revelacao or []:
             shown |= {a.id for a in cell.top}
@@ -2546,7 +2572,7 @@ def create_app(
         )
 
     @app.post("/api/jogos/quem-e/{edition}/{number}")
-    def quem_e_guess(edition: str, number: int, body: PlayerGuessesIn):
+    def quem_e_guess(request: Request, edition: str, number: int, body: PlayerGuessesIn):
         players = who_editions().get(edition)
         if not players or not 1 <= number <= who_number():
             return JSONResponse({"detail": "puzzle not found"}, status_code=404)
@@ -2555,7 +2581,10 @@ def create_app(
         if unknown := [q for q in body.palpites if q not in known]:
             return JSONResponse({"detail": f"Jogador desconhecido: {unknown[0]}"}, status_code=422)
         jogador = daily_player("quem-e", edition, players, number)
-        return quem_e.judge(data, jogador, body.palpites, body.desistiu)
+        verdict = quem_e.judge(data, jogador, body.palpites, body.desistiu)
+        if verdict.over:
+            count_game(request, "quem-e", f"{edition}/{number}")
+        return verdict
 
     @app.get("/pedir", response_class=HTMLResponse)
     def request_page(request: Request):
@@ -2661,6 +2690,67 @@ def create_app(
             {"key": t.key, "name": t.name, "votes": t.votes, "emails": t.emails}
             for t in team_requests.top(limit=10_000, min_votes=1)
         ]
+
+    # --- métricas ------------------------------------------------------------------------------
+
+    def section_name(section: str) -> str:
+        kind, _, which = section.partition("/")
+        if kind == "t":
+            return catalog[which].newsletter if which in catalog else which
+        if which:
+            return next((g["name"] for g in games() if g["path"] == which), which)
+        return {
+            "inicio": "Início",
+            "jogos": "Lista de joguinhos",
+            "central": "Central",
+            "bolao": "Bolão",
+            "palpite": "Palpite do bolão",
+            "pedir": "Peça seu time",
+        }.get(kind, kind)
+
+    @app.get("/metricas", response_class=HTMLResponse)
+    def metrics_page(request: Request, t: str = "", dias: Literal["7", "30", "90"] = "30"):
+        """The owner's numbers; without a good link, a button that e-mails the owner a new one."""
+        if not settings.NOTIFY_EMAIL:
+            return not_found(request)
+        owner = read_token(secret, METRICS_PURPOSE, t, now(), max_age=PANEL_MAX_AGE)
+        if owner != settings.NOTIFY_EMAIL:
+            return private(page(request, "metricas_entrar.html.j2"))
+        painel = metricas.painel(int(dias), now())
+        return private(
+            page(
+                request,
+                "metricas.html.j2",
+                painel=painel,
+                por_jogo=[(section_name(f"jogos/{g}"), n) for g, n in painel.por_jogo],
+                por_secao=[(section_name(s), n) for s, n in painel.por_secao],
+                por_torcida=[(section_name(f"t/{s}"), n) for s, n in painel.por_torcida],
+                periodo=dias,
+                token=t,
+                teto=teto,
+            )
+        )
+
+    @app.post("/metricas/link", response_class=HTMLResponse)
+    def send_metrics_link(request: Request):
+        if not settings.NOTIFY_EMAIL:
+            return not_found(request)
+        if not metrics_limiter.allow("owner", now()):
+            return message(
+                request, "Muitos pedidos", "Espere uma hora e peça o link de novo.", status=429
+            )
+        token = make_token(secret, METRICS_PURPOSE, settings.NOTIFY_EMAIL, now())
+        try:
+            mailer.send_notification(
+                settings.NOTIFY_EMAIL,
+                "Métricas da Geral",
+                f"Os números da Geral (link vale {PANEL_MAX_AGE.days} dias): "
+                f"{public_url}/metricas?{urlencode({'t': token})}\n",
+            )
+        except MailError as e:
+            logger.error("Metrics link failed: %s", e)
+            return message(request, "O e-mail não saiu", "Tente de novo daqui a pouco.", status=502)
+        return message(request, "Link a caminho", "Ele chega no e-mail do dono da Geral.")
 
     @app.get("/version.json")
     def version():
