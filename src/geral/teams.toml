@@ -127,6 +127,31 @@ exclude_terms = ["Mancha Azul"]
 "Categorias de base" = '"CSA" (sub-20 OR sub-17 OR sub-15 OR "categorias de base")'
 
 
+[bahia]
+sender = "esquadrao"
+name = "Bahia"
+newsletter = "Esquadrão News"
+fans = "tricolores"
+espn_id = 9967
+ge_url = "https://ge.globo.com/ba/futebol/times/bahia/"
+news_query = '"Bahia" futebol tricolor'
+# "bahia" alone is also the state: the query and the classics' names keep the news on the club
+keywords = ["bahia", "esquadrão", "tricolor de aço", "tricolor baiano"]
+accent = "#0057B8"
+# Série A 2026 in 5th: 2027's continental cup is tracked either way (no match, nothing shown).
+leagues = ["bra.1", "conmebol.libertadores", "conmebol.sudamericana", "bra.copa_do_brazil", "bra.copa_do_nordeste"]
+league = "bra.1"
+listed = false  # moving in (docs/novo-time.md): on once the owner approves /revisao/times
+# ESPN has no Baiano: its matches and table come from ge's table API, like the ABC's Potiguar.
+ge_id = 265
+specials = true
+wikipedia = "Esporte Clube Bahia"
+classics = ["Ba-Vi"]
+club_terms = ["Bahia"]  # "tricolor" is also the Fluminense, São Paulo, Grêmio…
+[bahia.ge_tables]
+"Baiano" = "https://ge.globo.com/ba/futebol/campeonato-baiano/"
+
+
 # The Urubu News, moved in from its own app (docs/adr/0001, docs/features/urubu-na-geral.md):
 # its subscribers, bolão and old links live in the Geral since the switch.
 [flamengo]

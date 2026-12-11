@@ -385,3 +385,52 @@ gatilho = "entrosado"
 efeito = "ataque"
 valor = 4
 texto = "Dudu: rende mais com o Palmeiras junto"
+
+# Bahia: RASCUNHO de Claude (2026-12-11), revisar com o dev.
+["Q2051961"]
+gatilho = "entrosado"
+efeito = "contagia"
+valor = 2
+texto = "Maestro de 1988: +2 aos do mesmo clube"
+
+["Q2351691"]
+gatilho = "segundo_tempo"
+efeito = "ataque"
+valor = 6
+texto = "Decide no fim, como em 1988"
+
+["Q10308053"]
+gatilho = "sempre"
+efeito = "ataque"
+valor = 4
+texto = "Ídolo da Fonte Nova: ataca sempre"
+
+["Q10342282"]
+gatilho = "sempre"
+efeito = "lance_extra"
+valor = 1
+texto = "Ponta driblador: um lance a mais"
+
+["Q928137"]
+gatilho = "perdendo"
+efeito = "ataque"
+valor = 6
+texto = "Centroavante da virada"
+
+["Q9613708"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 1
+texto = "Canhota nas faltas: bola parada vira chance"
+
+["Q443423"]
+gatilho = "penalti"
+efeito = "defende_penalti"
+valor = 1
+texto = "Paredão uruguaio: pega o 1º pênalti"
+
+["Q601752"]
+gatilho = "falta"
+efeito = "lance_extra"
+valor = 1
+texto = "Lateral de bola parada"

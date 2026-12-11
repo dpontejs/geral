@@ -4,6 +4,7 @@ from setea0_fake import dados_de_teste
 from geral.games.setea0 import dados
 from geral.games.setea0.dados import chaves
 from geral.games.setea0.modelos import ESQUEMAS, PRIMEIRA_DECADA, Dados, Epoca, Jogador, epocas
+from geral.teams import load_teams
 
 ORDEM = ["GOL", "LAT", "ZAG", "MEI", "ATA"]
 
@@ -26,12 +27,13 @@ def test_decadas_das_passagens():
 
 def test_toda_edicao_tem_6_adversarios_e_final():
     edicoes = chaves()["edicao"]
-    assert set(edicoes) == {"abc", "nautico", "csa", "flamengo", "vasco", "palmeiras"}
+    assert set(edicoes) == set(load_teams())
     for slug, edicao in edicoes.items():
         assert len(edicao["adversarios"]) == 6, slug
         assert edicao["final"] not in edicao["adversarios"], slug
         assert slug not in [*edicao["adversarios"], edicao["final"]], slug
-        assert edicao["publicado"] is True, slug  # all six live since 2026-11-24 (dev)
+        # live with the team: `publicado` goes on with `listed` (docs/novo-time.md)
+        assert edicao["publicado"] is load_teams()[slug].listed, slug
         assert chaves()["clube"][slug]["origem"] == "ptwiki", slug
 
 

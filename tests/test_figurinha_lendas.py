@@ -16,7 +16,7 @@ def test_oito_lendas_por_clube():
 
 
 def test_lenda_aparece_uma_vez():
-    assert len({lenda["id"] for lenda in LENDAS}) == len(LENDAS) == 48
+    assert len({lenda["id"] for lenda in LENDAS}) == len(LENDAS) == 8 * len(BASE_DO_CLUBE)
 
 
 def test_toda_lenda_tem_habilidade():

@@ -760,7 +760,7 @@ def test_sumula_traz_os_times():
 
 def test_os_times_sao_os_da_geral():
     assert set(TIMES) == set(load_teams())
-    assert list(TIMES.values()) == ["ABC", "CSA", "Flamengo", "Náutico", "Palmeiras", "Vasco"]
+    assert list(TIMES.values()) == sorted(TIMES.values())  # by name, as in the selection
 
 
 @pytest.mark.apresentacao

@@ -35,6 +35,12 @@ adversarios = ["atletico-mg", "gremio", "cruzeiro", "internacional", "sao-paulo"
 final = "flamengo"
 publicado = true
 
+[edicao.bahia]
+nome = "Bahia"
+adversarios = ["santa-cruz", "ceara", "fortaleza", "sport", "internacional", "flamengo"]
+final = "vitoria"
+publicado = false  # on with `listed` when the owner approves /revisao/times
+
 [edicao.palmeiras]
 nome = "Palmeiras"
 adversarios = ["atletico-mg", "gremio", "cruzeiro", "internacional", "sao-paulo", "flamengo"]
@@ -122,9 +128,10 @@ origem = "velha"
 wikidata = "Q219098"
 
 [clube.bahia]
-nome = "Bahia"
-origem = "velha"
 wikidata = "Q198032"
+nome = "Bahia"
+origem = "ptwiki"
+categoria = "Futebolistas do Esporte Clube Bahia"
 
 [clube.atletico-mg]
 nome = "Atlético-MG"

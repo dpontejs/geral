@@ -3,14 +3,15 @@ import json
 from collections import Counter
 
 from geral.games.figurinha import dados
+from geral.games.figurinha.forca import BASE_DO_CLUBE
 
 
 def test_carrega_e_valida():
     assert dados.carregar().cartas
 
 
-def test_48_lendas():
-    assert Counter(c.epoca for c in dados.carregar().cartas)["lenda"] == 48
+def test_8_lendas_por_clube():
+    assert Counter(c.epoca for c in dados.carregar().cartas)["lenda"] == 8 * len(BASE_DO_CLUBE)
 
 
 def test_baralho_abc_csa_atuais():
