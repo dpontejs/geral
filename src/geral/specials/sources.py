@@ -26,10 +26,12 @@ IDOL_DISTANCE = 150  # characters between "ídolo" and a club term
 IDOL_CANDIDATES = 50
 HEADING = re.compile(r"^(={2,}) *(.+?) *\1 *$", re.MULTILINE)
 CLUB_SECTIONS = re.compile(
-    r"símbolo|mascote|estádio|sede|torcida|hino|uniforme|curiosidade", re.IGNORECASE
+    r"símbolo|mascote|estádio|sede|torc[ei]d|hino|uniforme|curiosidade|rivalidade", re.IGNORECASE
 )
 GAME_SECTIONS = re.compile(
-    r"jogos? históricos?|goleadas?|primeiro jogo|finais|final\b", re.IGNORECASE
+    r"jogos? históricos?|goleadas?|primeiro jogo|finais|final\b"
+    r"|história|maiores clássicos|jogos importantes",
+    re.IGNORECASE,
 )
 
 Kind = Literal["jogo", "idolo", "clube"]
@@ -116,22 +118,38 @@ def _passage(
     return Passage(kind=kind, key=key, title=shown, url=url, text=" ".join(words[:MAX_WORDS]))
 
 
+def _parts(kind: Kind, title: str, s: Section) -> list[Passage | None]:
+    """The section in passages of up to MAX_WORDS, cut between paragraphs: a big club's classic
+    is one long section ("Os maiores clássicos", 8 000 words). The first keeps the plain key."""
+    chunks: list[list[str]] = [[]]
+    for paragraph in s.text.split("\n"):
+        size = sum(len(p.split()) for p in chunks[-1])
+        if chunks[-1] and size + len(paragraph.split()) > MAX_WORDS:
+            chunks.append([])
+        chunks[-1].append(paragraph)
+    return [
+        _passage(kind, title, s.name, "\n".join(c), s.path if i == 1 else f"{s.path}/{i}")
+        for i, c in enumerate(chunks, 1)
+    ]
+
+
 def _club(title: str, text: str) -> list[Passage]:
-    found = []
+    found: list[Passage | None] = []
     for s in sections(text):
         if s.h2 == "História" and s.h3:
-            found.append(_passage("jogo", title, s.h3, s.text, s.path))
+            found += _parts("jogo", title, s)
         # The heading or the section above it ("Sedes e estádios" > "O Mutange").
         elif s.h2 and CLUB_SECTIONS.search(s.path):
-            found.append(_passage("clube", title, s.name, s.text, s.path))
+            found += _parts("clube", title, s)
     return [p for p in found if p]
 
 
 def _classic(title: str, text: str) -> list[Passage]:
     found = [
-        _passage("jogo", title, s.name, s.text, s.path)
+        p
         for s in sections(text)
         if s.h2 and GAME_SECTIONS.search(s.name)
+        for p in _parts("jogo", title, s)
     ]
     return [p for p in found if p]
 

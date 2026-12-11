@@ -165,3 +165,36 @@ def test_other_sections_stay_out() -> None:
     text = f"== Títulos ==\n{FILLER}\n\n== Elenco atual ==\n\n=== Goleiros ===\n{FILLER}"
 
     assert sources._club("Centro Sportivo Alagoano", text) == []
+
+
+def test_a_long_section_becomes_several_passages_split_at_paragraphs() -> None:
+    games = "\n".join(f"Jogo {n}. " + " ".join(["lance"] * 200) for n in range(1, 6))
+
+    found = sources._classic("Derby Paulista", f"== Os maiores clássicos ==\n{games}")
+
+    assert [p.text.split(".")[0] for p in found] == ["Jogo 1", "Jogo 3", "Jogo 5"]
+    assert all(len(p.text.split()) <= sources.MAX_WORDS for p in found)
+    url = "https://pt.wikipedia.org/wiki/Derby_Paulista"
+    # the first part keeps the key it always had: a source already used is still skipped
+    assert [p.key for p in found] == [
+        f"{url}#Os_maiores_clássicos",
+        f"{url}#Os_maiores_clássicos/2",
+        f"{url}#Os_maiores_clássicos/3",
+    ]
+
+
+def test_classic_history_and_big_games_are_jogo_passages() -> None:
+    text = "\n\n".join(
+        f"== {h} ==\n{FILLER}" for h in ("História", "Maiores clássicos", "Jogos importantes")
+    )
+
+    assert len(sources._classic("Fla-Flu", text)) == 3
+
+
+def test_rivalries_and_fans_are_clube_passages() -> None:
+    text = (
+        f"== Rivalidades ==\n\n=== Rivalidade com o Vasco da Gama ===\n{FILLER}\n\n"
+        f"== Torcedores ==\n\n=== Nação Rubro-Negra ===\n{FILLER}"
+    )
+
+    assert [p.kind for p in sources._club("Clube de Regatas do Flamengo", text)] == ["clube"] * 2
