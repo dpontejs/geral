@@ -39,7 +39,7 @@ publicado = true
 nome = "Bahia"
 adversarios = ["santa-cruz", "ceara", "fortaleza", "sport", "internacional", "flamengo"]
 final = "vitoria"
-publicado = false  # on with `listed` when the owner approves /revisao/times
+publicado = true  # with `listed`, approved by the owner (2026-12-11)
 
 [edicao.palmeiras]
 nome = "Palmeiras"

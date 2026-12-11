@@ -141,7 +141,7 @@ accent = "#0057B8"
 # Série A 2026 in 5th: 2027's continental cup is tracked either way (no match, nothing shown).
 leagues = ["bra.1", "conmebol.libertadores", "conmebol.sudamericana", "bra.copa_do_brazil", "bra.copa_do_nordeste"]
 league = "bra.1"
-listed = false  # moving in (docs/novo-time.md): on once the owner approves /revisao/times
+listed = true  # approved by the owner on 2026-12-11 (docs/novo-time.md)
 # ESPN has no Baiano: its matches and table come from ge's table API, like the ABC's Potiguar.
 ge_id = 265
 specials = true

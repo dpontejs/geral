@@ -4,6 +4,7 @@ import pytest
 from webkit import AUTH, NOW, publish
 
 from geral.send.resend_sender import UNSUBSCRIBE_PLACEHOLDER
+from geral.teams import load_teams
 
 
 def test_portal_lists_catalog_teams_with_last_edition_and_counts(client, store) -> None:
@@ -33,7 +34,7 @@ def test_portal_scoreboard_ranks_teams_by_subscribers(client, store) -> None:
 
     rows = re.findall(r'class="name">([^<]+)</span><span class="n">(\d+)<', board)
     assert rows[:2] == [("Timbu", "2"), ("Almirante", "1")]
-    names = {"Timbu", "Almirante", "Porco", "Elefante", "Urubu", "Azulão"}
+    names = {t.newsletter.removesuffix(" News") for t in load_teams().values() if t.listed}
     assert {name for name, _ in rows} == names
 
 
