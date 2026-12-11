@@ -1398,7 +1398,7 @@ def create_app(
         return Publicador(
             instagram,
             user_id=settings.INSTAGRAM_USER_ID,
-            token_semente=settings.INSTAGRAM_TOKEN,
+            token=settings.INSTAGRAM_TOKEN,
             public_url=public_url,
             now=now,
             avisar=avisar_dono,

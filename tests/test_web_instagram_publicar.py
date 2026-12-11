@@ -10,7 +10,7 @@ import respx
 from webkit import NOW
 
 from geral.web.instagram import InstagramStore
-from geral.web.instagram_publicar import GRAPH, RENOVAR, Publicador
+from geral.web.instagram_publicar import GRAPH, INFO, Publicador
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 32
 IG = "1789"
@@ -41,19 +41,28 @@ def avisos() -> list[tuple[str, str]]:
 
 
 @pytest.fixture
-def pub(posts, relogio, avisos) -> Publicador:
+def novo(posts, relogio, avisos) -> Publicador:
+    """A publisher that has not checked its token yet (its first round asks Meta)."""
+
     async def sem_espera(_segundos: float) -> None:
         return None
 
     return Publicador(
         posts,
         user_id=IG,
-        token_semente="tok-1",
+        token="tok-1",
         public_url=SITE,
         now=relogio,
         avisar=lambda assunto, texto: avisos.append((assunto, texto)),
         sleep=sem_espera,
     )
+
+
+@pytest.fixture
+def pub(novo) -> Publicador:
+    """The publisher with today's token check done: the tests below are about posting."""
+    novo.token_conferido_em = NOW
+    return novo
 
 
 def aprovado(posts, slug="2026-12-16-giro", imagens=2, quando=NOW, creation_id=None) -> int:
@@ -196,53 +205,45 @@ def test_container_que_nao_fica_pronto_falha(posts, pub) -> None:
     assert post.creation_id == "car1"  # kept: the owner's retry checks it again
 
 
+def info(**campos):
+    return respx.get(INFO).respond(json={"token_type": "bearer", **campos})
+
+
 @respx.mock
-def test_renova_o_token_toda_semana(posts, pub, relogio) -> None:
-    rota = respx.get(RENOVAR).respond(
-        json={"access_token": "tok-2", "token_type": "bearer", "expires_in": 5184000}
-    )
-    asyncio.run(pub.rodada())  # the seed is kept on the first round
-    assert rota.call_count == 0
+def test_token_sem_validade_nao_avisa_e_confere_uma_vez_por_dia(novo, relogio, avisos) -> None:
+    rota = info()  # Meta's answer for this app's token: no expires_in
 
-    relogio.agora = NOW + timedelta(days=7, minutes=1)
-    asyncio.run(pub.rodada())
-    asyncio.run(pub.rodada())
+    asyncio.run(novo.rodada())
+    asyncio.run(novo.rodada())
+    relogio.agora = NOW + timedelta(days=1, minutes=1)
+    asyncio.run(novo.rodada())
 
-    assert rota.call_count == 1
-    assert rota.calls[0].request.url.params["grant_type"] == "ig_refresh_token"
+    assert rota.call_count == 2
     assert rota.calls[0].request.url.params["access_token"] == "tok-1"
-    assert pub.token() == "tok-2"
-
-
-def test_semente_nova_substitui_a_guardada(posts, relogio, avisos) -> None:
-    def publicador(semente):
-        return Publicador(
-            posts,
-            user_id=IG,
-            token_semente=semente,
-            public_url=SITE,
-            now=relogio,
-            avisar=lambda *a: avisos.append(a),
-        )
-
-    assert publicador("tok-1").token() == "tok-1"
-    posts.salvar_token("tok-renovado", NOW, semente="tok-1")
-    assert publicador("tok-1").token() == "tok-renovado"  # the renewed one wins over its seed
-    assert publicador("tok-novo").token() == "tok-novo"  # the owner put a new one in the .env
+    assert avisos == []
 
 
 @respx.mock
-def test_renovacao_que_falha_avisa_uma_vez_por_dia(posts, pub, relogio, avisos) -> None:
-    respx.get(RENOVAR).respond(400, json={"error": {"message": "expired"}})
-    asyncio.run(pub.rodada())
-    relogio.agora = NOW + timedelta(days=8)
+def test_token_perto_de_vencer_avisa(novo, avisos) -> None:
+    info(expires_in=5 * 86400)
 
-    asyncio.run(pub.rodada())
-    asyncio.run(pub.rodada())
-    relogio.agora += timedelta(days=1, minutes=1)
-    asyncio.run(pub.rodada())
+    asyncio.run(novo.rodada())
 
-    assert [a for a, _ in avisos].count("Instagram: o token não renovou") == 2
+    assert avisos[0][0] == "Instagram: o token precisa de atenção"
+    assert "5 dias" in avisos[0][1]
+
+
+@respx.mock
+def test_token_invalido_avisa_uma_vez_por_dia(novo, relogio, avisos) -> None:
+    respx.get(INFO).respond(400, json={"error": {"message": "Error validating access token"}})
+
+    asyncio.run(novo.rodada())
+    asyncio.run(novo.rodada())
+    relogio.agora = NOW + timedelta(days=1, minutes=1)
+    asyncio.run(novo.rodada())
+
+    assert [a for a, _ in avisos].count("Instagram: o token precisa de atenção") == 2
+    assert "Error validating" in avisos[0][1]
 
 
 def test_travado_em_publicando_avisa_uma_vez(posts, pub, relogio, avisos) -> None:

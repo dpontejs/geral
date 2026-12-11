@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)
     )
     # Instagram (docs/features/instagram.md): publishes the posts the owner approved on /revisao.
-    # The token is only a seed: the app renews it weekly and keeps the new one in the database.
+    # The token of Meta's unified login (no expiry for a business portfolio app); checked daily.
     INSTAGRAM_PUBLICAR: bool = False
     INSTAGRAM_USER_ID: str | None = None
     INSTAGRAM_TOKEN: str | None = None
