@@ -841,9 +841,10 @@ def instagram(
         typer.Option("--saida", help="Grava os JPEG e a legenda nesta pasta e não envia ao site"),
     ] = None,
 ) -> None:
-    """Generate the Instagram posts of the next 7 days (Monday game, Wednesday Giro, Friday story)
-    and put them in the site's queue as drafts: nothing is published before the owner approves it
-    on /revisao. A post already in the queue is left alone (the owner may have edited it)."""
+    """Generate the Instagram posts of the next 7 days (the weekly grid of pillars: games, Giro,
+    stories, this week in history) and put them in the site's queue as drafts: nothing is
+    published before the owner approves it on /revisao. A post already in the queue is left
+    alone (the owner may have edited it)."""
     from geral.instagram import fila, pauta, render
 
     _setup_logging()
@@ -859,15 +860,28 @@ def instagram(
     dados = pauta.Dados()
     problemas = 0
     with httpx.Client(timeout=60) as client:
-        edicoes: list[pauta.Enviada] = []
-        if settings.SUBSCRIBERS_API_TOKEN and any(k != "joguinho" for _, k in planos):
-            times = [slug for slug, t in load_teams().items() if t.listed]
-            edicoes = fila.edicoes_enviadas(settings, times, hoje, 7, client)
+        # The pillars' sources live on the site; without its token only the games are made.
+        online = bool(settings.SUBSCRIBERS_API_TOKEN)
+        noticias = fila.noticias(settings, client) if online else []
+        acervo = fila.historias(settings, client) if online else {}
+        usadas = fila.usadas(settings, client) if online else set()
+        especiais = [slug for slug, t in load_teams().items() if t.specials]
+        # shortcut: every run rebuilds the 7 days and the site refuses the queued ones (409);
+        # list the queued slugs first if rendering ever gets slow.
         for dia, kind in planos:
             if kind == "joguinho":
                 post = pauta.joguinho(dia, dados)
+            elif kind == "giro":
+                post = pauta.giro(dia, noticias)
+            elif kind in ("voce-sabia", "historia"):
+                post = (pauta.voce_sabia if kind == "voce-sabia" else pauta.historia)(
+                    dia, acervo, usadas
+                )
             else:
-                post = (pauta.giro if kind == "giro" else pauta.historia)(dia, edicoes)
+                fatos = fila.fatos(settings, client, especiais, dia) if online else {}
+                post = pauta.nesta_semana(dia, fatos)
+            if post is not None and post.ref:
+                usadas.add(post.ref)  # Wednesday's story is not Friday's
             if post is None:
                 typer.echo(f"{dia} {kind}: sem material ainda (tenta de novo na próxima rodada)")
                 continue

@@ -1409,8 +1409,20 @@ def create_app(
             now=now,
             public_url=public_url,
             notify=notify_instagram,
+            historias=lambda: {
+                slug: store.accepted_stories(slug) for slug, t in catalog.items() if t.specials
+            },
         )
     )
+
+    @app.get("/api/central/noticias")
+    def central_news_api(request: Request):
+        """The Central's ge news for the Instagram generator (it runs away from this disk)."""
+        if not authorized(request):
+            return unauthorized()
+        snapshot = load_snapshot(central_file)
+        return [n.model_dump(mode="json") for n in (snapshot.news if snapshot else [])]
+
     app.include_router(
         revisao_instagram(
             instagram,

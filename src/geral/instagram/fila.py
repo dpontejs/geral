@@ -1,13 +1,13 @@
 """The generator's side of the site's API: the editions that went out, and posts into the queue."""
 
 import json
-from datetime import date, timedelta
+from datetime import date
 
 import httpx
 
 from geral.config import Settings
-from geral.instagram.pauta import Enviada, Post, publish_at
-from geral.send.recipients import DraftOut, _auth
+from geral.instagram.pauta import Post, publish_at
+from geral.send.recipients import _auth
 
 
 class SemToken(RuntimeError):
@@ -19,25 +19,37 @@ def exigir_token(settings: Settings) -> None:
         raise SemToken("SUBSCRIBERS_API_TOKEN não configurado: o gerador não fala com o site")
 
 
-def edicoes_enviadas(
-    settings: Settings, times: list[str], hoje: date, dias: int, client: httpx.Client
-) -> list[Enviada]:
-    """The news editions of `times` sent in the `dias` days up to `hoje` (drafts never sent, or
-    never built, are left out). Raises httpx.HTTPError."""
-    base = settings.PUBLIC_URL.rstrip("/")
-    saida = []
-    for team in times:
-        for k in range(dias, -1, -1):
-            dia = hoje - timedelta(days=k)
-            url = f"{base}/api/teams/{team}/drafts/news/{dia.isoformat()}"
-            response = client.get(url, headers=_auth(settings))
-            if response.status_code == 404:
-                continue
-            response.raise_for_status()
-            draft = DraftOut.model_validate(response.json())
-            if draft.sent_at is not None:
-                saida.append(Enviada(team, dia, draft.newsletter, list(draft.removed_topics)))
-    return saida
+def _get(settings: Settings, client: httpx.Client, caminho: str, **params):
+    response = client.get(
+        f"{settings.PUBLIC_URL.rstrip('/')}{caminho}", params=params, headers=_auth(settings)
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def noticias(settings: Settings, client: httpx.Client) -> list[dict]:
+    """The Central's ge news (title, summary, published_at...). Raises httpx.HTTPError."""
+    return _get(settings, client, "/api/central/noticias")
+
+
+def historias(settings: Settings, client: httpx.Client) -> dict[str, list[dict]]:
+    """The accepted stories of each club with special sections."""
+    return _get(settings, client, "/api/instagram/historias")
+
+
+def usadas(settings: Settings, client: httpx.Client) -> set[str]:
+    """What already went to the queue ("story:12"): never twice."""
+    return set(_get(settings, client, "/api/instagram/refs"))
+
+
+def fatos(
+    settings: Settings, client: httpx.Client, times: list[str], dia: date
+) -> dict[str, list[dict]]:
+    """Each club's dated facts near `dia` (the same as the editions' Nesta semana)."""
+    return {
+        t: _get(settings, client, f"/api/teams/{t}/stories/on-this-day", day=dia.isoformat())
+        for t in times
+    }
 
 
 def resumo(settings: Settings, client: httpx.Client) -> None:
@@ -56,6 +68,8 @@ def enviar(settings: Settings, post: Post, jpegs: list[bytes], client: httpx.Cli
         "caption": post.legenda,
         "publish_at": publish_at(post.dia).isoformat(),
     }
+    if post.ref:
+        meta["ref"] = post.ref
     response = client.put(
         f"{settings.PUBLIC_URL.rstrip('/')}/api/instagram/posts/{post.slug}",
         data={"meta": json.dumps(meta, ensure_ascii=False)},

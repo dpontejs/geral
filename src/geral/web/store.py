@@ -637,6 +637,10 @@ class SubscriberStore:
                 )
         return found
 
+    def accepted_stories(self, team: str) -> list[dict]:
+        """Every story the checker accepted and nobody discarded (Instagram's source)."""
+        return self._stories("team = ? AND rejected_reason IS NULL AND discarded = 0", team)
+
     def story_sources(self, team: str) -> list[str]:
         return [key for (key,) in self._run("SELECT source_key FROM stories WHERE team = ?", team)]
 
