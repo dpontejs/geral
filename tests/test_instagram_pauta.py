@@ -162,3 +162,38 @@ def test_nome_do_clube_sem_palavras_genericas() -> None:
     assert pauta.nome_do_clube(dados, nomes["Futbolniy Klub Dynamo Kyiv"]) == "Dynamo Kyiv"
     assert pauta.nome_do_clube(dados, nomes["FC Zenit São Petersburgo"]) == "Zenit São Petersburgo"
     assert pauta.nome_do_clube(dados, nomes["Vitória Sport Clube"]) == "Vitória Sport Clube"
+
+
+def test_quarta_e_sexta_sao_de_clubes_diferentes() -> None:
+    acervo = {
+        t: [historia(n * 10 + k) for k in range(3)] for n, t in enumerate(("abc", "csa", "nautico"))
+    }
+    for k in range(6):
+        quarta = QUARTA + pauta.timedelta(weeks=k)
+        usadas: set[str] = set()
+        curta = pauta.voce_sabia(quarta, acervo, usadas)
+        usadas.add(curta.ref)
+        longa = pauta.historia(quarta + pauta.timedelta(days=2), acervo, usadas)
+        assert curta.time != longa.time
+
+
+def test_voce_sabia_tem_o_fato_em_destaque_e_como_foi() -> None:
+    post = pauta.voce_sabia(QUARTA, {"nautico": [historia(1)]}, set())
+
+    assert len(post.cards) == 4
+    assert "O mascote 1 nasceu num jornal." in post.cards[1] and 'class="fato"' in post.cards[1]
+    assert "Em 1934, a torcida ganhou um apelido." in post.cards[2]
+
+
+def test_travessao_da_fonte_e_do_texto_nao_chega_ao_card() -> None:
+    h = historia(1) | {
+        "source_title": "Centro Sportivo Alagoano — 2008 – Título estadual",
+        "summary": "Em 2008 — enfim — o título.",
+    }
+
+    for post in (
+        pauta.voce_sabia(QUARTA, {"csa": [h]}, set()),
+        pauta.historia(SEXTA, {"csa": [h]}, set()),
+    ):
+        checar_texto(post.legenda, *post.cards)
+        assert "Centro Sportivo Alagoano, 2008, Título estadual" in "".join(post.cards)

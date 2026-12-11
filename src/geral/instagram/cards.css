@@ -67,3 +67,9 @@ td.t, th.t { text-align: left; padding-left: 22px; } td.p { width: 62px; text-al
 .grade .casa { flex-direction: column; line-height: 1; }
 /* Giro da Geral: news titles are long, two per club */
 .giro .linhas .l b { font-size: 60px; line-height: 1.05; } .giro .linhas .l i { display: none; } .giro .linhas .l span { display: none; }
+/* A long cover title is smaller, and the centre circle follows the scene's height: a 4-line
+   title once squeezed the scene and the circle ran over the title and the band. */
+.topo.longo h1 { font-size: 100px; }
+.cena::before { height: min(620px, 88%); width: auto; aspect-ratio: 1; left: 50%; translate: -50% -50%; }
+/* Você sabia?: the fact itself, big */
+.fato { font: 900 76px/1.08 "Big Shoulders Display", sans-serif; }
