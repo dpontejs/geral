@@ -1,9 +1,12 @@
 """Publishes the approved Instagram posts that are due (docs/features/instagram.md, PR 3).
 
-A task of the web app (`INSTAGRAM_PUBLICAR`): every 5 minutes it renews the token when a week old
-(it lasts 60 days and renews only while valid), tells the owner about posts stuck in `publicando`
-and publishes what is due through the Instagram API with Instagram Login (no Facebook Page).
-The token lives only on the server: seeded from the .env, renewed into the database.
+A task of the web app (`INSTAGRAM_PUBLICAR`): every 5 minutes it publishes what is due, tells the
+owner about posts stuck in `publicando` and, once a day, asks Meta whether the token still works.
+
+The app uses Meta's unified login (the only one the dashboard offers to new apps): its token is
+a Facebook-style one that reaches the Instagram account through graph.facebook.com and, for an app
+of a business portfolio, carries no expiry. So nothing renews it: the daily check e-mails the
+owner if it stops working or ever gets an expiry less than 14 days away.
 
 A post goes `publicando` before anything is sent to Meta (one statement: two rounds never take the
 same post). Meta's container id is kept as soon as it exists, so a retry looks at it first: already
@@ -19,15 +22,15 @@ from datetime import datetime, timedelta
 
 import httpx
 
-from geral.web.instagram import InstagramStore, Post, hash_semente
+from geral.web.instagram import InstagramStore, Post
 
 logger = logging.getLogger(__name__)
 
-GRAPH = "https://graph.instagram.com/v27.0"
-RENOVAR = "https://graph.instagram.com/refresh_access_token"  # Meta documents it unversioned
+GRAPH = "https://graph.facebook.com/v27.0"
+INFO = f"{GRAPH}/oauth/access_token_info"  # the token's type and expiry (none for this app's)
 INTERVALO = 300  # seconds between rounds
-RENOVAR_A_CADA = timedelta(days=7)
-AVISAR_TOKEN_A_CADA = timedelta(days=1)
+CONFERIR_TOKEN_A_CADA = timedelta(days=1)  # so a broken token is told at most once a day
+AVISAR_ANTES = timedelta(days=14)
 TRAVADO_DEPOIS = timedelta(minutes=15)
 TENTATIVAS, ESPERA = 5, 60  # Meta: check a container once a minute, for up to 5 minutes
 
@@ -50,22 +53,15 @@ class Publicador:
         posts: InstagramStore,
         *,
         user_id: str,
-        token_semente: str,
+        token: str,
         public_url: str,
         now: Callable[[], datetime],
         avisar: Callable[[str, str], None],
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
-        self.posts, self.user_id, self.semente = posts, user_id, token_semente
+        self.posts, self.user_id, self.token = posts, user_id, token
+        self.token_conferido_em: datetime | None = None
         self.public_url, self.now, self.avisar, self.sleep = public_url, now, avisar, sleep
-
-    def token(self) -> str:
-        """The renewed token, or the .env's when it is new (the owner pasted another one)."""
-        guardado = self.posts.ler_token()
-        if guardado is None or guardado[2] != hash_semente(self.semente):
-            self.posts.salvar_token(self.semente, self.now(), self.semente)
-            return self.semente
-        return guardado[0]
 
     async def rodar(self) -> None:
         """The lifespan's task: one round every 5 minutes, until cancelled."""
@@ -77,37 +73,32 @@ class Publicador:
             await self.sleep(INTERVALO)
 
     async def rodada(self) -> None:
-        token = self.token()
         async with httpx.AsyncClient(timeout=60) as client:
-            token = await self._renovar(client, token)
+            await self._conferir_token(client)
             self._avisar_travados()
             for post in self.posts.due(self.now()):
-                await self._publicar(client, token, post)
+                await self._publicar(client, self.token, post)
 
-    async def _renovar(self, client: httpx.AsyncClient, token: str) -> str:
-        _, renovado_em, _, alerta = self.posts.ler_token()
+    async def _conferir_token(self, client: httpx.AsyncClient) -> None:
         agora = self.now()
-        if agora - renovado_em < RENOVAR_A_CADA:
-            return token
-        response = await client.get(
-            RENOVAR,
-            params={"grant_type": "ig_refresh_token", "access_token": token},
+        if self.token_conferido_em and agora - self.token_conferido_em < CONFERIR_TOKEN_A_CADA:
+            return
+        self.token_conferido_em = agora
+        response = await client.get(INFO, params={"access_token": self.token})
+        if not response.is_success:
+            problema = str(_erro(response))
+        elif (segundos := response.json().get("expires_in")) and timedelta(
+            seconds=segundos
+        ) < AVISAR_ANTES:
+            problema = f"O token vence em {timedelta(seconds=segundos).days} dias."
+        else:
+            return
+        logger.error("Instagram: token needs attention: %s", problema)
+        self.avisar(
+            "Instagram: o token precisa de atenção",
+            f"{problema}\n\nGere outro no painel da Meta (app Geral, caso de uso do Instagram,"
+            " Gerar token), troque o GERAL_INSTAGRAM_TOKEN no secrets.env e rode o Ansible.",
         )
-        if response.is_success and response.json().get("access_token"):
-            novo = response.json()["access_token"]
-            self.posts.salvar_token(novo, agora, self.semente)
-            logger.info("Instagram: token renewed")
-            return novo
-        logger.error("Instagram: token renewal failed: %s", _erro(response))
-        if alerta is None or agora - alerta >= AVISAR_TOKEN_A_CADA:
-            self.avisar(
-                "Instagram: o token não renovou",
-                f"{_erro(response)}\n\nO token dura 60 dias desde a última renovação"
-                f" ({renovado_em:%d/%m}). Se vencer, gere outro no painel da Meta e troque o"
-                " INSTAGRAM_TOKEN no .env da VPS.",
-            )
-            self.posts.marcar_alerta_token(agora)
-        return token
 
     def _avisar_travados(self) -> None:
         for post in self.posts.travados(self.now() - TRAVADO_DEPOIS):
