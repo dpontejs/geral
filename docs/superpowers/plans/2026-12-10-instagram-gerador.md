@@ -27,21 +27,21 @@
 **Files:** `src/geral/instagram/{__init__,cards,render}.py`, `cards.css`, `fonts/*.ttf` + `OFL.txt`; `tests/test_instagram_cards.py`
 - `cards.capa(titulo, cena_html, assunto)`, `miolo(titulo, corpo_html, rodape)`, `fim(chamada, apoio)` → str; `checar_texto(*textos)` levanta `ValueError` com emoji/travessão.
 - `render.jpegs(cards: list[str]) -> list[bytes]` (levanta `CardVazou(n, itens)`).
-- [ ] Testes: `test_texto_com_travessao_recusado`, `test_card_escapa_html` (nome com `<` não vira tag), `test_render_gera_jpeg_1080x1350` e `test_render_recusa_card_que_vaza` (pulam se o Chromium não estiver instalado).
+- [x] Testes: `test_texto_com_travessao_recusado`, `test_card_escapa_html` (nome com `<` não vira tag), `test_render_gera_jpeg_1080x1350` e `test_render_recusa_card_que_vaza` (pulam se o Chromium não estiver instalado).
 
 ### Task 2: pauta
 **Files:** `src/geral/instagram/pauta.py`; `tests/test_instagram_pauta.py`
 - `Plano(slug, kind, titulo, publish_at)`; `planos(hoje: date) -> list[Plano]` para hoje+1..hoje+7: seg `AAAA-MM-DD-joguinho`, qua `-giro`, sex `-historia`.
 - `joguinho(dia) -> Post` gira por semana ISO entre `quem-e`, `craque`, `velha`, `onde-jogou`, com o número de `dia − 7`; respostas e cores pelo código dos jogos.
 - `giro(dia, edicoes: dict[slug, Newsletter]) -> Post | None` (2 tópicos por time, ≥ 3 times); `historia(dia, edicoes) -> Post | None` (a `story` enviada mais recente, girando o time por semana).
-- [ ] Testes: `test_planos_da_semana`, `test_joguinho_usa_numero_passado`, `test_joguinho_pula_jogador_fora`, `test_giro_so_com_tres_times`, `test_giro_ignora_topicos_tirados`, `test_historia_gira_o_time`.
+- [x] Testes: `test_planos_da_semana`, `test_joguinho_usa_numero_passado`, `test_joguinho_pula_jogador_fora`, `test_giro_so_com_tres_times`, `test_giro_ignora_topicos_tirados`, `test_historia_gira_o_time`.
 
 ### Task 3: fila e CLI
 **Files:** `src/geral/instagram/fila.py`, `src/geral/__main__.py`; `tests/test_instagram_fila.py`
 - `edicoes_enviadas(client, dias) -> dict[str, list[Newsletter]]` (GET de rascunhos `news`, só `sent_at`); `enviar(client, post, jpegs) -> bool` (409 = False).
 - `geral instagram gerar [--dias 7] [--saida DIR]` (com `--saida`, grava JPEG e legenda e não envia).
-- [ ] Testes (respx): `test_enviar_ignora_409`, `test_edicoes_so_enviadas`, `test_gerar_sem_token_falha_cedo`.
+- [x] Testes (respx): `test_enviar_ignora_409`, `test_edicoes_so_enviadas`, `test_gerar_sem_token_falha_cedo`.
 
 ### Task 4: workflow e fechamento
 - `.github/workflows/instagram.yml`: diário 22:07 UTC, `uv sync --group instagram`, `playwright install --with-deps chromium`, `geral instagram gerar`. (Workflow novo: o dono mergeia pela web, o token do gh não tem escopo `workflow`.)
-- [ ] `--saida` local com a semana de 14/12 e fotos conferidas; ruff + pytest; PR.
+- [x] `--saida` local com a semana de 14/12 e fotos conferidas; ruff + pytest; PR.

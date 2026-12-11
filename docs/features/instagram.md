@@ -1,7 +1,7 @@
 # Instagram automático com aprovação
 
 - **Data:** 2026-12-10
-- **Status:** aprovada; PR 1 (fila e revisão) implementado
+- **Status:** aprovada; PR 1 (fila e revisão) no ar (#174); PR 2 (gerador) implementado
 - **ADRs:** —
 
 ## Objetivo
@@ -39,7 +39,8 @@ das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagr
   data e hora; `POST /revisao/instagram/{id}/aprovar|rejeitar|legenda|horario` → 303. Post já
   `publicando|publicado`: 409.
 - **Geração** (`src/geral/instagram/`, grupo opcional `instagram` no `pyproject` com Playwright):
-  `geral instagram gerar --semana AAAA-MM-DD [--dry-run]`, workflow `instagram.yml` domingo à noite.
+  `geral instagram [--saida DIR]`, workflow `instagram.yml` todo dia às 19:07 (gera os 7 dias
+  seguintes; o que já está na fila fica; o Giro sai na 1ª rodada depois das edições de segunda).
   Pauta fixa: seg joguinho do dia (número já passado), qua **Giro da Geral** (2 tópicos por clube,
   das edições de segunda já enviadas, sem chamar o Gemini), sex **história do acervo** (uma por
   semana, de uma edição já enviada: passou pela revisão). Datas especiais ficam à mão.
@@ -64,7 +65,7 @@ das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagr
 
 ## Verificação ponta a ponta
 
-`geral instagram gerar --dry-run` grava os PNG locais; com o servidor local, PUT de um post, aprovar
+`geral instagram --saida DIR` grava os JPEG locais; com o servidor local, PUT de um post, aprovar
 na `/revisao` e `geral instagram publicar --dry-run` mostra as chamadas à Meta sem fazê-las. No ar:
 um post real aprovado sai no horário e aparece no perfil.
 
