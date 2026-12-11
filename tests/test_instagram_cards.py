@@ -1,0 +1,55 @@
+"""Instagram cards: the text rules, and the render that refuses a card whose text leaks."""
+
+import io
+
+import pytest
+
+from geral.instagram import cards
+
+
+def test_texto_com_travessao_recusado() -> None:
+    cards.checar_texto("Flamengo campeão, Palmeiras vice.")
+    for ruim in ("Flamengo — campeão", "Vasco – Madureira", "Gol! \N{SOCCER BALL}"):
+        with pytest.raises(ValueError):
+            cards.checar_texto(ruim)
+
+
+def test_card_escapa_html() -> None:
+    html = cards.miolo("<b>Time</b>", cards.linhas([("1", "<script>x</script>", "")]))
+
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "&lt;b&gt;Time&lt;/b&gt;" in html
+
+
+def _render():
+    try:
+        from geral.instagram import render
+    except ImportError:  # the `instagram` dependency group is not installed
+        pytest.skip("Playwright not installed")
+    return render
+
+
+def test_render_gera_jpeg_1080x1350() -> None:
+    render = _render()
+    try:
+        jpegs = render.jpegs([cards.miolo("Cabe", "<p>ok</p>"), cards.fim("Jogue", "No site.")])
+    except render.SemNavegador:
+        pytest.skip("Chromium not installed")
+
+    image = pytest.importorskip("PIL.Image")
+    assert len(jpegs) == 2
+    for jpeg in jpegs:
+        assert jpeg.startswith(b"\xff\xd8\xff")
+        assert image.open(io.BytesIO(jpeg)).size == (1080, 1350)
+
+
+def test_render_recusa_card_que_vaza() -> None:
+    render = _render()
+    longo = cards.miolo("Vaza", "<p>" + "linha<br>" * 60 + "</p>")
+    try:
+        with pytest.raises(render.CardVazou) as erro:
+            render.jpegs([cards.miolo("Cabe", "<p>ok</p>"), longo])
+    except render.SemNavegador:
+        pytest.skip("Chromium not installed")
+
+    assert erro.value.n == 2

@@ -1,0 +1,69 @@
+/* Instagram cards, 1080×1350 (4:5): the site's materials (DESIGN.md), grass, paper and the
+   one-colour lamp board. Fonts are vendored (OFL, fonts/) so cards render offline. */
+@font-face { font-family: "Big Shoulders Display"; src: url("fonts/BigShouldersDisplay.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Doto"; src: url("fonts/Doto.ttf"); font-weight: 100 900; }
+:root { --turf: #0E3320; --pitch: #1F7A3D; --stripe: #248A46; --paper: #EFE4CC; --ticket: #E3B23C; --lamp: #FFC21A;
+  --board: #0B0B0A; --off: #1D1C18; --ink: #14231A; --soft: #3F3C36; --cold: #D9D4C8; --red: #B23A2A; --cal: #F1F5EC; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { display: flex; flex-direction: column; color: var(--ink); font: 600 46px/1.35 "Barlow", sans-serif; }
+h1, h2, .faixa, .num, .tag { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 900; text-transform: uppercase; line-height: 1.12; text-wrap: balance; }
+.topo { background: var(--turf); color: var(--cal); padding: 48px 70px 40px; }
+.topo h1 { font-size: 150px; }
+.topo h2 { font-size: 104px; }
+.cena { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 70px;
+  background: repeating-linear-gradient(180deg, var(--pitch) 0 110px, var(--stripe) 110px 220px); position: relative; }
+.cena.foto { padding: 0; } .cena.foto img { width: 100%; height: 100%; object-fit: cover; }
+.cena::before { content: ""; position: absolute; width: 620px; height: 620px; left: 230px; top: 50%; translate: 0 -50%;
+  border: 8px solid #ffffffb0; border-radius: 50%; }
+.cena.foto::before { display: none; }
+.faixa { background: var(--lamp); color: var(--ink); font-size: 76px; padding: 34px 70px 30px; }
+.papel { flex: 1; min-height: 0; background: var(--paper); padding: 48px 70px; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+.rodape { background: var(--turf); color: var(--cal); padding: 26px 70px; font: 700 34px/1 "Barlow", sans-serif; }
+/* lamp board */
+.placar { position: relative; background-color: var(--board); background-image: radial-gradient(var(--off) 3px, transparent 3.5px); background-size: 11px 11px;
+  border: 14px solid var(--turf); color: var(--lamp); padding: 40px 44px; font: 900 74px/1.35 "Doto", monospace; text-transform: uppercase; }
+.placar .l { display: flex; justify-content: space-between; gap: 30px; white-space: nowrap; }
+.placar.meio { text-align: center; } .placar.nome { font-size: 190px; line-height: 1.1; padding: 70px 0; }
+p { text-wrap: balance; }
+.num { font-size: 400px; line-height: .8; }
+/* rows */
+.linhas { border-top: 5px solid var(--ink); }
+.linhas .l { display: flex; align-items: baseline; gap: 28px; padding: 22px 0; border-bottom: 5px solid var(--ink); }
+.linhas .l b { flex: 1; font: 900 76px/1 "Big Shoulders Display", sans-serif; }
+.linhas .l i { font: 800 54px/1 "Big Shoulders Display", sans-serif; width: 150px; }
+.linhas .l span { font-size: 36px; color: var(--soft); text-align: right; }
+table { width: 100%; border-collapse: collapse; font: 800 37px/1 "Big Shoulders Display", sans-serif; }
+.papel:has(table) { padding-block: 20px; gap: 18px; } .topo:has(+ .papel table) { padding-block: 40px 32px; }
+th { font-size: 30px; color: var(--soft); } th, td { padding: 4px 0; text-align: right; } td { border-top: 2px solid #14231A40; }
+td.t, th.t { text-align: left; padding-left: 22px; } td.p { width: 62px; text-align: center; color: #fff; background: var(--c, #6b675f); } td.pts { font-weight: 900; }
+.leg { display: flex; gap: 30px; font-size: 27px; } .leg i { display: inline-block; width: 24px; height: 24px; margin-right: 10px; vertical-align: -3px; }
+.fim { align-items: center; text-align: center; gap: 60px; } .fim img { width: 620px; } .fim h1 { font-size: 136px; }
+.fim .url { background: var(--board); color: var(--lamp); padding: 22px 40px; font: 800 72px/1 "Big Shoulders Display", sans-serif; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; } .duas .linhas .l b, .linhas:has(.l:nth-child(6)) .l b { font-size: 64px; } .linhas:has(.l:nth-child(6)) .l { padding: 18px 0; }
+.tag { align-self: start; font-size: 56px; padding: 10px 24px 6px; color: #fff; margin-bottom: 24px; display: inline-block; } .sobe { background: var(--pitch); } .cai { background: var(--red); }
+/* 7a0: the XI on the grass, each man a lamp plate */
+.campo { padding: 0 30px; justify-content: space-evenly; } .campo .fila { display: flex; justify-content: space-evenly; gap: 14px; position: relative; }
+.campo .j { background: var(--board); color: var(--lamp); padding: 14px 16px 12px; text-align: center; min-width: 226px; font: 900 46px/1 "Big Shoulders Display", sans-serif; }
+.campo .j small { display: block; margin-top: 8px; color: var(--cold); font: 600 27px/1.1 "Barlow", sans-serif; }
+.jogos .l { padding: 17px 0 !important; } .jogos .l b { font-size: 62px !important; } .jogos .l i { width: 180px; font-size: 62px; } .jogos .l span { font-size: 32px; }
+/* Prancheta: the coach's slate (--lousa) in the clipboard's concrete frame */
+.lousa { flex: 1; min-height: 0; background: #2C4536; border: 26px solid #B9B5AC; outline: 5px solid var(--ink); outline-offset: -5px; display: flex; align-items: center; justify-content: center; }
+.lousa img { width: 100%; height: 100%; object-fit: contain; }
+.cena.lousa-fundo { background: #2C4536; padding: 40px 70px; } .cena.lousa-fundo::before { display: none; }
+.grade { display: grid; grid-template-columns: 180px repeat(3, 1fr); gap: 10px; font: 900 34px/1.05 "Big Shoulders Display", sans-serif; text-transform: uppercase; }
+.grade div { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 150px; padding: 8px; }
+.grade .cab { background: var(--turf); color: var(--cal); min-height: 110px; } .grade .casa { background: #fff; border: 4px solid var(--ink); font-size: 44px; text-transform: none; }
+.grade .casa small { display: block; font: 600 24px/1.1 "Barlow"; color: var(--soft); margin-top: 6px; }
+.wordle { display: grid; gap: 12px; position: relative; justify-content: center; } .wordle .r { display: flex; gap: 12px; }
+.wordle i { width: 118px; height: 118px; display: grid; place-items: center; font: 900 78px/1 "Big Shoulders Display"; font-style: normal; color: #fff; background: #6b675f; }
+.wordle i.certo { background: var(--hit, #2F7D3A); } .wordle i.existe { background: var(--ticket); color: var(--ink); } .wordle i.vazio { background: transparent; border: 5px solid #ffffff90; }
+.cena:has(.grade)::before, .cena:has(.wordle)::before { display: none; }
+.wordle { background: var(--board); padding: 30px; border: 14px solid var(--turf); justify-self: center; align-self: center; margin: 0 auto; }
+.wordle i.vazio { border-color: #ffffff55; }
+.grade .casa { flex-direction: column; line-height: 1; }
+/* Giro da Geral: news titles are long, two per club */
+.giro .linhas .l b { font-size: 60px; line-height: 1.05; } .giro .linhas .l i { display: none; } .giro .linhas .l span { display: none; }

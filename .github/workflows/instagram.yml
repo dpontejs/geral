@@ -1,0 +1,36 @@
+name: Instagram
+
+on:
+  # Every evening (19:07 in Brasília, after Monday's editions go out at 13:00): puts the posts of
+  # the next 7 days in the site's queue as drafts. A post already queued is left alone, so the
+  # Wednesday Giro is made on the first run after Monday's editions exist. Nothing is published:
+  # the owner approves each post on /revisao. Odd minute: GitHub drops runs on the hour.
+  schedule:
+    - cron: "7 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --frozen --group instagram
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: Generate the posts
+        env:
+          SUBSCRIBERS_API_TOKEN: ${{ secrets.SUBSCRIBERS_API_TOKEN }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://geral.diegoponte.dev' }}
+        run: uv run python -m geral instagram

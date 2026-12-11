@@ -834,6 +834,64 @@ def acervo(
                     typer.echo(f"  {story.body}\n  Fonte: {story.source_title}")
 
 
+@app.command()
+def instagram(
+    saida: Annotated[
+        Path | None,
+        typer.Option("--saida", help="Grava os JPEG e a legenda nesta pasta e não envia ao site"),
+    ] = None,
+) -> None:
+    """Generate the Instagram posts of the next 7 days (Monday game, Wednesday Giro, Friday story)
+    and put them in the site's queue as drafts: nothing is published before the owner approves it
+    on /revisao. A post already in the queue is left alone (the owner may have edited it)."""
+    from geral.instagram import fila, pauta, render
+
+    _setup_logging()
+    settings = get_settings()
+    if saida is None:
+        try:
+            fila.exigir_token(settings)
+        except fila.SemToken as e:
+            typer.echo(str(e), err=True)
+            raise typer.Exit(code=2) from e
+    hoje = _now().astimezone(pauta.BRASILIA).date()
+    planos = pauta.planos(hoje)
+    dados = pauta.Dados()
+    problemas = 0
+    with httpx.Client(timeout=60) as client:
+        edicoes: list[pauta.Enviada] = []
+        if settings.SUBSCRIBERS_API_TOKEN and any(k != "joguinho" for _, k in planos):
+            times = [slug for slug, t in load_teams().items() if t.listed]
+            edicoes = fila.edicoes_enviadas(settings, times, hoje, 7, client)
+        for dia, kind in planos:
+            if kind == "joguinho":
+                post = pauta.joguinho(dia, dados)
+            else:
+                post = (pauta.giro if kind == "giro" else pauta.historia)(dia, edicoes)
+            if post is None:
+                typer.echo(f"{dia} {kind}: sem material ainda (tenta de novo na próxima rodada)")
+                continue
+            try:
+                jpegs = render.jpegs(list(post.cards))
+            except render.CardVazou as e:
+                typer.echo(f"{post.slug}: recusado, {e}", err=True)
+                problemas += 1
+                continue
+            if saida is not None:
+                pasta = saida / post.slug
+                pasta.mkdir(parents=True, exist_ok=True)
+                for n, jpeg in enumerate(jpegs, 1):
+                    (pasta / f"{n:02d}.jpg").write_bytes(jpeg)
+                (pasta / "legenda.txt").write_text(post.legenda + "\n", encoding="utf-8")
+                typer.echo(f"{post.slug}: {len(jpegs)} cards em {pasta}")
+            elif fila.enviar(settings, post, jpegs, client):
+                typer.echo(f"{post.slug}: na fila, esperando aprovação")
+            else:
+                typer.echo(f"{post.slug}: já estava na fila")
+    if problemas:
+        raise typer.Exit(code=1)
+
+
 @app.command("avisar-pedido")
 def notify_requesters(
     team: TeamOption,
