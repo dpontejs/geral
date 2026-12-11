@@ -7,6 +7,7 @@
 .rt .topo h2 { margin: 0; }
 .rt .escudos img { height: 56px; width: auto; image-rendering: auto; }
 .rt .escudos img.pixel { image-rendering: pixelated; }
+.rt .marca { display: block; width: 260px; max-width: 100%; height: auto; margin: 12px 0 0; }
 .rt .bonecos { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .rt .bonecos figure { margin: 0; text-align: center; font: 700 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: .05em; }
 .rt .bonecos img { width: 120px; height: 120px; display: block; border: 2px solid var(--ink); }
@@ -33,6 +34,7 @@
           <h2>{{ team.name }}</h2>
           <span>{{ team.newsletter }}{% if not team.listed %} · <b>fora do portal</b>{% endif %}</span>
         </div>
+        <img class="marca" src="/static/{{ team.slug }}/logo-email.png" alt="Logo da {{ team.newsletter }}">
         <p>
           {% if t.edition %}Última edição em {{ t.edition.published_at.astimezone(timezone).strftime("%d/%m às %H:%M") }}: <a href="/t/{{ team.slug }}/edicao">{{ t.edition.subject }}</a>
           {% else %}Newsletter: nunca saiu.{% endif %}

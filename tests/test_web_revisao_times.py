@@ -22,6 +22,7 @@ def test_revisao_times_so_dono(owner) -> None:
 
     assert page.status_code == 200
     assert "Náutico" in page.text and "ABC" in page.text
+    assert "/static/nautico/logo-email.png" in page.text  # the newsletter's brand
     assert "Geral" not in [h.strip() for h in page.text.split("<h2>")[1:]]
     assert page.headers["cache-control"] == "no-store"
     assert page.headers["referrer-policy"] == "no-referrer"
