@@ -121,3 +121,18 @@ def test_historia_sem_edicao_recente() -> None:
     antiga = enviada("abc", SEXTA - pauta.timedelta(days=10), story=historia(3))
 
     assert pauta.historia(SEXTA, [antiga]) is None
+
+
+def test_partes_iguais() -> None:
+    assert [len(x) for x in pauta._partes(list(range(11)))] == [4, 4, 3]
+    assert [len(x) for x in pauta._partes(list(range(5)))] == [5]
+    assert [len(x) for x in pauta._partes(list(range(15)))] == [5, 5, 5]
+
+
+def test_nome_do_clube_sem_palavras_genericas() -> None:
+    dados = pauta.Dados()
+    nomes = {c.nome: q for q, c in dados.carreiras.clubes.items()}
+
+    assert pauta.nome_do_clube(dados, nomes["Futbolniy Klub Dynamo Kyiv"]) == "Dynamo Kyiv"
+    assert pauta.nome_do_clube(dados, nomes["FC Zenit São Petersburgo"]) == "Zenit São Petersburgo"
+    assert pauta.nome_do_clube(dados, nomes["Vitória Sport Clube"]) == "Vitória Sport Clube"

@@ -14,6 +14,7 @@ from geral.instagram.cards import pagina
 
 LARGURA, ALTURA = 1080, 1350
 VAZA = """() => [...document.querySelectorAll('body *')].filter(e => {
+  if (!e.getClientRects().length) return false;  // display: none, not drawn
   const r = e.getBoundingClientRect();
   const s = e.closest('.topo,.cena,.papel,.faixa,.rodape').getBoundingClientRect();
   return r.left < -1 || r.right > 1081 || r.top < s.top - 1 || r.bottom > s.bottom + 1

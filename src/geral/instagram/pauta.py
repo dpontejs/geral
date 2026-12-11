@@ -6,6 +6,7 @@ passed the review). Builders return the cards as HTML; `render` turns them into 
 """
 
 import random
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from functools import cached_property
@@ -156,6 +157,23 @@ def joguinho(dia: date, dados: Dados) -> Post:
     )
 
 
+# Generic words of Wikidata's club names ("Futbolniy Klub Dynamo Kyiv", "Lekhwiya Sports Club").
+# shortcut: a fixed list, not every club's short name; add words when a post shows a long one.
+GENERICOS = re.compile(r"^(Futbolniy Klub|Football Club|FC|FK) | (Sports Club|FC)$")
+
+
+def nome_do_clube(dados: Dados, qid: str) -> str:
+    clube = dados.carreiras.clubes.get(qid)
+    return GENERICOS.sub("", clube.nome).strip() if clube else qid
+
+
+def _partes[T](itens: list[T], maximo: int = 5) -> list[list[T]]:
+    """Up to 3 cards of rows, as even as possible (11 clubs: 4, 4, 3; never 5, 5, 1)."""
+    n = min(3, -(-len(itens) // maximo))
+    tamanho = -(-len(itens) // n)
+    return [itens[i : i + tamanho] for i in range(0, len(itens), tamanho)]
+
+
 def _passagens(dados: Dados, jogador: onde_jogou.Jogador) -> list[tuple[str, str, str]]:
     """(year he arrived, club, country when not Brazil), last club first."""
     clubes = dados.carreiras.clubes
@@ -163,14 +181,14 @@ def _passagens(dados: Dados, jogador: onde_jogou.Jogador) -> list[tuple[str, str
     for s in reversed(jogador.clubes):
         clube = clubes.get(s.clube)
         pais = clube.pais if clube and clube.pais not in ("Brasil", "Outros") else ""
-        saida.append((str(s.inicio), clube.nome if clube else s.clube, pais))
+        saida.append((str(s.inicio), nome_do_clube(dados, s.clube), pais))
     return saida
 
 
 def _quem_e(dados: Dados, numero: int):
     j = dados.jogador("quem-e", numero)
     passagens = _passagens(dados, j)[:15]
-    partes = [passagens[i : i + 5] for i in range(0, len(passagens), 5)]
+    partes = _partes(passagens)
     paises = {c.pais for s in j.clubes if (c := dados.carreiras.clubes.get(s.clube))}
     titulos = ["Do fim para o começo", "Ficou mais fácil", "Última chance"]
     meio = [
@@ -211,8 +229,7 @@ def _onde_jogou(dados: Dados, numero: int):
     for s in j.clubes:  # first stint of each club, in order
         if s.clube not in vistos:
             vistos.add(s.clube)
-            c = dados.carreiras.clubes.get(s.clube)
-            clubes.append((str(s.inicio), c.nome if c else s.clube, ""))
+            clubes.append((str(s.inicio), nome_do_clube(dados, s.clube), ""))
     fim_ano = max((s.fim or s.inicio) for s in j.clubes)
     cards = (
         capa("Por onde ele passou?", placar(j.nome, nome=len(j.nome) <= 8), "Onde jogou?"),
