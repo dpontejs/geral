@@ -880,6 +880,8 @@ def instagram(
             else:
                 fatos = fila.fatos(settings, client, especiais, dia) if online else {}
                 post = pauta.nesta_semana(dia, fatos)
+            if post is None:
+                post = pauta.reserva(dia, kind, hoje, acervo, usadas, dados)
             if post is not None and post.ref:
                 usadas.add(post.ref)  # Wednesday's story is not Friday's
             if post is None:

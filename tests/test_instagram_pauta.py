@@ -197,3 +197,23 @@ def test_travessao_da_fonte_e_do_texto_nao_chega_ao_card() -> None:
     ):
         checar_texto(post.legenda, *post.cards)
         assert "Centro Sportivo Alagoano, 2008, Título estadual" in "".join(post.cards)
+
+
+def test_vespera_sem_material_vira_voce_sabia_ou_joguinho_na_mesma_vaga() -> None:
+    dados = pauta.Dados()
+    terca = date(2026, 12, 15)
+
+    com_acervo = pauta.reserva(
+        terca, "giro", terca - pauta.timedelta(days=1), {"abc": [historia(5)]}, set(), dados
+    )
+    sem_acervo = pauta.reserva(terca, "giro", terca - pauta.timedelta(days=1), {}, set(), dados)
+
+    assert (com_acervo.slug, com_acervo.kind, com_acervo.ref) == (
+        "2026-12-15-giro",
+        "voce-sabia",
+        "story:5",
+    )
+    assert (sem_acervo.slug, sem_acervo.kind) == ("2026-12-15-giro", "joguinho")
+    assert sem_acervo.jogo != pauta.jogo_do_dia(date(2026, 12, 14))  # not Monday's game again
+    # Further ahead, the pillar still has days to find its material: no stand-in yet.
+    assert pauta.reserva(terca, "giro", terca - pauta.timedelta(days=3), {}, set(), dados) is None

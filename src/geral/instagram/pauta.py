@@ -8,7 +8,7 @@ Every post still waits for the owner's approval on /revisao. Builders return the
 
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from functools import cached_property
 from html import escape
@@ -74,8 +74,26 @@ def semana(dia: date) -> int:
 
 
 def jogo_do_dia(dia: date) -> str:
-    """Monday's game turns each week; Saturday's is two turns ahead, never the same as Monday's."""
-    return JOGOS[(semana(dia) + (2 if dia.weekday() == 5 else 0)) % len(JOGOS)]
+    """Monday's game turns each week; Saturday's is two turns ahead and any other day's (a stand-in)
+    one, so a day never repeats Monday's."""
+    return JOGOS[(semana(dia) + {0: 0, 5: 2}.get(dia.weekday(), 1)) % len(JOGOS)]
+
+
+def reserva(
+    dia: date,
+    kind: str,
+    hoje: date,
+    acervo: dict[str, list[dict]],
+    usadas: set[str],
+    dados: "Dados",
+) -> Post | None:
+    """The stand-in for a pillar with no material on the eve of its day (the profile posts every
+    day): a Você sabia? while the collection has stories, else a game, in the pillar's own slot so
+    the pillar never doubles it if its material shows up later. None while there are days left."""
+    if dia - hoje > timedelta(days=1):
+        return None
+    post = voce_sabia(dia, acervo, usadas) or joguinho(dia, dados)
+    return replace(post, slug=f"{dia.isoformat()}-{kind}")
 
 
 def _legenda(*partes: str, hashtags: str) -> str:
