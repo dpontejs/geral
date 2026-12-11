@@ -216,15 +216,26 @@ def test_csa_club_terms_leave_out_the_sao_caetano():
 def test_specials_teams_have_a_wikipedia_article():
     specials = [t for t in load_teams().values() if t.specials]
 
-    assert {t.slug for t in specials} == {"abc", "nautico", "csa"}
+    assert {t.slug for t in specials} == {"abc", "nautico", "csa", "vasco", "palmeiras", "flamengo"}
     assert all(t.wikipedia and t.club_terms for t in specials)
     assert get_team("nautico").classics[0] == "Clássico dos Clássicos"
+    assert "Clássico dos Milhões" in get_team("vasco").classics
+    assert "Clássico dos Milhões" in get_team("flamengo").classics
+    assert {"Derby Paulista", "Choque-Rei"} <= set(get_team("palmeiras").classics)
+
+
+def test_big_clubs_club_terms_name_only_the_club():
+    # "alviverde", "rubro-negro", "cruzmaltino" are other clubs' too (Coritiba, Sport, Portuguesa)
+    for slug in ("vasco", "palmeiras", "flamengo"):
+        assert get_team(slug).club_terms == (get_team(slug).name,)
 
 
 def test_news_weekdays_follow_specials():
     assert get_team("abc").news_weekdays == (0, 3)
     assert get_team("csa").news_weekdays == (0, 3)  # Thursday news with stories, off-season
-    assert get_team("vasco").news_weekdays == (0,)
+    assert get_team("flamengo").news_weekdays == (0, 3)
+    assert get_team("vasco").news_weekdays == (0, 3)
+    assert get_team("vasco").model_copy(update={"specials": False}).news_weekdays == (0,)
 
 
 def test_csa_leaves_out_the_mancha_azul():

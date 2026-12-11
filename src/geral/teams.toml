@@ -15,6 +15,11 @@ keywords = ["vasco", "vascaíno", "vascaínos", "cruzmaltino", "gigante da colin
 accent = "#141414"
 leagues = ["bra.1", "conmebol.sudamericana", "bra.copa_do_brazil", "bra.camp.carioca"]
 league = "bra.1"
+# Seções especiais (histórias e "Neste dia"), a partir da Wikipédia pt.
+specials = true
+wikipedia = "Club de Regatas Vasco da Gama"
+classics = ["Clássico dos Milhões", "Clássico dos Gigantes", "Clássico da Amizade"]
+club_terms = ["Vasco"]  # "cruzmaltino" is also the Portuguesa…
 [vasco.other_sports]
 "Futebol feminino" = '"Vasco" futebol feminino'
 "Basquete" = '"Vasco" basquete OR NBB'
@@ -31,6 +36,10 @@ keywords = ["palmeiras", "verdão", "palmeirense", "palmeirenses", "alviverde"]
 accent = "#006437"
 leagues = ["bra.1", "conmebol.libertadores", "bra.copa_do_brazil", "bra.camp.paulista"]
 league = "bra.1"
+specials = true
+wikipedia = "Sociedade Esportiva Palmeiras"
+classics = ["Derby Paulista", "Choque-Rei", "Clássico da Saudade"]
+club_terms = ["Palmeiras"]  # "alviverde" is also the Coritiba, Goiás, Guarani…
 [palmeiras.other_sports]
 "Futebol feminino" = '"Palmeiras" futebol feminino'
 
@@ -134,6 +143,10 @@ dark = "#141414"  # rubro-negro: the black frames the red
 leagues = ["bra.1", "conmebol.libertadores", "bra.copa_do_brazil", "bra.camp.carioca", "bra.supercopa_do_brazil", "fifa.cwc"]
 league = "bra.1"
 listed = true
+specials = true
+wikipedia = "Clube de Regatas do Flamengo"
+classics = ["Clássico dos Milhões", "Fla-Flu", "Clássico da Rivalidade"]
+club_terms = ["Flamengo"]  # "rubro-negro" is also the Sport, Athletico, Vitória…
 [flamengo.other_sports]
 "Basquete" = '"Flamengo" basquete OR NBB'
 "Vôlei" = '"Sesc-Flamengo" OR "Flamengo" vôlei'

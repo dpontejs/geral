@@ -24,6 +24,10 @@ revisão das edições (#50, #51) é a rede final. O dono não valida item a ite
   O CSA entrou em 2026-11-19 (`docs/TASKS.md`). Dos trechos de "clube", entram o Mutange e a
   curiosidade sobre Fernando Collor (#60); escudo, mascote e bandeira ficam de fora por serem curtos
   no artigo (menos de `MIN_WORDS`). A Wikipédia só tem 3 ídolos com "ídolo" perto de "CSA".
+  Vasco, Palmeiras e Flamengo entraram em 2026-12-10: com eles, todos os times do catálogo têm as
+  seções. Os clássicos desses clubes são uma seção corrida longa ("Os maiores clássicos" do Derby
+  tem 8 mil palavras), por isso uma seção maior que `MAX_WORDS` vira vários trechos, cortados entre
+  parágrafos (`…#Seção/2`, `/3`…; o primeiro mantém a chave antiga).
 - Hemeroteca da BN e Internet Archive (OCR ruim, quase sem jornal): ficam como fonte futura.
 
 ## Abordagens
@@ -67,7 +71,8 @@ revisão das edições (#50, #51) é a rede final. O dono não valida item a ite
   da edição), para dois rascunhos não pegarem a mesma; se a edição não sair, ela não volta.
   *(decisão do construtor)*
 - **Entressafra**: só times com `specials`; sem jogo nos próximos 14 dias, além da segunda, uma
-  edição de notícias na **quinta** (`plan()` recebe o calendário semanal do time; o gatilho da VPS
+  edição de notícias na **quinta** (a quinta para sozinha quando o próximo jogo fica a 14 dias ou menos; a
+  segunda segue até 72 h antes do jogo) (`plan()` recebe o calendário semanal do time; o gatilho da VPS
   não muda). Edição sem notícia nem jogo, mas com história, sai (hoje não sairia).
 - **Revisão**: história e "Neste dia" aparecem como itens na página `/revisao`, que deixa tirá-los.
   História tirada é **descartada** (`discarded`), nunca volta ao sorteio. *(decisão do construtor)*
