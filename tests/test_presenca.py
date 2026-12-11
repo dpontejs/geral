@@ -119,3 +119,9 @@ def test_todo_time_em_todo_item() -> None:
 
 def test_dispensas_do_repositorio_carregam() -> None:
     carregar_dispensas(presenca.DISPENSAS)
+
+
+def test_nomes_dos_idolos_sem_marcacao_da_wikipedia() -> None:
+    """The page lists the idols by their idolos.toml comment: no {{...}} or <br> from infoboxes."""
+    nomes = [n for slug in presenca._nomes(None) for n in presenca._idolos(PACOTE, slug)]
+    assert [n for n in nomes if "{{" in n or "<" in n] == []

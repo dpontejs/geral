@@ -1,0 +1,2563 @@
+# Bahia: jogadores de "Futebolistas do Esporte Clube Bahia" (Wikipédia pt), sugeridos por
+# `scripts/import_setea0.py --sugerir bahia`. A revisão é humana:
+# `incluir = false` tira o jogador do 7a0; o comentário diz por que a sugestão o cortou.
+
+[[jogador]]
+pagina = "Nicolás Acevedo"
+nome = "Nicolás Acevedo"
+incluir = true
+
+[[jogador]]
+pagina = "Adaílton (futebolista)"
+nome = "Adaílton"
+incluir = true
+
+[[jogador]]
+pagina = "Adalberto Kretzer"
+nome = "Adalberto"
+incluir = true
+
+[[jogador]]
+pagina = "Adalberto Melo de Oliveira Júnior"
+nome = "Bebeto"
+incluir = true
+
+[[jogador]]
+pagina = "Ademir da Silva Santos Júnior"
+nome = "Ademir"
+incluir = true
+
+[[jogador]]
+pagina = "Ademir Patrício"
+nome = "Ademir Patrício"
+incluir = true
+
+[[jogador]]
+pagina = "Adevaldo"
+nome = "Adevaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Adriano Gerlin da Silva"
+nome = "Adriano Gerlin da Silva"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Adriano Michael Jackson"
+nome = "Adriano"
+incluir = true
+
+[[jogador]]
+pagina = "Freddy Adu"
+nome = "Freddy Adu"
+incluir = true
+
+[[jogador]]
+pagina = "Aguinaldo Secco"
+nome = "Aguinaldo Secco"
+incluir = true
+
+[[jogador]]
+pagina = "Alberto Leguelé"
+nome = "Alberto Leguelé"
+incluir = true
+
+[[jogador]]
+pagina = "Alberto Pereira Pires"
+nome = "Beto"
+incluir = true
+
+[[jogador]]
+pagina = "Aldrovani"
+nome = "Aldrovani"
+incluir = true
+
+[[jogador]]
+pagina = "Alessandro (futebolista, 1982)"
+nome = "Alessandro"
+incluir = true
+
+[[jogador]]
+pagina = "Alesson"
+nome = "Alesson"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Alves (futebolista, 1975)"
+nome = "Alex Alves"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Mineiro"
+nome = "Alex Mineiro"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Oliveira"
+nome = "Alex Oliveira"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Sandro de Oliveira"
+nome = "Paulo Isidoro"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Sandro Mendonça dos Santos"
+nome = "Cicinho"
+incluir = true
+
+[[jogador]]
+pagina = "Alex Sandro Pinho"
+nome = "Alex Pinho"
+incluir = true
+
+[[jogador]]
+pagina = "Alison Wágner Lira Ferreira"
+nome = "Alison"
+incluir = true
+
+[[jogador]]
+pagina = "Agustín Allione"
+nome = "Agustín Allione"
+incluir = true
+
+[[jogador]]
+pagina = "Allyson (futebolista, 1982)"
+nome = "Allyson"
+incluir = true
+
+[[jogador]]
+pagina = "Altivo de Souza Filho"
+nome = "Altivo"
+incluir = true
+
+[[jogador]]
+pagina = "Ananias (futebolista)"
+nome = "Ananias"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Conceição"
+nome = "Anderson Conceição"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Costa"
+nome = "Anderson Costa"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Ferreira da Silva"
+nome = "Pará"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Martins"
+nome = "Anderson Martins"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Sebastião Cardoso"
+nome = "Chicão"
+incluir = true
+
+[[jogador]]
+pagina = "Anderson Talisca"
+nome = "Anderson Talisca"
+incluir = true
+
+[[jogador]]
+pagina = "André Catimba"
+nome = "André Catimba"
+incluir = true
+
+[[jogador]]
+pagina = "André Luís dos Santos Ferreira"
+nome = "André Luís dos Santos Ferreira"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Antonio Caio da Silva Souza"
+nome = "Caio"
+incluir = true
+
+[[jogador]]
+pagina = "Apodi (futebolista)"
+nome = "Apodi"
+incluir = true
+
+[[jogador]]
+pagina = "Michel Araújo"
+nome = "Michel Araújo"
+incluir = true
+
+[[jogador]]
+pagina = "Santiago Arias"
+nome = "Santiago Arias"
+incluir = true
+
+[[jogador]]
+pagina = "Arivaldo Alves dos Santos"
+nome = "Ari"
+incluir = true
+
+[[jogador]]
+pagina = "Arlindo Maracanã"
+nome = "Arlindo Maracanã"
+incluir = true
+
+[[jogador]]
+pagina = "Armandinho (futebolista)"
+nome = "Armandinho"
+incluir = true
+
+[[jogador]]
+pagina = "Pablo Armero"
+nome = "Pablo Armero"
+incluir = true
+
+[[jogador]]
+pagina = "Armindo Avelino de Santana"
+nome = "Biriba"
+incluir = true
+
+[[jogador]]
+pagina = "Arthur Caíke"
+nome = "Arthur Caíke"
+incluir = true
+
+[[jogador]]
+pagina = "Artur Victor"
+nome = "Artur"
+incluir = true
+
+[[jogador]]
+pagina = "Arturzinho"
+nome = "Arturzinho"
+incluir = true
+
+[[jogador]]
+pagina = "Ávine"
+nome = "Ávine"
+incluir = true
+
+[[jogador]]
+pagina = "Axel Rodrigues"
+nome = "Axel"
+incluir = true
+
+[[jogador]]
+pagina = "Ayrton Luis Ganino"
+nome = "Ayrton"
+incluir = true
+
+[[jogador]]
+pagina = "Badé"
+nome = "Badé"
+incluir = true
+
+[[jogador]]
+pagina = "Baiaco (futebolista)"
+nome = "Edvaldo dos Santos"
+incluir = true
+
+[[jogador]]
+pagina = "Bebeto"
+nome = "Bebeto"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Bebeto Campos"
+nome = "Bebeto Campos"
+incluir = true
+
+[[jogador]]
+pagina = "Beijoca"
+nome = "Beijoca"
+incluir = true
+
+[[jogador]]
+pagina = "Dante Bianchi"
+nome = "Dante Bianchi"
+incluir = true
+
+[[jogador]]
+pagina = "Emanuel Biancucchi"
+nome = "Emanuel Biancucchi"
+incluir = true
+
+[[jogador]]
+pagina = "Maxi Biancucchi"
+nome = "Maxi Biancucchi"
+incluir = true
+
+[[jogador]]
+pagina = "Biel Teixeira"
+nome = "Gabriel Teixeira"
+incluir = true
+
+[[jogador]]
+pagina = "Boquita"
+nome = "Boquita"
+incluir = true
+
+[[jogador]]
+pagina = "Bruno Carvalho"
+nome = "Bruno Carvalho"
+incluir = true
+
+[[jogador]]
+pagina = "Bruno César Pereira da Silva"
+nome = "Bruno Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Bruno Paulista"
+nome = "Bruno Paulista"
+incluir = true
+
+[[jogador]]
+pagina = "Caio Alexandre"
+nome = "Caio Alexandre"
+incluir = true
+
+[[jogador]]
+pagina = "Caio Cambalhota"
+nome = "Caio Cambalhota"
+incluir = true
+
+[[jogador]]
+pagina = "Camacho (futebolista)"
+nome = "Camacho"
+incluir = true
+
+[[jogador]]
+pagina = "Camanducaia (futebolista)"
+nome = "Marcelo Rezende"
+incluir = true
+
+[[jogador]]
+pagina = "Carlinhos Paulista"
+nome = "Carlinhos Paulista"
+incluir = true
+
+[[jogador]]
+pagina = "Carlito (futebolista)"
+nome = "Carlito"
+incluir = true
+
+[[jogador]]
+pagina = "Carlos Alberto Carvalho dos Anjos Junior"
+nome = "Juninho"
+incluir = true
+
+[[jogador]]
+pagina = "Carlos Alberto Gambarotto"
+nome = "Gambarotta"
+incluir = true
+
+[[jogador]]
+pagina = "Carlos Alberto Gomes de Jesus"
+nome = "Carlos Alberto"
+incluir = true
+
+[[jogador]]
+pagina = "Dionísio (futebolista)"
+nome = "Dionísio"
+incluir = true
+
+[[jogador]]
+pagina = "Carol Martins"
+nome = "Carol Martins"
+incluir = false  # página não encontrada
+
+[[jogador]]
+pagina = "Cassiá"
+nome = "Cassiá"
+incluir = false  # sem infobox
+
+[[jogador]]
+pagina = "Cauly"
+nome = "Cauly"
+incluir = true
+
+[[jogador]]
+pagina = "Celso Gavião"
+nome = "Celso Gavião"
+incluir = true
+
+[[jogador]]
+pagina = "César Dutra"
+nome = "César"
+incluir = true
+
+[[jogador]]
+pagina = "Charles Fabian"
+nome = "Charles Fabian"
+incluir = true
+
+[[jogador]]
+pagina = "Jhoanner Chávez"
+nome = "Jhoanner Chávez"
+incluir = true
+
+[[jogador]]
+pagina = "Chiquinho Baiano"
+nome = "Chiquinho"
+incluir = true
+
+[[jogador]]
+pagina = "Chrystian Barletta"
+nome = "Chrystian Barletta"
+incluir = true
+
+[[jogador]]
+pagina = "Cícero Santos"
+nome = "Cícero"
+incluir = true
+
+[[jogador]]
+pagina = "Ciro (futebolista)"
+nome = "Ciro"
+incluir = true
+
+[[jogador]]
+pagina = "Leo Cittadini"
+nome = "Léo Cittadini"
+incluir = true
+
+[[jogador]]
+pagina = "Claiton"
+nome = "Claiton"
+incluir = false  # sem posição
+
+[[jogador]]
+pagina = "Cláudio Adão"
+nome = "Cláudio Adão"
+incluir = true
+
+[[jogador]]
+pagina = "Cláudio Pitbull"
+nome = "Cláudio Pitbull"
+incluir = true
+
+[[jogador]]
+pagina = "Clayson"
+nome = "Clayson"
+incluir = true
+
+[[jogador]]
+pagina = "Clayton da Silveira da Silva"
+nome = "Clayton"
+incluir = true
+
+[[jogador]]
+pagina = "Clébson"
+nome = "Clébson"
+incluir = true
+
+[[jogador]]
+pagina = "Sandro Coelho (futebolista)"
+nome = "Sandro Coelho"
+incluir = true
+
+[[jogador]]
+pagina = "Bruno Cazarine"
+nome = "Bruno Cazarine"
+incluir = true
+
+[[jogador]]
+pagina = "Germán Conti"
+nome = "Germán Conti"
+incluir = true
+
+[[jogador]]
+pagina = "Jonathan Copete"
+nome = "Copete"
+incluir = true
+
+[[jogador]]
+pagina = "Cristóvão Borges"
+nome = "Cristóvão Borges"
+incluir = true
+
+[[jogador]]
+pagina = "Víctor Cuesta"
+nome = "Víctor Cuesta"
+incluir = true
+
+[[jogador]]
+pagina = "Daniel Alves"
+nome = "Daniel Alves"
+incluir = true
+
+[[jogador]]
+pagina = "Daniel Franco"
+nome = "Daniel Franco"
+incluir = true
+
+[[jogador]]
+pagina = "Danny Morais"
+nome = "Danny Morais"
+incluir = true
+
+[[jogador]]
+pagina = "Darci Luiz Simon"
+nome = "Darci"
+incluir = true
+
+[[jogador]]
+pagina = "Dadá Maravilha"
+nome = "Dadá Maravilha"
+incluir = true
+
+[[jogador]]
+pagina = "Dauri"
+nome = "Dauri"
+incluir = true
+
+[[jogador]]
+pagina = "Demerson"
+nome = "Demerson"
+incluir = true
+
+[[jogador]]
+pagina = "Demetrios Montanini"
+nome = "Demetrius"
+incluir = true
+
+[[jogador]]
+pagina = "Derivaldo Beserra Cavalcante"
+nome = "Dedé"
+incluir = true
+
+[[jogador]]
+pagina = "Diego Gabriel Silva Rosa"
+nome = "Diego Rosa"
+incluir = true
+
+[[jogador]]
+pagina = "Diego Macedo"
+nome = "Diego Macedo"
+incluir = true
+
+[[jogador]]
+pagina = "Diego Pereira Corrêa"
+nome = "Diego"
+incluir = true
+
+[[jogador]]
+pagina = "Diego Rosa"
+nome = "Diego Rosa"
+incluir = true
+
+[[jogador]]
+pagina = "Dill (futebolista)"
+nome = "Dill"
+incluir = true
+
+[[jogador]]
+pagina = "Dimba"
+nome = "Dimba"
+incluir = true
+
+[[jogador]]
+pagina = "Dino Furacão"
+nome = "Dino Furacão"
+incluir = true
+
+[[jogador]]
+pagina = "Diogo Douglas"
+nome = "Diogo"
+incluir = true
+
+[[jogador]]
+pagina = "Doka Madureira"
+nome = "Doka Madureira"
+incluir = true
+
+[[jogador]]
+pagina = "Douglas Augusto"
+nome = "Douglas Augusto"
+incluir = true
+
+[[jogador]]
+pagina = "Douglas da Silva Franklin"
+nome = "Douglas"
+incluir = true
+
+[[jogador]]
+pagina = "Dyego Coelho"
+nome = "Dyego Coelho"
+incluir = true
+
+[[jogador]]
+pagina = "Edigar Junio"
+nome = "Edigar Junio"
+incluir = true
+
+[[jogador]]
+pagina = "Edílson Capetinha"
+nome = "Edílson Capetinha"
+incluir = true
+
+[[jogador]]
+pagina = "Edson Felipe da Cruz"
+nome = "Edson"
+incluir = true
+
+[[jogador]]
+pagina = "Eduardo (futebolista)"
+nome = "Eduardo"
+incluir = true
+
+[[jogador]]
+pagina = "Eduardo Antunes Coimbra"
+nome = "Edu"
+incluir = true
+
+[[jogador]]
+pagina = "Eduardo Hamester"
+nome = "Eduardo Hamester"
+incluir = true
+
+[[jogador]]
+pagina = "Eduardo Neto"
+nome = "Eduardo Neto"
+incluir = true
+
+[[jogador]]
+pagina = "Élber (futebolista)"
+nome = "Élber"
+incluir = true
+
+[[jogador]]
+pagina = "Elias Mendes Trindade"
+nome = "Elias"
+incluir = true
+
+[[jogador]]
+pagina = "Elierce Barbosa de Souza"
+nome = "Souza"
+incluir = true
+
+[[jogador]]
+pagina = "Eliseu Godoy"
+nome = "Eliseu Godoy"
+incluir = true
+
+[[jogador]]
+pagina = "Elivélton"
+nome = "Elivélton"
+incluir = true
+
+[[jogador]]
+pagina = "Elton Giovanni Machado"
+nome = "Elton"
+incluir = true
+
+[[jogador]]
+pagina = "Endrick Parafita"
+nome = "Endrick Parafita"
+incluir = true
+
+[[jogador]]
+pagina = "Eraldo (futebolista)"
+nome = "Eraldo"
+incluir = true
+
+[[jogador]]
+pagina = "Erick Luis Conrado Carvalho"
+nome = "Erick"
+incluir = true
+
+[[jogador]]
+pagina = "Erick Pulga"
+nome = "Erick Pulga"
+incluir = true
+
+[[jogador]]
+pagina = "Ernando"
+nome = "Ernando"
+incluir = true
+
+[[jogador]]
+pagina = "Estevam Soares"
+nome = "Estevam Soares"
+incluir = true
+
+[[jogador]]
+pagina = "Everaldo Stum"
+nome = "Everaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Everton Costa"
+nome = "Everton Costa"
+incluir = true
+
+[[jogador]]
+pagina = "Éverton Ribeiro"
+nome = "Éverton Ribeiro"
+incluir = true
+
+[[jogador]]
+pagina = "Ezequiel (futebolista)"
+nome = "Ezequiel"
+incluir = true
+
+[[jogador]]
+pagina = "Fabão"
+nome = "Fabão"
+incluir = true
+
+[[jogador]]
+pagina = "Fabiano de Freitas Santos"
+nome = "Fabiano"
+incluir = true
+
+[[jogador]]
+pagina = "Fábio Alves Félix"
+nome = "Fabinho"
+incluir = true
+
+[[jogador]]
+pagina = "Fábio Camilo de Brito"
+nome = "Nenê"
+incluir = true
+
+[[jogador]]
+pagina = "Fábio Júnior Pereira"
+nome = "Fábio Júnior"
+incluir = true
+
+[[jogador]]
+pagina = "Fábio Baiano"
+nome = "Fábio Baiano"
+incluir = true
+
+[[jogador]]
+pagina = "Fahel"
+nome = "Fahel"
+incluir = true
+
+[[jogador]]
+pagina = "Feijão (futebolista)"
+nome = "Feijão"
+incluir = true
+
+[[jogador]]
+pagina = "Felipe Baxola"
+nome = "Felipe Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Fernandão (futebolista, 1987)"
+nome = "Fernandão"
+incluir = true
+
+[[jogador]]
+pagina = "Fernando José Marques Maciel"
+nome = "Fernandinho"
+incluir = true
+
+[[jogador]]
+pagina = "Fessin"
+nome = "Fessin"
+incluir = true
+
+[[jogador]]
+pagina = "Filipe Alvim"
+nome = "Filipe Alvim"
+incluir = true
+
+[[jogador]]
+pagina = "Fito Neves"
+nome = "Fito Neves"
+incluir = true
+
+[[jogador]]
+pagina = "Flávio dos Santos"
+nome = "Flávio"
+incluir = true
+
+[[jogador]]
+pagina = "Florisvaldo Barreto"
+nome = "Florisvaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Freitas Nascimento"
+nome = "Freitas Nascimento"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Gabriel (futebolista, 1990)"
+nome = "Gabriel"
+incluir = true
+
+[[jogador]]
+pagina = "Gabriel Noga"
+nome = "Gabriel Noga"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Alberto Galateo"
+nome = "Alberto Galateo"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Galeano"
+nome = "Galeano"
+incluir = true
+
+[[jogador]]
+pagina = "José Antônio Martins Galvão"
+nome = "Galvão"
+incluir = true
+
+[[jogador]]
+pagina = "Geraldo Moreira da Silva Júnior"
+nome = "Geraldo"
+incluir = true
+
+[[jogador]]
+pagina = "Geraldo Pereira (futebolista)"
+nome = "Geraldo"
+incluir = true
+
+[[jogador]]
+pagina = "Gereco"
+nome = "Gereco"
+incluir = false  # sem infobox
+
+[[jogador]]
+pagina = "Gilberto Moraes Junior"
+nome = "Gilberto"
+incluir = true
+
+[[jogador]]
+pagina = "Gilberto Oliveira Souza Júnior"
+nome = "Gilberto"
+incluir = true
+
+[[jogador]]
+pagina = "Gilcimar"
+nome = "Gilcimar"
+incluir = true
+
+[[jogador]]
+pagina = "Gílson André da Costa Maciel"
+nome = "Gílson Maciel"
+incluir = true
+
+[[jogador]]
+pagina = "Gilson Gênio"
+nome = "Gilson Gênio"
+incluir = true
+
+[[jogador]]
+pagina = "Gilson Granzotto"
+nome = "Gilson Granzotto"
+incluir = true
+
+[[jogador]]
+pagina = "Gilson Porto"
+nome = "Gilson Porto"
+incluir = true
+
+[[jogador]]
+pagina = "Giovanni Palmieri dos Santos"
+nome = "Giovanni"
+incluir = true
+
+[[jogador]]
+pagina = "Giuliano Pariz"
+nome = "Giuliano"
+incluir = true
+
+[[jogador]]
+pagina = "Román Gómez"
+nome = "Román Gómez"
+incluir = true
+
+[[jogador]]
+pagina = "Gregore"
+nome = "Gregore"
+incluir = true
+
+[[jogador]]
+pagina = "Grizzo"
+nome = "Grizzo"
+incluir = true
+
+[[jogador]]
+pagina = "Grotto"
+nome = "Grotto"
+incluir = true
+
+[[jogador]]
+pagina = "Alejandro Guerra"
+nome = "Alejandro Guerra"
+incluir = true
+
+[[jogador]]
+pagina = "Guga (futebolista)"
+nome = "Guga"
+incluir = true
+
+[[jogador]]
+pagina = "Guilherme de Jesus da Silva"
+nome = "Tinga"
+incluir = true
+
+[[jogador]]
+pagina = "Guilherme Milhomem Gusmão"
+nome = "Guilherme"
+incluir = true
+
+[[jogador]]
+pagina = "Guilherme Santos (futebolista)"
+nome = "Guilherme Santos"
+incluir = true
+
+[[jogador]]
+pagina = "Gustagol"
+nome = "Gustavo"
+incluir = true
+
+[[jogador]]
+pagina = "Gustavo Ferrareis"
+nome = "Gustavo Ferrareis"
+incluir = true
+
+[[jogador]]
+pagina = "Gustavo Henrique (futebolista)"
+nome = "Gustavo Henrique"
+incluir = true
+
+[[jogador]]
+pagina = "Gustavo Schiavolin"
+nome = "Gustavo"
+incluir = true
+
+[[jogador]]
+pagina = "Hayner"
+nome = "Hayner"
+incluir = true
+
+[[jogador]]
+pagina = "Hélio (futebolista)"
+nome = "Hélio"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Henrique Almeida"
+nome = "Henrique Almeida"
+incluir = true
+
+[[jogador]]
+pagina = "Henrique dos Santos"
+nome = "Henrique"
+incluir = true
+
+[[jogador]]
+pagina = "Hermes Neves Soares"
+nome = "Hermes"
+incluir = true
+
+[[jogador]]
+pagina = "Hernane Brocador"
+nome = "Hernane"
+incluir = true
+
+[[jogador]]
+pagina = "Guido Herrera"
+nome = "Guido Herrera"
+incluir = true
+
+[[jogador]]
+pagina = "Herval Sales Galvão"
+nome = "Bombeiro"
+incluir = true
+
+[[jogador]]
+pagina = "Heyder"
+nome = "Heyder"
+incluir = true
+
+[[jogador]]
+pagina = "Humberto Suzigan"
+nome = "Humberto Suzigan"
+incluir = true
+
+[[jogador]]
+pagina = "Iago Borduchi"
+nome = "Iago"
+incluir = true
+
+[[jogador]]
+pagina = "Ignácio (futebolista)"
+nome = "Ignácio"
+incluir = true
+
+[[jogador]]
+pagina = "Igor Torres"
+nome = "Igor Torres"
+incluir = true
+
+[[jogador]]
+pagina = "Iranildo (futebolista)"
+nome = "Iranildo"
+incluir = true
+
+[[jogador]]
+pagina = "Íris de Brito"
+nome = "Íris de Brito"
+incluir = true
+
+[[jogador]]
+pagina = "Jackson de Souza"
+nome = "Jackson"
+incluir = true
+
+[[jogador]]
+pagina = "Jael (futebolista)"
+nome = "Jael"
+incluir = true
+
+[[jogador]]
+pagina = "Jair Xavier de Brito"
+nome = "Jajá"
+incluir = true
+
+[[jogador]]
+pagina = "Jairo Lenzi"
+nome = "Jairo Lenzi"
+incluir = true
+
+[[jogador]]
+pagina = "Jancarlos"
+nome = "Jancarlos"
+incluir = true
+
+[[jogador]]
+pagina = "Jean Carlo Witte"
+nome = "Jean"
+incluir = true
+
+[[jogador]]
+pagina = "Jean Elias"
+nome = "Jean Elias"
+incluir = true
+
+[[jogador]]
+pagina = "Jean Lucas"
+nome = "Jean Lucas"
+incluir = true
+
+[[jogador]]
+pagina = "Jéferson (futebolista)"
+nome = "Jéferson"
+incluir = true
+
+[[jogador]]
+pagina = "Jefferson Vieira da Silva"
+nome = "Jefferson"
+incluir = true
+
+[[jogador]]
+pagina = "Joacy Freitas Dutra"
+nome = "Joacy Freitas Dutra"
+incluir = true
+
+[[jogador]]
+pagina = "João Antônio (futebolista)"
+nome = "João Antônio"
+incluir = true
+
+[[jogador]]
+pagina = "Pinheiro (futebolista)"
+nome = "Pinheiro"
+incluir = true
+
+[[jogador]]
+pagina = "João Daniel (futebolista)"
+nome = "João Daniel"
+incluir = true
+
+[[jogador]]
+pagina = "João Maria Lima do Nascimento"
+nome = "Lima"
+incluir = true
+
+[[jogador]]
+pagina = "João Paulo Gomes da Costa"
+nome = "João Paulo"
+incluir = true
+
+[[jogador]]
+pagina = "João Pedro Maturano dos Santos"
+nome = "João Pedro"
+incluir = true
+
+[[jogador]]
+pagina = "Jóbson Leandro Pereira de Oliveira"
+nome = "Jobson"
+incluir = true
+
+[[jogador]]
+pagina = "Jonas Gomes de Sousa"
+nome = "Jonas"
+incluir = true
+
+[[jogador]]
+pagina = "Jonathan (futebolista)"
+nome = "Jonathan"
+incluir = true
+
+[[jogador]]
+pagina = "Jones Carioca"
+nome = "Jones Carioca"
+incluir = true
+
+[[jogador]]
+pagina = "Jorge Luís Sena"
+nome = "Jorge Luís Sena"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Jorge Luiz"
+nome = "Jorge Luiz"
+incluir = false  # sem posição
+
+[[jogador]]
+pagina = "Jorge Pereira da Silva"
+nome = "Jorginho"
+incluir = true
+
+[[jogador]]
+pagina = "Jorge Wagner"
+nome = "Jorge Wagner"
+incluir = true
+
+[[jogador]]
+pagina = "José Carlos Bernardo"
+nome = "José Carlos Bernardo"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "José Carlos Conceição dos Anjos"
+nome = "Zé Carlos"
+incluir = true
+
+[[jogador]]
+pagina = "José Carlos Cracco Neto"
+nome = "Zeca"
+incluir = true
+
+[[jogador]]
+pagina = "José Carlos Ferreira Júnior"
+nome = "Juninho"
+incluir = true
+
+[[jogador]]
+pagina = "José Carlos Soares (futebolista)"
+nome = "Soares"
+incluir = true
+
+[[jogador]]
+pagina = "José Luis dos Santos Pinto"
+nome = "Zezinho"
+incluir = true
+
+[[jogador]]
+pagina = "José Luiz Guimarães Sanabio Júnior"
+nome = "Júnior"
+incluir = true
+
+[[jogador]]
+pagina = "José Marcelo Januário de Araújo"
+nome = "Esquerdinha"
+incluir = true
+
+[[jogador]]
+pagina = "José Paulo de Souza"
+nome = "Carioca"
+incluir = true
+
+[[jogador]]
+pagina = "José Roberto de Oliveira"
+nome = "Zé Roberto"
+incluir = true
+
+[[jogador]]
+pagina = "José Róbson do Nascimento"
+nome = "Robgol"
+incluir = true
+
+[[jogador]]
+pagina = "José Rodolfo Pires Ribeiro"
+nome = "Dodô"
+incluir = true
+
+[[jogador]]
+pagina = "José Rogério de Oliveira Melo"
+nome = "Rogério"
+incluir = true
+
+[[jogador]]
+pagina = "Juliano Mineiro Fernandes"
+nome = "Juliano"
+incluir = true
+
+[[jogador]]
+pagina = "Juninho Capixaba"
+nome = "Juninho Capixaba"
+incluir = true
+
+[[jogador]]
+pagina = "Juninho Valoura"
+nome = "Juninho Valoura"
+incluir = true
+
+[[jogador]]
+pagina = "Juninho Arcanjo"
+nome = "Juninho Arcanjo"
+incluir = true
+
+[[jogador]]
+pagina = "Júnior Brumado"
+nome = "Júnior Brumado"
+incluir = true
+
+[[jogador]]
+pagina = "Jurandir de Andrade Arrué"
+nome = "Jurandir"
+incluir = true
+
+[[jogador]]
+pagina = "Juvenal Amarijo"
+nome = "Juvenal"
+incluir = true
+
+[[jogador]]
+pagina = "Juvenal Ferreira de Moraes"
+nome = "Juvenal"
+incluir = true
+
+[[jogador]]
+pagina = "Kanu"
+nome = "Kanu"
+incluir = true
+
+[[jogador]]
+pagina = "Kayke Moreno"
+nome = "Kayke"
+incluir = true
+
+[[jogador]]
+pagina = "Kieza"
+nome = "Kieza"
+incluir = true
+
+[[jogador]]
+pagina = "Kléberson"
+nome = "Kléberson"
+incluir = true
+
+[[jogador]]
+pagina = "Leandro Bonfim"
+nome = "Leandro Bonfim"
+incluir = true
+
+[[jogador]]
+pagina = "Léo Briglia"
+nome = "Léo Briglia"
+incluir = true
+
+[[jogador]]
+pagina = "Léo Gago"
+nome = "Léo Gago"
+incluir = true
+
+[[jogador]]
+pagina = "Léo Gamalho"
+nome = "Léo Gamalho"
+incluir = true
+
+[[jogador]]
+pagina = "Léo Pelé"
+nome = "Léo"
+incluir = true
+
+[[jogador]]
+pagina = "Caldeira (futebolista)"
+nome = "Caldeira"
+incluir = true
+
+[[jogador]]
+pagina = "Leonardo Silva"
+nome = "Leonardo Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Leone (futebolista)"
+nome = "Leone"
+incluir = true
+
+[[jogador]]
+pagina = "Ligger"
+nome = "Ligger"
+incluir = true
+
+[[jogador]]
+pagina = "Lima Sergipano"
+nome = "Lima Sergipano"
+incluir = true
+
+[[jogador]]
+pagina = "Lincoln Cássio de Souza Soares"
+nome = "Lincoln"
+incluir = true
+
+[[jogador]]
+pagina = "Lino (futebolista)"
+nome = "Lino"
+incluir = true
+
+[[jogador]]
+pagina = "Lucas Fonseca"
+nome = "Lucas Fonseca"
+incluir = true
+
+[[jogador]]
+pagina = "Lucca (futebolista)"
+nome = "Lucca"
+incluir = true
+
+[[jogador]]
+pagina = "Luciano Baiano"
+nome = "Luciano Baiano"
+incluir = true
+
+[[jogador]]
+pagina = "Luciano Juba"
+nome = "Luciano Juba"
+incluir = true
+
+[[jogador]]
+pagina = "Lúcio Santarém"
+nome = "Lúcio Santarém"
+incluir = true
+
+[[jogador]]
+pagina = "Luis Gutiérrez"
+nome = "Luis Gutiérrez"
+incluir = true
+
+[[jogador]]
+pagina = "Luís Alberto (futebolista)"
+nome = "Luís Alberto"
+incluir = true
+
+[[jogador]]
+pagina = "Luis Carlos Pereira"
+nome = "Pereira"
+incluir = true
+
+[[jogador]]
+pagina = "Luís Carlos Rebouças de Santana"
+nome = "Lulinha"
+incluir = true
+
+[[jogador]]
+pagina = "Luís Fernando Flores"
+nome = "Luís Fernando Flores"
+incluir = true
+
+[[jogador]]
+pagina = "Luís Henrique (futebolista, 1968)"
+nome = "Luís Henrique"
+incluir = true
+
+[[jogador]]
+pagina = "Luiz Antônio (futebolista)"
+nome = "Luiz Antônio"
+incluir = true
+
+[[jogador]]
+pagina = "Luiz Henrique (futebolista, 1998)"
+nome = "Luiz Henrique"
+incluir = true
+
+[[jogador]]
+pagina = "Luiz Marcelo Morais dos Reis"
+nome = "Lulinha"
+incluir = true
+
+[[jogador]]
+pagina = "Luiz Nascimento"
+nome = "Luizão"
+incluir = true
+
+[[jogador]]
+pagina = "Luiz Otávio da Silva Santos"
+nome = "Luiz Otávio"
+incluir = true
+
+[[jogador]]
+pagina = "Luvanor Donizete Borges"
+nome = "Luvanor"
+incluir = true
+
+[[jogador]]
+pagina = "Madson Ferreira dos Santos"
+nome = "Madson"
+incluir = true
+
+[[jogador]]
+pagina = "Maikon Leite"
+nome = "Maikon Leite"
+incluir = true
+
+[[jogador]]
+pagina = "Mancini (futebolista)"
+nome = "Mancini"
+incluir = true
+
+[[jogador]]
+pagina = "Morais (futebolista)"
+nome = "Morais"
+incluir = true
+
+[[jogador]]
+pagina = "Maranhão (futebolista)"
+nome = "Maranhão"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Chamusca"
+nome = "Marcelo Chamusca"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Marcelo Cirino"
+nome = "Marcelo Cirino"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Nicácio"
+nome = "Marcelo Nicácio"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Ramos (futebolista)"
+nome = "Marcelo Ramos"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Veiga"
+nome = "Marcelo Veiga"
+incluir = true
+
+[[jogador]]
+pagina = "Márcio Almeida de Oliveira"
+nome = "Marcinho"
+incluir = true
+
+[[jogador]]
+pagina = "Marcos Adriano"
+nome = "Marcos Adriano"
+incluir = true
+
+[[jogador]]
+pagina = "Marcos Assis Santana"
+nome = "Marcão"
+incluir = true
+
+[[jogador]]
+pagina = "Marcos Aurélio de Oliveira Lima"
+nome = "Marcos Aurélio"
+incluir = true
+
+[[jogador]]
+pagina = "Marcos Bazílio"
+nome = "Marcos Bazílio"
+incluir = true
+
+[[jogador]]
+pagina = "Marcos Corrêa dos Santos"
+nome = "Marquinhos"
+incluir = true
+
+[[jogador]]
+pagina = "Maricá (futebolista)"
+nome = "Maricá"
+incluir = true
+
+[[jogador]]
+pagina = "Mario Braga Gadelha"
+nome = "Babá"
+incluir = true
+
+[[jogador]]
+pagina = "Mário de Araújo"
+nome = "Mário"
+incluir = true
+
+[[jogador]]
+pagina = "Onça (futebolista)"
+nome = "Onça"
+incluir = true
+
+[[jogador]]
+pagina = "Mário Sérgio (futebolista brasileiro)"
+nome = "Mário Sérgio"
+incluir = true
+
+[[jogador]]
+pagina = "Marito (futebolista)"
+nome = "Marito"
+incluir = true
+
+[[jogador]]
+pagina = "Marlon (futebolista)"
+nome = "Marlon"
+incluir = true
+
+[[jogador]]
+pagina = "Marquinhos Gabriel"
+nome = "Marquinhos Gabriel"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Bahia Santos"
+nome = "Matheus Bahia"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Davó"
+nome = "Matheus Davó"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Galdezani"
+nome = "Matheus Galdezani"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Peixoto"
+nome = "Matheus Peixoto"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Saldanha"
+nome = "Matheus Saldanha"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Sales"
+nome = "Matheus Sales"
+incluir = true
+
+[[jogador]]
+pagina = "Mayk"
+nome = "Mayk"
+incluir = true
+
+[[jogador]]
+pagina = "Alvimar Eustáquio de Oliveira"
+nome = "Mazinho"
+incluir = true
+
+[[jogador]]
+pagina = "Eugenio Mena"
+nome = "Eugenio Mena"
+incluir = true
+
+[[jogador]]
+pagina = "Stiven Mendoza"
+nome = "Stiven Mendoza"
+incluir = true
+
+[[jogador]]
+pagina = "Merica"
+nome = "Merica"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Miltão (futebolista)"
+nome = "Miltão"
+incluir = true
+
+[[jogador]]
+pagina = "Santiago Ramos Mingo"
+nome = "Santiago Ramos Mingo"
+incluir = true
+
+[[jogador]]
+pagina = "Misael Silva Jansen"
+nome = "Misael"
+incluir = true
+
+[[jogador]]
+pagina = "Missinho"
+nome = "Missinho"
+incluir = true
+
+[[jogador]]
+pagina = "Moisés Roberto Barbosa"
+nome = "Moisés"
+incluir = true
+
+[[jogador]]
+pagina = "Tressor Moreno"
+nome = "Tressor Moreno"
+incluir = true
+
+[[jogador]]
+pagina = "Lucas Mugni"
+nome = "Lucas Mugni"
+incluir = true
+
+[[jogador]]
+pagina = "Pedro Aurélio Munt"
+nome = "Pedro Aurélio Munt"
+incluir = true
+
+[[jogador]]
+pagina = "Mura (futebolista)"
+nome = "Mura"
+incluir = true
+
+[[jogador]]
+pagina = "Murilo Ribeiro de Almeida"
+nome = "Murilo"
+incluir = true
+
+[[jogador]]
+pagina = "Nádson"
+nome = "Nádson"
+incluir = true
+
+[[jogador]]
+pagina = "Nen"
+nome = "Nen"
+incluir = true
+
+[[jogador]]
+pagina = "Nenzinho"
+nome = "Nenzinho"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Rodrigo Nestor"
+nome = "Rodrigo Nestor"
+incluir = true
+
+[[jogador]]
+pagina = "Neuciano Gusmão"
+nome = "Cicinho"
+incluir = true
+
+[[jogador]]
+pagina = "Newmar"
+nome = "Newmar"
+incluir = true
+
+[[jogador]]
+pagina = "Newton Júnior"
+nome = "Newton Júnior"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Nikão"
+nome = "Nikão"
+incluir = true
+
+[[jogador]]
+pagina = "Nildon Carlos Braga Veloso"
+nome = "Nildo"
+incluir = true
+
+[[jogador]]
+pagina = "Nílton (futebolista)"
+nome = "Nílton"
+incluir = true
+
+[[jogador]]
+pagina = "Nino Paraíba"
+nome = "Nino Paraíba"
+incluir = true
+
+[[jogador]]
+pagina = "Nonato"
+nome = "Nonato"
+incluir = true
+
+[[jogador]]
+pagina = "Obina"
+nome = "Obina"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Bruno Octávio"
+nome = "Bruno Octávio"
+incluir = true
+
+[[jogador]]
+pagina = "Oélilton Araújo dos Santos"
+nome = "Ettour"
+incluir = true
+
+[[jogador]]
+pagina = "Cristian Olivera"
+nome = "Cristian Olivera"
+incluir = true
+
+[[jogador]]
+pagina = "Osmar (futebolista)"
+nome = "Osmar"
+incluir = true
+
+[[jogador]]
+pagina = "Osni Lopes"
+nome = "Osni"
+incluir = true
+
+[[jogador]]
+pagina = "Othon Valentim Filho"
+nome = "Othon Valentim Filho"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Pablo de Barros"
+nome = "Pablo"
+incluir = true
+
+[[jogador]]
+pagina = "Pablo Roberto (futebolista)"
+nome = "Pablo Roberto"
+incluir = true
+
+[[jogador]]
+pagina = "Pachequinho"
+nome = "Pachequinho"
+incluir = true
+
+[[jogador]]
+pagina = "Padovani (futebolista)"
+nome = "Padovani"
+incluir = true
+
+[[jogador]]
+pagina = "Raúl Páez"
+nome = "Raúl Páez"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Patrício (futebolista)"
+nome = "Patrício"
+incluir = true
+
+[[jogador]]
+pagina = "Paulinho (futebolista, 1995)"
+nome = "Paulinho"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Bonamigo"
+nome = "Paulo Bonamigo"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Mata"
+nome = "Paulo Mata"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Miranda (zagueiro)"
+nome = "Paulo Miranda"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Roberto (futebolista)"
+nome = "Paulo Roberto"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Róbson"
+nome = "Paulo Robson"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Rodrigues Barcelos"
+nome = "Paulo Rodrigues"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Sérgio Silvestre Nascimento"
+nome = "Paulo Sérgio"
+incluir = true
+
+[[jogador]]
+pagina = "Pedro Amorim (futebolista)"
+nome = "Pedro Amorim"
+incluir = true
+
+[[jogador]]
+pagina = "Pedro Beda"
+nome = "Pedro Beda"
+incluir = true
+
+[[jogador]]
+pagina = "Pedro Costa (futebolista)"
+nome = "Pedro Costa"
+incluir = true
+
+[[jogador]]
+pagina = "Carlos de Pena"
+nome = "Carlos de Pena"
+incluir = true
+
+[[jogador]]
+pagina = "Didi Pereira"
+nome = "Didi"
+incluir = true
+
+[[jogador]]
+pagina = "Perivaldo"
+nome = "Perivaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Picolé (futebolista)"
+nome = "Picolé"
+incluir = true
+
+[[jogador]]
+pagina = "Sebastián Pinto"
+nome = "Sebastián Pinto"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Pires (futebolista)"
+nome = "Pires"
+incluir = true
+
+[[jogador]]
+pagina = "Wilson Pittoni"
+nome = "Wilson Pittoni"
+incluir = true
+
+[[jogador]]
+pagina = "Preto Casagrande"
+nome = "Preto Casagrande"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Bastos"
+nome = "Rafael Bastos"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Galhardo"
+nome = "Rafael Galhardo"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Grampola"
+nome = "Rafael Grampola"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Lima Pereira"
+nome = "Rafinha"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Miranda"
+nome = "Rafael Miranda"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Pereira (futebolista)"
+nome = "Rafael"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael da Silva Nascimento"
+nome = "Rafael"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Vágner Dias Silva"
+nome = "Vágner"
+incluir = true
+
+[[jogador]]
+pagina = "Bobô (futebolista, 1962)"
+nome = "Bobô"
+incluir = true
+
+[[jogador]]
+pagina = "Índio Ramírez"
+nome = "Índio Ramírez"
+incluir = true
+
+[[jogador]]
+pagina = "Ramon Menezes"
+nome = "Ramon Menezes"
+incluir = true
+
+[[jogador]]
+pagina = "Ramón Osni Moreira Lage"
+nome = "Ramón"
+incluir = true
+
+[[jogador]]
+pagina = "Raniele"
+nome = "Raniele"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Ratão"
+nome = "Rafael Ratão"
+incluir = true
+
+[[jogador]]
+pagina = "Raudinei Anversa Freire"
+nome = "Raudinei"
+incluir = true
+
+[[jogador]]
+pagina = "Régis (futebolista, 1992)"
+nome = "Régis"
+incluir = true
+
+[[jogador]]
+pagina = "Régis Pitbull"
+nome = "Régis Pitbull"
+incluir = true
+
+[[jogador]]
+pagina = "Reinaldo da Cruz Oliveira"
+nome = "Reinaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Reinaldinho (futebolista)"
+nome = "Reinaldinho"
+incluir = true
+
+[[jogador]]
+pagina = "Matheus Reis"
+nome = "Matheus Reis"
+incluir = true
+
+[[jogador]]
+pagina = "Renato Cajá"
+nome = "Renato Cajá"
+incluir = true
+
+[[jogador]]
+pagina = "Renato Chaves"
+nome = "Renato Chaves"
+incluir = true
+
+[[jogador]]
+pagina = "Renê Júnior"
+nome = "Renê Júnior"
+incluir = true
+
+[[jogador]]
+pagina = "Rhaizza"
+nome = "Rhaizza"
+incluir = false  # página não encontrada
+
+[[jogador]]
+pagina = "Rhayner"
+nome = "Rhayner"
+incluir = true
+
+[[jogador]]
+pagina = "Ricardinho (futebolista, 1976)"
+nome = "Ricardinho"
+incluir = true
+
+[[jogador]]
+pagina = "Ricardo Goulart"
+nome = "Ricardo Goulart"
+incluir = true
+
+[[jogador]]
+pagina = "Ricardo Silva (treinador)"
+nome = "Ricardo Silva"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Rivaldo Barbosa de Souza"
+nome = "Rivaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Robert de Pinho de Souza"
+nome = "Robert de Pinho de Souza"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Robert da Silva Almeida"
+nome = "Robert"
+incluir = true
+
+[[jogador]]
+pagina = "Roberto de Oliveira"
+nome = "Leo Oliveira"
+incluir = true
+
+[[jogador]]
+pagina = "Roberto Fonseca"
+nome = "Roberto Fonseca"
+incluir = false  # anos e clubes não batem
+
+[[jogador]]
+pagina = "Roberto Heuchayer"
+nome = "Roberto"
+incluir = true
+
+[[jogador]]
+pagina = "Zanata (futebolista)"
+nome = "Zanata"
+incluir = true
+
+[[jogador]]
+pagina = "Róbson Luís"
+nome = "Róbson Luís"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigão (futebolista)"
+nome = "Rodrigão"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigo Becão"
+nome = "Rodrigo Becão"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigo César Castro Cabral"
+nome = "Rodriguinho"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigo de Souza Cardoso"
+nome = "Souza"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigo Eduardo Costa Marinho"
+nome = "Rodriguinho"
+incluir = true
+
+[[jogador]]
+pagina = "Rodrigo Gral"
+nome = "Rodrigo Gral"
+incluir = true
+
+[[jogador]]
+pagina = "Luciano Rodríguez"
+nome = "Luciano Rodríguez"
+incluir = true
+
+[[jogador]]
+pagina = "Rodolfo Rodríguez"
+nome = "Rodolfo Rodríguez"
+incluir = true
+
+[[jogador]]
+pagina = "Roger Silva"
+nome = "Roger Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Rogerinho (futebolista)"
+nome = "Rogerinho"
+incluir = true
+
+[[jogador]]
+pagina = "Rogério Correa (futebolista)"
+nome = "Rogério Corrêa"
+incluir = true
+
+[[jogador]]
+pagina = "Romário Guilherme dos Santos"
+nome = "Romário"
+incluir = true
+
+[[jogador]]
+pagina = "Rômulo José Pacheco da Silva"
+nome = "Rômulo"
+incluir = true
+
+[[jogador]]
+pagina = "Ronaldo da Silva Souza"
+nome = "Ronaldo"
+incluir = true
+
+[[jogador]]
+pagina = "Ronaldo Marques"
+nome = "Ronaldo Marques"
+incluir = true
+
+[[jogador]]
+pagina = "Paulo Rosales"
+nome = "Paulo Rosales"
+incluir = true
+
+[[jogador]]
+pagina = "Rubens Cardoso"
+nome = "Rubens Cardoso"
+incluir = true
+
+[[jogador]]
+pagina = "Rui Rei (futebolista)"
+nome = "Rui Rei"
+incluir = true
+
+[[jogador]]
+pagina = "Ryder Matos"
+nome = "Ryder Matos"
+incluir = true
+
+[[jogador]]
+pagina = "Mateo Sanabria"
+nome = "Mateo Sanabria"
+incluir = true
+
+[[jogador]]
+pagina = "Sebastião Cândido da Silva"
+nome = "Zinho"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio Alves (futebolista)"
+nome = "Sérgio Alves"
+incluir = true
+
+[[jogador]]
+pagina = "Botelho (futebolista)"
+nome = "Botelho"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio China"
+nome = "Sérgio China"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio Cláudio dos Santos"
+nome = "Serginho"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio Luís Donizetti"
+nome = "João Paulo"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio Neri"
+nome = "Sérgio Neri"
+incluir = true
+
+[[jogador]]
+pagina = "Servílio de Jesus"
+nome = "Servílio"
+incluir = true
+
+[[jogador]]
+pagina = "Sílvio Mariola"
+nome = "Sílvio"
+incluir = true
+
+[[jogador]]
+pagina = "Sima"
+nome = "Sima"
+incluir = true
+
+[[jogador]]
+pagina = "Sorato"
+nome = "Sorato"
+incluir = true
+
+[[jogador]]
+pagina = "Suélio Lacerda"
+nome = "Suélio Lacerda"
+incluir = true
+
+[[jogador]]
+pagina = "Taílson"
+nome = "Taílson"
+incluir = true
+
+[[jogador]]
+pagina = "Flávio Tanajura"
+nome = "Flávio Tanajura"
+incluir = false  # sem infobox
+
+[[jogador]]
+pagina = "Tchô"
+nome = "Tchô"
+incluir = true
+
+[[jogador]]
+pagina = "Thaciano"
+nome = "Thaciano"
+incluir = true
+
+[[jogador]]
+pagina = "Thiago Carpini"
+nome = "Thiago Carpini"
+incluir = true
+
+[[jogador]]
+pagina = "Thiago Martins (futebolista)"
+nome = "Thiago Martins"
+incluir = true
+
+[[jogador]]
+pagina = "Thiago Ribeiro"
+nome = "Thiago Ribeiro"
+incluir = true
+
+[[jogador]]
+pagina = "Thiego"
+nome = "Willian Thiego"
+incluir = true
+
+[[jogador]]
+pagina = "Thonny Anderson"
+nome = "Thonny Anderson"
+incluir = true
+
+[[jogador]]
+pagina = "Tiago Pagnussat"
+nome = "Tiago Pagnussat"
+incluir = true
+
+[[jogador]]
+pagina = "Tiago Real"
+nome = "Tiago Real"
+incluir = true
+
+[[jogador]]
+pagina = "Tico (futebolista)"
+nome = "Tico"
+incluir = false  # sem anos no clube
+
+[[jogador]]
+pagina = "Titi (futebolista, 1988)"
+nome = "Titi"
+incluir = true
+
+[[jogador]]
+pagina = "Toinzinho (futebolista)"
+nome = "Toinzinho"
+incluir = true
+
+[[jogador]]
+pagina = "Toró (futebolista)"
+nome = "Toró"
+incluir = true
+
+[[jogador]]
+pagina = "Túlio Souza"
+nome = "Túlio Souza"
+incluir = true
+
+[[jogador]]
+pagina = "Uelliton"
+nome = "Uelliton"
+incluir = true
+
+[[jogador]]
+pagina = "Uéslei"
+nome = "Uéslei"
+incluir = true
+
+[[jogador]]
+pagina = "Vagner Marcelino"
+nome = "Vagner Marcelino"
+incluir = true
+
+[[jogador]]
+pagina = "Val (futebolista)"
+nome = "Val"
+incluir = true
+
+[[jogador]]
+pagina = "Valdoir Marques de Souza"
+nome = "Valdoir"
+incluir = true
+
+[[jogador]]
+pagina = "Valdomiro Duarte de Macedo"
+nome = "Valdomiro"
+incluir = true
+
+[[jogador]]
+pagina = "Vander (futebolista)"
+nome = "Vander"
+incluir = true
+
+[[jogador]]
+pagina = "Vandick"
+nome = "Vandick"
+incluir = true
+
+[[jogador]]
+pagina = "Vicente Arenari"
+nome = "Vicente Arenari"
+incluir = true
+
+[[jogador]]
+pagina = "Victor Rangel"
+nome = "Victor Rangel"
+incluir = true
+
+[[jogador]]
+pagina = "Bruno Vieira"
+nome = "Bruno Vieira"
+incluir = true
+
+[[jogador]]
+pagina = "Juan Camilo Angulo"
+nome = "Juan Angulo"
+incluir = true
+
+[[jogador]]
+pagina = "Vina (futebolista)"
+nome = "Vina"
+incluir = true
+
+[[jogador]]
+pagina = "Vinícius Conceição da Silva"
+nome = "Vinícius Conceição da Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Vinícius de Abreu"
+nome = "Vinícus Rato"
+incluir = true
+
+[[jogador]]
+pagina = "Vinicius Mingotti"
+nome = "Vinicius Mingotti"
+incluir = true
+
+[[jogador]]
+pagina = "Viola (futebolista)"
+nome = "Viola"
+incluir = true
+
+[[jogador]]
+pagina = "Vitor Hugo Franchescoli de Souza"
+nome = "Vitor Hugo"
+incluir = true
+
+[[jogador]]
+pagina = "Vônei Aparecido de Oliveira"
+nome = "Vônei"
+incluir = true
+
+[[jogador]]
+pagina = "Wagner Basílio"
+nome = "Wágner Basílio"
+incluir = true
+
+[[jogador]]
+pagina = "Wallyson"
+nome = "Wallyson"
+incluir = true
+
+[[jogador]]
+pagina = "Washington Luiz de Paula"
+nome = "Washington"
+incluir = true
+
+[[jogador]]
+pagina = "Wellington Silva"
+nome = "Wellington Silva"
+incluir = true
+
+[[jogador]]
+pagina = "Willian José"
+nome = "Willian José"
+incluir = true
+
+[[jogador]]
+pagina = "Willians Santana"
+nome = "Willians Santana"
+incluir = true
+
+[[jogador]]
+pagina = "Yago Felipe"
+nome = "Yago"
+incluir = true
+
+[[jogador]]
+pagina = "Yanne"
+nome = "Yanne"
+incluir = false  # página não encontrada
+
+[[jogador]]
+pagina = "Ytalo (futebolista)"
+nome = "Ytalo"
+incluir = true
+
+[[jogador]]
+pagina = "Zé Rafael"
+nome = "Zé Rafael"
+incluir = true
+
+[[jogador]]
+pagina = "Agenor Gomes"
+nome = "Manga"
+incluir = true
+
+[[jogador]]
+pagina = "Bassey William Andem"
+nome = "William"
+incluir = true
+
+[[jogador]]
+pagina = "Carlos Buttice"
+nome = "Carlos Buttice"
+incluir = true
+
+[[jogador]]
+pagina = "Danilo Fernandes"
+nome = "Danilo Fernandes"
+incluir = true
+
+[[jogador]]
+pagina = "Douglas Friedrich"
+nome = "Douglas Friedrich"
+incluir = true
+
+[[jogador]]
+pagina = "Edson Borracha"
+nome = "Edson Borracha"
+incluir = true
+
+[[jogador]]
+pagina = "Emerson Ferretti"
+nome = "Emerson"
+incluir = true
+
+[[jogador]]
+pagina = "Fabiano Borges"
+nome = "Fabiano"
+incluir = true
+
+[[jogador]]
+pagina = "Fernando Leal"
+nome = "Fernando Leal"
+incluir = true
+
+[[jogador]]
+pagina = "Gilberto Félix de Melo"
+nome = "Gilberto"
+incluir = true
+
+[[jogador]]
+pagina = "Jean Paulo Fernandes"
+nome = "Jean Paulo Fernandes"
+incluir = false  # sem posição
+
+[[jogador]]
+pagina = "Jean Paulo Fernandes Filho"
+nome = "Jean"
+incluir = true
+
+[[jogador]]
+pagina = "João Paulo Silva Martins"
+nome = "João Paulo"
+incluir = true
+
+[[jogador]]
+pagina = "Joel Mendes"
+nome = "Joel Mendes"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Lomba"
+nome = "Marcelo Lomba"
+incluir = true
+
+[[jogador]]
+pagina = "Marcelo Marinho"
+nome = "Marcelo"
+incluir = true
+
+[[jogador]]
+pagina = "Márcio Luiz Silva Lopes Santos Souza"
+nome = "Márcio"
+incluir = true
+
+[[jogador]]
+pagina = "Muriel (futebolista)"
+nome = "Muriel"
+incluir = true
+
+[[jogador]]
+pagina = "Nadinho"
+nome = "Nadinho"
+incluir = true
+
+[[jogador]]
+pagina = "Osvaldo Baliza"
+nome = "Osvaldo Baliza"
+incluir = true
+
+[[jogador]]
+pagina = "Picasso (futebolista)"
+nome = "Picasso"
+incluir = true
+
+[[jogador]]
+pagina = "Rafael Santos (futebolista)"
+nome = "Rafael Santos"
+incluir = true
+
+[[jogador]]
+pagina = "Renê Marques"
+nome = "Renê Marques"
+incluir = true
+
+[[jogador]]
+pagina = "Ronaldo Strada"
+nome = "Ronaldo Strada"
+incluir = false  # sem infobox
+
+[[jogador]]
+pagina = "Ronaldo Vieira Passos"
+nome = "Ronaldo Passos"
+incluir = true
+
+[[jogador]]
+pagina = "Sérgio Luís de Araújo"
+nome = "Sérgio"
+incluir = true
+
+[[jogador]]
+pagina = "Sidmar Antonio Martins"
+nome = "Sidmar"
+incluir = true
+
+[[jogador]]
+pagina = "Tiago Campagnaro"
+nome = "Tiago Campagnaro"
+incluir = true

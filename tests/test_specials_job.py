@@ -10,7 +10,7 @@ from geral.config import Settings
 from geral.specials import job
 from geral.specials.sources import Passage
 from geral.summarizer.client import LLMError
-from geral.teams import get_team
+from geral.teams import get_team, load_teams
 
 API = "https://geral.test/api/teams/nautico/stories"
 MONDAY, SUNDAY = date(2026, 11, 16), date(2026, 11, 22)
@@ -159,7 +159,7 @@ def test_acervo_all_runs_every_specials_team(monkeypatch) -> None:
     result = CliRunner().invoke(cli.app, ["acervo", "--all"])
 
     assert result.exit_code == 0, result.output
-    assert sorted(seen) == ["abc", "csa", "flamengo", "nautico", "palmeiras", "vasco"]
+    assert sorted(seen) == sorted(t.slug for t in load_teams().values() if t.specials)
     assert "nautico: 2 aceitas, 1 recusadas" in result.output
 
 

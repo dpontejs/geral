@@ -337,3 +337,61 @@ clube = "palmeiras"
 nome = "Rivaldo"
 posicao = "MEI"
 forca = 93
+
+# Bahia: RASCUNHO de Claude (2026-12-11), 8 lendas a revisar com o dev.
+[[lenda]]
+id = "Q2051961"
+clube = "bahia"
+nome = "Bobô"
+posicao = "MEI"
+forca = 92
+
+[[lenda]]
+id = "Q2351691"
+clube = "bahia"
+nome = "Charles"
+posicao = "ATA"
+forca = 90
+
+[[lenda]]
+id = "Q10308053"
+clube = "bahia"
+nome = "Beijoca"
+posicao = "ATA"
+forca = 88
+
+[[lenda]]
+id = "Q10342282"
+clube = "bahia"
+nome = "Osni"
+posicao = "ATA"
+forca = 87
+
+[[lenda]]
+id = "Q928137"
+clube = "bahia"
+nome = "Marcelo Ramos"
+posicao = "ATA"
+forca = 87
+
+[[lenda]]
+id = "Q9613708"
+clube = "bahia"
+nome = "Talisca"
+posicao = "MEI"
+forca = 86
+
+# Bahia: goleiro e defensor (a regra pede um de cada); CONFERIR com o dev se são lendas do clube.
+[[lenda]]
+id = "Q443423"
+clube = "bahia"
+nome = "Rodolfo Rodríguez"
+posicao = "GOL"
+forca = 87
+
+[[lenda]]
+id = "Q601752"
+clube = "bahia"
+nome = "Jorge Wagner"
+posicao = "LAT"
+forca = 86

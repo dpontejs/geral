@@ -141,7 +141,7 @@ def test_flamengo_is_the_urubu_news_and_is_on_the_portal() -> None:
     assert flamengo.newsletter == "Urubu News" and flamengo.accent == "#A51C24"
     assert flamengo.espn_id == 819 and "fifa.cwc" in flamengo.leagues
     assert set(flamengo.other_sports) == {"Basquete", "Vôlei", "Futebol feminino"}
-    assert all(team.listed for team in load_teams().values())  # the switch is done
+    assert flamengo.listed  # the switch is done; a team moving in waits with listed = false
 
 
 def test_every_team_has_its_brand_files() -> None:
@@ -216,7 +216,15 @@ def test_csa_club_terms_leave_out_the_sao_caetano():
 def test_specials_teams_have_a_wikipedia_article():
     specials = [t for t in load_teams().values() if t.specials]
 
-    assert {t.slug for t in specials} == {"abc", "nautico", "csa", "vasco", "palmeiras", "flamengo"}
+    assert {t.slug for t in specials} == {
+        "abc",
+        "nautico",
+        "csa",
+        "vasco",
+        "palmeiras",
+        "flamengo",
+        "bahia",
+    }
     assert all(t.wikipedia and t.club_terms for t in specials)
     assert get_team("nautico").classics[0] == "Clássico dos Clássicos"
     assert "Clássico dos Milhões" in get_team("vasco").classics

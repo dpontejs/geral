@@ -7,9 +7,10 @@
    character per pixel, keys from `PALETAS`, "." empty) and edited there; the map is the source.
 A 1-px paper outline goes around the drawing so dark crests read on black.
 
-Trace (overwrites the maps): `uv run --with pillow python scripts/escudos_pixel.py --tracar <dir>`
-with the real crests as `<slug>.png` (from `FONTES`). Render the maps (to
-src/geral/static/geral/escudos-16bit/<slug>.png): the same command without `--tracar <dir>`.
+Trace (overwrites those maps): `uv run --with pillow python scripts/escudos_pixel.py --tracar <dir>`
+with the real crests as `<slug>.png` (from `FONTES`); only the clubs in `<dir>` are traced.
+Render the maps (to src/geral/static/geral/escudos-16bit/<slug>.png): the same command without
+`--tracar <dir>`.
 """
 
 import sys
@@ -30,6 +31,7 @@ FONTES = {  # where each real crest came from
     "csa": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Centro_Sportivo_Alagoano_logo.png",
     "flamengo": "https://a.espncdn.com/i/teamlogos/soccer/500/819.png",
     "nautico": "https://a.espncdn.com/i/teamlogos/soccer/500/7633.png",
+    "bahia": "https://a.espncdn.com/i/teamlogos/soccer/500/9967.png",
     "palmeiras": "https://a.espncdn.com/i/teamlogos/soccer/500/2029.png",
     "vasco": "https://a.espncdn.com/i/teamlogos/soccer/500/3454.png",
 }
@@ -41,6 +43,7 @@ PALETAS = {
     "nautico": {"r": (215, 25, 35), "w": (255, 255, 255)},
     "palmeiras": {"g": (0, 110, 60), "w": (255, 255, 255), "l": (150, 200, 170)},
     "vasco": {"k": (17, 17, 17), "w": (255, 255, 255), "r": (210, 30, 40), "y": (230, 150, 40)},
+    "bahia": {"b": (0, 48, 128), "w": (255, 255, 255), "r": (210, 16, 10), "y": (245, 195, 0)},
 }
 
 
@@ -97,7 +100,8 @@ def main(args: list[str]) -> None:
     DESTINO.mkdir(parents=True, exist_ok=True)
     for slug in PALETAS:
         mapa = MAPAS / f"{slug}.txt"
-        if args[:1] == ["--tracar"]:
+        # only the crests in the folder: the others' maps were cleaned by hand
+        if args[:1] == ["--tracar"] and (Path(args[1]) / f"{slug}.png").exists():
             grade = tracar(Image.open(Path(args[1]) / f"{slug}.png"), PALETAS[slug])
             mapa.write_text("".join("".join(linha) + "\n" for linha in grade))
         grade = [list(linha) for linha in mapa.read_text().splitlines()]

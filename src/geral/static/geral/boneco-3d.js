@@ -231,7 +231,8 @@ function aplicarVisual(j, v) {
 
 const BRANCO = "#FFFFFF";
 const PRETO = "#141414";
-const KIT_COR = { flamengo: "#B3121B", vasco: PRETO, palmeiras: "#006437", abc: PRETO, nautico: "#C60000", csa: "#1B4B9B" };
+const KIT_COR = { flamengo: "#B3121B", vasco: PRETO, palmeiras: "#006437", abc: PRETO, nautico: "#C60000", csa: "#1B4B9B", bahia: "#0057B8" };
+const VERMELHO_BAHIA = "#D0101A";
 
 /** Shirt patterns, drawn in a w×h box; x runs left to right as you look at that panel. */
 const ESTAMPAS = {
@@ -294,6 +295,14 @@ const UNIFORMES = {
     casa: { camisa: ["listras", { cores: [KIT_COR.csa, BRANCO], n: 7 }], lado: KIT_COR.csa, calcao: KIT_COR.csa, meia: BRANCO },
     fora: { camisa: ["liso", { base: BRANCO, cor: KIT_COR.csa, peito: true }], lado: BRANCO, calcao: BRANCO, meia: KIT_COR.csa },
   },
+  bahia: {
+    // Claude's draft (2026-12-11), for the owner to check on /revisao/times: home white with a
+    // blue-and-red band and blue shorts; away the blue-and-red stripes
+    casa: { camisa: ["peito", { base: BRANCO, cores: [KIT_COR.bahia, VERMELHO_BAHIA] }], lado: BRANCO, calcao: KIT_COR.bahia, meia: BRANCO, numero: KIT_COR.bahia },
+    // away: blue and red stripes, white shorts and socks (the real one's white pinstripes are
+    // too thin for the doll; dev, 2026-12-11)
+    fora: { camisa: ["listras", { cores: [KIT_COR.bahia, VERMELHO_BAHIA], n: 9 }], lado: KIT_COR.bahia, calcao: BRANCO, meia: BRANCO },
+  },
 };
 // Each club's keeper: the shirt's colour, a band across the chest, the shorts.
 const GOLEIROS = {
@@ -303,6 +312,7 @@ const GOLEIROS = {
   abc: { base: "#2E9B4A", cor: BRANCO, calcao: PRETO },
   nautico: { base: "#1E1E1E", cor: KIT_COR.nautico, calcao: "#1E1E1E" },
   csa: { base: "#F2C200", cor: KIT_COR.csa, calcao: KIT_COR.csa },
+  bahia: { base: "#1F8A4C", cor: BRANCO, calcao: PRETO },
 };
 
 const texturas = new Map();

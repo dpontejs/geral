@@ -1,5 +1,5 @@
 {
- "versao": "acd33e6707d0",
+ "versao": "e961828d8dc7",
  "cartas": [
   {
    "id": "Q9594032",
@@ -722,6 +722,126 @@
    }
   },
   {
+   "id": "Q2051961",
+   "nome": "Bobô",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 92,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "entrosado",
+    "efeito": "contagia",
+    "valor": 2,
+    "texto": "Maestro de 1988: +2 aos do mesmo clube"
+   }
+  },
+  {
+   "id": "Q2351691",
+   "nome": "Charles",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 90,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "segundo_tempo",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Decide no fim, como em 1988"
+   }
+  },
+  {
+   "id": "Q10308053",
+   "nome": "Beijoca",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 88,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "ataque",
+    "valor": 4,
+    "texto": "Ídolo da Fonte Nova: ataca sempre"
+   }
+  },
+  {
+   "id": "Q10342282",
+   "nome": "Osni",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "sempre",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Ponta driblador: um lance a mais"
+   }
+  },
+  {
+   "id": "Q928137",
+   "nome": "Marcelo Ramos",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "perdendo",
+    "efeito": "ataque",
+    "valor": 6,
+    "texto": "Centroavante da virada"
+   }
+  },
+  {
+   "id": "Q9613708",
+   "nome": "Talisca",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Canhota nas faltas: bola parada vira chance"
+   }
+  },
+  {
+   "id": "Q443423",
+   "nome": "Rodolfo Rodríguez",
+   "clube": "bahia",
+   "posicao": "GOL",
+   "epoca": "lenda",
+   "forca": 87,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "penalti",
+    "efeito": "defende_penalti",
+    "valor": 1,
+    "texto": "Paredão uruguaio: pega o 1º pênalti"
+   }
+  },
+  {
+   "id": "Q601752",
+   "nome": "Jorge Wagner",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "lenda",
+   "forca": 86,
+   "peso": 1,
+   "habilidade": {
+    "gatilho": "falta",
+    "efeito": "lance_extra",
+    "valor": 1,
+    "texto": "Lateral de bola parada"
+   }
+  },
+  {
    "id": "Q88130791",
    "nome": "Carlos Alcaraz",
    "clube": "flamengo",
@@ -737,7 +857,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 83,
+   "forca": 84,
    "peso": 2,
    "habilidade": null
   },
@@ -747,7 +867,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 78,
+   "forca": 79,
    "peso": 2,
    "habilidade": null
   },
@@ -757,7 +877,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 79,
+   "forca": 80,
    "peso": 2,
    "habilidade": null
   },
@@ -797,7 +917,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 77,
+   "forca": 78,
    "peso": 2,
    "habilidade": null
   },
@@ -835,9 +955,9 @@
    "id": "Q437329",
    "nome": "Danilo Luiz da Silva",
    "clube": "flamengo",
-   "posicao": "ZAG",
+   "posicao": "LAT",
    "epoca": "atual",
-   "forca": 81,
+   "forca": 82,
    "peso": 2,
    "habilidade": null
   },
@@ -872,7 +992,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 81,
    "peso": 2,
    "habilidade": null
   },
@@ -882,7 +1002,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 79,
+   "forca": 80,
    "peso": 2,
    "habilidade": null
   },
@@ -894,16 +1014,6 @@
    "epoca": "atual",
    "forca": 84,
    "peso": 2,
-   "habilidade": null
-  },
-  {
-   "id": "Q4025436",
-   "nome": "Éverton Ribeiro",
-   "clube": "flamengo",
-   "posicao": "MEI",
-   "epoca": "atual",
-   "forca": 85,
-   "peso": 1,
    "habilidade": null
   },
   {
@@ -1012,16 +1122,6 @@
    "habilidade": null
   },
   {
-   "id": "Q3810078",
-   "nome": "Jorginho",
-   "clube": "flamengo",
-   "posicao": "MEI",
-   "epoca": "atual",
-   "forca": 81,
-   "peso": 2,
-   "habilidade": null
-  },
-  {
    "id": "Q50841898",
    "nome": "Juninho",
    "clube": "flamengo",
@@ -1077,7 +1177,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 84,
+   "forca": 85,
    "peso": 2,
    "habilidade": null
   },
@@ -1127,7 +1227,7 @@
    "clube": "flamengo",
    "posicao": "ZAG",
    "epoca": "atual",
-   "forca": 81,
+   "forca": 82,
    "peso": 1,
    "habilidade": null
   },
@@ -1192,7 +1292,7 @@
    "clube": "flamengo",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 81,
    "peso": 2,
    "habilidade": null
   },
@@ -1232,7 +1332,7 @@
    "clube": "flamengo",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 77,
+   "forca": 78,
    "peso": 2,
    "habilidade": null
   },
@@ -1242,7 +1342,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 81,
+   "forca": 82,
    "peso": 2,
    "habilidade": null
   },
@@ -1272,7 +1372,7 @@
    "clube": "flamengo",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 81,
    "peso": 1,
    "habilidade": null
   },
@@ -1292,7 +1392,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 84,
+   "forca": 85,
    "peso": 2,
    "habilidade": null
   },
@@ -1332,7 +1432,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 81,
    "peso": 2,
    "habilidade": null
   },
@@ -1352,7 +1452,7 @@
    "clube": "flamengo",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 84,
+   "forca": 81,
    "peso": 2,
    "habilidade": null
   },
@@ -1402,7 +1502,7 @@
    "clube": "flamengo",
    "posicao": "GOL",
    "epoca": "atual",
-   "forca": 78,
+   "forca": 79,
    "peso": 2,
    "habilidade": null
   },
@@ -1422,7 +1522,7 @@
    "clube": "palmeiras",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 73,
+   "forca": 75,
    "peso": 2,
    "habilidade": null
   },
@@ -1442,7 +1542,7 @@
    "clube": "palmeiras",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 78,
+   "forca": 79,
    "peso": 2,
    "habilidade": null
   },
@@ -1667,7 +1767,7 @@
    "clube": "palmeiras",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 75,
+   "forca": 76,
    "peso": 1,
    "habilidade": null
   },
@@ -1687,7 +1787,7 @@
    "clube": "palmeiras",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 69,
+   "forca": 71,
    "peso": 1,
    "habilidade": null
   },
@@ -1717,7 +1817,7 @@
    "clube": "palmeiras",
    "posicao": "ZAG",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 79,
    "peso": 1,
    "habilidade": null
   },
@@ -1757,7 +1857,7 @@
    "clube": "palmeiras",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 73,
+   "forca": 74,
    "peso": 1,
    "habilidade": null
   },
@@ -1808,16 +1908,6 @@
    "posicao": "MEI",
    "epoca": "atual",
    "forca": 70,
-   "peso": 2,
-   "habilidade": null
-  },
-  {
-   "id": "Q97608024",
-   "nome": "Emiliano Martínez",
-   "clube": "palmeiras",
-   "posicao": "MEI",
-   "epoca": "atual",
-   "forca": 78,
    "peso": 2,
    "habilidade": null
   },
@@ -1897,7 +1987,7 @@
    "clube": "palmeiras",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 80,
+   "forca": 79,
    "peso": 2,
    "habilidade": null
   },
@@ -1977,7 +2067,7 @@
    "clube": "palmeiras",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 81,
+   "forca": 80,
    "peso": 2,
    "habilidade": null
   },
@@ -1987,7 +2077,7 @@
    "clube": "palmeiras",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 78,
+   "forca": 79,
    "peso": 2,
    "habilidade": null
   },
@@ -2027,7 +2117,7 @@
    "clube": "palmeiras",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 81,
+   "forca": 80,
    "peso": 2,
    "habilidade": null
   },
@@ -2067,7 +2157,7 @@
    "clube": "palmeiras",
    "posicao": "GOL",
    "epoca": "atual",
-   "forca": 78,
+   "forca": 79,
    "peso": 1,
    "habilidade": null
   },
@@ -3132,7 +3222,7 @@
    "clube": "abc",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 66,
+   "forca": 65,
    "peso": 1,
    "habilidade": null
   },
@@ -3197,7 +3287,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 71,
+   "forca": 70,
    "peso": 2,
    "habilidade": null
   },
@@ -3217,7 +3307,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 62,
+   "forca": 60,
    "peso": 2,
    "habilidade": null
   },
@@ -3237,7 +3327,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 69,
+   "forca": 70,
    "peso": 2,
    "habilidade": null
   },
@@ -3247,7 +3337,7 @@
    "clube": "abc",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 67,
+   "forca": 66,
    "peso": 2,
    "habilidade": null
   },
@@ -3267,7 +3357,7 @@
    "clube": "abc",
    "posicao": "GOL",
    "epoca": "atual",
-   "forca": 64,
+   "forca": 66,
    "peso": 2,
    "habilidade": null
   },
@@ -3277,7 +3367,7 @@
    "clube": "abc",
    "posicao": "ZAG",
    "epoca": "atual",
-   "forca": 64,
+   "forca": 63,
    "peso": 2,
    "habilidade": null
   },
@@ -3297,7 +3387,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 67,
+   "forca": 66,
    "peso": 2,
    "habilidade": null
   },
@@ -3347,7 +3437,7 @@
    "clube": "abc",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 67,
+   "forca": 66,
    "peso": 2,
    "habilidade": null
   },
@@ -3357,7 +3447,7 @@
    "clube": "abc",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 64,
+   "forca": 66,
    "peso": 2,
    "habilidade": null
   },
@@ -3417,7 +3507,7 @@
    "clube": "abc",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 62,
+   "forca": 63,
    "peso": 2,
    "habilidade": null
   },
@@ -3457,7 +3547,7 @@
    "clube": "abc",
    "posicao": "GOL",
    "epoca": "atual",
-   "forca": 64,
+   "forca": 63,
    "peso": 2,
    "habilidade": null
   },
@@ -3477,7 +3567,7 @@
    "clube": "abc",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 64,
+   "forca": 63,
    "peso": 2,
    "habilidade": null
   },
@@ -3582,7 +3672,7 @@
    "habilidade": null
   },
   {
-   "id": "Q125179897",
+   "id": "Q66680721",
    "nome": "Fabrício",
    "clube": "csa",
    "posicao": "GOL",
@@ -3677,7 +3767,7 @@
    "clube": "csa",
    "posicao": "ZAG",
    "epoca": "atual",
-   "forca": 72,
+   "forca": 71,
    "peso": 2,
    "habilidade": null
   },
@@ -3717,7 +3807,7 @@
    "clube": "csa",
    "posicao": "LAT",
    "epoca": "atual",
-   "forca": 75,
+   "forca": 74,
    "peso": 2,
    "habilidade": null
   },
@@ -3727,7 +3817,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 72,
+   "forca": 71,
    "peso": 2,
    "habilidade": null
   },
@@ -3807,7 +3897,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 65,
+   "forca": 67,
    "peso": 2,
    "habilidade": null
   },
@@ -3827,7 +3917,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 75,
+   "forca": 74,
    "peso": 2,
    "habilidade": null
   },
@@ -3837,7 +3927,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 59,
+   "forca": 58,
    "peso": 2,
    "habilidade": null
   },
@@ -3847,7 +3937,7 @@
    "clube": "csa",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 59,
+   "forca": 58,
    "peso": 2,
    "habilidade": null
   },
@@ -3857,7 +3947,7 @@
    "clube": "csa",
    "posicao": "ATA",
    "epoca": "atual",
-   "forca": 56,
+   "forca": 58,
    "peso": 2,
    "habilidade": null
   },
@@ -3887,7 +3977,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 72,
+   "forca": 71,
    "peso": 2,
    "habilidade": null
   },
@@ -3897,7 +3987,7 @@
    "clube": "csa",
    "posicao": "ZAG",
    "epoca": "atual",
-   "forca": 63,
+   "forca": 64,
    "peso": 2,
    "habilidade": null
   },
@@ -3927,7 +4017,7 @@
    "clube": "csa",
    "posicao": "MEI",
    "epoca": "atual",
-   "forca": 63,
+   "forca": 62,
    "peso": 2,
    "habilidade": null
   },
@@ -3968,6 +4058,426 @@
    "posicao": "GOL",
    "epoca": "atual",
    "forca": 65,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q59359855",
+   "nome": "Nicolás Acevedo",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q58128182",
+   "nome": "Ademir",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q58011292",
+   "nome": "Michel Araújo",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q2502118",
+   "nome": "Santiago Arias",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q106734264",
+   "nome": "Gabriel Teixeira",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q94731943",
+   "nome": "Caio Alexandre",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19965665",
+   "nome": "Cauly",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q106638287",
+   "nome": "Jhoanner Chávez",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q15831098",
+   "nome": "Léo Cittadini",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q9093411",
+   "nome": "Víctor Cuesta",
+   "clube": "bahia",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 76,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q76376134",
+   "nome": "Diego Rosa",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q65704493",
+   "nome": "Erick",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q117194591",
+   "nome": "Erick Pulga",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q17379892",
+   "nome": "Everaldo",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 80,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q4025436",
+   "nome": "Éverton Ribeiro",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q16337517",
+   "nome": "Gilberto",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q130452980",
+   "nome": "Román Gómez",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 62,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q105081893",
+   "nome": "Gustavo Henrique",
+   "clube": "bahia",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q5888110",
+   "nome": "Guido Herrera",
+   "clube": "bahia",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 63,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q55281318",
+   "nome": "Iago",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 77,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q52427585",
+   "nome": "Jean Lucas",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19968638",
+   "nome": "Jonas",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q55364063",
+   "nome": "Kanu",
+   "clube": "bahia",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q98940104",
+   "nome": "Luciano Juba",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q99228245",
+   "nome": "Matheus Bahia",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q85877542",
+   "nome": "Santiago Ramos Mingo",
+   "clube": "bahia",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q3838361",
+   "nome": "Lucas Mugni",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 72,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q64746890",
+   "nome": "Rodrigo Nestor",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 70,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q10336442",
+   "nome": "Cicinho",
+   "clube": "bahia",
+   "posicao": "LAT",
+   "epoca": "atual",
+   "forca": 73,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q64738587",
+   "nome": "Cristian Olivera",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q5752209",
+   "nome": "Carlos de Pena",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 74,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q20745204",
+   "nome": "Rafael Ratão",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 78,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q7322659",
+   "nome": "Ricardo Goulart",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 79,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q106267810",
+   "nome": "Luciano Rodríguez",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 75,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q111173961",
+   "nome": "Mateo Sanabria",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 67,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q24062447",
+   "nome": "Thaciano",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 64,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q96105913",
+   "nome": "Vinicius Mingotti",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 61,
+   "peso": 1,
+   "habilidade": null
+  },
+  {
+   "id": "Q18891568",
+   "nome": "Vitor Hugo",
+   "clube": "bahia",
+   "posicao": "ZAG",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q2469796",
+   "nome": "Willian José",
+   "clube": "bahia",
+   "posicao": "ATA",
+   "epoca": "atual",
+   "forca": 83,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q19884219",
+   "nome": "Yago",
+   "clube": "bahia",
+   "posicao": "MEI",
+   "epoca": "atual",
+   "forca": 69,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q1839743",
+   "nome": "Danilo Fernandes",
+   "clube": "bahia",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 81,
+   "peso": 2,
+   "habilidade": null
+  },
+  {
+   "id": "Q33103770",
+   "nome": "João Paulo",
+   "clube": "bahia",
+   "posicao": "GOL",
+   "epoca": "atual",
+   "forca": 64,
    "peso": 2,
    "habilidade": null
   }

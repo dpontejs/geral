@@ -35,7 +35,8 @@ def test_setas_andam_na_grade_de_tres_colunas_dando_a_volta():
         "console.log(JSON.stringify(['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Enter']"
         ".map((k) => S.passo(s, s[0], k))));"
     )
-    assert feito == [SLUGS[1], SLUGS[-1], SLUGS[3], SLUGS[3], None]
+    # down and up move three places (a row), wrapping round the list
+    assert feito == [SLUGS[1], SLUGS[-1], SLUGS[3], SLUGS[-3 % len(SLUGS)], None]
 
 
 def test_escolha_antes_da_sala_mostra_meu_time_e_a_grade_sem_relogio():

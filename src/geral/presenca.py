@@ -121,9 +121,8 @@ ITENS: tuple[Item, ...] = (
     Item(
         "7a0: edição",
         ("setea0",),
-        lambda raiz, slug, _: bool(
-            _toml(raiz, "games/setea0/chaves.toml").get("edicao", {}).get(slug, {}).get("publicado")
-        ),
+        # `publicado` is the owner's switch on approval (docs/novo-time.md), like `listed`
+        lambda raiz, slug, _: slug in _toml(raiz, "games/setea0/chaves.toml").get("edicao", {}),
     ),
     Item("7a0: elenco", ("setea0",), _arquivos("games/setea0/elencos/{slug}.toml")),
     Item(

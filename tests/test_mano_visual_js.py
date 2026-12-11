@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from geral.teams import load_teams
+
 ROOT = Path(__file__).resolve().parents[1]
 MODULO = ROOT / "src/geral/static/geral/visual-jogador.js"
 
@@ -135,6 +137,6 @@ def test_cada_time_joga_no_seu_estadio_e_sem_time_sorteia():
     assert feito.returncode == 0, feito.stderr
     s = json.loads(feito.stdout)
     assert {t: f for t, f in s["casa"]} == s["mapa"]
-    assert set(s["mapa"]) == {"flamengo", "vasco", "palmeiras", "abc", "csa", "nautico"}
+    assert set(s["mapa"]) == set(load_teams())  # every team of the Geral has its ground
     assert set(s["sem"]) == set(s["formas"])  # no clubs (a draft): any of them
     assert set(s["formas"]) <= set(s["nomes"])

@@ -8,13 +8,13 @@
 "Q207085" = 92  # Zizinho
 "Q553061" = 92  # Evaristo de Macedo
 "Q47526" = 92  # Zico
-"Q311424" = 92  # {{center|Júnior}}
+"Q311424" = 92  # Júnior
 "Q2520149" = 92  # Andrade
 "Q969872" = 92  # Leandro
 "Q927507" = 92  # Mozer
 "Q297721" = 92  # Aldair
 "Q372451" = 92  # Sávio
-"Q2015351" = 92  # Dejan Petković<br>Дејан Петковић
+"Q2015351" = 92  # Dejan Petković
 "Q170452" = 92  # Adriano
 "Q181942" = 92  # Hernane
 "Q156802" = 92  # Paolo Guerrero
@@ -75,7 +75,7 @@
 "Q445541" = 92  # Edmundo
 "Q204555" = 92  # Zinho
 "Q316436" = 92  # César Sampaio
-"Q178683" = 92  # Cafu<br>{{pequeno|ORB}}
+"Q178683" = 92  # Cafu
 "Q47489" = 92  # Djalminha
 "Q342474" = 92  # Marcos
 "Q264228" = 92  # Francisco Arce
@@ -126,3 +126,13 @@
 "Q2294362" = 90  # Dida
 "Q10313501" = 88  # Peu
 "Q10304797" = 88  # Jacozinho
+
+# RASCUNHO: revisar nomes e notas (bahia; Claude, 2026-12-11, só ídolos de que há certeza)
+[bahia]
+"Q2051961" = 92  # Bobô
+"Q2351691" = 90  # Charles Fabian
+"Q10308053" = 88  # Beijoca
+"Q10342282" = 87  # Osni
+"Q928137" = 87  # Marcelo Ramos
+"Q1027858" = 86  # Raudinei
+"Q9613708" = 86  # Talisca

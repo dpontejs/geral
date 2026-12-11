@@ -537,6 +537,9 @@ const FORMA = {
   rei_pele: { R0: 47.5, oval: 1.37, aneis: [[16, 1.05, 0.72]], teto: "nenhum", luzes: "torres", concreto: 0x8a8378, pista: true },
   // the Aflitos: straight stands right on the pitch, painted red, NÁUTICO in white across the
   // side one with white stripes either side; floodlight poles and tall flats all round
+  // the Fonte Nova: a modern arena, two tiers in light concrete under a ring of roof (Claude's
+  // draft, 2026-12-11, without the open end towards the lake)
+  fonte_nova: { R0: 43, oval: 1.38, aneis: [[15, 0.95, 0.74], [14, 0.95, 0.9]], teto: "anel", luzes: "teto", concreto: 0xcfd3d6 },
   aflitos: { R0: 38, oval: 1.52, aneis: [[14, 0.88, 0.62]], teto: "nenhum", luzes: "torres", concreto: 0xb23a30, quadrado: 4, pintura: "nome", predios: true },
 };
 // Stands straight along the sides (F.quadrado: a superellipse's power) instead of an oval: how
