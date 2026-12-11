@@ -6,12 +6,20 @@ only approved posts are due or have public images (Meta fetches them by URL). Th
 Images live on disk next to the database: `instagram/<slug>/01.jpg`.
 """
 
+import json
 import shutil
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, BackgroundTasks, Form, Request, UploadFile
+from fastapi import Path as PathParam
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS instagram_posts (
@@ -194,3 +202,113 @@ class InstagramStore:
         if post is None or not 1 <= n <= post.n_images:
             return None
         return self.images / slug / f"{n:02d}.jpg"
+
+
+# --- API: the generator puts posts in (as drafts), the publisher takes the due ones -----------
+
+SLUG = r"^[a-z0-9][a-z0-9-]{2,59}$"  # it names a folder on disk: no dots, no slashes
+MAX_IMAGES = 10  # Meta's carousel limit
+MAX_BYTES = 8 * 1024 * 1024  # Meta refuses images over 8 MB
+PUBLIC = {"aprovado", "publicando", "publicado"}  # Meta may fetch these; drafts stay private
+
+
+class PostMeta(BaseModel):
+    kind: str = Field(min_length=1, max_length=30)
+    title: str = Field(min_length=1, max_length=120)
+    caption: str = Field(min_length=1, max_length=2200)  # Instagram's caption limit
+    publish_at: AwareDatetime
+
+
+class MarkIn(BaseModel):
+    creation_id: str | None = None
+    media_id: str | None = None
+    error: str | None = None
+
+
+def _invalid(detail: str) -> JSONResponse:
+    return JSONResponse({"detail": detail}, status_code=422)
+
+
+def rotas_instagram(
+    posts: InstagramStore,
+    *,
+    authorized: Callable[[Request], bool],
+    now: Callable[[], datetime],
+    public_url: str,
+    notify: Callable[[Post], None],
+) -> APIRouter:
+    router = APIRouter()
+    Slug = Annotated[str, PathParam(pattern=SLUG)]
+
+    def unauthorized() -> JSONResponse:
+        return JSONResponse({"detail": "unauthorized"}, status_code=401)
+
+    @router.put("/api/instagram/posts/{slug}", status_code=204)
+    async def put_post(
+        request: Request,
+        slug: Slug,
+        meta: Annotated[str, Form()],
+        background: BackgroundTasks,
+        imagens: list[UploadFile] | None = None,
+    ):
+        if not authorized(request):
+            return unauthorized()
+        try:
+            info = PostMeta.model_validate(json.loads(meta))
+        except (ValueError, ValidationError) as e:
+            return _invalid(f"meta: {e}")
+        imagens = imagens or []
+        if not 1 <= len(imagens) <= MAX_IMAGES:
+            return _invalid(f"1 to {MAX_IMAGES} images")
+        images = [await f.read(MAX_BYTES + 1) for f in imagens]
+        if any(len(i) > MAX_BYTES or not i.startswith(b"\xff\xd8\xff") for i in images):
+            return _invalid("images must be JPEG files up to 8 MB")
+        added = posts.add(slug, info.kind, info.title, info.caption, info.publish_at, images, now())
+        if not added:
+            return JSONResponse({"detail": "this post already exists"}, status_code=409)
+        background.add_task(notify, posts.get(slug))
+        return Response(status_code=204)
+
+    @router.get("/api/instagram/posts/due")
+    def due(request: Request):
+        if not authorized(request):
+            return unauthorized()
+        return [
+            {
+                "slug": p.slug,
+                "caption": p.caption,
+                "publish_at": p.publish_at.isoformat(),
+                "creation_id": p.creation_id,  # set: Meta already has the container, reuse it
+                "images": [f"{public_url}/i/{p.slug}/{n}.jpg" for n in range(1, p.n_images + 1)],
+            }
+            for p in posts.due(now())
+        ]
+
+    @router.post("/api/instagram/posts/{slug}/{action}", status_code=204)
+    def mark(
+        request: Request,
+        slug: Slug,
+        action: Literal["publicando", "publicado", "falhou"],
+        body: MarkIn | None = None,
+    ):
+        if not authorized(request):
+            return unauthorized()
+        post = posts.get(slug)
+        if post is None:
+            return JSONResponse({"detail": "no such post"}, status_code=404)
+        fields = (body or MarkIn()).model_dump(exclude_none=True)
+        if not posts.move(post.id, action, now(), **fields):
+            return JSONResponse(
+                {"detail": f"cannot go {action} from {post.status}"}, status_code=409
+            )
+        return Response(status_code=204)
+
+    @router.get("/i/{slug}/{n}.jpg")
+    def public_image(slug: Slug, n: int):
+        post = posts.get(slug)
+        path = posts.image(slug, n) if post is not None and post.status in PUBLIC else None
+        if path is None:
+            return Response(status_code=404)
+        return FileResponse(path, media_type="image/jpeg")
+
+    return router

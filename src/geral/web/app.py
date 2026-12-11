@@ -80,6 +80,7 @@ from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
+from geral.web.instagram import InstagramStore, Post, rotas_instagram
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -1355,6 +1356,37 @@ def create_app(
 
     def not_found(request: Request) -> HTMLResponse:
         return message(request, "Página não encontrada", "Volte para a Geral.", status=404)
+
+    def notify_instagram(post: Post) -> None:
+        """One e-mail per Instagram post to the owner: nothing goes out until they approve it."""
+        if not settings.NOTIFY_EMAIL:
+            return
+        when = post.publish_at.astimezone(BRASILIA)
+        text = (
+            f"{post.title}: sai em {when:%d/%m às %H:%M} se você aprovar"
+            " (sem aprovação, não sai).\n\n"
+            f"{post.caption}\n\n"
+            f"Revisar (o link vale {REVIEW_MAX_AGE.days} dias):\n{review_link()}\n"
+        )
+        try:
+            mailer.send_notification(
+                settings.NOTIFY_EMAIL,
+                f"Revisar no Instagram: {post.title}, {when:%d/%m %H:%M}",
+                text,
+            )
+        except MailError as e:
+            logger.error("Review notice for Instagram post %s failed: %s", post.slug, e)
+
+    instagram = InstagramStore(store.path)  # its own table in the same SQLite, images beside it
+    app.include_router(
+        rotas_instagram(
+            instagram,
+            authorized=authorized,
+            now=now,
+            public_url=public_url,
+            notify=notify_instagram,
+        )
+    )
 
     def private(response):
         response.headers["Cache-Control"] = "no-store"

@@ -1,9 +1,10 @@
 """Instagram posts: a queue with states; nothing goes public or out without the owner's approval."""
 
+import json
 from datetime import timedelta
 
 import pytest
-from webkit import NOW
+from webkit import AUTH, NOW, make_client
 
 from geral.web.instagram import InstagramStore
 
@@ -112,3 +113,127 @@ def test_pending_tira_os_publicados(posts) -> None:
     posts.move(b.id, "publicado", NOW)  # published by hand
 
     assert [p.slug for p in posts.pending()] == ["a"]
+
+
+# --- API: the generator puts posts in, the publisher takes the due ones ----------------------
+
+URL = "/api/instagram/posts/2026-12-22-giro"
+
+
+def meta(**changes) -> dict:
+    body = {
+        "kind": "giro",
+        "title": "Giro da Geral",
+        "caption": "Legenda.",
+        "publish_at": LATER.isoformat(),
+    }
+    return {"meta": json.dumps(body | changes)}
+
+
+def files(*images: bytes) -> list:
+    return [("imagens", (f"{n}.jpg", data, "image/jpeg")) for n, data in enumerate(images, 1)]
+
+
+@pytest.fixture
+def owner_client(store, mailer, clock):
+    return make_client(store, mailer, clock, NOTIFY_EMAIL="dono@example.com")
+
+
+def put(client, url=URL, images=(JPEG, JPEG), **changes):
+    return client.put(url, data=meta(**changes), files=files(*images), headers=AUTH)
+
+
+def test_api_sem_token_401(client) -> None:
+    assert client.put(URL, data=meta(), files=files(JPEG)).status_code == 401
+    assert client.get("/api/instagram/posts/due").status_code == 401
+    assert client.post(f"{URL}/publicando").status_code == 401
+
+
+def test_put_cria_e_avisa_o_dono(owner_client, mailer) -> None:
+    assert put(owner_client).status_code == 204
+
+    to, subject, text = mailer.notifications[-1]
+    assert to == "dono@example.com"
+    assert subject.startswith("Revisar no Instagram: Giro da Geral")
+    assert "https://geral.test/revisao?t=" in text
+
+
+def test_put_repetido_409(client) -> None:
+    assert put(client).status_code == 204
+    assert put(client, caption="Outra.").status_code == 409
+
+
+@pytest.mark.parametrize("slug", ["..", "a", "A-maiuscula", "com_sublinhado", "x" * 61])
+def test_slug_invalido_422(client, slug) -> None:
+    assert put(client, url=f"/api/instagram/posts/{slug}").status_code in (404, 422)
+
+
+def test_imagem_nao_jpeg_422(client, store) -> None:
+    assert put(client, images=(JPEG, b"\x89PNG\r\n")).status_code == 422
+    assert put(client, images=()).status_code == 422
+    assert not (store.path.parent / "instagram" / "2026-12-22-giro").exists()
+
+
+def test_onze_imagens_422(client) -> None:
+    assert put(client, images=(JPEG,) * 11).status_code == 422
+
+
+def test_meta_invalida_422(client) -> None:
+    assert put(client, publish_at="2026-12-22T10:00").status_code == 422  # no time zone
+    assert put(client, caption="").status_code == 422
+
+
+def test_due_lista_urls_publicas(client, store, clock) -> None:
+    put(client, publish_at=NOW.isoformat())
+    posts = InstagramStore(store.path)
+    assert client.get("/api/instagram/posts/due", headers=AUTH).json() == []
+    posts.move(posts.get("2026-12-22-giro").id, "aprovar", NOW)
+
+    due = client.get("/api/instagram/posts/due", headers=AUTH).json()
+
+    assert due == [
+        {
+            "slug": "2026-12-22-giro",
+            "caption": "Legenda.",
+            "publish_at": NOW.isoformat(),
+            "creation_id": None,
+            "images": [
+                "https://geral.test/i/2026-12-22-giro/1.jpg",
+                "https://geral.test/i/2026-12-22-giro/2.jpg",
+            ],
+        }
+    ]
+
+
+def test_imagem_de_rascunho_404(client, store) -> None:
+    put(client)
+    posts = InstagramStore(store.path)
+
+    assert client.get("/i/2026-12-22-giro/1.jpg").status_code == 404
+    posts.move(posts.get("2026-12-22-giro").id, "aprovar", NOW)
+    image = client.get("/i/2026-12-22-giro/1.jpg")
+    assert (image.status_code, image.headers["content-type"], image.content) == (
+        200,
+        "image/jpeg",
+        JPEG,
+    )
+    assert client.get("/i/2026-12-22-giro/3.jpg").status_code == 404
+    posts.move(posts.get("2026-12-22-giro").id, "rejeitar", NOW)
+    assert client.get("/i/2026-12-22-giro/1.jpg").status_code == 404
+
+
+def test_publicado_duas_vezes_409(client, store) -> None:
+    put(client, publish_at=NOW.isoformat())
+    posts = InstagramStore(store.path)
+    posts.move(posts.get("2026-12-22-giro").id, "aprovar", NOW)
+
+    assert (
+        client.post(f"{URL}/publicando", json={"creation_id": "c1"}, headers=AUTH).status_code
+        == 204
+    )
+    assert client.post(f"{URL}/publicando", headers=AUTH).status_code == 409
+    assert client.post(f"{URL}/publicado", json={"media_id": "m1"}, headers=AUTH).status_code == 204
+    assert client.post(f"{URL}/publicado", headers=AUTH).status_code == 409
+    assert client.post("/api/instagram/posts/nao-existe/publicado", headers=AUTH).status_code == 404
+    post = posts.get("2026-12-22-giro")
+    assert (post.status, post.creation_id, post.media_id) == ("publicado", "c1", "m1")
