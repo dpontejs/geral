@@ -1,7 +1,7 @@
 # Instagram automático com aprovação
 
 - **Data:** 2026-12-10
-- **Status:** proposta
+- **Status:** aprovada
 - **ADRs:** —
 
 ## Objetivo
