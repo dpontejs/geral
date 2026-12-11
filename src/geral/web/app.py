@@ -81,6 +81,7 @@ from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
 from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
+from geral.web.instagram_publicar import Publicador
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -777,9 +778,15 @@ def create_app(
             if figurinha and settings.FIGURINHA_LACO
             else None
         )
+        laco_instagram = None
+        if settings.INSTAGRAM_PUBLICAR:
+            if settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_TOKEN:
+                laco_instagram = asyncio.create_task(publicador_instagram().rodar())
+            else:
+                logger.error("INSTAGRAM_PUBLICAR without INSTAGRAM_USER_ID and INSTAGRAM_TOKEN")
         yield
         lacos = (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha)
-        for tarefa in (*lacos, laco_figurinha):
+        for tarefa in (*lacos, laco_figurinha, laco_instagram):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -1378,6 +1385,25 @@ def create_app(
             logger.error("Review notice for Instagram post %s failed: %s", post.slug, e)
 
     instagram = InstagramStore(store.path)  # its own table in the same SQLite, images beside it
+
+    def avisar_dono(assunto: str, texto: str) -> None:
+        if not settings.NOTIFY_EMAIL:
+            return
+        try:
+            mailer.send_notification(settings.NOTIFY_EMAIL, assunto, texto)
+        except MailError as e:
+            logger.error("Notice %r failed: %s", assunto, e)
+
+    def publicador_instagram() -> Publicador:
+        return Publicador(
+            instagram,
+            user_id=settings.INSTAGRAM_USER_ID,
+            token_semente=settings.INSTAGRAM_TOKEN,
+            public_url=public_url,
+            now=now,
+            avisar=avisar_dono,
+        )
+
     app.include_router(
         rotas_instagram(
             instagram,

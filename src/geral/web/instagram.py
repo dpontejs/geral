@@ -6,6 +6,7 @@ only approved posts are due or have public images (Meta fetches them by URL). Th
 Images live on disk next to the database: `instagram/<slug>/01.jpg`.
 """
 
+import hashlib
 import json
 import shutil
 import sqlite3
@@ -37,7 +38,19 @@ CREATE TABLE IF NOT EXISTS instagram_posts (
     error TEXT,
     created_at TEXT NOT NULL
 );
+-- The publisher's Instagram token: renewed every week (it lasts 60 days). `semente` is the hash of
+-- the token in the .env it came from: a new one there replaces this row.
+CREATE TABLE IF NOT EXISTS instagram_token (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    token TEXT NOT NULL,
+    renovado_em TEXT NOT NULL,
+    semente TEXT NOT NULL,
+    alerta_em TEXT
+);
 """
+# Columns added after the table was in production (PR 3): when a post went to Meta, and whether
+# the owner was told it got stuck there.
+NOVAS_COLUNAS = {"publicando_em": "TEXT", "avisado": "INTEGER NOT NULL DEFAULT 0"}
 
 STATES = ("rascunho", "aprovado", "publicando", "publicado", "rejeitado", "falhou")
 # action -> (states it may start from, state it leads to)
@@ -67,6 +80,11 @@ class Post:
     error: str | None
 
 
+def hash_semente(token: str) -> str:
+    """The seed is kept as a hash: the table never holds the .env's token twice."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def _post(row: sqlite3.Row) -> Post:
     approved = row["approved_at"]
     return Post(
@@ -92,6 +110,10 @@ class InstagramStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.executescript(SCHEMA)
+            existentes = {row[1] for row in db.execute("PRAGMA table_info(instagram_posts)")}
+            for coluna, tipo in NOVAS_COLUNAS.items():
+                if coluna not in existentes:
+                    db.execute(f"ALTER TABLE instagram_posts ADD COLUMN {coluna} {tipo}")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
@@ -169,6 +191,8 @@ class InstagramStore:
         changes = dict(fields, status=target)
         if action == "aprovar":
             changes |= {"approved_at": now.isoformat(), "error": None}
+        if action == "publicando":
+            changes |= {"publicando_em": now.isoformat(), "avisado": 0}
         sets = ", ".join(f"{k} = ?" for k in changes)
         marks = ", ".join("?" * len(sources))
         with closing(self._connect()) as db, db:
@@ -196,6 +220,51 @@ class InstagramStore:
                 (*changes.values(), post_id, *sorted(LOCKED)),
             )
         return cur.rowcount == 1
+
+    def set_creation_id(self, post_id: int, creation_id: str) -> None:
+        """Meta's container, kept as soon as it exists: a retry checks it, never makes another."""
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "UPDATE instagram_posts SET creation_id = ? WHERE id = ?", (creation_id, post_id)
+            )
+
+    def travados(self, antes_de: datetime) -> list[Post]:
+        """Posts left in `publicando` since before `antes_de` that nobody was told about."""
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT * FROM instagram_posts WHERE status = 'publicando' AND avisado = 0"
+                " AND publicando_em < ?",
+                (antes_de.isoformat(),),
+            ).fetchall()
+        return [_post(r) for r in rows]
+
+    def marcar_avisado(self, post_id: int) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute("UPDATE instagram_posts SET avisado = 1 WHERE id = ?", (post_id,))
+
+    def ler_token(self) -> tuple[str, datetime, str, datetime | None] | None:
+        """(token, when it was renewed, hash of its seed, when a failed renewal was told)."""
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT * FROM instagram_token WHERE id = 1").fetchone()
+        if row is None:
+            return None
+        alerta = datetime.fromisoformat(row["alerta_em"]) if row["alerta_em"] else None
+        return row["token"], datetime.fromisoformat(row["renovado_em"]), row["semente"], alerta
+
+    def salvar_token(self, token: str, renovado_em: datetime, semente: str) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT INTO instagram_token (id, token, renovado_em, semente) VALUES (1, ?, ?, ?)"
+                " ON CONFLICT (id) DO UPDATE SET token = excluded.token,"
+                " renovado_em = excluded.renovado_em, semente = excluded.semente, alerta_em = NULL",
+                (token, renovado_em.isoformat(), hash_semente(semente)),
+            )
+
+    def marcar_alerta_token(self, quando: datetime) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "UPDATE instagram_token SET alerta_em = ? WHERE id = 1", (quando.isoformat(),)
+            )
 
     def image(self, slug: str, n: int) -> Path | None:
         post = self.get(slug)
