@@ -1,12 +1,11 @@
 """The generator's side of the queue: sent editions in, posts out (the site's API, mocked)."""
 
 import json
-from datetime import UTC, date, datetime
+from datetime import date
 
 import httpx
 import pytest
 import respx
-from test_renderer import full_newsletter
 
 from geral.config import Settings
 from geral.instagram import fila
@@ -21,29 +20,25 @@ POST = Post(
     "Legenda. Link na bio.",
     ("<p>a</p>",),
     date(2026, 12, 16),
+    ref="story:9",
 )
 
 
-def rascunho(sent: bool, tirados=()) -> dict:
-    return {
-        "label": "Notícias",
-        "newsletter": full_newsletter().model_dump(mode="json"),
-        "held": False,
-        "removed_topics": list(tirados),
-        "sent_at": datetime(2026, 12, 14, 16, tzinfo=UTC).isoformat() if sent else None,
-    }
-
-
 @respx.mock
-def test_edicoes_so_enviadas() -> None:
-    respx.get(f"{SITE}/api/teams/vasco/drafts/news/2026-12-14").respond(json=rascunho(True, [0]))
-    respx.get(f"{SITE}/api/teams/vasco/drafts/news/2026-12-15").respond(json=rascunho(False))
-    respx.get(url__regex=r".*/drafts/news/.*").respond(404)
+def test_leituras_do_site_com_token() -> None:
+    respx.get(f"{SITE}/api/central/noticias").respond(json=[{"title": "x"}])
+    respx.get(f"{SITE}/api/instagram/historias").respond(json={"abc": []})
+    respx.get(f"{SITE}/api/instagram/refs").respond(json=["story:1"])
+    dia = respx.get(f"{SITE}/api/teams/abc/stories/on-this-day").respond(json=[])
 
     with httpx.Client() as client:
-        edicoes = fila.edicoes_enviadas(CFG, ["vasco", "abc"], date(2026, 12, 16), 3, client)
+        assert fila.noticias(CFG, client) == [{"title": "x"}]
+        assert fila.historias(CFG, client) == {"abc": []}
+        assert fila.usadas(CFG, client) == {"story:1"}
+        assert fila.fatos(CFG, client, ["abc"], date(2026, 12, 13)) == {"abc": []}
 
-    assert [(e.team, e.dia, e.tirados) for e in edicoes] == [("vasco", date(2026, 12, 14), [0])]
+    assert dia.calls[0].request.url.params["day"] == "2026-12-13"
+    assert all(c.request.headers["authorization"] == "Bearer api-token" for c in respx.calls)
 
 
 @respx.mock
@@ -66,6 +61,7 @@ def test_enviar_manda_meta_e_jpegs_e_ignora_409() -> None:
         "title": "Giro da Geral",
         "caption": "Legenda. Link na bio.",
         "publish_at": "2026-12-16T12:00:00-03:00",
+        "ref": "story:9",
     }
 
 

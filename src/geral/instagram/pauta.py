@@ -1,13 +1,14 @@
-"""The weekly plan of the Instagram: Monday a game, Wednesday the Giro da Geral, Friday a story.
+"""The weekly grid of the Instagram (docs/features/instagram.md, "Pilares e grade").
 
-Each post comes from what the site already has and the owner already saw: the games' own past
-puzzles (answered by the games' code), and the editions that went out (their topics and stories
-passed the review). Builders return the cards as HTML; `render` turns them into JPEG.
+Each pillar reads its source directly, at its own pace (not the e-mail's): the games' past puzzles
+(answered by the games' code), the Central's ge news, the stories collection and its dated facts.
+Every post still waits for the owner's approval on /revisao. Builders return the cards as HTML;
+`render` turns them into JPEG.
 """
 
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from functools import cached_property
 from html import escape
@@ -17,18 +18,27 @@ from geral.games import calendario, craque, onde_jogou, quem_e
 from geral.games.velha import base as velha_base
 from geral.games.velha import diario as velha_diario
 from geral.instagram.cards import capa, checar_texto, fim, linhas, miolo, p, placar
-from geral.models import Newsletter
-from geral.teams import load_teams
+from geral.specials.sections import on_this_day_line
+from geral.teams import Team, load_teams
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 HORA = time(12, 0)  # lunch time; the owner moves it on /revisao
-DIAS = {0: "joguinho", 2: "giro", 4: "historia"}  # weekday -> kind
+# weekday -> pillar
+DIAS = {
+    0: "joguinho",
+    1: "giro",
+    2: "voce-sabia",
+    3: "giro",
+    4: "historia",
+    5: "joguinho",
+    6: "nesta-semana",
+}
 JOGOS = ("quem-e", "craque", "velha", "onde-jogou")  # one a week, in turn
 # Left out of every post: players convicted or tried for serious crimes (the owner's rule).
 FORA = ("Bruno", "Robinho", "Daniel Alves", "Dani Alves")
 GIRO_JANELA = timedelta(days=3)  # the Giro tells this week's news, not last week's
-HISTORIA_JANELA = timedelta(days=7)
 MIN_TIMES_GIRO = 3
+POR_CLUBE = 2
 
 
 @dataclass(frozen=True)
@@ -42,23 +52,10 @@ class Post:
     jogo: str = ""
     numero: int = 0
     time: str = ""
+    ref: str = ""  # what it is made of, so it never goes to Instagram twice ("story:12")
 
     def __post_init__(self) -> None:
         checar_texto(self.titulo, self.legenda)
-
-
-@dataclass
-class Enviada:
-    """A team's edition that went out: its newsletter and the topics the owner took off."""
-
-    team: str
-    dia: date
-    newsletter: Newsletter
-    tirados: list[int] = field(default_factory=list)
-
-    @property
-    def topicos(self) -> list[str]:
-        return [t.title for i, t in enumerate(self.newsletter.topics) if i not in self.tirados]
 
 
 def publish_at(dia: date) -> datetime:
@@ -76,8 +73,9 @@ def semana(dia: date) -> int:
     return (dia - date(2026, 1, 5)).days // 7
 
 
-def jogo_da_semana(dia: date) -> str:
-    return JOGOS[semana(dia) % len(JOGOS)]
+def jogo_do_dia(dia: date) -> str:
+    """Monday's game turns each week; Saturday's is two turns ahead, never the same as Monday's."""
+    return JOGOS[(semana(dia) + (2 if dia.weekday() == 5 else 0)) % len(JOGOS)]
 
 
 def _legenda(*partes: str, hashtags: str) -> str:
@@ -146,7 +144,7 @@ class Dados:
 
 
 def joguinho(dia: date, dados: Dados) -> Post:
-    jogo = jogo_da_semana(dia)
+    jogo = jogo_do_dia(dia)
     numero = dados.numero(jogo, dia - timedelta(days=7))
     while numero > 1 and _fora(dados.resposta(jogo, numero)):
         numero -= 1
@@ -369,46 +367,53 @@ def _velha(dados: Dados, numero: int):
     return "Quantas você completa?", cards, legenda
 
 
-# --- Wednesday: the Giro da Geral, from Monday's editions that went out ----------------------
+# --- Tuesday and Thursday: the Giro da Geral, from the Central's ge news --------------------
 
 
-def _recentes(dia: date, edicoes: list[Enviada], janela: timedelta) -> dict[str, Enviada]:
-    """The latest edition of each team sent in the window before `dia`."""
-    ultimas: dict[str, Enviada] = {}
-    for e in sorted(edicoes, key=lambda e: e.dia):
-        if dia - janela <= e.dia < dia:
-            ultimas[e.team] = e
-    return ultimas
+def _clubes() -> list[Team]:
+    return sorted((t for t in load_teams().values() if t.listed), key=lambda t: t.name)
 
 
-def giro(dia: date, edicoes: list[Enviada]) -> Post | None:
-    times = [e for e in _recentes(dia, edicoes, GIRO_JANELA).values() if e.topicos]
-    if len(times) < MIN_TIMES_GIRO:
+def giro(dia: date, noticias: list[dict]) -> Post | None:
+    """`noticias`: the Central's items (title, summary, published_at). Two per club of the Geral
+    from the 3 days before `dia`, the newest first; at least 3 clubs."""
+    inicio, fim_ = publish_at(dia) - GIRO_JANELA, publish_at(dia)
+    recentes = sorted(
+        (n for n in noticias if inicio <= datetime.fromisoformat(n["published_at"]) < fim_),
+        key=lambda n: n["published_at"],
+        reverse=True,
+    )
+    por_clube = {}
+    for clube in _clubes():
+        achadas = [
+            n["title"]
+            for n in recentes
+            if clube.mentions(f"{n['title']} {n.get('summary') or ''}")
+            and not clube.excludes(n["title"])
+        ]
+        if achadas:
+            por_clube[clube] = list(dict.fromkeys(achadas))[:POR_CLUBE]
+    if len(por_clube) < MIN_TIMES_GIRO:
         return None
-    times.sort(key=lambda e: e.newsletter.team.name)
-    nomes = ", ".join(e.newsletter.team.name for e in times)
+    nomes = [c.name for c in por_clube]
     cards = (
-        capa(
-            "Giro da Geral",
-            placar(*(e.newsletter.team.name for e in times)),
-            "As notícias dos clubes da Geral",
-        ),
+        capa("Giro da Geral", placar(*nomes), "As notícias dos clubes da Geral"),
         *(
             miolo(
-                e.newsletter.team.name,
-                f'<div class="giro">{linhas([("", t, "") for t in e.topicos[:2]])}</div>',
-                f"{e.newsletter.team.newsletter} · edição de {e.dia:%d/%m}",
+                c.name,
+                f'<div class="giro">{linhas([("", t, "") for t in titulos])}</div>',
+                "Fonte: ge",
             )
-            for e in times
+            for c, titulos in por_clube.items()
         ),
         fim(
             "Seu time toda semana",
             "A newsletter do seu clube no seu e-mail, de graça. Escolha a sua na Geral.",
         ),
     )
-    destaques = "\n".join(f"{e.newsletter.team.name}: {e.topicos[0]}" for e in times)
+    destaques = "\n".join(f"{c.name}: {titulos[0]}" for c, titulos in por_clube.items())
     legenda = _legenda(
-        f"O giro da semana pelos clubes da Geral: {nomes}.",
+        f"O giro pelos clubes da Geral: {', '.join(nomes)}.",
         destaques,
         "Cada um tem a sua newsletter, com as notícias resumidas, a tabela e o próximo jogo."
         " Link na bio.",
@@ -417,7 +422,19 @@ def giro(dia: date, edicoes: list[Enviada]) -> Post | None:
     return Post(f"{dia.isoformat()}-giro", "giro", "Giro da Geral", legenda, cards, dia)
 
 
-# --- Friday: a story of a club, from an edition that went out (the owner reviewed it) --------
+# --- Wednesday and Friday: the stories collection (each story once on Instagram) ------------
+
+
+def _escolher(
+    dia: date, acervo: dict[str, list[dict]], usadas: set[str]
+) -> tuple[str, dict] | None:
+    """The clubs with a story not yet on Instagram take turns by week; their oldest one."""
+    livres = {t: [h for h in hs if f"story:{h['id']}" not in usadas] for t, hs in acervo.items()}
+    com = sorted(t for t, hs in livres.items() if hs)
+    if not com:
+        return None
+    time_ = com[semana(dia) % len(com)]
+    return time_, min(livres[time_], key=lambda h: h["id"])
 
 
 def _pedacos(texto: str, limite: int = 480) -> list[str]:
@@ -435,30 +452,124 @@ def _pedacos(texto: str, limite: int = 480) -> list[str]:
     return [*pedacos, atual] if atual else pedacos
 
 
-def historia(dia: date, edicoes: list[Enviada]) -> Post | None:
-    recentes = _recentes(dia, edicoes, HISTORIA_JANELA)
-    com = sorted(t for t, e in recentes.items() if e.newsletter.story)
-    if not com:
+def _fonte(h: dict) -> str:
+    return f"Fonte: {h['source_title']} (Wikipédia, CC BY-SA)"
+
+
+def voce_sabia(dia: date, acervo: dict[str, list[dict]], usadas: set[str]) -> Post | None:
+    escolha = _escolher(dia, acervo, usadas)
+    if escolha is None:
         return None
-    e = recentes[com[semana(dia) % len(com)]]  # the clubs with a story, in turn
-    s, time_ = e.newsletter.story, e.newsletter.team
-    pedacos = _pedacos(s.body)[:3]
-    fonte = f"Fonte: {s.source_title} (Wikipédia, CC BY-SA)"
+    team, h = escolha
+    clube = load_teams()[team]
     cards = (
-        capa(s.title, placar(time_.name), f"Uma história do {time_.name}"),
-        *(miolo(time_.name if i == 0 else "Continua", p(t), fonte) for i, t in enumerate(pedacos)),
+        capa("Você sabia?", placar(clube.name), f"Uma curiosidade do {clube.name}"),
+        miolo(h["title"], p(h["summary"]), _fonte(h)),
         fim(
-            "Uma história por semana",
-            f"Na {time_.newsletter}, a newsletter do {time_.name} na Geral.",
+            "Seu clube tem história",
+            f"Toda semana tem uma na {clube.newsletter}, a newsletter do {clube.name} na Geral.",
         ),
     )
     legenda = _legenda(
-        f"{s.title}. {s.summary}",
-        f"Toda semana tem uma história do clube na {time_.newsletter}."
-        " Conhecia essa? Comenta aqui.",
+        f"Você sabia? {h['summary']}",
+        f"Conhecia essa do {clube.name}? Comenta aqui e marca um {clube.fans.removesuffix('s')}.",
         "Link na bio.",
-        hashtags=f"#{time_.slug} #historiadofutebol #futebol #geral",
+        hashtags=f"#{clube.slug} #vocesabia #historiadofutebol #geral",
     )
     return Post(
-        f"{dia.isoformat()}-historia", "historia", s.title[:120], legenda, cards, dia, time=e.team
+        f"{dia.isoformat()}-voce-sabia",
+        "voce-sabia",
+        "Você sabia?",
+        legenda,
+        cards,
+        dia,
+        time=team,
+        ref=f"story:{h['id']}",
+    )
+
+
+def historia(dia: date, acervo: dict[str, list[dict]], usadas: set[str]) -> Post | None:
+    escolha = _escolher(dia, acervo, usadas)
+    if escolha is None:
+        return None
+    team, h = escolha
+    clube = load_teams()[team]
+    pedacos = _pedacos(h["body"])[:3]
+    cards = (
+        capa(h["title"], placar(clube.name), f"Uma história do {clube.name}"),
+        *(
+            miolo(clube.name if i == 0 else "Continua", p(t), _fonte(h))
+            for i, t in enumerate(pedacos)
+        ),
+        fim(
+            "Uma história por semana",
+            f"Na {clube.newsletter}, a newsletter do {clube.name} na Geral.",
+        ),
+    )
+    legenda = _legenda(
+        f"{h['title']}. {h['summary']}",
+        f"Toda semana tem uma história do clube na {clube.newsletter}."
+        " Conhecia essa? Comenta aqui.",
+        "Link na bio.",
+        hashtags=f"#{clube.slug} #historiadofutebol #futebol #geral",
+    )
+    return Post(
+        f"{dia.isoformat()}-historia",
+        "historia",
+        h["title"][:120],
+        legenda,
+        cards,
+        dia,
+        time=team,
+        ref=f"story:{h['id']}",
+    )
+
+
+# --- Sunday: this week in the clubs' history (dated stories and idols' birthdays) -----------
+
+
+def nesta_semana(dia: date, fatos: dict[str, list[dict]]) -> Post | None:
+    """`fatos`: the site's on-this-day facts per club ({date, summary}) for `dia`'s week."""
+    por_clube = {}
+    for team, lista in sorted(fatos.items()):
+        frases = [f for fato in lista if (f := on_this_day_line(fato, dia))][:4]
+        if frases:
+            por_clube[load_teams()[team]] = frases
+    if not por_clube:
+        return None
+    fatos_ = [(c.name, f) for c, frases in por_clube.items() for f in frases]
+    paginas = [fatos_[k : k + 4] for k in range(0, len(fatos_), 4)][:3]  # 4 facts a card
+    cards = (
+        capa(
+            "Nesta semana na história",
+            placar(*(c.name for c in por_clube)),
+            "Datas dos clubes da Geral",
+        ),
+        *(
+            miolo(
+                "Nesta semana" if k == 0 else "E mais",
+                "".join(f"<p><b>{escape(nome)}.</b> {escape(frase)}</p>" for nome, frase in pagina),
+                "Fonte: Wikipédia e Wikidata",
+            )
+            for k, pagina in enumerate(paginas)
+        ),
+        fim(
+            "Toda semana, uma data",
+            "As newsletters dos clubes da Geral trazem o Nesta semana. Escolha a sua.",
+        ),
+    )
+    primeira = next(iter(por_clube.items()))
+    legenda = _legenda(
+        f"Nesta semana na história do {primeira[0].name}: {primeira[1][0]}",
+        "Tem data marcante do seu clube nesta semana? Comenta aqui.",
+        "Link na bio.",
+        hashtags="#historiadofutebol #futebolbrasileiro #geral",
+    )
+    return Post(
+        f"{dia.isoformat()}-nesta-semana",
+        "nesta-semana",
+        "Nesta semana na história",
+        legenda,
+        cards,
+        dia,
     )
