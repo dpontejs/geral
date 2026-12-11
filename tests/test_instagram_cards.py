@@ -53,3 +53,17 @@ def test_render_recusa_card_que_vaza() -> None:
         pytest.skip("Chromium not installed")
 
     assert erro.value.n == 2
+
+
+def test_fontes_do_css_existem() -> None:
+    """The cards render offline only if every font the CSS names ships with the package (a
+    `fonts/` line in .gitignore once kept them out of the repository: the CI never had them)."""
+    import re
+
+    css = (cards.HERE / "cards.css").read_text()
+    fontes = re.findall(r'url\("(fonts/[^"]+)"\)', css)
+
+    assert len(fontes) == 5
+    faltando = [f for f in fontes if not (cards.HERE / f).is_file()]
+    assert faltando == []
+    assert (cards.HERE / "fonts" / "OFL-Barlow.txt").is_file()  # the licence goes with them
