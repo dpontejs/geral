@@ -211,7 +211,11 @@ class InstagramStore:
 
     def refs(self) -> list[str]:
         with closing(self._connect()) as db:
-            rows = db.execute("SELECT DISTINCT ref FROM instagram_posts WHERE ref IS NOT NULL")
+            # A rejected post gives its story back: the owner may have refused the format only.
+            rows = db.execute(
+                "SELECT DISTINCT ref FROM instagram_posts"
+                " WHERE ref IS NOT NULL AND status != 'rejeitado'"
+            )
             return sorted(r["ref"] for r in rows)
 
     def set_creation_id(self, post_id: int, creation_id: str) -> None:

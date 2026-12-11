@@ -433,3 +433,12 @@ def test_noticias_da_central(store, mailer, clock, tmp_path) -> None:
         ("Vasco acerta renovação", NOW.isoformat().replace("+00:00", "Z"))
     ]
     assert client.get("/api/central/noticias").status_code == 401
+
+
+def test_refs_ignora_os_rejeitados(client, store) -> None:
+    put(client, ref="story:9")
+    put(client, url="/api/instagram/posts/2026-12-23-historia", ref="story:10")
+    posts = InstagramStore(store.path)
+    posts.move(posts.get("2026-12-23-historia").id, "rejeitar", NOW)
+
+    assert client.get("/api/instagram/refs", headers=AUTH).json() == ["story:9"]

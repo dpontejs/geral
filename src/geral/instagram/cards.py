@@ -31,10 +31,14 @@ def pagina(corpo_html: str) -> str:
     )
 
 
+LONGO = 26  # characters: a cover title past this gets the smaller size (4 lines ate the scene)
+
+
 def capa(titulo: str, cena_html: str, assunto: str, foto: bool = False) -> str:
     cena = "cena foto" if foto else "cena"
+    topo = "topo longo" if len(titulo) > LONGO else "topo"
     return (
-        f'<div class="topo"><h1>{escape(titulo)}</h1></div>'
+        f'<div class="{topo}"><h1>{escape(titulo)}</h1></div>'
         f'<div class="{cena}">{cena_html}</div><div class="faixa">{escape(assunto)}</div>'
     )
 

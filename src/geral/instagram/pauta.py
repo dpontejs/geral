@@ -425,16 +425,25 @@ def giro(dia: date, noticias: list[dict]) -> Post | None:
 # --- Wednesday and Friday: the stories collection (each story once on Instagram) ------------
 
 
+def sem_travessao(texto: str) -> str:
+    """The collection's texts (and Wikipedia titles) may have dashes; the Geral's cards never do."""
+    return re.sub(r"\s*[—–]\s*", ", ", texto)
+
+
 def _escolher(
-    dia: date, acervo: dict[str, list[dict]], usadas: set[str]
+    dia: date, acervo: dict[str, list[dict]], usadas: set[str], vez: int
 ) -> tuple[str, dict] | None:
-    """The clubs with a story not yet on Instagram take turns by week; their oldest one."""
+    """The clubs with a story not yet on Instagram take turns (Wednesday `vez` 0, Friday 1), and
+    the week's two story posts are of different clubs; the club's oldest story."""
     livres = {t: [h for h in hs if f"story:{h['id']}" not in usadas] for t, hs in acervo.items()}
     com = sorted(t for t, hs in livres.items() if hs)
     if not com:
         return None
-    time_ = com[semana(dia) % len(com)]
-    return time_, min(livres[time_], key=lambda h: h["id"])
+    # Both days move one club a week; Friday stays half the list ahead of Wednesday, so each day
+    # goes through every club (an even count no longer pins Friday to the same ones).
+    time_ = com[(semana(dia) + vez * -(-len(com) // 2)) % len(com)]
+    h = min(livres[time_], key=lambda h: h["id"])
+    return time_, {k: sem_travessao(v) if isinstance(v, str) else v for k, v in h.items()}
 
 
 def _pedacos(texto: str, limite: int = 480) -> list[str]:
@@ -457,14 +466,15 @@ def _fonte(h: dict) -> str:
 
 
 def voce_sabia(dia: date, acervo: dict[str, list[dict]], usadas: set[str]) -> Post | None:
-    escolha = _escolher(dia, acervo, usadas)
+    escolha = _escolher(dia, acervo, usadas, 0)
     if escolha is None:
         return None
     team, h = escolha
     clube = load_teams()[team]
     cards = (
         capa("Você sabia?", placar(clube.name), f"Uma curiosidade do {clube.name}"),
-        miolo(h["title"], p(h["summary"]), _fonte(h)),
+        miolo(h["title"], f'<div class="fato">{escape(h["summary"])}</div>', _fonte(h)),
+        miolo("Como foi", p(_pedacos(h["body"], limite=380)[0]), _fonte(h)),
         fim(
             "Seu clube tem história",
             f"Toda semana tem uma na {clube.newsletter}, a newsletter do {clube.name} na Geral.",
@@ -489,7 +499,7 @@ def voce_sabia(dia: date, acervo: dict[str, list[dict]], usadas: set[str]) -> Po
 
 
 def historia(dia: date, acervo: dict[str, list[dict]], usadas: set[str]) -> Post | None:
-    escolha = _escolher(dia, acervo, usadas)
+    escolha = _escolher(dia, acervo, usadas, 1)
     if escolha is None:
         return None
     team, h = escolha

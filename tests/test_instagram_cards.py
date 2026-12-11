@@ -67,3 +67,26 @@ def test_fontes_do_css_existem() -> None:
     faltando = [f for f in fontes if not (cards.HERE / f).is_file()]
     assert faltando == []
     assert (cards.HERE / "fonts" / "OFL-Barlow.txt").is_file()  # the licence goes with them
+
+
+def test_capa_com_titulo_longo_usa_letra_menor() -> None:
+    curto = cards.capa("Você sabia?", "", "x")
+    longo = cards.capa("A trajetória e a despedida do CSA no Mutange", "", "x")
+
+    assert 'class="topo"' in curto and 'class="topo longo"' in longo
+
+
+def test_render_recusa_capa_espremida() -> None:
+    """The centre circle is CSS decoration: a cover whose title leaves the scene too short must be
+    refused (it once ran over the title and the yellow band)."""
+    render = _render()
+    espremida = (
+        '<div class="topo"><h1>'
+        + "Muito longo " * 12
+        + '</h1></div><div class="cena"></div><div class="faixa">x</div>'
+    )
+    try:
+        with pytest.raises(render.CardVazou):
+            render.jpegs([espremida])
+    except render.SemNavegador:
+        pytest.skip("Chromium not installed")

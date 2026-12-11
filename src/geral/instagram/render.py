@@ -19,7 +19,9 @@ VAZA = """() => [...document.querySelectorAll('body *')].filter(e => {
   const s = e.closest('.topo,.cena,.papel,.faixa,.rodape').getBoundingClientRect();
   return r.left < -1 || r.right > 1081 || r.top < s.top - 1 || r.bottom > s.bottom + 1
     || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline';
-}).map(e => e.tagName + '.' + e.className + ': ' + e.textContent.trim().slice(0, 40))"""
+}).map(e => e.tagName + '.' + e.className + ': ' + e.textContent.trim().slice(0, 40))
+  .concat([...document.querySelectorAll('.cena')]
+    .filter(c => c.getBoundingClientRect().height < 480).map(() => 'cena espremida pelo título'))"""
 # The display face must have loaded (fonts load when used; the body face is on every card).
 FONTES = "[...document.fonts].some(f => f.family.includes('Big Shoulders') && f.status == 'loaded')"
 
