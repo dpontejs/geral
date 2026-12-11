@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     MANO_FALTAS: bool = (
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)
     )
+    # Instagram (docs/features/instagram.md): publishes the posts the owner approved on /revisao.
+    # The token is only a seed: the app renews it weekly and keeps the new one in the database.
+    INSTAGRAM_PUBLICAR: bool = False
+    INSTAGRAM_USER_ID: str | None = None
+    INSTAGRAM_TOKEN: str | None = None
     NOTIFY_EMAIL: str | None = None  # gets an e-mail whenever someone confirms a subscription
     # A single-team app that moved in (docs/adr/0001): its sent e-mails keep working. Its tokens
     # (signed with its secret) act on LEGACY_TEAM; its old hosts send the home page to the Geral.
