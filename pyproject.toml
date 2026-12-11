@@ -25,6 +25,8 @@ dependencies = [
 ]
 
 [dependency-groups]
+# Renders the Instagram cards (geral instagram gerar); the web app does not need it.
+instagram = ["pillow", "playwright==1.65.3"]
 dev = [
     "freezegun",
     "pytest",
