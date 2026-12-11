@@ -1,0 +1,69 @@
+{% extends "base.html.j2" %}
+{% block title %}Revisão dos times · Geral{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<style>
+.rt .time { border-top: 3px solid var(--ink); padding-top: 18px; margin-top: 26px; }
+.rt .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.rt .topo h2 { margin: 0; }
+.rt .escudos img { height: 56px; width: auto; image-rendering: auto; }
+.rt .escudos img.pixel { image-rendering: pixelated; }
+.rt .bonecos { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.rt .bonecos figure { margin: 0; text-align: center; font: 700 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: .05em; }
+.rt .bonecos img { width: 120px; height: 120px; display: block; border: 2px solid var(--ink); }
+.rt table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.rt td, .rt th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ink); vertical-align: top; }
+.rt .falta { background: var(--ticket); font-weight: 700; }
+.rt .jogos { opacity: .7; }
+.rt .ok { color: var(--turf); }
+</style>{% endblock %}
+{% block content %}
+<section class="msg wall rt">
+  <div class="wrap">
+    <div class="sheet">
+      <h1>Revisão dos times</h1>
+      <p>Em que jogos e peças cada time está (<code>src/geral/presenca.py</code>). ❌ é o que falta: preencher ou dispensar com motivo em <code>presenca.toml</code>. Roteiro de time novo: <code>docs/novo-time.md</code>.</p>
+      {% for t in teams %}
+      {% set team = t.team %}
+      <article class="time" id="{{ team.slug }}">
+        <div class="topo">
+          <span class="escudos">
+            <img src="{{ team.logo }}" alt="Escudo do {{ team.name }}">
+            <img class="pixel" src="/static/geral/escudos-16bit/{{ team.slug }}.png" alt="Escudo 16-bit do {{ team.name }}">
+          </span>
+          <h2>{{ team.name }}</h2>
+          <span>{{ team.newsletter }}{% if not team.listed %} · <b>fora do portal</b>{% endif %}</span>
+        </div>
+        <p>
+          {% if t.edition %}Última edição em {{ t.edition.published_at.astimezone(timezone).strftime("%d/%m às %H:%M") }}: <a href="/t/{{ team.slug }}/edicao">{{ t.edition.subject }}</a>
+          {% else %}Newsletter: nunca saiu.{% endif %}
+        </p>
+        <div class="bonecos" data-time="{{ team.slug }}">
+          {% for u, rotulo in [("casa", "Casa"), ("fora", "Fora"), ("goleiro", "Goleiro")] %}
+          <figure><img alt="Uniforme {{ rotulo|lower }} do {{ team.name }}" data-uniforme="{{ u }}"><figcaption>{{ rotulo }}</figcaption></figure>
+          {% endfor %}
+        </div>
+        <table>
+          <tr><th>Item</th><th>Jogos</th><th>Situação</th></tr>
+          {% for item, situacao, detalhe in t.itens %}
+          <tr{% if situacao == "falta" %} class="falta"{% endif %}>
+            <td>{{ item.nome }}{% if detalhe %}<br><small>{{ detalhe | join(", ") }}</small>{% endif %}</td>
+            <td class="jogos">{{ item.jogos | join(", ") }}</td>
+            <td>{% if situacao == "ok" %}<b class="ok">✔ ok</b>{% elif situacao == "falta" %}❌ falta{% else %}➖ {{ situacao[12:] }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<script type="module">
+import { retrato } from "/static/geral/retrato-3d.js?v={{ asset_version }}";
+for (const img of document.querySelectorAll(".bonecos img")) {
+  const time = img.closest(".bonecos").dataset.time, u = img.dataset.uniforme;
+  const goleiro = u === "goleiro";
+  const url = retrato({ id: `${time}-${u}`, clube: time, posicao: goleiro ? "GOL" : "ATA", uniforme: goleiro ? "casa" : u }, goleiro ? 1 : 10);
+  if (url) img.src = url;
+}
+</script>
+{% endblock %}
