@@ -168,6 +168,10 @@ def plan(
                 news = _news_between(previous, send_at)
             else:
                 news = _weekly(previous, min(send_at - MIN_NEWS_GAP, now + WEEKLY_UNTIL), weekdays)
+                # The extra weekday (Thursday) is for the off-season only: no match within 14 days.
+                news = [
+                    d for d in news if d.weekday() == weekdays[0] or match.kickoff - d > HORIZON
+                ]
             timeline += [("news", day, None) for day in news]
         timeline.append((kind, send_at, match))
         previous = send_at
