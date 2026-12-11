@@ -1,0 +1,77 @@
+# Instagram automático com aprovação
+
+- **Data:** 2026-12-10
+- **Status:** proposta
+- **ADRs:** —
+
+## Objetivo
+
+O @geralnewsbr ganha posts toda semana sem trabalho manual: o Actions gera os carrosséis a partir do
+que o site já tem (joguinhos, Central, notícias das edições, histórias do acervo), o dono aprova na
+`/revisao` e o site publica no horário pela API do Instagram. **Sem aprovação, nada sai** (o oposto
+das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagram` são o modelo.
+
+## Fora de escopo
+
+- Reels e vídeos 3D (render de minutos, música escolhida no app): seguem à mão.
+- Stories, respostas a comentários, métricas do Instagram.
+- Post por clube em perfil próprio: um perfil só, a Geral.
+
+## Abordagens
+
+- A. Gerar sozinho e o dono publica à mão: sem Meta, mas 10 min por semana do dono.
+- **B. Gerar, aprovar num clique, publicar pela API (escolhida pelo dev, 10/12):** fila com estado.
+- C. Tudo sozinho, sem aprovação: rompe o combinado; notícia resumida por IA pode sair errada.
+
+## Contratos
+
+- **Banco** (`store.py`): `instagram_posts(id, slug, kind, title, caption, images_json,
+  publish_at, status, approved_at, creation_id, media_id, error, created_at)`, único por `slug`
+  (`2026-12-22-giro`). `status` ∈ `rascunho|aprovado|publicando|publicado|rejeitado|falhou`.
+  Imagens em `data/instagram/<slug>/NN.jpg` (JPEG: a API não aceita PNG).
+- **API (token `SUBSCRIBERS_API_TOKEN`, como os rascunhos)**: `PUT /api/instagram/posts/{slug}`
+  (multipart: `meta` JSON `{kind, title, caption, publish_at}` + `imagens`) → 204; 409 se já existe
+  e não está em `rascunho`. `GET /api/instagram/posts/due` → aprovados com `publish_at` vencido.
+  `POST /api/instagram/posts/{slug}/publicando|publicado|falhou` → 204 (transições validadas: 409).
+- **Imagens públicas**: `GET /i/{slug}/{n}.jpg` só para `aprovado|publicando|publicado` (a Meta
+  baixa por URL); rascunho e rejeitado dão 404.
+- **Revisão** (mesmo link assinado): seção "Instagram" na `/revisao` com cards, legenda editável,
+  data e hora; `POST /revisao/instagram/{id}/aprovar|rejeitar|legenda|horario` → 303. Post já
+  `publicando|publicado`: 409.
+- **Geração** (`src/geral/instagram/`, grupo opcional `instagram` no `pyproject` com Playwright):
+  `geral instagram gerar --semana AAAA-MM-DD [--dry-run]`, workflow `instagram.yml` domingo à noite.
+  Pauta fixa: seg joguinho do dia (número já passado), qua **Giro da Geral** (2 tópicos por clube,
+  das edições de segunda já enviadas, sem chamar o Gemini), sex **história do acervo** (uma por
+  semana, de uma edição já enviada: passou pela revisão). Datas especiais ficam à mão.
+- **Publicação**: `geral instagram publicar`, workflow a cada 30 min: lê `due`, marca
+  `publicando`, cria os contêineres (carrossel), espera `FINISHED`, publica e marca `publicado` com
+  o `media_id`. Segredos `IG_USER_ID`, `IG_TOKEN` (token de usuário do sistema, sem validade).
+  Falha: `falhou` com o erro e e-mail ao `NOTIFY_EMAIL`; o dono reaprova para tentar de novo.
+
+## Critérios de aceite (como testes)
+
+- [ ] `test_rascunho_nao_e_publicado`: dado post em `rascunho` vencido, quando `due`, então não vem.
+- [ ] `test_aprovado_vencido_vem_no_due`: dado `aprovado` com `publish_at` passado, então vem uma vez.
+- [ ] `test_publicando_nao_volta_ao_due`: dado `publicando`, quando `due` de novo, então não vem
+  (duas rodadas do cron não publicam duas vezes).
+- [ ] `test_transicao_invalida_409`: `publicado` → `publicando` dá 409; `rejeitado` → `aprovado` só pela revisão.
+- [ ] `test_imagem_de_rascunho_404`: `/i/{slug}/1.jpg` de rascunho dá 404; de aprovado, 200 JPEG.
+- [ ] `test_api_sem_token_401` e `test_revisao_sem_link_assinado_403`.
+- [ ] `test_put_repetido_nao_apaga_edicao_do_dono`: legenda editada na revisão sobrevive a um 2º PUT (409).
+- [ ] `test_publicar_retenta_com_creation_id`: falha depois de criar o contêiner reaproveita o
+  `creation_id` guardado em vez de criar outro (respx na API da Meta).
+- [ ] `test_giro_usa_so_edicoes_enviadas` e `test_card_vaza_recusa` (o checador do gerador).
+
+## Verificação ponta a ponta
+
+`geral instagram gerar --dry-run` grava os PNG locais; com o servidor local, PUT de um post, aprovar
+na `/revisao` e `geral instagram publicar --dry-run` mostra as chamadas à Meta sem fazê-las. No ar:
+um post real aprovado sai no horário e aparece no perfil.
+
+## Riscos e dúvidas abertas
+
+- Configuração na Meta (Página do Facebook ligada ao @geralnewsbr, app em modo dev, usuário do
+  sistema): só o dono faz; o PR 3 espera por ela. Roteiro vai na descrição do PR 3.
+- Morte do job entre publicar e marcar `publicado`: o próximo veria `publicando` parado. Fica parado
+  e avisa (o dono confere o perfil) em vez de arriscar post duplicado.
+- PRs: 1) fila, imagens e revisão (publicar à mão baixando); 2) gerador e pauta semanal; 3) API.
