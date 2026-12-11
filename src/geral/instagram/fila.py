@@ -40,6 +40,12 @@ def edicoes_enviadas(
     return saida
 
 
+def resumo(settings: Settings, client: httpx.Client) -> None:
+    """Asks the site for the owner's e-mail with every draft waiting (none: no e-mail)."""
+    url = f"{settings.PUBLIC_URL.rstrip('/')}/api/instagram/resumo"
+    client.post(url, headers=_auth(settings)).raise_for_status()
+
+
 def enviar(settings: Settings, post: Post, jpegs: list[bytes], client: httpx.Client) -> bool:
     """PUT the post as a draft; False when the queue already has it (409).
 

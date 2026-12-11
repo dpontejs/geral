@@ -80,3 +80,13 @@ def test_enviar_erro_do_site_levanta() -> None:
 def test_gerar_sem_token_falha_cedo() -> None:
     with pytest.raises(fila.SemToken):
         fila.exigir_token(Settings(PUBLIC_URL=SITE, SUBSCRIBERS_API_TOKEN=None))
+
+
+@respx.mock
+def test_resumo_chama_o_site_com_token() -> None:
+    rota = respx.post(f"{SITE}/api/instagram/resumo").respond(204)
+
+    with httpx.Client() as client:
+        fila.resumo(CFG, client)
+
+    assert rota.calls[0].request.headers["authorization"] == "Bearer api-token"

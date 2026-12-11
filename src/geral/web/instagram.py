@@ -16,7 +16,7 @@ from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Form, Request, UploadFile
+from fastapi import APIRouter, Form, Request, UploadFile
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
@@ -265,8 +265,9 @@ def rotas_instagram(
     authorized: Callable[[Request], bool],
     now: Callable[[], datetime],
     public_url: str,
-    notify: Callable[[Post], None],
+    notify: Callable[[list[Post]], None],
 ) -> APIRouter:
+    """`notify(drafts)`: the owner's daily e-mail with the posts waiting for approval."""
     router = APIRouter()
     Slug = Annotated[str, PathParam(pattern=SLUG)]
 
@@ -278,7 +279,6 @@ def rotas_instagram(
         request: Request,
         slug: Slug,
         meta: Annotated[str, Form()],
-        background: BackgroundTasks,
         imagens: list[UploadFile] | None = None,
     ):
         if not authorized(request):
@@ -296,7 +296,16 @@ def rotas_instagram(
         added = posts.add(slug, info.kind, info.title, info.caption, info.publish_at, images, now())
         if not added:
             return JSONResponse({"detail": "this post already exists"}, status_code=409)
-        background.add_task(notify, posts.get(slug))
+        return Response(status_code=204)
+
+    @router.post("/api/instagram/resumo", status_code=204)
+    def summary(request: Request):
+        """The generator calls it after each run: one e-mail with every draft, none if there is
+        none (a post per e-mail would be seven a week)."""
+        if not authorized(request):
+            return unauthorized()
+        if drafts := [p for p in posts.pending() if p.status == "rascunho"]:
+            notify(drafts)
         return Response(status_code=204)
 
     @router.get("/api/instagram/posts/due")
@@ -380,6 +389,16 @@ def revisao_instagram(
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
+
+    @router.post("/revisao/instagram/aprovar-todos")
+    def approve_all(request: Request, t: Annotated[str, Form()] = ""):
+        """Every draft at once (a rejected post stays rejected)."""
+        if not review_owner(t):
+            return not_found(request)
+        for post in posts.pending():
+            if post.status == "rascunho":
+                posts.move(post.id, "aprovar", now())
+        return RedirectResponse(back(t), status_code=303)
 
     @router.post("/revisao/instagram/{post_id}/legenda")
     def caption(
