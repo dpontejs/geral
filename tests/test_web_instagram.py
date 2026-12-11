@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from webkit import AUTH, NOW, SECRET, make_client
 
+from geral.teams import load_teams
 from geral.web.instagram import InstagramStore
 from geral.web.tokens import make_token
 
@@ -373,3 +374,62 @@ def test_aprovar_todos_so_os_rascunhos(owner_client, queued) -> None:
         review(owner_client, "/revisao/instagram/aprovar-todos", link("team-requests")).status_code
         == 404
     )
+
+
+# --- what the generator reads: the Central's news, the stories, what already went ------------
+
+
+def test_put_guarda_ref_e_refs_lista(client) -> None:
+    put(client, ref="story:9")
+    put(client, url="/api/instagram/posts/2026-12-23-joguinho")
+
+    assert client.get("/api/instagram/refs", headers=AUTH).json() == ["story:9"]
+    assert client.get("/api/instagram/refs").status_code == 401
+
+
+def test_historias_aceitas_dos_clubes_com_secoes(client, store) -> None:
+    def historia(chave: str, **mudancas) -> dict:
+        return {
+            "kind": "clube",
+            "title": "O Timbu",
+            "body": "Em 1934, o apelido.",
+            "summary": "O apelido nasceu num jornal.",
+            "fact_date": "1934-08-19",
+            "source_key": chave,
+            "source_url": "https://pt.wikipedia.org/wiki/x",
+            "source_title": "Náutico",
+            "rejected_reason": None,
+        } | mudancas
+
+    store.add_story("nautico", historia("a"), NOW)
+    store.add_story("nautico", historia("b", rejected_reason="ano 1935 fora da fonte"), NOW)
+
+    acervo = client.get("/api/instagram/historias", headers=AUTH).json()
+
+    assert [h["title"] for h in acervo["nautico"]] == ["O Timbu"]
+    assert set(acervo) == {slug for slug, t in load_teams().items() if t.specials}
+    assert client.get("/api/instagram/historias").status_code == 401
+
+
+def test_noticias_da_central(store, mailer, clock, tmp_path) -> None:
+    from geral.central.models import CentralSnapshot, NewsItem
+    from geral.central.store import save_snapshot
+
+    path = tmp_path / "central.json"
+    item = NewsItem(
+        id="abc123def456",
+        serie_slug="a",
+        serie_name="Série A",
+        title="Vasco acerta renovação",
+        url="https://ge.globo.com/x",
+        published_at=NOW,
+    )
+    save_snapshot(path, CentralSnapshot(updated_at=NOW, series=[], news=[item]))
+    client = make_client(store, mailer, clock, CENTRAL_SNAPSHOT=str(path))
+
+    noticias = client.get("/api/central/noticias", headers=AUTH).json()
+
+    assert [(n["title"], n["published_at"]) for n in noticias] == [
+        ("Vasco acerta renovação", NOW.isoformat().replace("+00:00", "Z"))
+    ]
+    assert client.get("/api/central/noticias").status_code == 401

@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS instagram_posts (
 """
 # Columns added after the table was in production (PR 3): when a post went to Meta, and whether
 # the owner was told it got stuck there.
-NOVAS_COLUNAS = {"publicando_em": "TEXT", "avisado": "INTEGER NOT NULL DEFAULT 0"}
+# `ref`: what the post is made of ("story:12"), so the generator never sends it twice.
+NOVAS_COLUNAS = {"publicando_em": "TEXT", "avisado": "INTEGER NOT NULL DEFAULT 0", "ref": "TEXT"}
 
 STATES = ("rascunho", "aprovado", "publicando", "publicado", "rejeitado", "falhou")
 # action -> (states it may start from, state it leads to)
@@ -114,6 +115,7 @@ class InstagramStore:
         publish_at: datetime,
         images: list[bytes],
         now: datetime,
+        ref: str | None = None,
     ) -> bool:
         """A new draft; False (nothing written) when the slug exists, whatever its state."""
         folder = self.images / slug
@@ -121,7 +123,7 @@ class InstagramStore:
             try:
                 db.execute(
                     "INSERT INTO instagram_posts (slug, kind, title, caption, n_images, publish_at,"
-                    " created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    " created_at, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         slug,
                         kind,
@@ -130,6 +132,7 @@ class InstagramStore:
                         len(images),
                         publish_at.isoformat(),
                         now.isoformat(),
+                        ref,
                     ),
                 )
             except sqlite3.IntegrityError:
@@ -206,6 +209,11 @@ class InstagramStore:
             )
         return cur.rowcount == 1
 
+    def refs(self) -> list[str]:
+        with closing(self._connect()) as db:
+            rows = db.execute("SELECT DISTINCT ref FROM instagram_posts WHERE ref IS NOT NULL")
+            return sorted(r["ref"] for r in rows)
+
     def set_creation_id(self, post_id: int, creation_id: str) -> None:
         """Meta's container, kept as soon as it exists: a retry checks it, never makes another."""
         with closing(self._connect()) as db, db:
@@ -247,6 +255,7 @@ class PostMeta(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     caption: str = Field(min_length=1, max_length=2200)  # Instagram's caption limit
     publish_at: AwareDatetime
+    ref: str | None = Field(default=None, max_length=60)
 
 
 class MarkIn(BaseModel):
@@ -266,6 +275,7 @@ def rotas_instagram(
     now: Callable[[], datetime],
     public_url: str,
     notify: Callable[[list[Post]], None],
+    historias: Callable[[], dict[str, list[dict]]],
 ) -> APIRouter:
     """`notify(drafts)`: the owner's daily e-mail with the posts waiting for approval."""
     router = APIRouter()
@@ -293,7 +303,9 @@ def rotas_instagram(
         images = [await f.read(MAX_BYTES + 1) for f in imagens]
         if any(len(i) > MAX_BYTES or not i.startswith(b"\xff\xd8\xff") for i in images):
             return _invalid("images must be JPEG files up to 8 MB")
-        added = posts.add(slug, info.kind, info.title, info.caption, info.publish_at, images, now())
+        added = posts.add(
+            slug, info.kind, info.title, info.caption, info.publish_at, images, now(), info.ref
+        )
         if not added:
             return JSONResponse({"detail": "this post already exists"}, status_code=409)
         return Response(status_code=204)
@@ -307,6 +319,19 @@ def rotas_instagram(
         if drafts := [p for p in posts.pending() if p.status == "rascunho"]:
             notify(drafts)
         return Response(status_code=204)
+
+    @router.get("/api/instagram/refs")
+    def refs(request: Request):
+        if not authorized(request):
+            return unauthorized()
+        return posts.refs()
+
+    @router.get("/api/instagram/historias")
+    def stories(request: Request):
+        """The accepted stories of each club with special sections (the generator's source)."""
+        if not authorized(request):
+            return unauthorized()
+        return historias()
 
     @router.get("/api/instagram/posts/due")
     def due(request: Request):

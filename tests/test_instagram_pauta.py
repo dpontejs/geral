@@ -2,12 +2,8 @@
 
 from datetime import date, datetime
 
-from test_renderer import full_newsletter
-
 from geral.instagram import pauta
 from geral.instagram.cards import checar_texto
-from geral.models import Story, Topic
-from geral.teams import get_team
 
 QUINTA = date(2026, 12, 10)
 SEGUNDA, QUARTA, SEXTA = date(2026, 12, 14), date(2026, 12, 16), date(2026, 12, 18)
@@ -16,15 +12,25 @@ SEGUNDA, QUARTA, SEXTA = date(2026, 12, 14), date(2026, 12, 16), date(2026, 12, 
 def test_planos_da_semana() -> None:
     assert pauta.planos(QUINTA) == [
         (date(2026, 12, 11), "historia"),
+        (date(2026, 12, 12), "joguinho"),
+        (date(2026, 12, 13), "nesta-semana"),
         (SEGUNDA, "joguinho"),
-        (QUARTA, "giro"),
+        (date(2026, 12, 15), "giro"),
+        (QUARTA, "voce-sabia"),
+        (date(2026, 12, 17), "giro"),
     ]
     assert pauta.publish_at(QUARTA) == datetime(2026, 12, 16, 12, 0, tzinfo=pauta.BRASILIA)
 
 
+def test_sabado_joga_outro_jogo_que_a_segunda() -> None:
+    for k in range(4):
+        segunda = SEGUNDA + pauta.timedelta(weeks=k)
+        assert pauta.jogo_do_dia(segunda) != pauta.jogo_do_dia(segunda + pauta.timedelta(days=5))
+
+
 def test_joguinho_usa_numero_passado_e_gira_por_semana() -> None:
     dados = pauta.Dados()
-    feitos = {pauta.jogo_da_semana(SEGUNDA + pauta.timedelta(weeks=k)) for k in range(4)}
+    feitos = {pauta.jogo_do_dia(SEGUNDA + pauta.timedelta(weeks=k)) for k in range(4)}
     assert feitos == set(pauta.JOGOS)
 
     for k in range(4):
@@ -41,7 +47,7 @@ def test_joguinho_usa_numero_passado_e_gira_por_semana() -> None:
 def test_joguinho_pula_jogador_fora(monkeypatch) -> None:
     dados = pauta.Dados()
     dia = SEGUNDA
-    jogo = pauta.jogo_da_semana(dia)
+    jogo = pauta.jogo_do_dia(dia)
     numero = dados.numero(jogo, dia - pauta.timedelta(days=7))
     nome = dados.resposta(jogo, numero)
     monkeypatch.setattr(pauta, "FORA", (nome,))
@@ -51,76 +57,96 @@ def test_joguinho_pula_jogador_fora(monkeypatch) -> None:
     assert post.numero < numero
 
 
-def enviada(team: str, dia: date, titulos=("Reforço anunciado", "Técnico renova"), story=None):
-    n = full_newsletter()
-    topics = [Topic(title=t, summary="Resumo.", importance=3) for t in titulos]
-    n = n.model_copy(update={"team": get_team(team), "topics": topics, "story": story})
-    return pauta.Enviada(team=team, dia=dia, newsletter=n, tirados=[])
+def noticia(titulo: str, quando: datetime, serie: str = "a") -> dict:
+    return {
+        "title": titulo,
+        "summary": None,
+        "published_at": quando.isoformat(),
+        "serie_slug": serie,
+    }
 
 
-def test_giro_so_com_tres_times() -> None:
-    edicoes = [enviada("vasco", SEGUNDA), enviada("flamengo", SEGUNDA)]
-    assert pauta.giro(QUARTA, edicoes) is None
+TERCA = date(2026, 12, 15)
+ONTEM = datetime(2026, 12, 14, 10, 0, tzinfo=pauta.BRASILIA)
 
-    edicoes.append(enviada("abc", SEGUNDA))
-    post = pauta.giro(QUARTA, edicoes)
 
-    assert post is not None and post.slug == "2026-12-16-giro"
-    assert len(post.cards) == 3 + 2  # cover, one card per team, the call
-    assert "Reforço anunciado" in post.cards[1]
+def test_giro_da_central_com_tres_clubes() -> None:
+    noticias = [
+        noticia("Vasco acerta renovação do volante", ONTEM),
+        noticia("Flamengo define pré-temporada", ONTEM),
+        noticia("Corinthians contrata atacante", ONTEM),  # not a club of the Geral
+    ]
+    assert pauta.giro(TERCA, noticias) is None  # two clubs only
+
+    noticias += [
+        noticia("ABC anuncia lateral para 2027", ONTEM, "d"),
+        noticia("Vasco encaminha venda de zagueiro", ONTEM),
+        noticia("Vasco busca meia no mercado", ONTEM),
+        noticia("Palmeiras vence amistoso", ONTEM - pauta.timedelta(days=5)),  # too old
+    ]
+    post = pauta.giro(TERCA, noticias)
+
+    assert post is not None and post.slug == "2026-12-15-giro"
+    texto = "".join(post.cards)
+    assert "Corinthians" not in texto and "Palmeiras vence" not in texto
+    assert texto.count("Vasco") >= 2 and "Vasco busca meia" not in texto  # two per club
+    assert len(post.cards) == 1 + 3 + 1
     checar_texto(post.legenda, *post.cards)
 
 
-def test_giro_ignora_topicos_tirados_e_edicao_velha() -> None:
-    sem_topico = enviada("vasco", SEGUNDA)
-    sem_topico.tirados.extend([0, 1])
-    velha = enviada("palmeiras", SEGUNDA - pauta.timedelta(days=7))
-    edicoes = [sem_topico, velha, enviada("flamengo", SEGUNDA), enviada("abc", SEGUNDA)]
-
-    assert pauta.giro(QUARTA, edicoes) is None  # only two teams left
-
-    edicoes.append(enviada("nautico", SEGUNDA, titulos=("Timbu treina", "Lateral chega")))
-    post = pauta.giro(QUARTA, edicoes)
-    assert "Almirante News" not in "".join(post.cards)
-    assert "Porco News" not in "".join(post.cards)
-
-
-def historia(n: int) -> Story:
-    return Story(
-        id=n,
-        kind="clube",
-        title=f"A origem do mascote {n}",
-        body="Em 1934, a torcida ganhou um apelido. " * 12,
-        summary="O mascote nasceu num jornal.",
-        source_title="Clube Náutico Capibaribe",
-        source_url="https://pt.wikipedia.org/wiki/Clube_N%C3%A1utico_Capibaribe",
-    )
+def historia(n: int, kind: str = "clube") -> dict:
+    return {
+        "id": n,
+        "kind": kind,
+        "title": f"A origem do mascote {n}",
+        "body": "Em 1934, a torcida ganhou um apelido. " * 12,
+        "summary": f"O mascote {n} nasceu num jornal.",
+        "fact_date": "1934-08-19",
+        "source_title": "Clube Náutico Capibaribe",
+        "source_url": "https://pt.wikipedia.org/wiki/x",
+    }
 
 
-def test_historia_gira_o_time() -> None:
-    times = set()
-    for semana in range(2):
-        sexta = SEXTA + pauta.timedelta(weeks=semana)
-        quinta = sexta - pauta.timedelta(days=1)
-        edicoes = [
-            enviada("nautico", quinta, story=historia(10 + semana)),
-            enviada("abc", quinta, story=historia(20 + semana)),
-            enviada("csa", quinta, story=None),
-        ]
-        post = pauta.historia(sexta, edicoes)
-        assert post is not None and post.time in {"nautico", "abc"}
-        times.add(post.time)
+def test_voce_sabia_e_historia_nao_repetem_e_giram_o_clube() -> None:
+    acervo = {"nautico": [historia(1), historia(2)], "abc": [historia(3)]}
+    usadas: set[str] = set()
 
-    assert times == {"nautico", "abc"}  # two weeks, two clubs
-    assert "A origem do mascote" in post.cards[0]
-    assert "Fonte: Clube Náutico Capibaribe" in "".join(post.cards)
+    curta = pauta.voce_sabia(QUARTA, acervo, usadas)
+    usadas.add(curta.ref)
+    longa = pauta.historia(SEXTA, acervo, usadas)
+
+    assert curta.ref != longa.ref and {curta.ref, longa.ref} <= {"story:1", "story:2", "story:3"}
+    assert "Fonte: Clube Náutico Capibaribe" in "".join(longa.cards)
+    times = {pauta.historia(SEXTA + pauta.timedelta(weeks=k), acervo, set()).time for k in range(2)}
+    assert times == {"nautico", "abc"}
+    checar_texto(curta.legenda, longa.legenda, *curta.cards, *longa.cards)
+
+
+def test_acervo_esgotado_nao_gera() -> None:
+    acervo = {"abc": [historia(3)]}
+
+    assert pauta.voce_sabia(QUARTA, acervo, {"story:3"}) is None
+    assert pauta.historia(SEXTA, {}, set()) is None
+
+
+def test_nesta_semana_com_aniversarios_e_datas() -> None:
+    domingo = date(2026, 12, 13)
+    fatos = {
+        "nautico": [{"date": "1934-12-12", "title": "Timbu", "summary": "o Náutico virou Timbu."}],
+        "abc": [
+            {"date": "2026-12-10", "title": "x", "summary": "fato deste ano."}
+        ],  # no anniversary
+        "csa": [],
+    }
+
+    post = pauta.nesta_semana(domingo, fatos)
+
+    assert post is not None and post.slug == "2026-12-13-nesta-semana"
+    texto = "".join(post.cards)
+    assert "Há 92 anos, em 12/12/1934: o Náutico virou Timbu." in texto
+    assert "fato deste ano" not in texto
+    assert pauta.nesta_semana(domingo, {"abc": fatos["abc"]}) is None
     checar_texto(post.legenda, *post.cards)
-
-
-def test_historia_sem_edicao_recente() -> None:
-    antiga = enviada("abc", SEXTA - pauta.timedelta(days=10), story=historia(3))
-
-    assert pauta.historia(SEXTA, [antiga]) is None
 
 
 def test_partes_iguais() -> None:
