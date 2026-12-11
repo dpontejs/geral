@@ -30,8 +30,8 @@ das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagr
   (`2026-12-22-giro`). `status` ∈ `rascunho|aprovado|publicando|publicado|rejeitado|falhou`.
   Imagens em `data/instagram/<slug>/NN.jpg` (JPEG: a API não aceita PNG).
 - **API (token `SUBSCRIBERS_API_TOKEN`, como os rascunhos)**: `PUT /api/instagram/posts/{slug}`
-  (multipart: `meta` JSON `{kind, title, caption, publish_at}` + `imagens`) → 204; 409 se já existe
-  e não está em `rascunho`. `GET /api/instagram/posts/due` → aprovados com `publish_at` vencido.
+  (multipart: `meta` JSON `{kind, title, caption, publish_at}` + `imagens`) → 204; 409 se o `slug` já
+  existe, em qualquer estado (o gerador nunca apaga o que o dono editou). `GET /api/instagram/posts/due` → aprovados com `publish_at` vencido.
   `POST /api/instagram/posts/{slug}/publicando|publicado|falhou` → 204 (transições validadas: 409).
 - **Imagens públicas**: `GET /i/{slug}/{n}.jpg` só para `aprovado|publicando|publicado` (a Meta
   baixa por URL); rascunho e rejeitado dão 404.
