@@ -82,3 +82,22 @@ um post real aprovado sai no horário e aparece no perfil.
 - Morte do job entre publicar e marcar `publicado`: o próximo veria `publicando` parado. Fica parado
   e avisa (o dono confere o perfil) em vez de arriscar post duplicado.
 - PRs: 1) fila, imagens e revisão (publicar à mão baixando); 2) gerador e pauta semanal; 3) API.
+
+## Pilares e grade (dev, 11/12)
+
+O Instagram tem ritmo próprio, mais solto que o e-mail: cada pilar lê a fonte direto (padrão COPE,
+*Create Once, Publish Everywhere*), e todo post continua passando pela aprovação na `/revisao`.
+
+| Seg | Ter | Qua | Qui | Sex | Sáb | Dom |
+|---|---|---|---|---|---|---|
+| joguinho | giro | você sabia? | giro | história | joguinho | nesta semana |
+
+- **Giro** (ter, qui): notícias da Central (ge, Séries A a D) dos últimos 3 dias que citam um clube
+  da Geral (`Team.mentions`), até 2 por clube, com ao menos 3 clubes. Sem Gemini.
+- **Você sabia?** (qua) e **história** (sex): histórias aceitas do acervo, direto da tabela, girando
+  os clubes por semana; uma história nunca vai duas vezes ao Instagram (`ref` = `story:<id>`).
+- **Nesta semana** (dom): datas da semana e aniversários de ídolos dos clubes com seções especiais.
+- **Joguinho** (seg, sáb): sábado pega o jogo seguinte do rodízio.
+- API nova (token): `GET /api/central/noticias`, `GET /api/instagram/historias`,
+  `GET /api/instagram/refs`; `PUT` de post aceita `ref` no `meta`.
+- Aprovação: um e-mail por dia com os rascunhos e "aprovar todos" (#180).
