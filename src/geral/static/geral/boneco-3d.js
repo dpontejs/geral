@@ -297,9 +297,11 @@ const UNIFORMES = {
   },
   bahia: {
     // Claude's draft (2026-12-11), for the owner to check on /revisao/times: home white with a
-    // blue-and-red band and blue shorts; away the tricolour stripes
+    // blue-and-red band and blue shorts; away the blue-and-red stripes
     casa: { camisa: ["peito", { base: BRANCO, cores: [KIT_COR.bahia, VERMELHO_BAHIA] }], lado: BRANCO, calcao: KIT_COR.bahia, meia: BRANCO, numero: KIT_COR.bahia },
-    fora: { camisa: ["listras", { cores: [KIT_COR.bahia, VERMELHO_BAHIA, BRANCO], n: 9 }], lado: KIT_COR.bahia, calcao: BRANCO, meia: KIT_COR.bahia },
+    // away: blue and red stripes, white shorts and socks (the real one's white pinstripes are
+    // too thin for the doll; dev, 2026-12-11)
+    fora: { camisa: ["listras", { cores: [KIT_COR.bahia, VERMELHO_BAHIA], n: 9 }], lado: KIT_COR.bahia, calcao: BRANCO, meia: BRANCO },
   },
 };
 // Each club's keeper: the shirt's colour, a band across the chest, the shorts.
