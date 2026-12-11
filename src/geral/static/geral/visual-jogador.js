@@ -101,10 +101,10 @@ export function jeito(semente, indice = 0, papel = "batedor") {
 // São Januário small and tight on the pitch, a modern arena roofed all round.
 export const FORMAS = ["maracana", "mineirao", "arruda", "sao_januario", "moderno", "frasqueirao", "rei_pele", "aflitos"];
 // Each club's home ground (dev, 2026-12-03: the match is at the home side's, the one on the
-// left, who made the room): Maracanã, São Januário, the Palestra, Frasqueirão, Rei Pelé, Aflitos.
+// left, who made the room): Maracanã, São Januário, the Nubank Parque, Frasqueirão, Rei Pelé, Aflitos.
 export const ESTADIO_DO_TIME = { flamengo: "maracana", vasco: "sao_januario", palmeiras: "moderno", abc: "frasqueirao", csa: "rei_pele", nautico: "aflitos" };
 // Each shape's name on the presentation's board (dev, 2026-12-02: where the match is played).
-export const NOMES_ESTADIO = { maracana: "MARACANÃ", mineirao: "MINEIRÃO", arruda: "ARRUDA", sao_januario: "SÃO JANUÁRIO", moderno: "PALESTRA ITÁLIA", frasqueirao: "FRASQUEIRÃO", rei_pele: "REI PELÉ", aflitos: "AFLITOS" };
+export const NOMES_ESTADIO = { maracana: "MARACANÃ", mineirao: "MINEIRÃO", arruda: "ARRUDA", sao_januario: "SÃO JANUÁRIO", moderno: "NUBANK PARQUE", frasqueirao: "FRASQUEIRÃO", rei_pele: "REI PELÉ", aflitos: "AFLITOS" };
 // Each club's two colours, for its fans behind the goal (mosaic, flag, scarves in the crowd).
 export const CORES_TIME = {
   flamengo: ["#B3121B", "#141414"],
