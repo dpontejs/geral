@@ -46,7 +46,10 @@ das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagr
   semana, de uma edição já enviada: passou pela revisão). Datas especiais ficam à mão.
 - **Publicação**: `geral instagram publicar`, workflow a cada 30 min: lê `due`, marca
   `publicando`, cria os contêineres (carrossel), espera `FINISHED`, publica e marca `publicado` com
-  o `media_id`. Segredos `IG_USER_ID`, `IG_TOKEN` (token de usuário do sistema, sem validade).
+  o `media_id`. API com login do Instagram (`graph.instagram.com`, escopos
+  `instagram_business_basic` e `instagram_business_content_publish`): sem Página do Facebook.
+  O token dura 60 dias e só se renova (`refresh_access_token`) antes de vencer: o PR 3 decide onde
+  ele fica e renova sozinho.
   Falha: `falhou` com o erro e e-mail ao `NOTIFY_EMAIL`; o dono reaprova para tentar de novo.
 
 ## Critérios de aceite (como testes)
@@ -71,8 +74,10 @@ um post real aprovado sai no horário e aparece no perfil.
 
 ## Riscos e dúvidas abertas
 
-- Configuração na Meta (Página do Facebook ligada ao @geralnewsbr, app em modo dev, usuário do
-  sistema): só o dono faz; o PR 3 espera por ela. Roteiro vai na descrição do PR 3.
+- Configuração na Meta (app do tipo Empresa com o produto Instagram, conta pública, token gerado
+  no painel): só o dono faz; o PR 3 espera por ela. A documentação não deixa claro se o modo de
+  desenvolvimento basta para publicar de verdade na própria conta: o 1º post real confirma.
+- O carrossel corta todos os cards na proporção do primeiro: os nossos são todos 4:5.
 - Morte do job entre publicar e marcar `publicado`: o próximo veria `publicando` parado. Fica parado
   e avisa (o dono confere o perfil) em vez de arriscar post duplicado.
 - PRs: 1) fila, imagens e revisão (publicar à mão baixando); 2) gerador e pauta semanal; 3) API.
