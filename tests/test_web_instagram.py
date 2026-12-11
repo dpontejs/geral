@@ -153,13 +153,37 @@ def test_api_sem_token_401(client) -> None:
     assert client.post(f"{URL}/publicando").status_code == 401
 
 
-def test_put_cria_e_avisa_o_dono(owner_client, mailer) -> None:
+def test_put_nao_manda_email_um_por_post(owner_client, mailer) -> None:
     assert put(owner_client).status_code == 204
 
-    to, subject, text = mailer.notifications[-1]
+    assert mailer.notifications == []  # one summary a day instead (POST .../resumo)
+
+
+def test_resumo_avisa_uma_vez_com_os_rascunhos(owner_client, mailer, store) -> None:
+    put(owner_client)
+    put(
+        owner_client,
+        url="/api/instagram/posts/2026-12-18-historia",
+        title="Como o Náutico virou Timbu",
+    )
+    posts = InstagramStore(store.path)
+    posts.move(posts.get("2026-12-18-historia").id, "aprovar", NOW)  # already approved: not listed
+    put(owner_client, url="/api/instagram/posts/2026-12-20-joguinho", title="Quem é?")
+
+    assert owner_client.post("/api/instagram/resumo", headers=AUTH).status_code == 204
+
+    ((to, subject, text),) = mailer.notifications
     assert to == "dono@example.com"
-    assert subject.startswith("Revisar no Instagram: Giro da Geral")
-    assert "https://geral.test/revisao?t=" in text
+    assert subject == "Instagram: 2 posts esperando aprovação"
+    assert "Giro da Geral" in text and "Quem é?" in text and "Timbu" not in text
+    assert "https://geral.test/revisao?t=" in text and "#instagram" in text
+
+
+def test_resumo_sem_rascunho_nao_manda_nada(owner_client, mailer) -> None:
+    assert owner_client.post("/api/instagram/resumo", headers=AUTH).status_code == 204
+    assert owner_client.post("/api/instagram/resumo").status_code == 401
+
+    assert mailer.notifications == []
 
 
 def test_put_repetido_409(client) -> None:
@@ -328,3 +352,24 @@ def test_editar_depois_de_publicado_409(owner_client, queued) -> None:
         == 409
     )
     assert review(owner_client, f"/revisao/instagram/{post.id}/rejeitar").status_code == 409
+
+
+def test_aprovar_todos_so_os_rascunhos(owner_client, queued) -> None:
+    put(owner_client, url="/api/instagram/posts/2026-12-20-joguinho", title="Quem é?")
+    rejeitado = queued.get("2026-12-20-joguinho")
+    queued.move(rejeitado.id, "rejeitar", NOW)
+    put(owner_client, url="/api/instagram/posts/2026-12-21-giro", title="Giro")
+
+    answer = review(owner_client, "/revisao/instagram/aprovar-todos")
+
+    assert answer.status_code == 303
+    status = {p.slug: p.status for p in queued.pending()}
+    assert status == {
+        "2026-12-22-giro": "aprovado",
+        "2026-12-21-giro": "aprovado",
+        "2026-12-20-joguinho": "rejeitado",  # a rejected one stays rejected
+    }
+    assert (
+        review(owner_client, "/revisao/instagram/aprovar-todos", link("team-requests")).status_code
+        == 404
+    )

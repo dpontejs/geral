@@ -1364,25 +1364,23 @@ def create_app(
     def not_found(request: Request) -> HTMLResponse:
         return message(request, "Página não encontrada", "Volte para a Geral.", status=404)
 
-    def notify_instagram(post: Post) -> None:
-        """One e-mail per Instagram post to the owner: nothing goes out until they approve it."""
+    def notify_instagram(drafts: list[Post]) -> None:
+        """The day's e-mail to the owner: the Instagram posts waiting for approval."""
         if not settings.NOTIFY_EMAIL:
             return
-        when = post.publish_at.astimezone(BRASILIA)
-        text = (
-            f"{post.title}: sai em {when:%d/%m às %H:%M} se você aprovar"
-            " (sem aprovação, não sai).\n\n"
-            f"{post.caption}\n\n"
-            f"Revisar (o link vale {REVIEW_MAX_AGE.days} dias):\n{review_link()}\n"
+        n = len(drafts)
+        lista = "\n".join(
+            f"- {p.publish_at.astimezone(BRASILIA):%d/%m %H:%M}: {p.title}" for p in drafts
         )
+        text = (
+            f"{lista}\n\nSem aprovação, nenhum sai. Aprove um por um ou todos de uma vez"
+            f" (o link vale {REVIEW_MAX_AGE.days} dias):\n{review_link()}#instagram\n"
+        )
+        assunto = f"Instagram: {n} {'post esperando' if n == 1 else 'posts esperando'} aprovação"
         try:
-            mailer.send_notification(
-                settings.NOTIFY_EMAIL,
-                f"Revisar no Instagram: {post.title}, {when:%d/%m %H:%M}",
-                text,
-            )
+            mailer.send_notification(settings.NOTIFY_EMAIL, assunto, text)
         except MailError as e:
-            logger.error("Review notice for Instagram post %s failed: %s", post.slug, e)
+            logger.error("Instagram summary e-mail failed: %s", e)
 
     instagram = InstagramStore(store.path)  # its own table in the same SQLite, images beside it
 

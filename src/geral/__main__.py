@@ -888,6 +888,8 @@ def instagram(
                 typer.echo(f"{post.slug}: na fila, esperando aprovação")
             else:
                 typer.echo(f"{post.slug}: já estava na fila")
+        if saida is None:
+            fila.resumo(settings, client)  # one e-mail a day, listing every draft waiting
     if problemas:
         raise typer.Exit(code=1)
 
