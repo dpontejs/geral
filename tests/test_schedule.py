@@ -331,6 +331,22 @@ def test_thursday_respects_the_72h_gap() -> None:
     assert "22/10 13:00" not in news and "26/10 13:00" in news
 
 
+@pytest.mark.parametrize("debut", ["10/01/2027", "13/01/2027"])
+def test_thursday_stops_14_days_before_the_state_league_debut(debut) -> None:
+    # Off-season since early December; the state leagues start on 10/01 and 13/01.
+    games = [fixture(at(debut, "18:00"), "a"), fixture(at(debut, "18:00") + timedelta(days=4), "b")]
+
+    slots = plan(games, at("01/01/2027", "12:00"), at("08/12/2026", "13:02"), weekdays=MON_THU)
+
+    thursdays = [s.send_at for s in slots if s.kind == "news" and s.send_at.weekday() == 3]
+    assert at("24/12/2026", "13:00") in thursdays  # the off-season ones are there
+    assert all(
+        at(debut, "18:00") - day > timedelta(days=14) for day in thursdays if day < games[1].kickoff
+    )
+    news = [s.send_at for s in slots if s.kind == "news"]
+    assert at("04/01/2027", "13:00") in news  # Monday stays until 72 h before
+
+
 def test_teams_without_specials_keep_mondays_only() -> None:
     assert summary(plan([], NOW, LAST_SENT)) == summary(plan([], NOW, LAST_SENT, weekdays=(0,)))
 

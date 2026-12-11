@@ -423,7 +423,7 @@ def test_a_second_late_release_is_a_new_row(geral_db) -> None:
     assert second.split("\t")[:3] == ["vasco", "post", "2026-10-18"]
 
 
-def test_due_all_gives_thursday_news_to_specials_teams_only(geral_db) -> None:
+def test_due_all_gives_thursday_news_to_specials_teams(geral_db) -> None:
     follow(geral_db, "ana@example.com", ["abc", "vasco"])
     monday = datetime(2026, 10, 19, 13, 2, tzinfo=TZ)
     for team, name in (("abc", "Elefante News"), ("vasco", "Almirante News")):
@@ -433,7 +433,10 @@ def test_due_all_gives_thursday_news_to_specials_teams_only(geral_db) -> None:
         m.setattr(cli, "_now", lambda: datetime(2026, 10, 22, 13, 10, tzinfo=TZ))
         lines = CliRunner().invoke(cli.app, ["due", "--all"]).stdout.splitlines()
 
-    assert lines == ["abc\tnews\t2026-10-22\tNotícias — 22/10/2026\tsend"]
+    assert lines == [
+        "vasco\tnews\t2026-10-22\tNotícias — 22/10/2026\tsend",
+        "abc\tnews\t2026-10-22\tNotícias — 22/10/2026\tsend",
+    ]
 
 
 def test_run_news_on_a_thursday_resolves_for_specials() -> None:
