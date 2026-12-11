@@ -1,0 +1,7 @@
+# Dispensas do registro de presença (src/geral/presenca.py): um time que fica de fora de um item
+# de propósito, sempre com o motivo. Formato:
+#
+#   [dispensa."<nome do item>"]
+#   <slug> = "<motivo>"
+#
+# Sem motivo ou com item que não existe, tests/test_presenca.py falha.
