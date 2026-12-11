@@ -41,6 +41,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from geral import presenca
 from geral.central.build import SLUGS as SERIE_SLUGS
 from geral.central.page import band_colors, short_day, short_time
 from geral.central.refresh import Refresher, snapshot_path
@@ -1439,6 +1440,23 @@ def create_app(
         return private(
             page(request, "revisao.html.j2", drafts=drafts, posts=posts, token=t, timezone=BRASILIA)
         )
+
+    @app.get("/revisao/times", response_class=HTMLResponse)
+    def review_teams(request: Request, t: str = ""):
+        """Each team of the hub: the games and pieces it is in (presenca.py) and how it looks."""
+        if not review_owner(t):
+            return not_found(request)
+        editions = store.latest_editions()
+        nomes = {slug: team.name for slug, team in catalog.items() if slug != GENERAL_SLUG}
+        teams = [
+            {
+                "team": catalog[slug],
+                "itens": presenca.estado(slug, nomes=nomes),
+                "edition": editions.get(slug),
+            }
+            for slug in nomes
+        ]
+        return private(page(request, "revisao_times.html.j2", teams=teams, timezone=BRASILIA))
 
     @app.get("/revisao/{draft_id}/previa", response_class=HTMLResponse)
     def review_preview(request: Request, draft_id: int, t: str = ""):

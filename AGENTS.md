@@ -21,3 +21,6 @@
 - Testes da Carreira que jogam carreiras inteiras usam `motor.jogar` (uma passada, respondendo na
   hora), não `simular` em laço com a lista de respostas crescendo (refaz a carreira a cada resposta
   e deixa a suíte quadrática).
+
+## Times
+- Time novo ou jogo novo com os times da Geral: seguir `docs/novo-time.md`; `tests/test_presenca.py` lista o que falta.

@@ -50,7 +50,7 @@ export function retrato(carta, numero) {
   const papel = goleiro ? "goleiro" : "batedor";
   const j = montarJogador({ camisa: 0xffffff, calcao: 0x111111, meia: 0xffffff, luvas: goleiro ? 0xffffff : null });
   aplicarVisual(j, visual(carta.id, 0, papel));
-  const kit = uniforme({ time: carta.clube, uniforme: "casa" }, papel);
+  const kit = uniforme({ time: carta.clube, uniforme: carta.uniforme ?? "casa" }, papel); // "fora": /revisao/times
   if (kit) vestirJogador(j, kit, numero ?? (goleiro ? 1 : null));
   palco.cena.add(j.grupo);
   palco.renderer.render(palco.cena, palco.camera);
