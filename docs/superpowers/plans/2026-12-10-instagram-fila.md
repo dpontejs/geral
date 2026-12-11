@@ -41,7 +41,7 @@
 - `edit(id, caption=None, publish_at=None) -> bool` (False se `publicando|publicado`).
 - `image(slug, n) -> Path | None`.
 
-- [ ] Testes primeiro: `test_add_repetido_nao_sobrescreve`, `test_rascunho_nao_e_publicado`, `test_aprovado_vencido_vem_no_due`, `test_publicando_nao_volta_ao_due`, `test_transicao_invalida`, `test_edit_bloqueado_depois_de_publicando`. Rodar (falham), implementar, rodar (passam), commit `feat: fila de posts do Instagram com estados e imagens em disco`.
+- [x] Testes primeiro: `test_add_repetido_nao_sobrescreve`, `test_rascunho_nao_e_publicado`, `test_aprovado_vencido_vem_no_due`, `test_publicando_nao_volta_ao_due`, `test_transicao_invalida`, `test_edit_bloqueado_depois_de_publicando`. Rodar (falham), implementar, rodar (passam), commit `feat: fila de posts do Instagram com estados e imagens em disco`.
 
 ### Task 2: API do gerador e do publicador
 
@@ -51,7 +51,7 @@
 - `GET /api/instagram/posts/due` → `[{slug, caption, publish_at, images: [url pública]}]`.
 - `POST /api/instagram/posts/{slug}/{publicando|publicado|falhou}` (JSON opcional `{creation_id, media_id, error}`) → 204 / 404 / 409.
 - `GET /i/{slug}/{n}.jpg` → 200 `image/jpeg` só em `aprovado|publicando|publicado`; senão 404.
-- [ ] Testes: `test_api_sem_token_401`, `test_put_cria_e_avisa_o_dono`, `test_put_repetido_409`, `test_slug_invalido_422`, `test_imagem_nao_jpeg_422`, `test_onze_imagens_422`, `test_due_lista_urls_publicas`, `test_imagem_de_rascunho_404`, `test_publicado_duas_vezes_409`. Ciclo TDD, commit `feat: API do Instagram para gerar, listar vencidos e marcar publicação`.
+- [x] Testes: `test_api_sem_token_401`, `test_put_cria_e_avisa_o_dono`, `test_put_repetido_409`, `test_slug_invalido_422`, `test_imagem_nao_jpeg_422`, `test_onze_imagens_422`, `test_due_lista_urls_publicas`, `test_imagem_de_rascunho_404`, `test_publicado_duas_vezes_409`. Ciclo TDD, commit `feat: API do Instagram para gerar, listar vencidos e marcar publicação`.
 
 ### Task 3: seção Instagram na /revisao
 
@@ -59,8 +59,8 @@
 
 - Lista `pending()`: miniaturas (rota privada `GET /revisao/instagram/{id}/{n}.jpg?t=`), status, horário, legenda num `<textarea>`.
 - `POST /revisao/instagram/{id}/{aprovar|rejeitar|publicado-a-mao}` e `/legenda` (campo `caption`) e `/horario` (campo `publish_at`, `datetime-local` em Brasília) → 303 para `/revisao?t=`; 409 com a página de mensagem; link inválido 404.
-- [ ] Testes: `test_revisao_mostra_post_do_instagram`, `test_aprovar_torna_imagem_publica`, `test_legenda_editada_sobrevive_ao_put`, `test_acao_sem_link_404`, `test_publicado_a_mao_sai_do_due`. Ciclo TDD; fotografar a página (desktop e celular) e mostrar ao dev; commit `feat: aprovar, rejeitar e editar posts do Instagram na revisão`.
+- [x] Testes: `test_revisao_mostra_post_do_instagram`, `test_aprovar_torna_imagem_publica`, `test_legenda_editada_sobrevive_ao_put`, `test_acao_sem_link_404`, `test_publicado_a_mao_sai_do_due`. Ciclo TDD; fotografar a página (desktop e celular) e mostrar ao dev; commit `feat: aprovar, rejeitar e editar posts do Instagram na revisão`.
 
 ### Task 4: fechamento
 
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run pytest`; marcar a fatia na página da feature; PR com o roteiro de teste à mão; card do board.
+- [x] `uv run ruff check . && uv run ruff format --check . && uv run pytest`; marcar a fatia na página da feature; PR com o roteiro de teste à mão; card do board.

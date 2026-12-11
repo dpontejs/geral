@@ -1,6 +1,22 @@
 {% extends "base.html.j2" %}
 {% block title %}Revisão das edições · Geral{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<style>
+/* Instagram posts: the cards in a row that scrolls sideways, the caption full width */
+.ig { border-top: 3px solid var(--ink); padding-top: 18px; margin-top: 22px; }
+.ig-cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+.ig-cards img { width: 160px; height: auto; aspect-ratio: 4 / 5; border: 2px solid var(--ink); display: block; }
+.ig form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.ig label { display: flex; flex-direction: column; gap: 6px; width: 100%; font-weight: 700; }
+.ig textarea { box-sizing: border-box; width: 100%; font: 400 16px/1.45 var(--body, inherit); padding: 10px; border: 2px solid var(--ink); }
+.ig button { font: 900 17px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; background: var(--turf); color: var(--paper); border: 0; padding: 12px 18px; cursor: pointer; }
+.ig button:hover { background: var(--board); color: var(--lamp); }
+.ig .ig-acoes form { margin-top: 0; }
+.ig .ig-acoes .sim { background: var(--ticket); color: var(--ink); }
+.ig input[type="datetime-local"] { font: inherit; padding: 6px; border: 2px solid var(--ink); }
+.ig-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.ig-rejeitado { opacity: .6; }
+</style>{% endblock %}
 {% block content %}
 <section class="msg wall">
   <div class="wrap">
@@ -59,6 +75,51 @@
       {% endfor %}
       {% else %}
       <p>Nenhuma edição esperando envio.</p>
+      {% endif %}
+      <h1 id="instagram">Instagram</h1>
+      {% if posts %}
+      <p>Post do Instagram só sai se você aprovar. Aprovado, ele é publicado no horário. Dá para trocar a legenda e o horário até ele sair.</p>
+      {% for p in posts %}
+      <article class="review ig ig-{{ p.status }}">
+        <h2>{{ p.title }}</h2>
+        <p>
+          {% if p.status == "aprovado" %}<b>Aprovado</b>: sai {{ p.publish_at.astimezone(timezone).strftime("%d/%m às %H:%M") }}.
+          {% elif p.status == "rascunho" %}<b>Esperando você</b>: sem aprovação, não sai (horário marcado: {{ p.publish_at.astimezone(timezone).strftime("%d/%m às %H:%M") }}).
+          {% elif p.status == "rejeitado" %}<b>Rejeitado</b>: não sai.
+          {% elif p.status == "publicando" %}<b>Publicando</b> agora.
+          {% elif p.status == "falhou" %}<b>Falhou</b>: {{ p.error or "erro desconhecido" }}. Aprove de novo para tentar outra vez.{% endif %}
+        </p>
+        <div class="ig-cards">
+          {% for n in range(1, p.n_images + 1) %}
+          <a href="/revisao/instagram/{{ p.id }}/{{ n }}.jpg?t={{ token }}" target="_blank" rel="noreferrer"><img src="/revisao/instagram/{{ p.id }}/{{ n }}.jpg?t={{ token }}" alt="Card {{ n }} de {{ p.n_images }}" width="216" height="270" loading="lazy"></a>
+          {% endfor %}
+        </div>
+        {% if p.status != "publicando" %}
+        <form method="post" action="/revisao/instagram/{{ p.id }}/legenda">
+          <input type="hidden" name="t" value="{{ token }}">
+          <label>Legenda<textarea name="caption" rows="8" maxlength="2200" required>{{ p.caption }}</textarea></label>
+          <button type="submit">Salvar legenda</button>
+        </form>
+        <form method="post" action="/revisao/instagram/{{ p.id }}/horario">
+          <input type="hidden" name="t" value="{{ token }}">
+          <label>Horário <input type="datetime-local" name="publish_at" value="{{ p.publish_at.astimezone(timezone).strftime('%Y-%m-%dT%H:%M') }}" required></label>
+          <button type="submit">Mudar horário</button>
+        </form>
+        <div class="ig-acoes">
+          {% if p.status != "aprovado" %}
+          <form method="post" action="/revisao/instagram/{{ p.id }}/aprovar"><input type="hidden" name="t" value="{{ token }}"><button type="submit" class="sim">Aprovar</button></form>
+          {% else %}
+          <form method="post" action="/revisao/instagram/{{ p.id }}/publicado-a-mao"><input type="hidden" name="t" value="{{ token }}"><button type="submit">Já publiquei à mão</button></form>
+          {% endif %}
+          {% if p.status != "rejeitado" %}
+          <form method="post" action="/revisao/instagram/{{ p.id }}/rejeitar"><input type="hidden" name="t" value="{{ token }}"><button type="submit">Rejeitar</button></form>
+          {% endif %}
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+      {% else %}
+      <p>Nenhum post do Instagram na fila.</p>
       {% endif %}
     </div>
   </div>

@@ -12,13 +12,13 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Form, Request, UploadFile
 from fastapi import Path as PathParam
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 
 SCHEMA = """
@@ -310,5 +310,71 @@ def rotas_instagram(
         if path is None:
             return Response(status_code=404)
         return FileResponse(path, media_type="image/jpeg")
+
+    return router
+
+
+# --- /revisao: the owner's buttons (the same signed link as the editions) --------------------
+
+ReviewAction = Literal["aprovar", "rejeitar", "publicado-a-mao"]
+
+
+def revisao_instagram(
+    posts: InstagramStore,
+    *,
+    review_owner: Callable[[str], bool],
+    now: Callable[[], datetime],
+    timezone: tzinfo,
+    not_found: Callable[[Request], Response],
+    refused: Callable[[Request, str], Response],
+    back: Callable[[str], str],
+) -> APIRouter:
+    """`refused(request, text)`: the 409 page; `back(token)`: the review page's URL."""
+    router = APIRouter()
+
+    def act(request: Request, post_id: int, token: str, change: Callable[[Post], bool]) -> Response:
+        post = posts.by_id(post_id) if review_owner(token) else None
+        if post is None:
+            return not_found(request)
+        if not change(post):
+            return refused(request, f"Esse post está {post.status}: não dá mais para mudar.")
+        return RedirectResponse(back(token), status_code=303)
+
+    @router.get("/revisao/instagram/{post_id}/{n}.jpg")
+    def private_image(request: Request, post_id: int, n: int, t: str = ""):
+        post = posts.by_id(post_id) if review_owner(t) else None
+        path = posts.image(post.slug, n) if post else None
+        if path is None:
+            return not_found(request)
+        response = FileResponse(path, media_type="image/jpeg")
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @router.post("/revisao/instagram/{post_id}/legenda")
+    def caption(
+        request: Request,
+        post_id: int,
+        caption: Annotated[str, Form(min_length=1, max_length=2200)],
+        t: Annotated[str, Form()] = "",
+    ):
+        return act(request, post_id, t, lambda p: posts.edit(p.id, caption=caption.strip()))
+
+    @router.post("/revisao/instagram/{post_id}/horario")
+    def when(
+        request: Request,
+        post_id: int,
+        publish_at: Annotated[datetime, Form()],  # <input type="datetime-local">: Brasília
+        t: Annotated[str, Form()] = "",
+    ):
+        local = publish_at.replace(tzinfo=publish_at.tzinfo or timezone)
+        return act(request, post_id, t, lambda p: posts.edit(p.id, publish_at=local))
+
+    @router.post("/revisao/instagram/{post_id}/{action}")
+    def decide(
+        request: Request, post_id: int, action: ReviewAction, t: Annotated[str, Form()] = ""
+    ):
+        move = "publicado" if action == "publicado-a-mao" else action
+        return act(request, post_id, t, lambda p: posts.move(p.id, move, now()))
 
     return router

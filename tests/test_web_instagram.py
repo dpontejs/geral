@@ -1,12 +1,16 @@
 """Instagram posts: a queue with states; nothing goes public or out without the owner's approval."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
-from webkit import AUTH, NOW, make_client
+from webkit import AUTH, NOW, SECRET, make_client
 
 from geral.web.instagram import InstagramStore
+from geral.web.tokens import make_token
+
+BRASILIA = ZoneInfo("America/Sao_Paulo")
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
 LATER = NOW + timedelta(days=2)
@@ -237,3 +241,90 @@ def test_publicado_duas_vezes_409(client, store) -> None:
     assert client.post("/api/instagram/posts/nao-existe/publicado", headers=AUTH).status_code == 404
     post = posts.get("2026-12-22-giro")
     assert (post.status, post.creation_id, post.media_id) == ("publicado", "c1", "m1")
+
+
+# --- /revisao: the owner approves, rejects, edits or marks a post as posted by hand ---------
+
+
+def link(purpose: str = "review") -> str:
+    return make_token(SECRET, purpose, "dono@example.com", NOW)
+
+
+def review(client, path: str, token: str | None = None, **form):
+    return client.post(path, data={"t": token or link(), **form}, follow_redirects=False)
+
+
+@pytest.fixture
+def queued(owner_client, store) -> InstagramStore:
+    assert put(owner_client).status_code == 204
+    return InstagramStore(store.path)
+
+
+def test_revisao_mostra_post_do_instagram(owner_client, queued) -> None:
+    post = queued.get("2026-12-22-giro")
+
+    page = owner_client.get(f"/revisao?t={link()}")
+
+    assert page.status_code == 200
+    assert "Giro da Geral" in page.text and "Legenda." in page.text
+    assert f"/revisao/instagram/{post.id}/1.jpg?t=" in page.text
+    private = owner_client.get(f"/revisao/instagram/{post.id}/1.jpg?t={link()}")
+    assert (private.status_code, private.content) == (200, JPEG)
+    assert owner_client.get(f"/revisao/instagram/{post.id}/1.jpg").status_code == 404
+
+
+def test_aprovar_torna_imagem_publica(owner_client, queued) -> None:
+    post = queued.get("2026-12-22-giro")
+
+    answer = review(owner_client, f"/revisao/instagram/{post.id}/aprovar")
+
+    assert answer.status_code == 303 and answer.headers["location"].startswith("/revisao?t=")
+    assert queued.get(post.slug).status == "aprovado"
+    assert owner_client.get("/i/2026-12-22-giro/1.jpg").status_code == 200
+    assert review(owner_client, f"/revisao/instagram/{post.id}/rejeitar").status_code == 303
+    assert owner_client.get("/i/2026-12-22-giro/1.jpg").status_code == 404
+
+
+def test_legenda_e_horario_editados_sobrevivem_ao_put(owner_client, queued) -> None:
+    post = queued.get("2026-12-22-giro")
+
+    review(owner_client, f"/revisao/instagram/{post.id}/legenda", caption="Minha legenda.")
+    review(owner_client, f"/revisao/instagram/{post.id}/horario", publish_at="2026-12-23T18:30")
+    put(owner_client, caption="Do gerador.")
+
+    edited = queued.get(post.slug)
+    assert edited.caption == "Minha legenda."
+    assert edited.publish_at == datetime(2026, 12, 23, 18, 30, tzinfo=BRASILIA)
+
+
+def test_acao_sem_link_404(owner_client, queued) -> None:
+    post = queued.get("2026-12-22-giro")
+
+    for token in (link("team-requests"), "lixo"):
+        assert (
+            review(owner_client, f"/revisao/instagram/{post.id}/aprovar", token).status_code == 404
+        )
+    assert review(owner_client, "/revisao/instagram/999/aprovar").status_code == 404
+    assert queued.get(post.slug).status == "rascunho"
+
+
+def test_publicado_a_mao_sai_do_due(owner_client, queued, clock) -> None:
+    post = queued.get("2026-12-22-giro")
+    review(owner_client, f"/revisao/instagram/{post.id}/aprovar")
+
+    assert review(owner_client, f"/revisao/instagram/{post.id}/publicado-a-mao").status_code == 303
+
+    assert queued.due(LATER) == []
+    assert "Giro da Geral" not in owner_client.get(f"/revisao?t={link()}").text
+
+
+def test_editar_depois_de_publicado_409(owner_client, queued) -> None:
+    post = queued.get("2026-12-22-giro")
+    queued.move(post.id, "aprovar", NOW)
+    queued.move(post.id, "publicando", NOW)
+
+    assert (
+        review(owner_client, f"/revisao/instagram/{post.id}/legenda", caption="x").status_code
+        == 409
+    )
+    assert review(owner_client, f"/revisao/instagram/{post.id}/rejeitar").status_code == 409

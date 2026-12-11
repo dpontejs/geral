@@ -1,7 +1,7 @@
 # Instagram automático com aprovação
 
 - **Data:** 2026-12-10
-- **Status:** aprovada
+- **Status:** aprovada; PR 1 (fila e revisão) implementado
 - **ADRs:** —
 
 ## Objetivo

@@ -80,7 +80,7 @@ from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
-from geral.web.instagram import InstagramStore, Post, rotas_instagram
+from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -1387,6 +1387,17 @@ def create_app(
             notify=notify_instagram,
         )
     )
+    app.include_router(
+        revisao_instagram(
+            instagram,
+            review_owner=review_owner,
+            now=now,
+            timezone=BRASILIA,
+            not_found=not_found,
+            refused=lambda request, text: message(request, "Não dá mais", text, status=409),
+            back=lambda token: f"/revisao?{urlencode({'t': token})}",
+        )
+    )
 
     def private(response):
         response.headers["Cache-Control"] = "no-store"
@@ -1424,7 +1435,10 @@ def create_app(
                     "on_this_day": newsletter.on_this_day,
                 }
             )
-        return private(page(request, "revisao.html.j2", drafts=drafts, token=t, timezone=BRASILIA))
+        posts = instagram.pending()
+        return private(
+            page(request, "revisao.html.j2", drafts=drafts, posts=posts, token=t, timezone=BRASILIA)
+        )
 
     @app.get("/revisao/{draft_id}/previa", response_class=HTMLResponse)
     def review_preview(request: Request, draft_id: int, t: str = ""):
