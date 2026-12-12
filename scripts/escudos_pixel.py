@@ -1,4 +1,4 @@
-"""The games' 16-bit crests: traced from the real crest, then cleaned by hand.
+"""The games' 16-bit crests: traced from the real crest, then redrawn by hand to be faithful.
 
 1. Silhouette: the real crest's alpha, decided cell by cell by majority (no averaging).
 2. Colours: each real pixel snapped to a short per-club palette; each cell takes the colour
@@ -6,6 +6,8 @@
 3. Cleaning by hand: the trace is saved as a text map (scripts/escudos-pixel/<slug>.txt, one
    character per pixel, keys from `PALETAS`, "." empty) and edited there; the map is the source.
 A 1-px paper outline goes around the drawing so dark crests read on black.
+Redrawing (December 2026): geometry measured on the real crest, real letters kept wherever they
+fit (at least 4 px a letter), text that cannot fit becomes evenly spaced dots, a shade per colour.
 
 Trace (overwrites those maps): `uv run --with pillow python scripts/escudos_pixel.py --tracar <dir>`
 with the real crests as `<slug>.png` (from `FONTES`); only the clubs in `<dir>` are traced.
@@ -36,14 +38,31 @@ FONTES = {  # where each real crest came from
     "vasco": "https://a.espncdn.com/i/teamlogos/soccer/500/3454.png",
 }
 
-PALETAS = {
+PALETAS = {  # capitals are a colour's shade, for a little volume (light from the top left)
     "abc": {"k": (17, 17, 17), "w": (255, 255, 255), "y": (250, 196, 0)},
     "csa": {"n": (20, 36, 96), "w": (255, 255, 255), "y": (205, 150, 70)},
-    "flamengo": {"k": (17, 17, 17), "r": (200, 30, 40), "w": (255, 255, 255)},
-    "nautico": {"r": (215, 25, 35), "w": (255, 255, 255)},
-    "palmeiras": {"g": (0, 110, 60), "w": (255, 255, 255), "l": (150, 200, 170)},
-    "vasco": {"k": (17, 17, 17), "w": (255, 255, 255), "r": (210, 30, 40), "y": (230, 150, 40)},
-    "bahia": {"b": (0, 48, 128), "w": (255, 255, 255), "r": (210, 16, 10), "y": (245, 195, 0)},
+    "flamengo": {"k": (17, 17, 17), "r": (200, 30, 40), "R": (150, 18, 28), "w": (255, 255, 255)},
+    "nautico": {"r": (215, 25, 35), "R": (160, 14, 24), "w": (255, 255, 255)},
+    "palmeiras": {
+        "g": (0, 110, 60),
+        "w": (255, 255, 255),
+        "l": (150, 200, 170),
+        "c": (206, 228, 214),
+    },
+    "vasco": {
+        "k": (17, 17, 17),
+        "w": (255, 255, 255),
+        "r": (210, 30, 40),
+        "y": (230, 150, 40),
+        "Y": (170, 100, 30),
+    },
+    "bahia": {
+        "b": (0, 48, 128),
+        "B": (0, 32, 90),
+        "w": (255, 255, 255),
+        "r": (210, 16, 10),
+        "y": (245, 195, 0),
+    },
 }
 
 

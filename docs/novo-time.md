@@ -31,7 +31,9 @@ Figurinha e Craque do dia mostram o time assim que o PR entra no main. Por isso 
    src/geral/static/<slug> <Palavra> News "<cor>" "#1C1C1C" <Time> --circle`.
 4. Escudo 16-bit: cor em `PALETAS` e fonte em `FONTES` de `scripts/escudos_pixel.py`; o escudo
    real numa pasta só com ele (`--tracar <pasta>` traça só os que estão lá) e limpar o mapa
-   `scripts/escudos-pixel/<slug>.txt` à mão (letras viram chuvisco).
+   `scripts/escudos-pixel/<slug>.txt` à mão, fiel ao original: medir a geometria no escudo real,
+   manter as letras que cabem (4 px ou mais por letra), trocar texto que não cabe por pontos em
+   espaçamento regular, e um tom de sombra por cor (maiúscula na paleta).
 5. `static/geral/boneco-3d.js`: `KIT_COR`, `UNIFORMES`, `GOLEIROS`. Estádio: uma linha em `FORMA`
    (`campo-3d.js`) e o nome em `FORMAS`, `ESTADIO_DO_TIME`, `NOMES_ESTADIO` e `CORES_TIME`
    (`visual-jogador.js`); nunca reaproveitar a forma de outro (o nome vem dela).
