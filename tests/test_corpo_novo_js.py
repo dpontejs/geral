@@ -133,8 +133,11 @@ const forma = () => {
   j.grupo.updateMatrixWorld(true);
   let k = 0;
   j.grupo.traverse((o) => {
-    const i = o.morphTargetDictionary?.ombroD;
-    if (i !== undefined) k = Math.max(k, o.morphTargetInfluences[i]);
+    // the deltoid's push, or past level the delta-mush correction that takes its place
+    for (const nome of ["ombroD", "cimaD"]) {
+      const i = o.morphTargetDictionary?.[nome];
+      if (i !== undefined) k = Math.max(k, o.morphTargetInfluences[i]);
+    }
   });
   return k;
 };
