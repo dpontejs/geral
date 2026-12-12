@@ -55,7 +55,8 @@ def test_nomes_dos_nos_sao_unicos():
 def test_formas_do_ombro_e_materiais():
     g = _gltf()
     assert all(
-        m.get("extras", {}).get("targetNames") == ["ombroE", "ombroD", "barra"] for m in g["meshes"]
+        m.get("extras", {}).get("targetNames") == ["ombroE", "ombroD", "barra", "cimaE", "cimaD"]
+        for m in g["meshes"]
     )
     # the code paints each piece by material name (mats[nome], antebraco, mao)
     materiais = {m["name"] for m in g["materials"]}

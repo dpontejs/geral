@@ -11,7 +11,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Quaternion, Vector
 
 SAIDA = sys.argv[sys.argv.index("--") + 1]
 ABRE = 0.7  # braços abertos no repouso (A-pose), rad: o braço não encosta no tronco ao pesar
@@ -608,6 +608,88 @@ for v in corpo.data.vertices:
     k = ((1.22 - v.co.z) / 0.27) ** 1.5
     lado = Vector((v.co.x, 0, 0)) * 0.12
     barra.data[v.index].co = v.co + Vector((0, 0.05 * k, -0.01 * k)) + lado * k
+
+
+# ---- o braço erguido (pose space deformation por delta mush): com o braço acima da cabeça a pele
+# linear dobra a junção da manga com o tronco num degrau e afunda a axila (dev 12/12, a festa).
+# A forma corretiva sai da própria pose: o braço erguido como no jogo (o osso auxiliar com metade do
+# swing e a clavícula subindo, como no corpo-novo.js), o Corrective Smooth alisa só o ombro, e a
+# diferença volta ao repouso pela matriz de pele de cada vértice. O código a aplica do braço na
+# horizontal até lá em cima.
+def pose_cima(sl):
+    pb = {b.name: b for b in rig.pose.bones}
+    s_ = "E" if sl < 0 else "D"
+    d0 = braco_dir(sl)
+    d1 = Vector((sl * 0.3, -0.1, 1.0)).normalized()
+    giro = d0.rotation_difference(d1)
+    sobe = math.acos(max(-1.0, min(1.0, -d1.z)))
+
+    def em_volta(ponto, rot):
+        return Matrix.Translation(ponto) @ rot.to_matrix().to_4x4() @ Matrix.Translation(-ponto)
+
+    pb[f"braco{s_}"].matrix = em_volta(OMBRO[sl], giro) @ pb[f"braco{s_}"].bone.matrix_local
+    # a clavícula: gira em volta do esterno até o ombro subir (o mesmo 0.4 por radiano do código)
+    esterno = Vector((sl * 0.04, 0, OMBRO[sl].z))
+    encolhe = 0.4 * max(0.0, sobe - math.pi / 2)
+    cl = None
+    for sinal in (1, -1):
+        c = em_volta(esterno, Quaternion((0, 1, 0), sinal * encolhe))
+        if cl is None or (c @ OMBRO[sl]).z > (cl @ OMBRO[sl]).z:
+            cl = c
+    meio = Quaternion().slerp(giro, 0.5)
+    pb[f"ombro{s_}"].matrix = cl @ em_volta(OMBRO[sl], meio) @ pb[f"ombro{s_}"].bone.matrix_local
+
+
+def posicoes():
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    ev = corpo.evaluated_get(dg)
+    m = ev.to_mesh()
+    ps = [v.co.copy() for v in m.vertices]
+    ev.to_mesh_clear()
+    return ps
+
+
+nomes_grupos = {g.index: g.name for g in corpo.vertex_groups}
+for sl, s_ in ((-1, "E"), (1, "D")):
+    regiao = corpo.vertex_groups.new(name=f"regiao{s_}")
+    for v in corpo.data.vertices:
+        d = (v.co - OMBRO[sl]).length
+        # o ombro e o tronco; o tubo da manga não (o punho é rígido no braço e descolaria dele)
+        t = (v.co - OMBRO[sl]).dot(braco_dir(sl)) / 0.29
+        manga = min(1.0, max(0.0, (0.1 - t) / 0.08))
+        if v.co.x * sl > 0.04 and d < 0.36 and manga > 0:
+            regiao.add([v.index], min(1.0, (0.36 - d) / 0.14) * manga, "REPLACE")
+    pose_cima(sl)
+    lbs = posicoes()
+    cs = corpo.modifiers.new("cs", "CORRECTIVE_SMOOTH")
+    cs.iterations = 40
+    cs.smooth_type = "LENGTH_WEIGHTED"
+    cs.rest_source = "ORCO"
+    cs.vertex_group = regiao.name
+    liso = posicoes()
+    corpo.modifiers.remove(cs)
+    pb = {b.name: b for b in rig.pose.bones}
+    pele = {n: pb[n].matrix @ pb[n].bone.matrix_local.inverted() for n in pb}
+    chave = corpo.shape_key_add(name=f"cima{s_}", from_mix=False)
+    for v in corpo.data.vertices:
+        delta = liso[v.index] - lbs[v.index]
+        if delta.length < 1e-5:
+            continue
+        m = Matrix(((0, 0, 0), (0, 0, 0), (0, 0, 0)))
+        soma = 0.0
+        for g in v.groups:
+            nome = nomes_grupos.get(g.group)
+            if nome in pele and g.weight > 0:
+                m += pele[nome].to_3x3() * g.weight
+                soma += g.weight
+        if soma <= 0:
+            continue
+        m = m * (1 / soma)
+        chave.data[v.index].co = v.co + m.inverted() @ delta
+    for b in rig.pose.bones:
+        b.matrix_basis = Matrix()
+    corpo.vertex_groups.remove(regiao)
 
 # o nó da malha não pode chamar "corpo", o nome do osso do quadril (o GLTFLoader renomearia um)
 corpo.name = "malha"
