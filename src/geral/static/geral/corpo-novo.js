@@ -6,7 +6,7 @@ import * as THREE from "../vendor/three/three.module.js";
 import { BRANCO, ESTAMPAS, FONTE_NUMERO, PRETO, QUADRIL, descansar, escudoCarregado, montarJogador } from "./boneco-3d.js";
 import { claro } from "./campo-3d.js";
 
-const ABRE = 0.7; // the arms at the model's rest (A-pose, rad), the same as boneco.py
+const ABRE = 1.2; // the arms at the model's rest (rad from vertical, near a T), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
 const OLHO = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.35 });
 // The cartoon outline (inverted hull): each piece drawn again, its back faces pushed out along

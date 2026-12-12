@@ -56,7 +56,7 @@ def alargar(p):
 for v in src.data.vertices:
     v.co = alargar(v.co)
 
-ABRE = 0.7
+ABRE = 1.2  # repouso do braço quase em T: o maior giro, para cima ou para baixo, fica em ~70°
 
 
 def bd(sl):

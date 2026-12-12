@@ -14,7 +14,8 @@ import bpy
 from mathutils import Vector
 
 SAIDA = sys.argv[sys.argv.index("--") + 1]
-ABRE = 0.7  # braços abertos no repouso (A-pose), rad: o braço não encosta no tronco ao pesar
+# braços no repouso, rad da vertical: quase em T (a 0.7, a pele não segurava o braço erguido)
+ABRE = 1.2
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
