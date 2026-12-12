@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/boneco/boneco.py"
 CORPO_BASE = ROOT / "scripts/boneco/corpo-base.obj"  # the fitted base mesh (encaixar_corpo.py)
+MAO_BASE = ROOT / "scripts/boneco/mao-base.obj"  # the hand (encaixar_mao.py)
 MODELOS = ROOT / "src/geral/static/geral/modelos"
 GLB = MODELOS / "boneco.glb"
 AO = MODELOS / "boneco-ao.png"
@@ -32,7 +33,9 @@ def _juntas_do_codigo() -> set[str]:
 
 def test_glb_veio_deste_script():
     # boneco.py stamps its and the base mesh's sha256 into the GLB: an edit not regenerated fails
-    soma = hashlib.sha256(SCRIPT.read_bytes() + CORPO_BASE.read_bytes()).hexdigest()
+    soma = hashlib.sha256(
+        SCRIPT.read_bytes() + CORPO_BASE.read_bytes() + MAO_BASE.read_bytes()
+    ).hexdigest()
     assert _gltf()["scenes"][0].get("extras", {}).get("fonte_sha256") == soma, (
         "regere o GLB: blender --background --factory-startup --python scripts/boneco/boneco.py"
         " -- src/geral/static/geral/modelos/boneco.glb"

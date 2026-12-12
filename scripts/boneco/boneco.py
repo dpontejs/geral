@@ -11,7 +11,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 SAIDA = sys.argv[sys.argv.index("--") + 1]
 # braços no repouso, rad da vertical: quase em T (a 0.7, a pele não segurava o braço erguido)
@@ -47,13 +47,10 @@ def ligar(*ids):
         arestas.append((a, b))
 
 
-# Mãos e chuteiras pelo Skin (o corpo vem da malha-base encaixada, corpo-base.obj, abaixo):
-# cada mão do punho à palma, cada chuteira do tornozelo ao calcanhar e ao bico.
+# Chuteiras pelo Skin (o corpo vem da malha-base encaixada, corpo-base.obj, e as mãos de
+# mao-base.obj, abaixo): cada chuteira do tornozelo ao calcanhar e ao bico.
 raizes = []
 for sl in (-1, 1):
-    p = ponto(PUNHO[sl], 0.05)
-    m = ponto(MAO[sl], 0.068, 0.046)
-    ligar(p, m)
     t = ponto((sl * 0.1, 0, 0.1), 0.046)
     # o pé: calcanhar atrás, peito do pé e bico à frente
     calc = ponto((sl * 0.1, 0.035, 0.045), 0.042, 0.04)
@@ -61,7 +58,7 @@ for sl in (-1, 1):
     bico = ponto((sl * 0.1, -0.165, 0.035), 0.043, 0.033)
     ligar(t, calc)
     ligar(t, pe, bico)
-    raizes += [p, t]
+    raizes.append(t)
 # o pescoço: sai de dentro do pescoço da malha-base (cortado abaixo da mandíbula) e entra na cabeça
 pescoco = ponto((0, 0, 1.56), 0.074, 0.072)
 nuca = ponto((0, 0, 1.76), 0.066, 0.064)
@@ -126,6 +123,39 @@ for sl in (-1, 1):
 # coincidentes): com elas o cálculo dos pesos por calor não converge e a malha fica sem peso
 bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
 bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-4)
+# a boca do antebraço: o corte da malha-base é em dente de serra, e com a mão virada a borda rasgada
+# aparecia em volta da palma. Corta reto um pouco antes e fecha: fica um aro limpo, a dobra do punho
+for sl in (-1, 1):
+    faces = [f for f in bm.faces if f.calc_center_median().x * sl > 0.3]
+    geo = (
+        list({v for f in faces for v in f.verts})
+        + list({e for f in faces for e in f.edges})
+        + faces
+    )
+    d = braco_dir(sl)
+    bmesh.ops.bisect_plane(
+        bm, geom=geo, plane_co=OMBRO[sl] + d * 0.525, plane_no=d, clear_outer=True
+    )
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+boca = [
+    e
+    for e in bm.edges
+    if e.is_boundary
+    and min(((e.verts[0].co + e.verts[1].co) / 2 - PUNHO[sl]).length for sl in (-1, 1)) < 0.08
+]
+bmesh.ops.holes_fill(bm, edges=boca, sides=0)
+# o pulso afina nos últimos 7 cm (a 65% no corte): a mão emenda sem o degrau de um punho de luva
+for sl in (-1, 1):
+    d = braco_dir(sl)
+    aro = [v for e in boca for v in e.verts if (v.co - PUNHO[sl]).length < 0.08]
+    centro = sum((v.co for v in aro), Vector()) / len(aro)
+    for v in bm.verts:
+        t = (v.co - OMBRO[sl]).dot(d)
+        r = (v.co - centro) - d * (v.co - centro).dot(d)
+        if v.co.x * sl < 0.3 or not 0.455 < t <= 0.526 or r.length > 0.09:
+            continue
+        k = (t - 0.455) / 0.07
+        v.co -= r * 0.35 * k * k * (3 - 2 * k)
 bm.to_mesh(corpo.data)
 bm.free()
 
@@ -302,15 +332,40 @@ for sl in (-1, 1):
         seg=10,
         aneis_=8,
     )  # um ponto, de desenho
-    # polegar: na frente da mão, um pouco para dentro
+
+# ---- as mãos: a mão estilizada da Human Base Meshes (encaixar_mao.py), uma em cada punho, no
+# centro de verdade da boca do antebraço (a malha passa 2-3 cm acima do eixo), entrando 2,5 cm nele
+MAO_BASE = Path(__file__).with_name("mao-base.obj")
+
+
+def boca_do_antebraco(sl):
+    d, t0, soma, n = braco_dir(sl), (PUNHO[sl] - OMBRO[sl]).length, Vector(), 0
+    for v in corpo.data.vertices:
+        r = v.co - OMBRO[sl]
+        t = r.dot(d)
+        if abs(t - t0) < 0.012 and (r - d * t).length < 0.09:
+            soma, n = soma + (r - d * t), n + 1
+    return PUNHO[sl] + soma / n
+
+
+for sl in (-1, 1):
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.wm.obj_import(filepath=str(MAO_BASE), forward_axis="Y", up_axis="Z")
+    o = bpy.context.selected_objects[0]
+    o.name = "mao"
+    m = o.data
+    while m.uv_layers:
+        m.uv_layers.remove(m.uv_layers[0])
+    m.uv_layers.new(name="UVMap")
+    if sl < 0:  # a mão da base é a esquerda do jogador (+x): a outra é o espelho
+        m.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+        m.flip_normals()
     d = braco_dir(sl)
-    elipsoide(
-        "mao",
-        MAO[sl] + Vector((-sl * 0.025, -0.045, 0.0)) - d * 0.02,
-        (0.022, 0.022, 0.04),
-        seg=10,
-        aneis_=8,
-    )
+    R = Vector((0, 0, -1)).rotation_difference(d).to_matrix().to_4x4()  # do braço caído ao repouso
+    m.transform(Matrix.Translation(boca_do_antebraco(sl) - d * 0.025) @ R)
+    for f in m.polygons:
+        f.use_smooth = True
+    aneis.append((o, "mao"))
 
 # (a barra na cintura virou boia: barra de camisa é plana, fica só o corte do material)
 
@@ -684,7 +739,7 @@ print(
 )
 # a impressão digital do script e da malha-base vai no GLB: o teste acusa um GLB não regerado
 bpy.context.scene["fonte_sha256"] = hashlib.sha256(
-    Path(__file__).read_bytes() + CORPO_BASE.read_bytes()
+    Path(__file__).read_bytes() + CORPO_BASE.read_bytes() + MAO_BASE.read_bytes()
 ).hexdigest()
 bpy.ops.export_scene.gltf(
     filepath=SAIDA,
