@@ -28,7 +28,7 @@ const {{ GLTFLoader }} = await import(
   {json.dumps((ESTATICO / "vendor/three/addons/loaders/GLTFLoader.js").as_uri())});
 const {{ clone }} = await import(
   {json.dumps((ESTATICO / "vendor/three/addons/utils/SkeletonUtils.js").as_uri())});
-const {{ montarJogador, descansar }} = await import(
+const {{ montarJogador, descansar, podarBonecos }} = await import(
   {json.dumps((ESTATICO / "geral/boneco-3d.js").as_uri())});
 const {{ prepararModelo, vestirCorpo }} = await import(
   {json.dumps((ESTATICO / "geral/corpo-novo.js").as_uri())});
@@ -142,3 +142,48 @@ console.log(JSON.stringify({ parado, erguido: forma() }));
 """)
     assert saida["parado"] == 0
     assert saida["erguido"] > 0.5
+
+
+def test_teto_de_bonecos_larga_os_mais_antigos_fora_de_vista():
+    saida = rodar("""
+const cena = new THREE.Group();
+const cache = new Map();
+for (const k of ["a", "b", "c", "d", "e"]) {
+  const j = novo();
+  j.grupo.visible = k === "a"; // "a", the oldest, is in the lance on screen
+  cena.add(j.grupo);
+  cache.set(k, { j });
+}
+const b = cache.get("b").j;
+vestirCorpo(b, modelo);
+podarBonecos(cache, 3, (v) => v.j);
+console.log(JSON.stringify({
+  ficam: [...cache.keys()],
+  largado: b.largado === true,
+  fora: b.grupo.parent === null,
+  naCena: cena.children.length,
+}));
+""")
+    assert saida["ficam"] == ["a", "d", "e"]  # the oldest out of sight go; on screen stays
+    assert saida["largado"] and saida["fora"] and saida["naCena"] == 3
+
+
+def test_opcao_da_url_vale_para_a_aba_depois_que_a_sala_reescreve_o_endereco():
+    # creating a room calls history.replaceState: ?corpo=1 must survive it (and a reload)
+    modulo = json.dumps((ESTATICO / "geral/corpo-novo.js").as_uri())
+    saida = rodar(f"""
+const guardado = new Map();
+globalThis.sessionStorage = {{
+  getItem: (k) => guardado.get(k) ?? null,
+  setItem: (k, v) => guardado.set(k, v),
+}};
+globalThis.location = {{ search: "?corpo=1" }};
+const a = await import({modulo} + "?a");
+location.search = "";
+const depois = a.corpoLigado();
+const recarregada = (await import({modulo} + "?b")).corpoLigado();
+location.search = "?corpo=0";
+const desligada = (await import({modulo} + "?c")).corpoLigado();
+console.log(JSON.stringify({{ depois, recarregada, desligada }}));
+""")
+    assert saida == {"depois": True, "recarregada": True, "desligada": False}

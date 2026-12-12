@@ -6,7 +6,8 @@ import * as THREE from "../vendor/three/three.module.js";
 import { animarBatedor, animarGoleiro } from "./animacao-3d.js";
 import { correr, marcar } from "./animacao-drible-3d.js";
 import { alvoDoGoleiro, criarBola, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
-import { aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { aplicarVisual, criarSombras, descansar, montarJogador as montarCapsulas, podarBonecos, uniforme, vestirJogador } from "./boneco-3d.js";
+import { corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
 import { criarFesta, tituloCampeao } from "./festa-3d.js";
 import { planoMergulho } from "./mergulho-3d.js";
 import { criarPalco } from "./palco-3d.js";
@@ -53,7 +54,16 @@ function tocarNaBola(j, k, forte) {
  * Build the scene inside `el`. `aoLance(i, roteiro)` is told when a lance starts (the page puts the
  * score, the scorer's sticker and the line over it).
  */
-export function criarCena(el, { aoLance = () => {} } = {}) {
+// The dolls kept for the lances; past this, the oldest out of sight are let go (podarBonecos).
+const TETO_BONECOS = 24;
+
+export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } = {}) {
+  // with CORPO_NOVO, the modelled body; its shirt atlas at 512 px (the camera stays far)
+  const montarJogador = (cores) => {
+    const j = montarCapsulas(cores);
+    if (corpoNovo) pedirCorpoNovo(j, { molde: 512 });
+    return j;
+  };
   const palco = criarPalco(el, {
     classes: ["mn", "fg-cena"],
     rotulo: "Lances da rodada do Figurinha",
@@ -75,7 +85,12 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
   let cartas = {};
   function boneco(quem, id, kit, goleiro) {
     const chave = `${kit[0]}:${kit[1]}:${goleiro ? "g" : "j"}:${quem}:${id}`;
-    if (bonecos.has(chave)) return bonecos.get(chave);
+    if (bonecos.has(chave)) {
+      const b = bonecos.get(chave);
+      bonecos.delete(chave); // to the end: the most recently used
+      bonecos.set(chave, b);
+      return b;
+    }
     const papel = goleiro ? "goleiro" : "batedor";
     const j = montarJogador({ camisa: 0xffffff, calcao: 0x111111, meia: 0xffffff, luvas: goleiro ? 0xffffff : null });
     aplicarVisual(j, visual(id, 0, papel));
@@ -88,6 +103,7 @@ export function criarCena(el, { aoLance = () => {} } = {}) {
     sombras.seguir(j);
     const b = { j, dist: 0 };
     bonecos.set(chave, b);
+    podarBonecos(bonecos, TETO_BONECOS, (v) => v.j);
     return b;
   }
 

@@ -14,17 +14,37 @@ let modelo = null; // prepararModelo(), once loaded
 let carga = null;
 const esperando = [];
 
+// ?corpo=1 turns the new body on for this tab before the flag is (to try it on a phone), ?corpo=0
+// off: kept in sessionStorage, as creating a room rewrites the address and some links reload.
+const OPCAO = (() => {
+  if (typeof location === "undefined") return null;
+  const q = new URLSearchParams(location.search).get("corpo");
+  try {
+    if (q === "1" || q === "0") sessionStorage.setItem("corpo", q);
+    return sessionStorage.getItem("corpo");
+  } catch {
+    return q; // storage blocked: this page only
+  }
+})();
+
+/** On for this page: ?corpo= for this tab, else the CORPO_NOVO flag (data-corpo). */
+function corpoLigado() {
+  if (OPCAO) return OPCAO === "1";
+  return typeof document !== "undefined" && document.querySelector("[data-corpo]")?.dataset.corpo === "1";
+}
+
 /**
  * Ask for the new body on a player: now if the model is in, else when it arrives. The first ask
- * starts the download (the loaders come only with it). `base`: where the model lives.
+ * starts the download (the loaders come only with it). `molde`: the shirt atlas' side in px
+ * (texture LOD: 512 where the camera stays far, a quarter of the memory).
  */
-function pedirCorpoNovo(j, base = "/static/geral/modelos") {
-  if (modelo) return vestirCorpo(j, modelo);
-  esperando.push(j);
-  carga ??= carregar(base).then(
+function pedirCorpoNovo(j, { molde = MOLDE } = {}) {
+  if (modelo) return vestirCorpo(j, modelo, molde);
+  esperando.push([j, molde]);
+  carga ??= carregar("/static/geral/modelos").then(
     (m) => {
       modelo = m;
-      for (const e of esperando.splice(0)) vestirCorpo(e, m);
+      for (const [e, lado] of esperando.splice(0)) vestirCorpo(e, m, lado);
     },
     (erro) => {
       esperando.length = 0;
@@ -92,11 +112,11 @@ function prepararModelo(cena, clonar, ao) {
 }
 
 /** Hide the capsules and hang the model's body on the player's joints. */
-function vestirCorpo(j, m) {
-  if (j.molde) return;
+function vestirCorpo(j, m, lado = MOLDE) {
+  if (j.molde || j.largado) return; // a player already let go (largarJogador) stays let go
   const { partes, mats } = j;
   const tela = typeof document === "undefined" ? null : document.createElement("canvas");
-  if (tela) tela.width = tela.height = MOLDE;
+  if (tela) tela.width = tela.height = lado;
   const mapa = tela && new THREE.CanvasTexture(tela);
   if (mapa) {
     mapa.colorSpace = THREE.SRGBColorSpace;
@@ -185,7 +205,8 @@ function vestirCorpo(j, m) {
 
 function pintarMolde(tela, kit, numero, ao) {
   const g = tela.getContext("2d");
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  const s = tela.width / MOLDE; // painted in the atlas' 1024 px, at the canvas' size
+  g.setTransform(s, 0, 0, s, 0, 0);
   const peca = (x, y, w, h, [estampa, params]) => {
     g.save();
     g.translate(x, y);
@@ -321,4 +342,4 @@ function relevo() {
   return RELEVO;
 }
 
-export { pedirCorpoNovo, prepararModelo, vestirCorpo };
+export { corpoLigado, pedirCorpoNovo, prepararModelo, vestirCorpo };
