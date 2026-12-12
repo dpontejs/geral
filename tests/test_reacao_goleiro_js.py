@@ -12,7 +12,8 @@ MODULO = ROOT / "src/geral/static/geral/animacao-3d.js"
 def rodar(corpo: str):
     node = shutil.which("node")
     assert node, "node is needed to run the page's module (GitHub's runners have it)"
-    script = f"import {{ encaixa, frango }} from {json.dumps(MODULO.as_uri())};{corpo}"
+    inicio = "" if corpo.lstrip().startswith("import") else "import { encaixa, frango } from "
+    script = f"{inicio}{json.dumps(MODULO.as_uri()) + ';' if inicio else ''}{corpo}"
     feito = subprocess.run(
         [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
     )
@@ -52,3 +53,65 @@ console.log(JSON.stringify({
     assert not saida["lado_errado"] and not saida["longe"] and not saida["defesa"]
     assert saida["mesmo"]  # drawn from where the ball arrived: both browsers agree
     assert 0.3 < saida["parte"] < 0.7
+
+
+ESTATICO = ROOT / "src/geral/static/geral"
+
+
+def _pose_depois(lance: dict) -> dict:
+    """The keeper 1.5 s after a kick lands: how far his hands are from his chest and head."""
+    imp = {m: json.dumps((ESTATICO / m).as_uri()) for m in ("bola-3d.js", "mergulho-3d.js")}
+    script = f"""
+import * as THREE from {json.dumps((ESTATICO.parent / "vendor/three/three.module.js").as_uri())};
+import {{ animarGoleiro }} from {json.dumps(MODULO.as_uri())};
+import {{ montarJogador }} from {json.dumps((ESTATICO / "boneco-3d.js").as_uri())};
+import {{ alvoDoGoleiro, encaixa, planejarVoo }} from {imp["bola-3d.js"]};
+import {{ planoMergulho }} from {imp["mergulho-3d.js"]};
+const lance = {json.dumps(lance)};
+const bolaEm = new THREE.Vector3(0, 0.11, 11);
+const voo = planejarVoo(lance, bolaEm, {{ ms: 600 }});
+const tGolpe = 3000;
+const chegada = tGolpe + 600 * voo.fim;
+const tl = {{
+  lance, voo, tGolpe, lento: 1, t0: 0, tArma: 2700, bolaEm,
+  alvoGoleiro: alvoDoGoleiro(lance, voo),
+  mergulho: planoMergulho({{ tGolpe, chegada, defesa: lance.resultado === "defesa" }}),
+  encaixe: encaixa(lance, voo),
+}};
+const pose = (calmo) => {{
+  const g = montarJogador({{ camisa: 1, calcao: 2, meia: 3, luvas: 4 }});
+  animarGoleiro(g, chegada + 1500, tl, {{ bolaEm, calmo }});
+  g.grupo.updateMatrixWorld(true);
+  const em = (o) => o.getWorldPosition(new THREE.Vector3());
+  const maos = [g.partes.cotoveloE, g.partes.cotoveloD].map((c) => em(c.children[1]));
+  const ate = (alvo) => Math.max(...maos.map((m) => m.distanceTo(alvo)));
+  return {{ juntas: maos[0].distanceTo(maos[1]), cabeca: ate(em(g.partes.cabeca)) }};
+}};
+// calmo: no reaction (less motion asked), the same landing: what the reaction alone changes
+console.log(JSON.stringify({{ reage: pose(false), parado: pose(true) }}));
+"""
+    return rodar(script)
+
+
+def test_encaixe_abraca_a_bola_e_frango_leva_as_maos_a_cabeca():
+    encaixe = _pose_depois(
+        {
+            "chute": {"alvo": [500, 250], "barra": 500},
+            "defesa": {"lado": "fica", "saida": False},
+            "resultado": "defesa",
+            "onde": [500, 250],
+        }
+    )
+    # both gloves come together around the ball (a hug), from wherever the save left them
+    assert encaixe["reage"]["juntas"] < 0.35 < encaixe["parado"]["juntas"]
+    frango = _pose_depois(
+        {
+            "chute": {"alvo": [560, 250], "barra": 500},
+            "defesa": {"lado": "direita", "saida": False},
+            "resultado": "gol",
+            "onde": [560, 250],
+        }
+    )
+    assert frango["reage"]["cabeca"] < 0.4  # hands on his head
+    # (the dive already took his arms up high: the elbows bend them onto his head)
+    assert frango["reage"]["cabeca"] < frango["parado"]["cabeca"] - 0.1
