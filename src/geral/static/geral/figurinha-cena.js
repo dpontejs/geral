@@ -5,7 +5,7 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { animarBatedor, animarGoleiro } from "./animacao-3d.js";
 import { correr, marcar } from "./animacao-drible-3d.js";
-import { alvoDoGoleiro, criarBola, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
+import { alvoDoGoleiro, criarBola, encaixa, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, montarJogador as montarCapsulas, podarBonecos, uniforme, vestirJogador } from "./boneco-3d.js";
 import { corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
 import { criarFesta, tituloCampeao } from "./festa-3d.js";
@@ -65,6 +65,7 @@ export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } 
     return j;
   };
   const palco = criarPalco(el, {
+    novo: corpoNovo,
     classes: ["mn", "fg-cena"],
     rotulo: "Lances da rodada do Figurinha",
     neblina: [70, 220],
@@ -230,7 +231,10 @@ export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } 
       g.j.grupo.updateMatrixWorld(true);
       const [e, dd] = [g.j.partes.cotoveloE, g.j.partes.cotoveloD].map((c) => c.children[1].getWorldPosition(new THREE.Vector3()));
       g.j.grupo.rotation.copy(rot);
-      tl.contato = e.distanceTo(voo.chegada) < dd.distanceTo(voo.chegada) ? e : dd;
+      const esquerda = e.distanceTo(voo.chegada) < dd.distanceTo(voo.chegada);
+      tl.contato = esquerda ? e : dd;
+      tl.luva = (esquerda ? g.j.partes.cotoveloE : g.j.partes.cotoveloD).children[1]; // a catch rides it
+      tl.encaixe = encaixa(lance, voo);
     }
     return tl;
   }

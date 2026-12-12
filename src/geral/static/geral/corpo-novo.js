@@ -9,6 +9,18 @@ import { claro } from "./campo-3d.js";
 const ABRE = 0.7; // the arms at the model's rest (A-pose, rad), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
 const OLHO = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.35 });
+// The cartoon outline (inverted hull): each piece drawn again, its back faces pushed out along
+// the normals by a constant width on screen (in clip space), so it stays a line far off too.
+const CONTORNO = new THREE.MeshBasicMaterial({ color: 0x14110f, side: THREE.BackSide });
+CONTORNO.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace(
+    "#include <project_vertex>",
+    `#include <project_vertex>
+    vec4 nTela = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0);
+    gl_Position.xy += normalize(nTela.xy + 1e-6) * 0.0022 * gl_Position.w;`,
+  );
+};
+const SOLA = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }); // the boots' soles and studs
 
 let modelo = null; // prepararModelo(), once loaded
 let carga = null;
@@ -53,13 +65,16 @@ function pedirCorpoNovo(j, { molde = MOLDE } = {}) {
   );
 }
 
+// the deploy's version (the import map loads this module with ?v=): a new model is fetched anew
+const VERSAO = new URL(import.meta.url).search;
+
 async function carregar(base) {
   const [{ GLTFLoader }, { clone }, ao] = await Promise.all([
     import("../vendor/three/addons/loaders/GLTFLoader.js"),
     import("../vendor/three/addons/utils/SkeletonUtils.js"), // each clone gets its own bones
-    imagem(`${base}/boneco-ao.png`),
+    imagem(`${base}/boneco-ao.png${VERSAO}`),
   ]);
-  const gltf = await new GLTFLoader().loadAsync(`${base}/boneco.glb`);
+  const gltf = await new GLTFLoader().loadAsync(`${base}/boneco.glb${VERSAO}`);
   return prepararModelo(gltf.scene, clone, ao);
 }
 
@@ -103,7 +118,8 @@ function prepararModelo(cena, clonar, ao) {
       lado,
       esterno: ombro.clone().setX(lado * 0.04).applyMatrix4(Pinv), // the collarbone turns on the breastbone
       off: Pinv.clone().multiply(o.matrixWorld),
-      rel0inv: new THREE.Quaternion().setFromRotationMatrix(Pinv.clone().multiply(B.matrixWorld)).invert(),
+      // where the arm points at rest, on the chest (the capsule arm hangs along its -y)
+      dir0: new THREE.Vector3(0, -1, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(Pinv.clone().multiply(B.matrixWorld))),
       pivo: ombro.applyMatrix4(Pinv),
     };
   });
@@ -133,14 +149,20 @@ function vestirCorpo(j, m, lado = MOLDE) {
       mapa.needsUpdate = true;
     },
   };
-  // the hair stays the capsule rig's; the head comes with the model (with a face), the keeper keeps his big gloves
+  // the hair stays the capsule rig's, with strands in relief; the head (with a face) and the
+  // keeper's gloves come with the model
   const ficam = new Set([j.cabelo.calota, j.cabelo.extra, j.cabelo.faixa]);
-  j.grupo.traverse((o) => o.isMesh && !ficam.has(o) && !(mats.luvas && o.material === mats.luvas) && o.layers.set(1));
+  j.grupo.traverse((o) => o.isMesh && !ficam.has(o) && o.layers.set(1));
+  if (tela) {
+    mats.cabelo.normalMap = fios();
+    mats.cabelo.normalScale.set(0.8, 0.8);
+    mats.cabelo.needsUpdate = true;
+  }
   const raiz = m.clonar(m.cena);
   j.grupo.add(raiz);
   const pares = [];
   const ajudantes = [];
-  const formas = { E: [], D: [] };
+  const formas = { E: [], D: [], barra: [] };
   raiz.traverse((o) => {
     if (o.isBone && (m.pares[o.name] || /^ombro[ED]$/.test(o.name))) {
       o.matrixAutoUpdate = false;
@@ -148,25 +170,47 @@ function vestirCorpo(j, m, lado = MOLDE) {
       if (m.pares[o.name]) pares.push([o, partes[o.name], m.pares[o.name]]);
       else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`], formas: formas[o.name.at(-1)] });
     }
-    if (o.morphTargetDictionary)
+    if (o.morphTargetDictionary) {
       for (const l of ["E", "D"]) {
         const i = o.morphTargetDictionary[`ombro${l}`];
         if (i !== undefined) formas[l].push([o, i]);
       }
+      if (o.morphTargetDictionary.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
+    }
     if (o.isMesh) {
       o.frustumCulled = false;
       o.castShadow = true;
       const n = o.material.name;
+      o.userData.peca = n;
       o.material =
         n === "antebraco" ? (mats.luvas ? mats.lado : mats.pele)
         : ["gola", "punho", "barra"].includes(n) ? mats.camisa
         : n === "sobrancelha" ? mats.cabelo
         : n === "olho" ? OLHO
+        : n === "sola" ? SOLA
+        : n === "luva" ? (mats.luvas ?? mats.pele)
         : (mats[n] ?? mats.pele);
-      // the keeper: today's big gloves and long sleeves (no cuff halfway up the arm)
+      // the keeper: gloves and long sleeves (no cuff halfway up the arm); the others, bare hands
       if ((n === "mao" || n === "punho") && mats.luvas) o.visible = false;
+      if (n === "luva" && !mats.luvas) o.visible = false;
     }
   });
+  // the outline: on the full-size body only (the Figurinha's far camera saves the draw calls)
+  if (lado >= MOLDE) {
+    const pecas = [];
+    raiz.traverse((o) => o.isSkinnedMesh && o.visible && !["olho", "sobrancelha"].includes(o.userData.peca) && pecas.push(o));
+    for (const o of pecas) {
+      const c = new THREE.SkinnedMesh(o.geometry, CONTORNO);
+      c.bind(o.skeleton, o.bindMatrix);
+      c.morphTargetInfluences = o.morphTargetInfluences; // the same shapes (shoulders, hem)
+      c.morphTargetDictionary = o.morphTargetDictionary;
+      c.position.copy(o.position);
+      c.quaternion.copy(o.quaternion);
+      c.scale.copy(o.scale);
+      c.frustumCulled = false;
+      o.parent.add(c);
+    }
+  }
   if (j.vestido) {
     j.molde.pintar(...j.vestido);
     if (mapa) (mats.camisa.map = mapa), mats.camisa.color.set(0xffffff), (mats.camisa.needsUpdate = true);
@@ -174,16 +218,35 @@ function vestirCorpo(j, m, lado = MOLDE) {
   const P = partes.peito;
   const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _cl = new THREE.Matrix4(), _ida = new THREE.Matrix4(), _volta = new THREE.Matrix4();
   const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _id = new THREE.Quaternion(), _baixo = new THREE.Vector3();
+  // the shirt's hem trails the body (secondary motion): a follower of the hips' speed
+  // shortcut: driven by the frame clock, so the hem alone may differ a hair between browsers; fine while it is cosmetic
+  const vento = { onde: null, quando: 0, k: 0 };
+  const _quadril = new THREE.Vector3();
   const original = j.grupo.updateMatrixWorld.bind(j.grupo);
   j.grupo.updateMatrixWorld = (force) => {
     original(force);
+    if (formas.barra.length && typeof performance !== "undefined") {
+      const agora = performance.now();
+      _quadril.setFromMatrixPosition(partes.corpo.matrixWorld);
+      const dt = (agora - vento.quando) / 1000;
+      if (vento.onde && dt > 0.004) {
+        const v = Math.hypot(_quadril.x - vento.onde.x, _quadril.z - vento.onde.z) / dt; // m/s on the ground
+        // past a sprint it is a jump (a new play, or a scene posing him ahead to plan): no wind
+        const alvo = v > 12 ? vento.k : THREE.MathUtils.clamp(v / 7, 0, 1);
+        vento.k += (alvo - vento.k) * (1 - Math.exp(-dt / 0.15));
+        for (const [malha, i] of formas.barra) malha.morphTargetInfluences[i] = vento.k;
+      }
+      if (dt > 0.004 || !vento.onde) (vento.onde = _quadril.clone()), (vento.quando = agora);
+    }
     for (const [osso, junta, off] of pares) osso.matrixWorld.multiplyMatrices(junta.matrixWorld, off);
     for (const a of ajudantes) {
       _m.copy(P.matrixWorld).invert().multiply(a.B.matrixWorld);
       _qa.setFromRotationMatrix(_m); // the arm on the chest, as it is
       // how far the arm went up: 0 hanging, pi/2 level, pi overhead
       const sobe = Math.acos(THREE.MathUtils.clamp(-_baixo.set(0, -1, 0).applyQuaternion(_qa).y, -1, 1));
-      _q.copy(_qa).multiply(a.rel0inv); // the arm's turn since rest, on the chest
+      // half the arm's swing since rest (where it points, not its twist): from direction to
+      // direction it is one turn, never the double cover that flipped at -pi (the cup's pump)
+      _q.setFromUnitVectors(a.dir0, _baixo);
       _q.copy(_id.identity().slerp(_q, 0.5));
       _t.makeTranslation(a.pivo.x, a.pivo.y, a.pivo.z).multiply(_m.makeRotationFromQuaternion(_q)).multiply(_volta.makeTranslation(-a.pivo.x, -a.pivo.y, -a.pivo.z));
       // past level, the shoulder rises with the arm (the collarbone, around the breastbone)
@@ -281,6 +344,32 @@ function pintarNumero(g, kit, numero) {
   g.strokeText(String(numero), 0, 0, 420 / 0.7);
   g.fillText(String(numero), 0, 0, 420 / 0.7);
   g.restore();
+}
+
+/** The hair's strands: a normal map of fine grooves running along the hair (the caps' v). */
+let FIOS = null;
+function fios() {
+  if (FIOS) return FIOS;
+  const N = 256;
+  const t = document.createElement("canvas");
+  t.width = t.height = N;
+  const g = t.getContext("2d");
+  const img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      // grooves across u, wavering a little down v: tufts, not a comb's straight lines
+      const f = Math.sin((x + 3 * Math.sin(y / 9) + 1.7 * Math.sin(y / 23 + x)) * 0.9);
+      const i = (y * N + x) * 4;
+      img.data[i] = 128 + 70 * f;
+      img.data[i + 1] = 128;
+      img.data[i + 2] = 230;
+      img.data[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  FIOS = new THREE.CanvasTexture(t);
+  FIOS.wrapS = FIOS.wrapT = THREE.RepeatWrapping;
+  FIOS.repeat.set(4, 2);
+  return FIOS;
 }
 
 /**

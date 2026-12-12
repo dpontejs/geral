@@ -249,7 +249,51 @@ function ruido(semente) {
   return (x, y) => um(x, y) * 0.55 + um(x * 2.3 + 17, y * 2.3 + 5) * 0.3 + um(x * 5.1 + 3, y * 5.1 + 29) * 0.15;
 }
 
-function montarGramado(cena, anisotropia = 1) {
+/**
+ * The grass's relief (CORPO_NOVO's scene): a normal map of tufts, one canvas for every pitch.
+ * Tufts a hand wide, not blades: finer, they would shimmer far off (each one under a pixel).
+ */
+let RELEVO_GRAMA = null;
+function relevoDaGrama(anisotropia) {
+  if (RELEVO_GRAMA) return RELEVO_GRAMA;
+  const N = 256;
+  const tela = document.createElement("canvas");
+  tela.width = tela.height = N;
+  const g = tela.getContext("2d");
+  const alt = new Float32Array(N * N);
+  const r = sorteio(0x9a55);
+  for (let i = 0; i < 900; i++) {
+    // a tuft: a soft bump, a little longer down the cut than across
+    const [cx, cy, raio] = [r() * N, r() * N, 3 + r() * 5];
+    for (let y = -12; y <= 12; y++)
+      for (let x = -8; x <= 8; x++) {
+        const d = (x / raio) ** 2 + (y / (raio * 1.5)) ** 2;
+        if (d < 1) alt[((Math.floor(cy + y) + N) % N) * N + ((Math.floor(cx + x) + N) % N)] += (1 - d) ** 2;
+      }
+  }
+  const img = g.createImageData(N, N);
+  const h = (x, y) => alt[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const dx = (h(x + 1, y) - h(x - 1, y)) * 1.2;
+      const dy = (h(x, y + 1) - h(x, y - 1)) * 1.2;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * N + x) * 4;
+      img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  RELEVO_GRAMA = new THREE.CanvasTexture(tela);
+  RELEVO_GRAMA.wrapS = RELEVO_GRAMA.wrapT = THREE.RepeatWrapping;
+  RELEVO_GRAMA.repeat.set(24, 24); // per tile of two stripes: a tuft every ~10 cm
+  RELEVO_GRAMA.anisotropy = anisotropia;
+  return RELEVO_GRAMA;
+}
+
+/** The pitch; `relevo`: the grass's normal map (CORPO_NOVO's scene). */
+function montarGramado(cena, anisotropia = 1, { relevo = false } = {}) {
   const g = new THREE.Group();
   const [Z0, LARG, COMP] = [-8, 84, 24 * LISTRA]; // from behind the goal to past the far end
   const geo = new THREE.PlaneGeometry(LARG, COMP, 56, 80).rotateX(-Math.PI / 2).translate(0, 0, Z0 + COMP / 2);
@@ -280,6 +324,10 @@ function montarGramado(cena, anisotropia = 1) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / (2 * LISTRA), -pos.getZ(i) / (2 * LISTRA));
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (relevo && typeof document !== "undefined") {
+    material.normalMap = relevoDaGrama(anisotropia);
+    material.normalScale.set(0.6, 0.6);
+  }
   const grama = new THREE.Mesh(geo, material);
   g.add(grama);
   // The marks of the game: decals just over the grass, under the chalk.
@@ -737,7 +785,8 @@ function cupula(cores) {
  * Returns {grupo, ceu (the sky's lights and fog, for the scene), atualizar(t) (what moves: the
  * flag, the flares, the rain; pure of the clock), descartar()}.
  */
-function montarEstadio(cena, cfg = {}) {
+/** The stadium for `cfg`; `suave`: the crowd fades to its own average far off (no shimmer). */
+function montarEstadio(cena, cfg = {}, { suave = false } = {}) {
   const F = FORMA[cfg.forma] ?? FORMA.maracana;
   const ceu = CEU[cfg.ceu] ?? CEU.noite;
   const r = sorteio(cfg.semente ?? 52);
@@ -862,11 +911,23 @@ function montarEstadio(cena, cfg = {}) {
   const fases = sorteio(0x70c1da);
   povo.geometry.setAttribute("aFase", new THREE.InstancedBufferAttribute(Float32Array.from({ length: n + nMosaico }, () => fases() * 6.283), 1));
   const pulos = { uPulo: { value: 0 }, uT: { value: 0 } };
+  // (CORPO_NOVO's scene) far off, each fan is under a pixel and the random colours flicker as
+  // the camera moves: they fade into the crowd's average colour with the distance
+  const media = new THREE.Color();
+  if (suave && povo.instanceColor) {
+    const a = povo.instanceColor.array;
+    for (let i = 0; i < k * 3; i += 3) media.r += a[i] / k, media.g += a[i + 1] / k, media.b += a[i + 2] / k;
+  }
   povo.material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, pulos);
+    Object.assign(sh.uniforms, pulos, { uMedia: { value: media } });
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aFase;\nuniform float uPulo;\nuniform float uT;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += uPulo * abs(sin(uT * 0.0105 + aFase)) / 0.85;");
+      .replace("#include <common>", "#include <common>\nattribute float aFase;\nuniform float uPulo;\nuniform float uT;\nvarying float vProf;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += uPulo * abs(sin(uT * 0.0105 + aFase)) / 0.85;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvProf = -mvPosition.z;");
+    if (suave)
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uMedia;\nvarying float vProf;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uMedia, 0.75 * smoothstep(30.0, 90.0, vProf));");
   };
 
   // The lights: rigs on the roof's edge, or four towers at the corners. One instanced mesh for

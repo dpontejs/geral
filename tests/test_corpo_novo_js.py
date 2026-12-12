@@ -119,7 +119,9 @@ console.log(JSON.stringify({ linha: camada0(linha), goleiro: camada0(goleiro) })
 """)
     assert "capsula" not in saida["linha"] and "glb" in saida["linha"]
     assert "cabelo" in saida["linha"]
-    assert saida["goleiro"].count("luva") == 2 and "capsula" not in saida["goleiro"]
+    # the keeper's gloves come with the model now: no capsule glove left on screen
+    assert "luva" not in saida["goleiro"] and "capsula" not in saida["goleiro"]
+    assert "glb" in saida["goleiro"]
 
 
 def test_braco_erguido_liga_a_forma_do_ombro():
@@ -187,3 +189,44 @@ const desligada = (await import({modulo} + "?c")).corpoLigado();
 console.log(JSON.stringify({{ depois, recarregada, desligada }}));
 """)
     assert saida == {"depois": True, "recarregada": True, "desligada": False}
+
+
+def test_luvas_do_modelo_vestem_o_material_das_luvas_do_goleiro():
+    saida = rodar("""
+const g = novo(0xabcdef);
+vestirCorpo(g, modelo);
+const cores = [];
+g.grupo.traverse((o) => {
+  if (o.isSkinnedMesh && o.visible && o.material === g.mats.luvas) cores.push(1);
+});
+console.log(JSON.stringify({ luvas: cores.length }));
+""")
+    assert saida["luvas"] >= 1
+
+
+def test_ombro_nao_salta_com_o_braco_erguido_da_festa():
+    # the cup lifter pumps his arm around -pi (festa-3d.js): the shoulder's helper bone and its
+    # shape must move smoothly through it, not flip (it flickered, dev 2026-12-12)
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const aux = {};
+j.grupo.traverse((o) => o.isBone && /^ombro/.test(o.name) && (aux[o.name] = o));
+let pior = 0;
+const casos = [["E", [0.25, -0.35, 0.2]], ["D", [-0.25, 0.35, -0.2]]];
+for (const [lado, zs] of casos) {
+  for (const z of zs) {
+    let antes = null;
+    for (let x = -1.2; x >= -3.4; x -= 0.004) {
+      j.partes[`braco${lado}`].rotation.set(x, 0, z);
+      j.grupo.updateMatrixWorld(true);
+      const q = new THREE.Quaternion().setFromRotationMatrix(aux[`ombro${lado}`].matrixWorld);
+      if (antes) pior = Math.max(pior, 2 * Math.acos(Math.min(1, Math.abs(q.dot(antes)))));
+      antes = q;
+    }
+    j.partes[`braco${lado}`].rotation.set(0, 0, 0);
+  }
+}
+console.log(JSON.stringify({ pior }));
+""")
+    assert saida["pior"] < 0.02  # rad per 0.004 rad of arm: no jump anywhere on the way up

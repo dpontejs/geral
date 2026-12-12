@@ -46,7 +46,7 @@ import {
   tombar,
   trombar,
 } from "./animacao-drible-3d.js";
-import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
+import { alvoDoGoleiro, criarBola, encaixa, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador as montarCapsulas, uniforme, vestirJogador } from "./boneco-3d.js";
 import { corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
 import { COR, estouro } from "./campo-3d.js";
@@ -170,6 +170,7 @@ export function criarCena(el, { papel = "atacante", corpoNovo = corpoLigado() } 
     return j;
   };
   const palco = criarPalco(el, {
+    novo: corpoNovo,
     classes: ["mn", "gr"],
     rotulo: "Cena do Garrincha",
     neblina: [55, 180],
@@ -541,6 +542,7 @@ export function criarCena(el, { papel = "atacante", corpoNovo = corpoLigado() } 
     };
     tl.mergulho = planoMergulho({ tGolpe, chegada: tGolpe + VOO * voo.fim, lento: 1, defesa: m.lance.resultado === "defesa" });
     tl.contato = m.lance.resultado === "defesa" ? luvaNoToque(tl) : null;
+    tl.encaixe = encaixa(m.lance, tl.voo);
     tl.fimVoo = tGolpe + VOO * voo.fim;
     return tl;
   }
@@ -555,7 +557,9 @@ export function criarCena(el, { papel = "atacante", corpoNovo = corpoLigado() } 
     goleiro.grupo.updateMatrixWorld(true);
     const [e, d] = [goleiro.partes.cotoveloE, goleiro.partes.cotoveloD].map((c) => c.children[1].getWorldPosition(new THREE.Vector3()));
     goleiro.grupo.rotation.copy(facing);
-    return e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada) ? e : d;
+    const esquerda = e.distanceTo(tl.voo.chegada) < d.distanceTo(tl.voo.chegada);
+    tl.luva = (esquerda ? goleiro.partes.cotoveloE : goleiro.partes.cotoveloD).children[1]; // the hand that has it (a catch rides it)
+    return esquerda ? e : d;
   }
 
   /**

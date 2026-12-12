@@ -19,7 +19,7 @@ import { COR, estouro, GOL, MARCA_PENALTI } from "./campo-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { visual } from "./visual-jogador.js";
 import { nuvemDaQueda, quandoCai, nuvensDoChute, reacaoDaTorcida, tempoDoBatedor, tremorDaTrave } from "./juice-3d.js";
-import { alvoDoGoleiro, caminho, criarBola, DIST_BARREIRA, golParaMundo, mundoParaGol, naRede, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
+import { alvoDoGoleiro, caminho, criarBola, encaixa, DIST_BARREIRA, golParaMundo, mundoParaGol, naRede, planejarVoo as planejarVooBola, porBola, sacudirRede as sacudirRedeBola } from "./bola-3d.js";
 
 export { caminho, GOL, golParaMundo, mundoParaGol, prender, uniforme };
 
@@ -68,7 +68,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo 
     if (corpoNovo) pedirCorpoNovo(j);
     return j;
   };
-  const palco = criarPalco(el, { rotulo: "Cena do Mano a Mano" });
+  const palco = criarPalco(el, { rotulo: "Cena do Mano a Mano", novo: corpoNovo });
   const { canvas, hud, renderer, cena, camera, anisotropia, gramado, rede, golMalha, torroes } = palco;
   const cortina = palco.cortina.el;
   const fecharCortina = palco.cortina.fechar;
@@ -918,8 +918,8 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo 
       const festa = tl.lance ? planoComemoracao({ fimVoo, ate: estado.proximaEm }) : null;
       if (festa && t >= festa.inicio) comemorarNaCena(t, tl, festa);
       else if (estado.tv) sairDaTv();
-      // a chip caught in the middle stays in his hand, wherever the celebration takes it
-      if (tl.luva && tl.lance?.chute?.cavadinha && t >= fimVoo) {
+      // a chip caught in the middle (or any ball he caught) stays in his hand, wherever the celebration takes it
+      if (tl.luva && (tl.lance?.chute?.cavadinha || tl.encaixe) && t >= fimVoo) {
         goleiro.grupo.updateMatrixWorld(true);
         tl.luva.getWorldPosition(bolaObj.bola.position);
       }
@@ -957,6 +957,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo 
         defesa: l.resultado === "defesa",
       });
       tl.contato = l.resultado === "defesa" ? luvaNoToque(tl) : null;
+      tl.encaixe = encaixa(l, voo); // caught, not parried: the ball rides his glove
       // A late result never brings the wind-up into the run, at most its last steps.
       tl.tArma = Math.max(tl.t0 + tl.antecipa, tl.tChute - 120 * lento, Math.min(tl.tArma, tl.tGolpe - 230 * lento));
       tl.fimVoo = tl.tGolpe + msDeVoo(l) * voo.fim * lento;
