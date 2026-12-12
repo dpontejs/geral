@@ -147,7 +147,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
   j.grupo.add(raiz);
   const pares = [];
   const ajudantes = [];
-  const formas = { E: [], D: [] };
+  const formas = { E: [], D: [], barra: [] };
   raiz.traverse((o) => {
     if (o.isBone && (m.pares[o.name] || /^ombro[ED]$/.test(o.name))) {
       o.matrixAutoUpdate = false;
@@ -155,11 +155,13 @@ function vestirCorpo(j, m, lado = MOLDE) {
       if (m.pares[o.name]) pares.push([o, partes[o.name], m.pares[o.name]]);
       else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`], formas: formas[o.name.at(-1)] });
     }
-    if (o.morphTargetDictionary)
+    if (o.morphTargetDictionary) {
       for (const l of ["E", "D"]) {
         const i = o.morphTargetDictionary[`ombro${l}`];
         if (i !== undefined) formas[l].push([o, i]);
       }
+      if (o.morphTargetDictionary.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
+    }
     if (o.isMesh) {
       o.frustumCulled = false;
       o.castShadow = true;
@@ -184,9 +186,25 @@ function vestirCorpo(j, m, lado = MOLDE) {
   const P = partes.peito;
   const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _cl = new THREE.Matrix4(), _ida = new THREE.Matrix4(), _volta = new THREE.Matrix4();
   const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _id = new THREE.Quaternion(), _baixo = new THREE.Vector3();
+  // the shirt's hem trails the body (secondary motion): a follower of the hips' speed
+  // shortcut: driven by the frame clock, so the hem alone may differ a hair between browsers; fine while it is cosmetic
+  const vento = { onde: null, quando: 0, k: 0 };
+  const _quadril = new THREE.Vector3();
   const original = j.grupo.updateMatrixWorld.bind(j.grupo);
   j.grupo.updateMatrixWorld = (force) => {
     original(force);
+    if (formas.barra.length && typeof performance !== "undefined") {
+      const agora = performance.now();
+      _quadril.setFromMatrixPosition(partes.corpo.matrixWorld);
+      const dt = (agora - vento.quando) / 1000;
+      if (vento.onde && dt > 0.004) {
+        const v = Math.hypot(_quadril.x - vento.onde.x, _quadril.z - vento.onde.z) / dt; // m/s on the ground
+        const alvo = THREE.MathUtils.clamp(v / 7, 0, 1);
+        vento.k += (alvo - vento.k) * (1 - Math.exp(-dt / 0.15));
+        for (const [malha, i] of formas.barra) malha.morphTargetInfluences[i] = vento.k;
+      }
+      if (dt > 0.004 || !vento.onde) (vento.onde = _quadril.clone()), (vento.quando = agora);
+    }
     for (const [osso, junta, off] of pares) osso.matrixWorld.multiplyMatrices(junta.matrixWorld, off);
     for (const a of ajudantes) {
       _m.copy(P.matrixWorld).invert().multiply(a.B.matrixWorld);

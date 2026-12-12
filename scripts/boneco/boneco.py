@@ -592,6 +592,18 @@ for sl, s_ in ((-1, "E"), (1, "D")):
         # para fora pela normal (volume do deltoide) e um pouco para cima (trapézio, clavícula)
         chave.data[v.index].co = v.co + v.normal * (0.045 * k) + Vector((0, 0, 0.03 * k))
 
+# ---- a barra da camisa ao vento (movimento secundário): a parte de baixo da camisa vai para
+# trás e abre um pouco; o código (corpo-novo.js) a aplica pela velocidade do corpo, que atrasa
+barra = corpo.shape_key_add(name="barra", from_mix=False)
+i_camisa = NOMES.index("camisa")
+na_camisa = {vi for f in corpo.data.polygons if f.material_index == i_camisa for vi in f.vertices}
+for v in corpo.data.vertices:
+    if v.index not in na_camisa or not 0.9 < v.co.z < 1.22 or abs(v.co.x) > 0.3:
+        continue
+    k = ((1.22 - v.co.z) / 0.27) ** 1.5
+    lado = Vector((v.co.x, 0, 0)) * 0.12
+    barra.data[v.index].co = v.co + Vector((0, 0.05 * k, -0.01 * k)) + lado * k
+
 # o nó da malha não pode chamar "corpo", o nome do osso do quadril (o GLTFLoader renomearia um)
 corpo.name = "malha"
 print(

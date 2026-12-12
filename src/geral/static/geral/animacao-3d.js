@@ -578,6 +578,32 @@ function poseDoBatedor(b, t, tl, ef) {
 // the chest, the arms and the head a beat behind, so the body bends through every change.
 const ATRASO = { peito: 35, bracos: 70 };
 
+// ---- how a kick ends for the keeper (bola-3d.js plays the ball, poseGoleiro his reaction) ----
+// Drawn from where the ball arrived: the same in both browsers, no randomness of its own.
+const sorteio = (c) => ((((Math.sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453) % 1) + 1) % 1);
+export const ALCANCE = 2.4; // m to each side the keeper's dive reaches, gloves out
+
+/**
+ * A save he holds on to (catches, does not parry): the ball came at him, within a body's width
+ * of where he stands and below the bar's reach. The ball then rides his gloves to the ground.
+ */
+function encaixa(lance, plano) {
+  const c = plano.chegada;
+  return lance.resultado === "defesa" && Math.abs(c.x) < 1.3 && c.y < 1.7;
+}
+
+/**
+ * A howler (frango): a goal he went the right way for and could reach, about one in two of them.
+ * He gets his gloves on it and it still goes in.
+ */
+function frango(lance, plano) {
+  if (lance.resultado !== "gol") return false;
+  const lado = lance.defesa?.lado;
+  const s = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
+  const c = plano.chegada;
+  return s !== 0 && Math.sign(c.x) === s && Math.abs(c.x) <= ALCANCE + 0.2 && c.y <= 2.0 && sorteio(c) < 0.5;
+}
+
 /** The kicker `b` at `t` (ms) of the kick's timeline `tl`. */
 export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   const p = b.partes;
@@ -593,6 +619,8 @@ export function animarBatedor(b, t, tl, { calmo = false } = {}) {
   pos.addScaledVector(d, (c.avanca + RECUO * wArma) * esc);
   pos.y -= c.baixa * esc;
   if (pulo) pos.y += pulo;
+  // weight on the plant: the hips give a little as the standing foot takes him, then come back
+  if (ef) pos.y -= 0.03 * esc * Math.sin(Math.PI * prender((tk - (tGolpe - PISA * lento)) / (220 * lento), 0, 1));
   b.grupo.position.copy(pos);
   // Facing the goal the whole way (dev, 2026-11-27: no turn on the last stride); the run comes
   // in on the slight diagonal from where he stands.
@@ -841,6 +869,23 @@ function poseGoleiro(g, t, tl, { calmo = false, bolaEm, seguir = null } = {}) {
     calota.rotation.z = -theta * atras * 0.5;
     extra.rotation.z = -theta * atras * 1.2;
   }
+  // After the landing he reacts to how it went: a catch hugs the ball to his chest, a parried
+  // ball turns his head after it, a goal drops his head, a howler puts his hands on his head.
+  // Eased in a beat after he lands, on the kick's clock (the same in both browsers).
+  const reage = ef * suave(entre(t, chao + 250 * lento, chao + 750 * lento));
+  if (reage > 0) {
+    const res = tl.lance.resultado;
+    const howler = res === "gol" && tl.voo && frango(tl.lance, tl.voo);
+    for (const [ombro, cot, fora] of [[p.bracoE, p.cotoveloE, -1], [p.bracoD, p.cotoveloD, 1]]) {
+      const alvo = tl.encaixe ? { x: -1.0, z: fora * -0.25, c: -1.7 } : howler ? { x: -2.6, z: fora * 0.5, c: -2.0 } : null;
+      if (!alvo) continue;
+      ombro.rotation.x = lerp(ombro.rotation.x, alvo.x, reage);
+      ombro.rotation.z = lerp(ombro.rotation.z, alvo.z, reage);
+      cot.rotation.x = lerp(cot.rotation.x, alvo.c, reage);
+    }
+    if (res === "gol" && !howler) p.cabeca.rotation.x += 0.45 * reage;
+    if (res === "defesa" && !tl.encaixe) p.cabeca.rotation.y += lider * 0.6 * reage;
+  }
   // Feet flat until he leaves the ground, then they follow the legs; squatting in the middle
   // for a low ball he never leaves it: the knees give so both boots stay planted.
   const agachado = fica ? 1 - prender(alto * 2.5, 0, 1) : 0;
@@ -906,4 +951,4 @@ export function prontoGoleiro(g, s, abre = 1) {
   p.cotoveloD.rotation.x = -0.5;
 }
 
-export { acimaDoChao, emEntra, entre, lerp, prender, saiRapido, suave };
+export { acimaDoChao, emEntra, encaixa, entre, frango, sorteio, lerp, prender, saiRapido, suave };
