@@ -57,7 +57,17 @@ def test_formas_do_ombro_e_materiais():
     assert all(m.get("extras", {}).get("targetNames") == ["ombroE", "ombroD"] for m in g["meshes"])
     # the code paints each piece by material name (mats[nome], antebraco, mao)
     materiais = {m["name"] for m in g["materials"]}
-    assert {"camisa", "calcao", "pele", "meia", "botas", "mao", "antebraco"} <= materiais
+    assert {
+        "camisa",
+        "calcao",
+        "pele",
+        "meia",
+        "botas",
+        "mao",
+        "antebraco",
+        "sola",
+        "luva",
+    } <= materiais
 
 
 def test_orcamento_de_tamanho():

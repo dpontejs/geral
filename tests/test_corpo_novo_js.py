@@ -119,7 +119,9 @@ console.log(JSON.stringify({ linha: camada0(linha), goleiro: camada0(goleiro) })
 """)
     assert "capsula" not in saida["linha"] and "glb" in saida["linha"]
     assert "cabelo" in saida["linha"]
-    assert saida["goleiro"].count("luva") == 2 and "capsula" not in saida["goleiro"]
+    # the keeper's gloves come with the model now: no capsule glove left on screen
+    assert "luva" not in saida["goleiro"] and "capsula" not in saida["goleiro"]
+    assert "glb" in saida["goleiro"]
 
 
 def test_braco_erguido_liga_a_forma_do_ombro():
@@ -187,3 +189,16 @@ const desligada = (await import({modulo} + "?c")).corpoLigado();
 console.log(JSON.stringify({{ depois, recarregada, desligada }}));
 """)
     assert saida == {"depois": True, "recarregada": True, "desligada": False}
+
+
+def test_luvas_do_modelo_vestem_o_material_das_luvas_do_goleiro():
+    saida = rodar("""
+const g = novo(0xabcdef);
+vestirCorpo(g, modelo);
+const cores = [];
+g.grupo.traverse((o) => {
+  if (o.isSkinnedMesh && o.visible && o.material === g.mats.luvas) cores.push(1);
+});
+console.log(JSON.stringify({ luvas: cores.length }));
+""")
+    assert saida["luvas"] >= 1

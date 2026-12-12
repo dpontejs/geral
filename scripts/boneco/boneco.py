@@ -297,6 +297,24 @@ for sl in (-1, 1):
 
 # (a barra na cintura virou boia: barra de camisa é plana, fica só o corte do material)
 
+# ---- acabamento: travas sob a sola e as luvas do goleiro (o código esconde as luvas no jogador
+# de linha e as mãos no goleiro) ----
+for sl in (-1, 1):
+    for y in (0.03, -0.02, -0.075, -0.13):  # do calcanhar ao bico, dois a dois
+        for dx in (-0.022, 0.022):
+            elipsoide("sola", (sl * 0.1 + dx, y, 0.006), (0.009, 0.009, 0.009), seg=6, aneis_=4)
+    d = braco_dir(sl)
+    c = MAO[sl] + d * 0.015
+    elipsoide("luva", c, (0.06, 0.042, 0.085), seg=10, aneis_=6)  # a mão aberta, larga e chata
+    elipsoide("luva", c + d * -0.07, (0.055, 0.055, 0.03), seg=10, aneis_=3)  # o punho de velcro
+    elipsoide(
+        "luva",
+        c + Vector((-sl * 0.045, -0.04, 0.0)) - d * 0.01,
+        (0.024, 0.024, 0.045),
+        seg=6,
+        aneis_=5,
+    )  # polegar
+
 # ---- materiais por zona (os nomes são os de j.mats no boneco-3d.js) ----
 NOMES = [
     "camisa",
@@ -313,6 +331,8 @@ NOMES = [
     "rosto",
     "sobrancelha",
     "olho",
+    "sola",
+    "luva",
 ]
 for o, nome in aneis:
     for n in NOMES:
@@ -355,7 +375,9 @@ def zona(c):
         return "calcao"
     if c.z > 0.55:
         return "pele"
-    return "meia" if c.z > 0.115 else "botas"
+    if c.z > 0.115:
+        return "meia"
+    return "sola" if c.z < 0.02 else "botas"  # a sola: o fundo da chuteira, escuro
 
 
 for f in corpo.data.polygons:
@@ -511,6 +533,8 @@ for f in corpo.data.polygons:
         "rosto": "cabeca",
         "sobrancelha": "cabeca",
         "olho": "cabeca",
+        "sola": f"tornozelo{lado}",
+        "luva": f"cotovelo{lado}",
     }.get(nome)
     if not osso:
         continue

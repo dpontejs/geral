@@ -9,6 +9,7 @@ import { claro } from "./campo-3d.js";
 const ABRE = 0.7; // the arms at the model's rest (A-pose, rad), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
 const OLHO = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.35 });
+const SOLA = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }); // the boots' soles and studs
 
 let modelo = null; // prepararModelo(), once loaded
 let carga = null;
@@ -133,9 +134,15 @@ function vestirCorpo(j, m, lado = MOLDE) {
       mapa.needsUpdate = true;
     },
   };
-  // the hair stays the capsule rig's; the head comes with the model (with a face), the keeper keeps his big gloves
+  // the hair stays the capsule rig's, with strands in relief; the head (with a face) and the
+  // keeper's gloves come with the model
   const ficam = new Set([j.cabelo.calota, j.cabelo.extra, j.cabelo.faixa]);
-  j.grupo.traverse((o) => o.isMesh && !ficam.has(o) && !(mats.luvas && o.material === mats.luvas) && o.layers.set(1));
+  j.grupo.traverse((o) => o.isMesh && !ficam.has(o) && o.layers.set(1));
+  if (tela) {
+    mats.cabelo.normalMap = fios();
+    mats.cabelo.normalScale.set(0.8, 0.8);
+    mats.cabelo.needsUpdate = true;
+  }
   const raiz = m.clonar(m.cena);
   j.grupo.add(raiz);
   const pares = [];
@@ -162,9 +169,12 @@ function vestirCorpo(j, m, lado = MOLDE) {
         : ["gola", "punho", "barra"].includes(n) ? mats.camisa
         : n === "sobrancelha" ? mats.cabelo
         : n === "olho" ? OLHO
+        : n === "sola" ? SOLA
+        : n === "luva" ? (mats.luvas ?? mats.pele)
         : (mats[n] ?? mats.pele);
-      // the keeper: today's big gloves and long sleeves (no cuff halfway up the arm)
+      // the keeper: gloves and long sleeves (no cuff halfway up the arm); the others, bare hands
       if ((n === "mao" || n === "punho") && mats.luvas) o.visible = false;
+      if (n === "luva" && !mats.luvas) o.visible = false;
     }
   });
   if (j.vestido) {
@@ -281,6 +291,32 @@ function pintarNumero(g, kit, numero) {
   g.strokeText(String(numero), 0, 0, 420 / 0.7);
   g.fillText(String(numero), 0, 0, 420 / 0.7);
   g.restore();
+}
+
+/** The hair's strands: a normal map of fine grooves running along the hair (the caps' v). */
+let FIOS = null;
+function fios() {
+  if (FIOS) return FIOS;
+  const N = 256;
+  const t = document.createElement("canvas");
+  t.width = t.height = N;
+  const g = t.getContext("2d");
+  const img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      // grooves across u, wavering a little down v: tufts, not a comb's straight lines
+      const f = Math.sin((x + 3 * Math.sin(y / 9) + 1.7 * Math.sin(y / 23 + x)) * 0.9);
+      const i = (y * N + x) * 4;
+      img.data[i] = 128 + 70 * f;
+      img.data[i + 1] = 128;
+      img.data[i + 2] = 230;
+      img.data[i + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  FIOS = new THREE.CanvasTexture(t);
+  FIOS.wrapS = FIOS.wrapT = THREE.RepeatWrapping;
+  FIOS.repeat.set(4, 2);
+  return FIOS;
 }
 
 /**
