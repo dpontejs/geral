@@ -438,6 +438,30 @@ function carregarEscudo(time) {
   return img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true }));
 }
 
+/** Let a player go: off the scene, his own textures and materials freed (geometries are shared). */
+function largarJogador(j) {
+  j.largado = true; // corpo-novo.js will not dress him if the model arrives later
+  j.sombraVista = true; // and the contact shadows drop him (criarSombras)
+  j.grupo.removeFromParent();
+  j.mapa?.dispose();
+  j.molde?.mapa?.dispose();
+  for (const m of Object.values(j.mats)) m.dispose();
+}
+
+/**
+ * Keep at most `teto` players in a cache (a Map, least recently used first): let the oldest out
+ * of sight go. A cache that only grows ends up holding a canvas texture per player on the GPU.
+ */
+function podarBonecos(cache, teto, jogadorDe = (v) => v) {
+  for (const [chave, v] of cache) {
+    if (cache.size <= teto) return;
+    const j = jogadorDe(v);
+    if (j.grupo.visible) continue;
+    largarJogador(j);
+    cache.delete(chave);
+  }
+}
+
 /** The capsule torso's shirt and, on the new body (corpo-novo.js), its atlas. */
 function pintar(j, kit, numero) {
   pintarCamisa(j.tela, kit, numero);
@@ -599,4 +623,4 @@ function criarSombras(cena) {
   };
 }
 
-export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
+export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, largarJogador, podarBonecos, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };

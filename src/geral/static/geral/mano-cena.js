@@ -14,7 +14,7 @@ import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./
 import { criarFesta, tituloCampeao } from "./festa-3d.js";
 import { planoMergulho } from "./mergulho-3d.js";
 import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador as montarCapsulas, uniforme, vestirJogador } from "./boneco-3d.js";
-import { pedirCorpoNovo } from "./corpo-novo.js";
+import { corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
 import { COR, estouro, GOL, MARCA_PENALTI } from "./campo-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { visual } from "./visual-jogador.js";
@@ -61,7 +61,7 @@ export function faixaBoa([x, y]) {
  * @param {HTMLElement} el
  * @param {{papel: "batedor"|"goleiro"|"espectador", modo: "penaltis"|"faltas", corpoNovo?: boolean}} opcoes
  */
-export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo = false } = {}) {
+export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo = corpoLigado() } = {}) {
   // every player of the scene; with CORPO_NOVO, the modelled body once it loads (corpo-novo.js)
   const montarJogador = (cores) => {
     const j = montarCapsulas(cores);

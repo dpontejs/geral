@@ -143,7 +143,7 @@ const nome = (i) => (est && est.jogadores[i] ? est.jogadores[i].apelido : "");
 function garantirCena() {
   palcoCena.hidden = false;
   if (cena) return cena;
-  cena = criarCena(cenaEl, { papel: papelDaCena() || "batedor", modo: est.modo, corpoNovo: !!raiz.dataset.corpo });
+  cena = criarCena(cenaEl, { papel: papelDaCena() || "batedor", modo: est.modo });
   palcoCena.scrollIntoView({ block: "start", behavior: suave() });
   return cena;
 }

@@ -47,7 +47,8 @@ import {
   trombar,
 } from "./animacao-drible-3d.js";
 import { alvoDoGoleiro, criarBola, golParaMundo, mundoParaGol, naRede, planejarVoo, porBola, sacudirRede } from "./bola-3d.js";
-import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador as montarCapsulas, uniforme, vestirJogador } from "./boneco-3d.js";
+import { corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
 import { COR, estouro } from "./campo-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { cameraDaApresentacao, cameraDaComemoracao, htmlDaApresentacao, planoComemoracao, segurarPlacar, zoomDoChute } from "./camera-3d.js";
@@ -161,7 +162,13 @@ export function roteiro(duelos, chave = "") {
 /**
  * Build the scene inside `el`. `papel`: "atacante" | "defensor" | "espectador" (the camera's side).
  */
-export function criarCena(el, { papel = "atacante" } = {}) {
+export function criarCena(el, { papel = "atacante", corpoNovo = corpoLigado() } = {}) {
+  // every player of the scene; with CORPO_NOVO, the modelled body once it loads (corpo-novo.js)
+  const montarJogador = (cores) => {
+    const j = montarCapsulas(cores);
+    if (corpoNovo) pedirCorpoNovo(j);
+    return j;
+  };
   const palco = criarPalco(el, {
     classes: ["mn", "gr"],
     rotulo: "Cena do Garrincha",
