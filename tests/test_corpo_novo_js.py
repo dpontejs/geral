@@ -97,8 +97,44 @@ console.log(JSON.stringify({ parado, posado: longe() }));
 """)
     assert len(saida["parado"]) >= 13
     for nome, d in saida["parado"].items():
+        if nome in ("bracoD", "cotoveloD"):
+            continue  # posar raises the right arm: its shoulder rides the collarbone (test below)
         # each bone rides its joint rigidly (the head's bone starts at the neck, 0.18 m under)
         assert abs(saida["posado"][nome] - d) < 1e-4 and d < 0.2, nome
+
+
+def test_ombro_sobe_com_o_braco_e_a_mao_fica_onde_a_animacao_mandou():
+    # scapulohumeral rhythm: past ~30° of arm, a third of the elevation is the shoulder girdle's,
+    # so the shoulder joint rises; the elbow is re-solved (two-bone IK) so the hand stays put
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const inv = {};
+for (const n of ["bracoD", "cotoveloD"]) inv[n] = modelo.pares[n].clone().invert();
+const osso = {};
+j.grupo.traverse((o) => o.isBone && (osso[o.name] = o));
+// the joint's frame as the model's bone carries it
+const junta = (n) => osso[n].matrixWorld.clone().multiply(inv[n]);
+const ponto = (m, y) => new THREE.Vector3(0, y, 0).applyMatrix4(m);
+// the model's hand: on its forearm bone's y, where the joint alone (no girdle) would put it
+const cotovelo = () => j.partes.cotoveloD.matrixWorld.clone().multiply(modelo.pares.cotoveloD);
+const maoAntes = () => ponto(cotovelo(), 0.31);
+const medir = (x, z) => {
+  j.partes.bracoD.rotation.set(x, 0, z);
+  j.grupo.updateMatrixWorld(true);
+  return {
+    sobe: ponto(junta("bracoD"), 0).y - ponto(j.partes.bracoD.matrixWorld, 0).y,
+    mao: ponto(osso.cotoveloD.matrixWorld, 0.31).distanceTo(maoAntes()),
+  };
+};
+console.log(JSON.stringify({
+  parado: medir(0, 0.12), festa: medir(-2.75, 0.35), taca: medir(-3.1, 0),
+}));
+""")
+    assert abs(saida["parado"]["sobe"]) < 1e-4 and saida["parado"]["mao"] < 1e-4
+    for pose in ("festa", "taca"):
+        assert saida[pose]["sobe"] > 0.04, pose
+        assert saida[pose]["mao"] < 0.005, pose
 
 
 def test_capsulas_somem_e_ficam_cabelo_e_luvas():
@@ -183,13 +219,14 @@ console.log(JSON.stringify({ luvas: cores.length }));
 
 
 def test_ombro_nao_salta_com_o_braco_erguido_da_festa():
-    # the cup lifter pumps his arm around -pi (festa-3d.js): the shoulder's helper bone and its
-    # shape must move smoothly through it, not flip (it flickered, dev 2026-12-12)
+    # the cup lifter pumps his arm around -pi (festa-3d.js): the shoulder's helper bone and the
+    # arm's bones must move smoothly through it, not flip (it flickered, dev 2026-12-12)
     saida = rodar("""
 const j = novo();
 vestirCorpo(j, modelo);
 const aux = {};
-j.grupo.traverse((o) => o.isBone && /^ombro/.test(o.name) && (aux[o.name] = o));
+const ossoDoBraco = /^(ombro|braco|cotovelo|torcao|mao)/;
+j.grupo.traverse((o) => o.isBone && ossoDoBraco.test(o.name) && (aux[o.name] = o));
 let pior = 0;
 const casos = [["E", [0.25, -0.35, 0.2]], ["D", [-0.25, 0.35, -0.2]]];
 for (const [lado, zs] of casos) {
@@ -198,9 +235,12 @@ for (const [lado, zs] of casos) {
     for (let x = -1.2; x >= -3.4; x -= 0.004) {
       j.partes[`braco${lado}`].rotation.set(x, 0, z);
       j.grupo.updateMatrixWorld(true);
-      const q = new THREE.Quaternion().setFromRotationMatrix(aux[`ombro${lado}`].matrixWorld);
-      if (antes) pior = Math.max(pior, 2 * Math.acos(Math.min(1, Math.abs(q.dot(antes)))));
-      antes = q;
+      // the shoulder's helper and the arm's two bones (the girdle and the IK move them too)
+      const qs = ["ombro", "braco", "cotovelo", "torcao1", "torcao2", "mao"].map((n) =>
+        new THREE.Quaternion().setFromRotationMatrix(aux[`${n}${lado}`].matrixWorld));
+      const giro = (q, i) => 2 * Math.acos(Math.min(1, Math.abs(q.dot(antes[i]))));
+      if (antes) qs.forEach((q, i) => (pior = Math.max(pior, giro(q, i))));
+      antes = qs;
     }
     j.partes[`braco${lado}`].rotation.set(0, 0, 0);
   }
@@ -208,3 +248,34 @@ for (const [lado, zs] of casos) {
 console.log(JSON.stringify({ pior }));
 """)
     assert saida["pior"] < 0.02  # rad per 0.004 rad of arm: no jump anywhere on the way up
+
+
+def test_mao_fica_virada_como_a_animacao_mandou():
+    # the upper arm loses its twist (it pinched the sleeve at the body); the forearm's twist bones
+    # give it back, so the hand faces where the animation turned it, raised arm or not
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const osso = {};
+j.grupo.traverse((o) => o.isBone && (osso[o.name] = o));
+const torcao = modelo.ajudantes.D.torcao[2];
+const giro = (x, y, z) => {
+  j.partes.bracoD.rotation.set(x, y, z);
+  j.grupo.updateMatrixWorld(true);
+  // the hand as the joints alone would turn it (no girdle, no untwisting)
+  const cot = j.partes.cotoveloD.matrixWorld.clone().multiply(modelo.pares.cotoveloD);
+  const q0 = new THREE.Quaternion().setFromRotationMatrix(cot.clone().multiply(torcao));
+  const q1 = new THREE.Quaternion().setFromRotationMatrix(osso.maoD.matrixWorld);
+  // the forearm re-aimed from the hand at the risen elbow: the only turn the hand may take
+  const v = (m, y) => new THREE.Vector3(0, y, 0).applyMatrix4(m);
+  const H = v(cot, 0.31);
+  const mira = v(cot, 0).sub(H).angleTo(v(osso.cotoveloD.matrixWorld, 0).sub(H));
+  return 2 * Math.acos(Math.min(1, Math.abs(q0.dot(q1)))) - mira;
+};
+console.log(JSON.stringify({
+  torcido: giro(0.2, 1.0, 0.1), frente: giro(-1.5, 0, 0), festa: giro(-2.75, 0, 0.35),
+  taca: giro(-3.1, 0, 0),
+}));
+""")
+    for pose, angulo in saida.items():
+        assert angulo < 0.01, pose

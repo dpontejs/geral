@@ -565,6 +565,49 @@ with bpy.context.temp_override(object=corpo, active_object=corpo, selected_objec
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+# Torção no antebraço (twist joints): o código tira a torção do braço (ela afinava a manga na
+# emenda com o tronco) e a devolve aqui, aos poucos, do cotovelo (nenhuma) à mão (toda), como a
+# pronação do antebraço. O peso do cotovelo se reparte em 4 estações ao longo do antebraço.
+# Os ossos de torção ficam no centro de verdade do antebraço, que passa 2-3 cm acima do eixo do
+# cotovelo: girando em volta do eixo, a ponta do antebraço saía de lado e ele entortava.
+TORCAO = ("cotovelo", "torcao1", "torcao2", "mao")
+
+
+def centro_do_antebraco(sl, t0):
+    eixo, soma, n = braco_dir(sl), Vector(), 0
+    for f in corpo.data.polygons:
+        if NOMES[f.material_index] not in ("antebraco", "mao"):
+            continue
+        for vi in f.vertices:
+            d = corpo.data.vertices[vi].co - COTOVELO[sl]
+            t = d.dot(eixo)
+            if abs(t - t0) < 0.02 and (d - eixo * t).length < 0.09:
+                soma, n = soma + d - eixo * t, n + 1
+    return COTOVELO[sl] + eixo * t0 + soma / n
+
+
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode="EDIT")
+for sl, s in ((-1, "E"), (1, "D")):
+    comprimento = (PUNHO[sl] - COTOVELO[sl]).length
+    for i, nome in enumerate(TORCAO[1:], 1):
+        c = centro_do_antebraco(sl, comprimento * i / 3)
+        osso(f"{nome}{s}", c, c + braco_dir(sl) * 0.06, f"{TORCAO[i - 1]}{s}")
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.objects.active = corpo
+for sl, s in ((-1, "E"), (1, "D")):
+    estacoes = [gr[f"cotovelo{s}"]] + [corpo.vertex_groups.new(name=f"{n}{s}") for n in TORCAO[1:]]
+    eixo, comprimento = braco_dir(sl), (PUNHO[sl] - COTOVELO[sl]).length
+    for v in corpo.data.vertices:
+        try:
+            w = estacoes[0].weight(v.index)
+        except RuntimeError:
+            continue
+        f = min(3.0, max(0.0, (v.co - COTOVELO[sl]).dot(eixo) / comprimento * 3))
+        i = min(2, int(f))
+        estacoes[0].remove([v.index])
+        estacoes[i].add([v.index], w * (i + 1 - f), "ADD")
+        estacoes[i + 1].add([v.index], w * (f - i), "ADD")
 # peças rígidas presas inteiras a um osso: chuteira no tornozelo, gola no peito (o punho não: ele
 # leva os pesos da pele por baixo, e se deforma junto com a ponta da manga)
 grupos = {g.name: g for g in corpo.vertex_groups}
@@ -577,7 +620,7 @@ for f in corpo.data.polygons:
         "sobrancelha": "cabeca",
         "olho": "cabeca",
         "sola": f"tornozelo{lado}",
-        "luva": f"cotovelo{lado}",
+        "luva": f"mao{lado}",
     }.get(nome)
     if not osso:
         continue

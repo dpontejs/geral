@@ -42,8 +42,10 @@ def test_glb_veio_deste_script():
 def test_ossos_sao_as_juntas_do_codigo():
     g = _gltf()
     ossos = {g["nodes"][i]["name"] for i in g["skins"][0]["joints"]}
-    # ombroE/D: auxiliary shoulder bones the code turns half of the arm's rotation
-    assert ossos - {"ombroE", "ombroD"} <= _juntas_do_codigo()
+    # bones the code drives (corpo-novo.js): ombro, the shoulder girdle; torcao1/2 and mao, the
+    # forearm's twist bones and the hand
+    extras = {f"{n}{s}" for n in ("ombro", "torcao1", "torcao2", "mao") for s in "ED"}
+    assert ossos - extras <= _juntas_do_codigo()
     assert {"corpo", "peito", "cabeca", "pernaE", "joelhoD", "bracoE", "cotoveloD"} <= ossos
 
 
