@@ -170,6 +170,7 @@ export function criarCena(el, { papel = "atacante", corpoNovo = corpoLigado() } 
     return j;
   };
   const palco = criarPalco(el, {
+    novo: corpoNovo,
     classes: ["mn", "gr"],
     rotulo: "Cena do Garrincha",
     neblina: [55, 180],

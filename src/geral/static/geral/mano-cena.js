@@ -68,7 +68,7 @@ export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo 
     if (corpoNovo) pedirCorpoNovo(j);
     return j;
   };
-  const palco = criarPalco(el, { rotulo: "Cena do Mano a Mano" });
+  const palco = criarPalco(el, { rotulo: "Cena do Mano a Mano", novo: corpoNovo });
   const { canvas, hud, renderer, cena, camera, anisotropia, gramado, rede, golMalha, torroes } = palco;
   const cortina = palco.cortina.el;
   const fecharCortina = palco.cortina.fechar;

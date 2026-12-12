@@ -65,6 +65,7 @@ export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } 
     return j;
   };
   const palco = criarPalco(el, {
+    novo: corpoNovo,
     classes: ["mn", "fg-cena"],
     rotulo: "Lances da rodada do Figurinha",
     neblina: [70, 220],

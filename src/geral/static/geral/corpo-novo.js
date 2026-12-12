@@ -9,6 +9,17 @@ import { claro } from "./campo-3d.js";
 const ABRE = 0.7; // the arms at the model's rest (A-pose, rad), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
 const OLHO = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.35 });
+// The cartoon outline (inverted hull): each piece drawn again, its back faces pushed out along
+// the normals by a constant width on screen (in clip space), so it stays a line far off too.
+const CONTORNO = new THREE.MeshBasicMaterial({ color: 0x14110f, side: THREE.BackSide });
+CONTORNO.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace(
+    "#include <project_vertex>",
+    `#include <project_vertex>
+    vec4 nTela = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0);
+    gl_Position.xy += normalize(nTela.xy + 1e-6) * 0.0022 * gl_Position.w;`,
+  );
+};
 const SOLA = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }); // the boots' soles and studs
 
 let modelo = null; // prepararModelo(), once loaded
@@ -166,6 +177,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
       o.frustumCulled = false;
       o.castShadow = true;
       const n = o.material.name;
+      o.userData.peca = n;
       o.material =
         n === "antebraco" ? (mats.luvas ? mats.lado : mats.pele)
         : ["gola", "punho", "barra"].includes(n) ? mats.camisa
@@ -179,6 +191,22 @@ function vestirCorpo(j, m, lado = MOLDE) {
       if (n === "luva" && !mats.luvas) o.visible = false;
     }
   });
+  // the outline: on the full-size body only (the Figurinha's far camera saves the draw calls)
+  if (lado >= MOLDE) {
+    const pecas = [];
+    raiz.traverse((o) => o.isSkinnedMesh && o.visible && !["olho", "sobrancelha"].includes(o.userData.peca) && pecas.push(o));
+    for (const o of pecas) {
+      const c = new THREE.SkinnedMesh(o.geometry, CONTORNO);
+      c.bind(o.skeleton, o.bindMatrix);
+      c.morphTargetInfluences = o.morphTargetInfluences; // the same shapes (shoulders, hem)
+      c.morphTargetDictionary = o.morphTargetDictionary;
+      c.position.copy(o.position);
+      c.quaternion.copy(o.quaternion);
+      c.scale.copy(o.scale);
+      c.frustumCulled = false;
+      o.parent.add(c);
+    }
+  }
   if (j.vestido) {
     j.molde.pintar(...j.vestido);
     if (mapa) (mats.camisa.map = mapa), mats.camisa.color.set(0xffffff), (mats.camisa.needsUpdate = true);
