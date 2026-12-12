@@ -438,6 +438,13 @@ function carregarEscudo(time) {
   return img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true }));
 }
 
+/** The capsule torso's shirt and, on the new body (corpo-novo.js), its atlas. */
+function pintar(j, kit, numero) {
+  pintarCamisa(j.tela, kit, numero);
+  j.mapa.needsUpdate = true;
+  j.molde?.pintar(kit, numero);
+}
+
 /** Dress a player: the kit (from uniforme()), the crest on his chest and the number on his back. */
 function vestirJogador(j, kit, numero = null) {
   if (!j.tela) {
@@ -447,24 +454,21 @@ function vestirJogador(j, kit, numero = null) {
     j.mapa.colorSpace = THREE.SRGBColorSpace;
     j.mapa.anisotropy = 4;
   }
-  pintarCamisa(j.tela, kit, numero);
-  j.mapa.needsUpdate = true;
+  pintar(j, kit, numero);
   // The face may still be loading: paint the number again once it is in (if he still wears it).
   const fonte = `900 40px ${FONTE_NUMERO}`;
   const vestido = (j.vestido = [kit, numero]);
   if (numero && document.fonts && !document.fonts.check(fonte))
     document.fonts.load(fonte).then(() => {
       if (j.vestido !== vestido) return;
-      pintarCamisa(j.tela, kit, numero);
-      j.mapa.needsUpdate = true;
+      pintar(j, kit, numero);
     });
   if (kit.escudo && !escudoCarregado(kit.escudo) && typeof Image !== "undefined")
     carregarEscudo(kit.escudo).then(() => {
       if (j.vestido !== vestido) return;
-      pintarCamisa(j.tela, kit, numero);
-      j.mapa.needsUpdate = true;
+      pintar(j, kit, numero);
     });
-  vestir(j.mats.camisa, j.mapa);
+  vestir(j.mats.camisa, j.molde?.mapa ?? j.mapa); // the new body (corpo-novo.js) wears its own atlas
   for (const peca of ["lado", "calcao", "meia"]) vestir(j.mats[peca], kit[peca]);
 }
 
@@ -595,4 +599,4 @@ function criarSombras(cena) {
   };
 }
 
-export { EIXO_Z, GOLEIRO_QUADRIL, alturaDoChao, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
+export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };

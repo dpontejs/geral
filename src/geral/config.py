@@ -42,6 +42,7 @@ class Settings(BaseSettings):
         False  # the Garrincha's tournament (the Mano's, docs/features/mano-torneio.md)
     )
     GARRINCHA_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
+    CORPO_NOVO: bool = False  # the 3D games' modelled body (corpo-novo.js), off until approved
     MANO_FALTAS: bool = (
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)
     )

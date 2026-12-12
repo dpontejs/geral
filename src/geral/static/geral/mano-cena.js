@@ -13,7 +13,8 @@ import { capturar, festejar as comemorarJogador } from "./comemoracao-3d.js";
 import { CELULAS, celulaBoa, celulaDaBarra, periodoBarra, pressaBarra } from "./faixa-do-chute.js";
 import { criarFesta, tituloCampeao } from "./festa-3d.js";
 import { planoMergulho } from "./mergulho-3d.js";
-import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { aplicarVisual, criarSombras, descansar, GOLEIRO_QUADRIL, montarJogador as montarCapsulas, uniforme, vestirJogador } from "./boneco-3d.js";
+import { pedirCorpoNovo } from "./corpo-novo.js";
 import { COR, estouro, GOL, MARCA_PENALTI } from "./campo-3d.js";
 import { criarPalco } from "./palco-3d.js";
 import { visual } from "./visual-jogador.js";
@@ -58,9 +59,15 @@ export function faixaBoa([x, y]) {
 /**
  * Build the scene inside `el`.
  * @param {HTMLElement} el
- * @param {{papel: "batedor"|"goleiro"|"espectador", modo: "penaltis"|"faltas"}} opcoes
+ * @param {{papel: "batedor"|"goleiro"|"espectador", modo: "penaltis"|"faltas", corpoNovo?: boolean}} opcoes
  */
-export function criarCena(el, { papel = "batedor", modo = "penaltis" } = {}) {
+export function criarCena(el, { papel = "batedor", modo = "penaltis", corpoNovo = false } = {}) {
+  // every player of the scene; with CORPO_NOVO, the modelled body once it loads (corpo-novo.js)
+  const montarJogador = (cores) => {
+    const j = montarCapsulas(cores);
+    if (corpoNovo) pedirCorpoNovo(j);
+    return j;
+  };
   const palco = criarPalco(el, { rotulo: "Cena do Mano a Mano" });
   const { canvas, hud, renderer, cena, camera, anisotropia, gramado, rede, golMalha, torroes } = palco;
   const cortina = palco.cortina.el;

@@ -432,3 +432,16 @@ def test_campeoes_dos_torneios_na_pagina_do_jogo():
     nada = TorneioFalso({"apelidos": [], "times": []})
     vazio.include_router(paginas_mano(ManoFalso(), render, nada))
     assert "Campeões" not in TestClient(vazio).get("/jogos/mano").text  # nobody won yet
+
+
+def test_corpo_novo_atras_da_chave(store, mailer, clock):
+    """CORPO_NOVO: the scene asks for the modelled body; its loader imports the bare "three"."""
+    from webkit import make_client
+
+    desligada = make_client(store, mailer, clock).get("/jogos/mano").text
+    assert 'data-corpo=""' in desligada
+    ligada = make_client(store, mailer, clock, CORPO_NOVO=True).get("/jogos/mano").text
+    assert 'data-corpo="1"' in ligada
+    assert '"three": "/static/vendor/three/three.module.js"' in ligada
+    modelo = make_client(store, mailer, clock).get("/static/geral/modelos/boneco.glb")
+    assert modelo.status_code == 200 and modelo.content[:4] == b"glTF"
