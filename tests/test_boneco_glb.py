@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/boneco/boneco.py"
+CORPO_BASE = ROOT / "scripts/boneco/corpo-base.obj"  # the fitted base mesh (encaixar_corpo.py)
 MODELOS = ROOT / "src/geral/static/geral/modelos"
 GLB = MODELOS / "boneco.glb"
 AO = MODELOS / "boneco-ao.png"
@@ -30,8 +31,8 @@ def _juntas_do_codigo() -> set[str]:
 
 
 def test_glb_veio_deste_script():
-    # boneco.py stamps its own sha256 into the GLB: a script edit without regenerating fails here
-    soma = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
+    # boneco.py stamps its and the base mesh's sha256 into the GLB: an edit not regenerated fails
+    soma = hashlib.sha256(SCRIPT.read_bytes() + CORPO_BASE.read_bytes()).hexdigest()
     assert _gltf()["scenes"][0].get("extras", {}).get("fonte_sha256") == soma, (
         "regere o GLB: blender --background --factory-startup --python scripts/boneco/boneco.py"
         " -- src/geral/static/geral/modelos/boneco.glb"
@@ -53,7 +54,8 @@ def test_nomes_dos_nos_sao_unicos():
 
 
 # the corrective shapes the code drives (corpo-novo.js), in the GLB's order
-FORMAS = ["ombroE", "ombroD", "barra", "cimaE", "topoE", "cimaD", "topoD"]
+# (the shoulder correctives went with the base mesh: they only crumpled the shirt, 2026-12-12)
+FORMAS = ["barra"]
 
 
 def test_formas_do_ombro_e_materiais():
@@ -79,17 +81,18 @@ def test_orcamento_de_tamanho():
     tris = sum(
         g["accessors"][p["indices"]]["count"] // 3 for m in g["meshes"] for p in m["primitives"]
     )
-    assert tris <= 12_000
-    # 600 KB until the raised-arm corrections (cima/topo, 2026-12-12): their normals are most of
-    # the 40 KB more, and without them the light still draws the old dent on the fixed shoulder
-    assert GLB.stat().st_size <= 680 * 1024
+    # beauty first, optimize later (dev, 2026-12-12): the base mesh's body is ~19k triangles
+    assert tris <= 20_000
+    assert GLB.stat().st_size <= 800 * 1024
     assert AO.stat().st_size <= 512 * 1024
 
 
 def test_costas_sem_normal_torta():
-    # the sleeves' cutting planes crossed mid-back and left slivers there: a vertex's normal
-    # tilted 20° up, drawn as a dark speck on the shirt (dev, 2026-12-12)
+    # slivers left by the uniform's straight cuts once tilted a vertex's normal 20° off its
+    # neighbours, drawn as a dark speck on the shirt (dev, 2026-12-12): no normal on the back
+    # may disagree with the ones around it (the back itself curves to the shoulder blades)
     import array
+    import math
 
     dados = GLB.read_bytes()
     g = _gltf()
@@ -101,13 +104,21 @@ def test_costas_sem_normal_torta():
         inicio = v.get("byteOffset", 0) + a.get("byteOffset", 0)
         return array.array("f", binario[inicio : inicio + a["count"] * 12])
 
-    tortas = []
+    pontos = []
     for p in g["meshes"][0]["primitives"]:
         if g["materials"][p["material"]]["name"] != "camisa":
             continue
         pos, nor = floats(p["attributes"]["POSITION"]), floats(p["attributes"]["NORMAL"])
         for i in range(0, len(pos), 3):
             x, y, z = pos[i : i + 3]
-            if abs(x) < 0.08 and 0.95 < y < 1.3 and z < 0 and abs(nor[i + 1]) > 0.15:
-                tortas.append((round(x, 3), round(y, 3)))
+            if abs(x) < 0.15 and 0.95 < y < 1.45 and z < 0:
+                pontos.append(((x, y, z), tuple(nor[i : i + 3])))
+    assert len(pontos) > 50
+    tortas = []
+    for c, n in pontos:
+        perto = [m for d, m in pontos if math.dist(c, d) < 0.03]
+        media = [sum(m[k] for m in perto) for k in range(3)]
+        tam = math.hypot(*media)
+        if sum(n[k] * media[k] for k in range(3)) / tam < math.cos(math.radians(15)):
+            tortas.append(tuple(round(v, 3) for v in c))
     assert not tortas

@@ -335,9 +335,11 @@ function pintarMolde(tela, kit, numero, ao) {
     g.drawImage(ao, 0, 0, MOLDE, MOLDE);
     g.restore();
   }
-  // collar and cuffs last (the shade is black off the pieces): a trim in the sleeve's colour, or dark
+  // collar and cuffs last (the shade is black off the pieces): a trim in the sleeve's colour, or dark;
+  // the cuff is painted at the sleeve's end (its last 2.5 cm: atlas y 944-990, boneco.py)
   g.fillStyle = estampada ? PRETO : kit.lado;
   g.fillRect(0, 990, 1024, 34);
+  g.fillRect(0, 944, 1024, 46);
 }
 
 function pintarNumero(g, kit, numero) {

@@ -124,31 +124,6 @@ console.log(JSON.stringify({ linha: camada0(linha), goleiro: camada0(goleiro) })
     assert "glb" in saida["goleiro"]
 
 
-def test_braco_erguido_liga_a_forma_do_ombro():
-    saida = rodar("""
-const j = novo();
-vestirCorpo(j, modelo);
-descansar(j);
-const forma = () => {
-  j.grupo.updateMatrixWorld(true);
-  let k = 0;
-  j.grupo.traverse((o) => {
-    // the deltoid's push, or past level the delta-mush correction that takes its place
-    for (const nome of ["ombroD", "cimaD"]) {
-      const i = o.morphTargetDictionary?.[nome];
-      if (i !== undefined) k = Math.max(k, o.morphTargetInfluences[i]);
-    }
-  });
-  return k;
-};
-const parado = forma();
-j.partes.bracoD.rotation.z = 2.6;
-console.log(JSON.stringify({ parado, erguido: forma() }));
-""")
-    assert saida["parado"] == 0
-    assert saida["erguido"] > 0.5
-
-
 def test_teto_de_bonecos_larga_os_mais_antigos_fora_de_vista():
     saida = rodar("""
 const cena = new THREE.Group();
