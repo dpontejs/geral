@@ -616,11 +616,11 @@ for v in corpo.data.vertices:
 # swing e a clavícula subindo, como no corpo-novo.js), o Corrective Smooth alisa só o ombro, e a
 # diferença volta ao repouso pela matriz de pele de cada vértice. O código a aplica do braço na
 # horizontal até lá em cima.
-def pose_cima(sl):
+def pose_cima(sl, alvo):
     pb = {b.name: b for b in rig.pose.bones}
     s_ = "E" if sl < 0 else "D"
     d0 = braco_dir(sl)
-    d1 = Vector((sl * 0.3, -0.1, 1.0)).normalized()
+    d1 = Vector((sl * alvo[0], alvo[1], alvo[2])).normalized()
     giro = d0.rotation_difference(d1)
     sobe = math.acos(max(-1.0, min(1.0, -d1.z)))
 
@@ -651,7 +651,10 @@ def posicoes():
 
 
 nomes_grupos = {g.index: g.name for g in corpo.vertex_groups}
-for sl, s_ in ((-1, "E"), (1, "D")):
+# dois alvos, misturados no código pela direção do braço: "cima", erguido e aberto (a festa),
+# e "topo", reto para cima e um pouco para dentro (o levantador da taça)
+ALVOS = {"cima": (0.3, -0.1, 1.0), "topo": (-0.15, -0.05, 1.0)}
+for (sl, s_), (forma, alvo) in [(lado, a) for lado in ((-1, "E"), (1, "D")) for a in ALVOS.items()]:
     regiao = corpo.vertex_groups.new(name=f"regiao{s_}")
     for v in corpo.data.vertices:
         d = (v.co - OMBRO[sl]).length
@@ -660,7 +663,7 @@ for sl, s_ in ((-1, "E"), (1, "D")):
         manga = min(1.0, max(0.0, (0.1 - t) / 0.08))
         if v.co.x * sl > 0.04 and d < 0.36 and manga > 0:
             regiao.add([v.index], min(1.0, (0.36 - d) / 0.14) * manga, "REPLACE")
-    pose_cima(sl)
+    pose_cima(sl, alvo)
     lbs = posicoes()
     cs = corpo.modifiers.new("cs", "CORRECTIVE_SMOOTH")
     cs.iterations = 40
@@ -671,10 +674,10 @@ for sl, s_ in ((-1, "E"), (1, "D")):
     corpo.modifiers.remove(cs)
     pb = {b.name: b for b in rig.pose.bones}
     pele = {n: pb[n].matrix @ pb[n].bone.matrix_local.inverted() for n in pb}
-    chave = corpo.shape_key_add(name=f"cima{s_}", from_mix=False)
+    chave = corpo.shape_key_add(name=f"{forma}{s_}", from_mix=False)
     for v in corpo.data.vertices:
         delta = liso[v.index] - lbs[v.index]
-        if delta.length < 1e-5:
+        if delta.length < 5e-4:  # under half a millimetre: invisible, and the GLB stores it sparse
             continue
         m = Matrix(((0, 0, 0), (0, 0, 0), (0, 0, 0)))
         soma = 0.0

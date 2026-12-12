@@ -52,12 +52,13 @@ def test_nomes_dos_nos_sao_unicos():
     assert len(nomes) == len(set(nomes))
 
 
+# the corrective shapes the code drives (corpo-novo.js), in the GLB's order
+FORMAS = ["ombroE", "ombroD", "barra", "cimaE", "topoE", "cimaD", "topoD"]
+
+
 def test_formas_do_ombro_e_materiais():
     g = _gltf()
-    assert all(
-        m.get("extras", {}).get("targetNames") == ["ombroE", "ombroD", "barra", "cimaE", "cimaD"]
-        for m in g["meshes"]
-    )
+    assert all(m.get("extras", {}).get("targetNames") == FORMAS for m in g["meshes"])
     # the code paints each piece by material name (mats[nome], antebraco, mao)
     materiais = {m["name"] for m in g["materials"]}
     assert {
@@ -79,7 +80,9 @@ def test_orcamento_de_tamanho():
         g["accessors"][p["indices"]]["count"] // 3 for m in g["meshes"] for p in m["primitives"]
     )
     assert tris <= 12_000
-    assert GLB.stat().st_size <= 600 * 1024
+    # 600 KB until the raised-arm corrections (cima/topo, 2026-12-12): their normals are most of
+    # the 40 KB more, and without them the light still draws the old dent on the fixed shoulder
+    assert GLB.stat().st_size <= 680 * 1024
     assert AO.stat().st_size <= 512 * 1024
 
 

@@ -162,20 +162,22 @@ function vestirCorpo(j, m, lado = MOLDE) {
   j.grupo.add(raiz);
   const pares = [];
   const ajudantes = [];
-  const formas = { E: [], D: [], barra: [], cimaE: [], cimaD: [] };
+  const formas = { E: [], D: [], barra: [], cimaE: [], cimaD: [], topoE: [], topoD: [] };
   raiz.traverse((o) => {
     if (o.isBone && (m.pares[o.name] || /^ombro[ED]$/.test(o.name))) {
       o.matrixAutoUpdate = false;
       o.matrixWorldAutoUpdate = false;
       if (m.pares[o.name]) pares.push([o, partes[o.name], m.pares[o.name]]);
-      else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`], formas: formas[o.name.at(-1)], cima: formas[`cima${o.name.at(-1)}`] });
+      else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`], formas: formas[o.name.at(-1)], cima: formas[`cima${o.name.at(-1)}`], topo: formas[`topo${o.name.at(-1)}`] });
     }
     if (o.morphTargetDictionary) {
       for (const l of ["E", "D"]) {
         const i = o.morphTargetDictionary[`ombro${l}`];
         if (i !== undefined) formas[l].push([o, i]);
-        const c = o.morphTargetDictionary[`cima${l}`];
-        if (c !== undefined) formas[`cima${l}`].push([o, c]);
+        for (const f of ["cima", "topo"]) {
+          const c = o.morphTargetDictionary[`${f}${l}`];
+          if (c !== undefined) formas[`${f}${l}`].push([o, c]);
+        }
       }
       if (o.morphTargetDictionary.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
     }
@@ -261,7 +263,12 @@ function vestirCorpo(j, m, lado = MOLDE) {
       // without the deltoid's push, so that one gives way as it comes in
       const kc = THREE.MathUtils.smoothstep(sobe, 1.6, 2.75);
       for (const [malha, i] of a.formas) malha.morphTargetInfluences[i] = k * (1 - kc);
-      for (const [malha, i] of a.cima) malha.morphTargetInfluences[i] = kc;
+      // two baked targets (boneco.py): "cima" for an arm up and out, "topo" for one straight up and
+      // a little in (the cup's lift); mixed by how far out the arm points (+: away from his body)
+      const fora = _baixo.x * a.lado;
+      const kt = THREE.MathUtils.smoothstep(-fora, -0.22, 0.1);
+      for (const [malha, i] of a.cima) malha.morphTargetInfluences[i] = kc * (1 - kt);
+      for (const [malha, i] of a.topo) malha.morphTargetInfluences[i] = kc * kt;
     }
   };
   j.grupo.updateMatrixWorld(true);
