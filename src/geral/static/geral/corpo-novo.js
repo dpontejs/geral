@@ -227,7 +227,8 @@ function vestirCorpo(j, m, lado = MOLDE) {
       const dt = (agora - vento.quando) / 1000;
       if (vento.onde && dt > 0.004) {
         const v = Math.hypot(_quadril.x - vento.onde.x, _quadril.z - vento.onde.z) / dt; // m/s on the ground
-        const alvo = THREE.MathUtils.clamp(v / 7, 0, 1);
+        // past a sprint it is a jump (a new play, or a scene posing him ahead to plan): no wind
+        const alvo = v > 12 ? vento.k : THREE.MathUtils.clamp(v / 7, 0, 1);
         vento.k += (alvo - vento.k) * (1 - Math.exp(-dt / 0.15));
         for (const [malha, i] of formas.barra) malha.morphTargetInfluences[i] = vento.k;
       }
