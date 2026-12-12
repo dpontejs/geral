@@ -101,9 +101,14 @@ bm = bmesh.new()
 bm.from_mesh(corpo.data)
 
 
-def cortar(co, no):
-    geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
-    bmesh.ops.bisect_plane(bm, geom=geo, plane_co=co, plane_no=no)
+def cortar(co, no, lado=None):
+    """Corta a malha no plano; com `lado`, só do lado desse braço (x * lado > 0.1): os planos da
+    manga são infinitos e, na malha toda, se cruzavam no meio das costas (triângulos finíssimos
+    ali entortavam a normal: uma mancha na camisa, dev 12/12)."""
+    faces = [f for f in bm.faces if lado is None or f.calc_center_median().x * lado > 0.1]
+    vs = {v for f in faces for v in f.verts}
+    es = {e for f in faces for e in f.edges}
+    bmesh.ops.bisect_plane(bm, geom=[*vs, *es, *faces], plane_co=co, plane_no=no)
 
 
 cortar((0, 0, 1.3), (0, 1, 0))  # a costura lateral: frente e costas se encontram numa linha reta
@@ -111,7 +116,7 @@ for z in (0.97, 0.66, 0.55, 0.115):  # 0.115: a boca da chuteira
     cortar((0, 0, z), (0, 0, 1))
 for sl in (-1, 1):
     for t in (0.02, 0.17, 0.52):  # 0.02: a cava, a costura reta entre manga e tronco
-        cortar(OMBRO[sl] + braco_dir(sl) * t, braco_dir(sl))
+        cortar(OMBRO[sl] + braco_dir(sl) * t, braco_dir(sl), lado=sl)
 bm.to_mesh(corpo.data)
 bm.free()
 

@@ -202,3 +202,31 @@ g.grupo.traverse((o) => {
 console.log(JSON.stringify({ luvas: cores.length }));
 """)
     assert saida["luvas"] >= 1
+
+
+def test_ombro_nao_salta_com_o_braco_erguido_da_festa():
+    # the cup lifter pumps his arm around -pi (festa-3d.js): the shoulder's helper bone and its
+    # shape must move smoothly through it, not flip (it flickered, dev 2026-12-12)
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const aux = {};
+j.grupo.traverse((o) => o.isBone && /^ombro/.test(o.name) && (aux[o.name] = o));
+let pior = 0;
+const casos = [["E", [0.25, -0.35, 0.2]], ["D", [-0.25, 0.35, -0.2]]];
+for (const [lado, zs] of casos) {
+  for (const z of zs) {
+    let antes = null;
+    for (let x = -1.2; x >= -3.4; x -= 0.004) {
+      j.partes[`braco${lado}`].rotation.set(x, 0, z);
+      j.grupo.updateMatrixWorld(true);
+      const q = new THREE.Quaternion().setFromRotationMatrix(aux[`ombro${lado}`].matrixWorld);
+      if (antes) pior = Math.max(pior, 2 * Math.acos(Math.min(1, Math.abs(q.dot(antes)))));
+      antes = q;
+    }
+    j.partes[`braco${lado}`].rotation.set(0, 0, 0);
+  }
+}
+console.log(JSON.stringify({ pior }));
+""")
+    assert saida["pior"] < 0.02  # rad per 0.004 rad of arm: no jump anywhere on the way up

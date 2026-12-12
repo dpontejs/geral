@@ -65,13 +65,16 @@ function pedirCorpoNovo(j, { molde = MOLDE } = {}) {
   );
 }
 
+// the deploy's version (the import map loads this module with ?v=): a new model is fetched anew
+const VERSAO = new URL(import.meta.url).search;
+
 async function carregar(base) {
   const [{ GLTFLoader }, { clone }, ao] = await Promise.all([
     import("../vendor/three/addons/loaders/GLTFLoader.js"),
     import("../vendor/three/addons/utils/SkeletonUtils.js"), // each clone gets its own bones
-    imagem(`${base}/boneco-ao.png`),
+    imagem(`${base}/boneco-ao.png${VERSAO}`),
   ]);
-  const gltf = await new GLTFLoader().loadAsync(`${base}/boneco.glb`);
+  const gltf = await new GLTFLoader().loadAsync(`${base}/boneco.glb${VERSAO}`);
   return prepararModelo(gltf.scene, clone, ao);
 }
 
@@ -115,7 +118,8 @@ function prepararModelo(cena, clonar, ao) {
       lado,
       esterno: ombro.clone().setX(lado * 0.04).applyMatrix4(Pinv), // the collarbone turns on the breastbone
       off: Pinv.clone().multiply(o.matrixWorld),
-      rel0inv: new THREE.Quaternion().setFromRotationMatrix(Pinv.clone().multiply(B.matrixWorld)).invert(),
+      // where the arm points at rest, on the chest (the capsule arm hangs along its -y)
+      dir0: new THREE.Vector3(0, -1, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(Pinv.clone().multiply(B.matrixWorld))),
       pivo: ombro.applyMatrix4(Pinv),
     };
   });
@@ -240,7 +244,9 @@ function vestirCorpo(j, m, lado = MOLDE) {
       _qa.setFromRotationMatrix(_m); // the arm on the chest, as it is
       // how far the arm went up: 0 hanging, pi/2 level, pi overhead
       const sobe = Math.acos(THREE.MathUtils.clamp(-_baixo.set(0, -1, 0).applyQuaternion(_qa).y, -1, 1));
-      _q.copy(_qa).multiply(a.rel0inv); // the arm's turn since rest, on the chest
+      // half the arm's swing since rest (where it points, not its twist): from direction to
+      // direction it is one turn, never the double cover that flipped at -pi (the cup's pump)
+      _q.setFromUnitVectors(a.dir0, _baixo);
       _q.copy(_id.identity().slerp(_q, 0.5));
       _t.makeTranslation(a.pivo.x, a.pivo.y, a.pivo.z).multiply(_m.makeRotationFromQuaternion(_q)).multiply(_volta.makeTranslation(-a.pivo.x, -a.pivo.y, -a.pivo.z));
       // past level, the shoulder rises with the arm (the collarbone, around the breastbone)

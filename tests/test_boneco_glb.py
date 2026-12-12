@@ -80,3 +80,30 @@ def test_orcamento_de_tamanho():
     assert tris <= 12_000
     assert GLB.stat().st_size <= 600 * 1024
     assert AO.stat().st_size <= 512 * 1024
+
+
+def test_costas_sem_normal_torta():
+    # the sleeves' cutting planes crossed mid-back and left slivers there: a vertex's normal
+    # tilted 20° up, drawn as a dark speck on the shirt (dev, 2026-12-12)
+    import array
+
+    dados = GLB.read_bytes()
+    g = _gltf()
+    binario = dados[20 + struct.unpack_from("<I", dados, 12)[0] + 8 :]
+
+    def floats(i):
+        a = g["accessors"][i]
+        v = g["bufferViews"][a["bufferView"]]
+        inicio = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return array.array("f", binario[inicio : inicio + a["count"] * 12])
+
+    tortas = []
+    for p in g["meshes"][0]["primitives"]:
+        if g["materials"][p["material"]]["name"] != "camisa":
+            continue
+        pos, nor = floats(p["attributes"]["POSITION"]), floats(p["attributes"]["NORMAL"])
+        for i in range(0, len(pos), 3):
+            x, y, z = pos[i : i + 3]
+            if abs(x) < 0.08 and 0.95 < y < 1.3 and z < 0 and abs(nor[i + 1]) > 0.15:
+                tortas.append((round(x, 3), round(y, 3)))
+    assert not tortas
