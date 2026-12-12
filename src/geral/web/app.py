@@ -484,6 +484,7 @@ def create_app(
 
     def page(request: Request, name: str, status: int = 200, **context) -> HTMLResponse:
         context.setdefault("public_url", public_url)
+        context.setdefault("corpo_novo", settings.CORPO_NOVO)  # the 3D games' new body
         return templates.TemplateResponse(request, name, context, status_code=status)
 
     def message(request: Request, title: str, text: str, status: int = 200, **extra):

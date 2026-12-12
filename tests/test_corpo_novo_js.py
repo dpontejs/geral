@@ -1,0 +1,144 @@
+"""The new body (corpo-novo.js) hangs the real GLB on the capsule rig's joints, in node."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ESTATICO = ROOT / "src/geral/static"
+# the vendored addons import the bare "three" (the page's import map maps it): the same here
+GANCHO = (
+    "data:text/javascript,"
+    + "export async function resolve(s, c, n) {"
+    + f"return n(s === 'three' ? {json.dumps((ESTATICO / 'vendor/three/three.module.js').as_uri())}"
+    + " : s, c); }"
+)
+
+
+def rodar(corpo: str):
+    node = shutil.which("node")
+    assert node, "node is needed to run the page's module (GitHub's runners have it)"
+    script = f"""
+import {{ register }} from "node:module";
+import {{ readFileSync }} from "node:fs";
+register({json.dumps(GANCHO)});
+const THREE = await import({json.dumps((ESTATICO / "vendor/three/three.module.js").as_uri())});
+const {{ GLTFLoader }} = await import(
+  {json.dumps((ESTATICO / "vendor/three/addons/loaders/GLTFLoader.js").as_uri())});
+const {{ clone }} = await import(
+  {json.dumps((ESTATICO / "vendor/three/addons/utils/SkeletonUtils.js").as_uri())});
+const {{ montarJogador, descansar }} = await import(
+  {json.dumps((ESTATICO / "geral/boneco-3d.js").as_uri())});
+const {{ prepararModelo, vestirCorpo }} = await import(
+  {json.dumps((ESTATICO / "geral/corpo-novo.js").as_uri())});
+const glb = readFileSync({json.dumps(str(ESTATICO / "geral/modelos/boneco.glb"))});
+const gltf = await new GLTFLoader().parseAsync(
+  glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), "");
+const modelo = prepararModelo(gltf.scene, clone, null);
+const novo = (luvas = null) => montarJogador({{ camisa: 1, calcao: 2, meia: 3, luvas }});
+const ossos = (j) => {{
+  const m = {{}};
+  j.grupo.traverse((o) => {{ if (o.isBone) m[o.name] = o.matrixWorld.toArray(); }});
+  return m;
+}};
+const posar = (j) => {{
+  j.grupo.position.set(1, 0.2, -3);
+  j.grupo.rotation.y = 0.7;
+  j.partes.peito.rotation.y = 0.3;
+  j.partes.pernaE.rotation.x = -1.1;
+  j.partes.joelhoE.rotation.x = 0.9;
+  j.partes.bracoD.rotation.z = 2.4;
+  j.partes.cotoveloE.rotation.x = -1.2;
+}};
+{corpo}
+"""
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+    )
+    assert feito.returncode == 0, feito.stderr
+    return json.loads(feito.stdout)
+
+
+def test_trocar_no_meio_do_lance_da_o_mesmo_corpo():
+    # the model arrives mid-kick: the body must be the one it would have had from the start
+    saida = rodar("""
+const antes = novo();
+vestirCorpo(antes, modelo);
+posar(antes);
+antes.grupo.updateMatrixWorld(true);
+const depois = novo();
+posar(depois);
+vestirCorpo(depois, modelo);
+depois.grupo.updateMatrixWorld(true);
+console.log(JSON.stringify({ antes: ossos(antes), depois: ossos(depois) }));
+""")
+    assert set(saida["antes"]) == set(saida["depois"])
+    for nome, m in saida["antes"].items():
+        assert all(abs(a - b) < 1e-5 for a, b in zip(m, saida["depois"][nome], strict=True)), nome
+
+
+def test_ossos_seguem_as_juntas():
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const pos = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+const longe = () => {
+  j.grupo.updateMatrixWorld(true);
+  const d = {};
+  j.grupo.traverse((o) => {
+    if (o.isBone && j.partes[o.name]) d[o.name] = pos(o).distanceTo(pos(j.partes[o.name]));
+  });
+  return d;
+};
+const parado = longe();
+posar(j);
+console.log(JSON.stringify({ parado, posado: longe() }));
+""")
+    assert len(saida["parado"]) >= 13
+    for nome, d in saida["parado"].items():
+        # each bone rides its joint rigidly (the head's bone starts at the neck, 0.18 m under)
+        assert abs(saida["posado"][nome] - d) < 1e-4 and d < 0.2, nome
+
+
+def test_capsulas_somem_e_ficam_cabelo_e_luvas():
+    saida = rodar("""
+const camada0 = (j) => {
+  const n = [];
+  j.grupo.traverse((o) => {
+    if (!o.isMesh || !o.layers.isEnabled(0) || !o.visible) return;
+    if (o.isSkinnedMesh) n.push("glb");
+    else if (o === j.cabelo.calota) n.push("cabelo");
+    else n.push(o.material === j.mats.luvas ? "luva" : "capsula");
+  });
+  return n;
+};
+const linha = novo(); vestirCorpo(linha, modelo);
+const goleiro = novo(0xffffff); vestirCorpo(goleiro, modelo);
+console.log(JSON.stringify({ linha: camada0(linha), goleiro: camada0(goleiro) }));
+""")
+    assert "capsula" not in saida["linha"] and "glb" in saida["linha"]
+    assert "cabelo" in saida["linha"]
+    assert saida["goleiro"].count("luva") == 2 and "capsula" not in saida["goleiro"]
+
+
+def test_braco_erguido_liga_a_forma_do_ombro():
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+descansar(j);
+const forma = () => {
+  j.grupo.updateMatrixWorld(true);
+  let k = 0;
+  j.grupo.traverse((o) => {
+    const i = o.morphTargetDictionary?.ombroD;
+    if (i !== undefined) k = Math.max(k, o.morphTargetInfluences[i]);
+  });
+  return k;
+};
+const parado = forma();
+j.partes.bracoD.rotation.z = 2.6;
+console.log(JSON.stringify({ parado, erguido: forma() }));
+""")
+    assert saida["parado"] == 0
+    assert saida["erguido"] > 0.5

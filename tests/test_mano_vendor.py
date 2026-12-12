@@ -23,14 +23,23 @@ def test_vendor_bate_com_o_pacote_do_npm():
     # (registry shasum face29ee2de9bcc31a1b573a76f224e35e0b2894).
     linhas = (VENDOR / "SHA256SUMS").read_text().split("\n")
     somas = dict(reversed(linha.split()) for linha in linhas if linha.strip())
-    assert set(somas) == {"three.core.js", "three.module.js", "LICENSE"}
+    assert set(somas) == {
+        "three.core.js",
+        "three.module.js",
+        "LICENSE",
+        # the new body's loader (corpo-novo.js), from the package's examples/jsm/
+        "addons/loaders/GLTFLoader.js",
+        "addons/utils/SkeletonUtils.js",
+        "addons/utils/BufferGeometryUtils.js",
+    }
     for nome, soma in somas.items():
         assert hashlib.sha256((VENDOR / nome).read_bytes()).hexdigest() == soma, nome
 
 
 def test_cena_e_rascunho_importam_do_vendor_sem_cdn():
     modulos = [SCENE.read_text()] + [
-        (SCENE.parent / m).read_text() for m in ("campo-3d.js", "boneco-3d.js", "animacao-3d.js")
+        (SCENE.parent / m).read_text()
+        for m in ("campo-3d.js", "boneco-3d.js", "animacao-3d.js", "corpo-novo.js")
     ]
     for texto in modulos:
         assert re.search(r"from ['\"]\.\./vendor/three/three\.module\.js['\"]", texto)
