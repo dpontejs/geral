@@ -166,6 +166,12 @@ export function criarFesta(THREE, { cena, camera, jogador, descansar, calmo = fa
     p.corpo.rotation.x = -0.12 * k; // leaning back a touch, chest out
     const L = 0.62; // shoulder to hands
     ativa.taca.position.set(0, 0.6 - L * Math.cos(braco) + 0.02, -L * Math.sin(braco) - 0.02);
+    if (lifter.sobeOmbro) {
+      // the new body's hands rise with its shoulders (corpo-novo.js): the cup goes with them
+      lifter.grupo.updateMatrixWorld(true);
+      const sobe = lifter.sobeOmbro(new THREE.Vector3()).add(p.corpo.getWorldPosition(new THREE.Vector3()));
+      ativa.taca.position.add(p.corpo.worldToLocal(sobe));
+    }
     ativa.taca.rotation.set(-0.12 * k, 0, 0);
     lifter.grupo.position.y = lifter.quadril + 0.12 * pulo(ms + 300, 0, calmo);
     // The others: jumping, arms up, the keeper too.

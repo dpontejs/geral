@@ -6,7 +6,7 @@ import * as THREE from "../vendor/three/three.module.js";
 import { BRANCO, ESTAMPAS, FONTE_NUMERO, PRETO, QUADRIL, descansar, escudoCarregado, montarJogador } from "./boneco-3d.js";
 import { claro } from "./campo-3d.js";
 
-const ABRE = 0.7; // the arms at the model's rest (A-pose, rad), the same as boneco.py
+const ABRE = 1.2; // the arms at the model's rest (rad from vertical, near a T), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
 const OLHO = new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.35 });
 // The cartoon outline (inverted hull): each piece drawn again, its back faces pushed out along
@@ -103,13 +103,14 @@ function prepararModelo(cena, clonar, ao) {
   molde.grupo.updateMatrixWorld(true);
   const pares = {};
   const ajudantes = {};
+  const repouso = {};
   cena.traverse((o) => {
     if (!o.isBone) return;
     if (partes[o.name]) pares[o.name] = partes[o.name].matrixWorld.clone().invert().multiply(o.matrixWorld);
+    const r = /^(braco|cotovelo|umero1|umero2|torcao1|torcao2|mao)([ED])$/.exec(o.name);
+    if (r) repouso[o.name] = partes.peito.matrixWorld.clone().invert().multiply(o.matrixWorld);
     const m = /^ombro([ED])$/.exec(o.name);
     if (!m) return;
-    // the shoulder's helper bone turns half the arm's turn on the chest (half-rotation joint):
-    // the deltoid does not cave in when the arm goes up
     const B = partes[`braco${m[1]}`];
     const Pinv = partes.peito.matrixWorld.clone().invert();
     const lado = m[1] === "E" ? -1 : 1;
@@ -123,6 +124,14 @@ function prepararModelo(cena, clonar, ao) {
       pivo: ombro.applyMatrix4(Pinv),
     };
   });
+  for (const l in ajudantes) {
+    const restC = repouso[`cotovelo${l}`];
+    // the forearm's twist bones and the hand, on the forearm bone's frame (they all ride it at rest)
+    const torcao = TORCAO.map((n) => restC.clone().invert().multiply(repouso[`${n}${l}`]));
+    const restB = repouso[`braco${l}`];
+    const umero = UMERO.map((n) => restB.clone().invert().multiply(repouso[`${n}${l}`]));
+    Object.assign(ajudantes[l], { restB, restC, torcao, umero });
+  }
   molde.grupo.remove(cena);
   return { cena, clonar, pares, ajudantes, ao };
 }
@@ -162,25 +171,17 @@ function vestirCorpo(j, m, lado = MOLDE) {
   j.grupo.add(raiz);
   const pares = [];
   const ajudantes = [];
-  const formas = { E: [], D: [], barra: [], cimaE: [], cimaD: [], topoE: [], topoD: [] };
+  const torcoes = {};
+  const formas = { barra: [] };
   raiz.traverse((o) => {
-    if (o.isBone && (m.pares[o.name] || /^ombro[ED]$/.test(o.name))) {
+    if (o.isBone && (m.pares[o.name] || /^(ombro|umero1|umero2|torcao1|torcao2|mao)[ED]$/.test(o.name))) {
       o.matrixAutoUpdate = false;
       o.matrixWorldAutoUpdate = false;
       if (m.pares[o.name]) pares.push([o, partes[o.name], m.pares[o.name]]);
-      else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`], formas: formas[o.name.at(-1)], cima: formas[`cima${o.name.at(-1)}`], topo: formas[`topo${o.name.at(-1)}`] });
+      else if (!o.name.startsWith("ombro")) torcoes[o.name] = o;
+      else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`] });
     }
-    if (o.morphTargetDictionary) {
-      for (const l of ["E", "D"]) {
-        const i = o.morphTargetDictionary[`ombro${l}`];
-        if (i !== undefined) formas[l].push([o, i]);
-        for (const f of ["cima", "topo"]) {
-          const c = o.morphTargetDictionary[`${f}${l}`];
-          if (c !== undefined) formas[`${f}${l}`].push([o, c]);
-        }
-      }
-      if (o.morphTargetDictionary.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
-    }
+    if (o.morphTargetDictionary?.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
     if (o.isMesh) {
       o.frustumCulled = false;
       o.castShadow = true;
@@ -192,10 +193,10 @@ function vestirCorpo(j, m, lado = MOLDE) {
         : n === "sobrancelha" ? mats.cabelo
         : n === "olho" ? OLHO
         : n === "sola" ? SOLA
-        : n === "luva" ? (mats.luvas ?? mats.pele)
+        : n === "luva" || n === "mao" ? (mats.luvas ?? mats.pele)
         : (mats[n] ?? mats.pele);
-      // the keeper: gloves and long sleeves (no cuff halfway up the arm); the others, bare hands
-      if ((n === "mao" || n === "punho") && mats.luvas) o.visible = false;
+      // the keeper's glove is the hand itself in the gloves' colour, 20% bigger (cinturaEscapular),
+      // with the velcro cuff; the others, bare hands
       if (n === "luva" && !mats.luvas) o.visible = false;
     }
   });
@@ -220,8 +221,18 @@ function vestirCorpo(j, m, lado = MOLDE) {
     if (mapa) (mats.camisa.map = mapa), mats.camisa.color.set(0xffffff), (mats.camisa.needsUpdate = true);
   }
   const P = partes.peito;
-  const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _cl = new THREE.Matrix4(), _ida = new THREE.Matrix4(), _volta = new THREE.Matrix4();
-  const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _id = new THREE.Quaternion(), _baixo = new THREE.Vector3();
+  const osso = Object.fromEntries(pares.map(([o]) => [o.name, o]));
+  for (const a of ajudantes) {
+    const l = a.lado < 0 ? "E" : "D";
+    a.braco = osso[`braco${l}`];
+    a.cotovelo = osso[`cotovelo${l}`];
+    a.torcoes = TORCAO.map((n) => torcoes[`${n}${l}`]);
+    a.umeros = UMERO.map((n) => torcoes[`${n}${l}`]);
+    a.mao = mats.luvas ? LUVA : 1;
+    a.sobe = new THREE.Vector3(); // how far the girdle lifted the shoulder, in the world
+  }
+  // the hands rise with the shoulders: what holds them (the cup) goes up by their mean, in the world
+  j.sobeOmbro = (v) => v.addVectors(ajudantes[0].sobe, ajudantes[1].sobe).multiplyScalar(0.5);
   // the shirt's hem trails the body (secondary motion): a follower of the hips' speed
   // shortcut: driven by the frame clock, so the hem alone may differ a hair between browsers; fine while it is cosmetic
   const vento = { onde: null, quando: 0, k: 0 };
@@ -242,36 +253,105 @@ function vestirCorpo(j, m, lado = MOLDE) {
       }
       if (dt > 0.004 || !vento.onde) (vento.onde = _quadril.clone()), (vento.quando = agora);
     }
-    for (const [osso, junta, off] of pares) osso.matrixWorld.multiplyMatrices(junta.matrixWorld, off);
-    for (const a of ajudantes) {
-      _m.copy(P.matrixWorld).invert().multiply(a.B.matrixWorld);
-      _qa.setFromRotationMatrix(_m); // the arm on the chest, as it is
-      // how far the arm went up: 0 hanging, pi/2 level, pi overhead
-      const sobe = Math.acos(THREE.MathUtils.clamp(-_baixo.set(0, -1, 0).applyQuaternion(_qa).y, -1, 1));
-      // half the arm's swing since rest (where it points, not its twist): from direction to
-      // direction it is one turn, never the double cover that flipped at -pi (the cup's pump)
-      _q.setFromUnitVectors(a.dir0, _baixo);
-      _q.copy(_id.identity().slerp(_q, 0.5));
-      _t.makeTranslation(a.pivo.x, a.pivo.y, a.pivo.z).multiply(_m.makeRotationFromQuaternion(_q)).multiply(_volta.makeTranslation(-a.pivo.x, -a.pivo.y, -a.pivo.z));
-      // past level, the shoulder rises with the arm (the collarbone, around the breastbone)
-      const encolhe = a.lado * 0.4 * Math.max(0, sobe - Math.PI / 2);
-      _cl.makeTranslation(a.esterno.x, a.esterno.y, a.esterno.z).multiply(_ida.makeRotationZ(encolhe)).multiply(_volta.makeTranslation(-a.esterno.x, -a.esterno.y, -a.esterno.z));
-      a.osso.matrixWorld.multiplyMatrices(P.matrixWorld, _cl).multiply(_t).multiply(a.off);
-      // the corrective shape comes in from 60° to 150° of arm
-      const k = THREE.MathUtils.smoothstep(sobe, 1.05, 2.6);
-      // the raised arm's correction (boneco.py, delta mush): from level to overhead; it was baked
-      // without the deltoid's push, so that one gives way as it comes in
-      const kc = THREE.MathUtils.smoothstep(sobe, 1.6, 2.75);
-      for (const [malha, i] of a.formas) malha.morphTargetInfluences[i] = k * (1 - kc);
-      // two baked targets (boneco.py): "cima" for an arm up and out, "topo" for one straight up and
-      // a little in (the cup's lift); mixed by how far out the arm points (+: away from his body)
-      const fora = _baixo.x * a.lado;
-      const kt = THREE.MathUtils.smoothstep(-fora, -0.22, 0.1);
-      for (const [malha, i] of a.cima) malha.morphTargetInfluences[i] = kc * (1 - kt);
-      for (const [malha, i] of a.topo) malha.morphTargetInfluences[i] = kc * kt;
-    }
+    for (const [o, junta, off] of pares) o.matrixWorld.multiplyMatrices(junta.matrixWorld, off);
+    for (const a of ajudantes) cinturaEscapular(a, P);
   };
   j.grupo.updateMatrixWorld(true);
+}
+
+// Scapulohumeral rhythm (an auto clavicle): past ~30° of arm, a third of the elevation is the
+// shoulder girdle's (collarbone and blade turning up on the breastbone), the rest the shoulder's.
+// The animations move one shoulder joint; here the girdle lifts that joint, the skin over the
+// shoulder rides the girdle (the helper bone) and the arm, bent as animated, rides the risen
+// shoulder: the hand goes up with it (j.sobeOmbro tells how far, for the cup in festa-3d.js).
+const INICIO = 0.52; // the first 30° are the arm's alone
+const RITMO = 1 / 3; // 2:1, arm to girdle (Inman, 1944)
+// of the girdle's turn, the collarbone lifts the shoulder this much (all of it was a shrug to the ears)
+const ELEVA = 0.7;
+// the helper follows this much of the arm's sideways raise on the girdle: it turns on the shoulder,
+// so its inner end dips as the arm rises and creased the chest in a V (half, before, 2026-12-12)
+const SEGUE = 0.15;
+const TORCAO = ["torcao1", "torcao2", "mao"]; // the forearm's twist bones and the hand (boneco.py)
+const UMERO = ["umero1", "umero2"]; // the upper arm's twist bones (boneco.py)
+const _B = new THREE.Matrix4();
+const LUVA = 1.2; // the keeper's hand in a glove: the same hand, bigger
+const _Pi = new THREE.Matrix4(), _A = new THREE.Matrix4(), _G = new THREE.Matrix4(), _Gw = new THREE.Matrix4();
+const _R = new THREE.Matrix4(), _f0 = new THREE.Matrix4(), _t = new THREE.Matrix4(), _T = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qg = new THREE.Quaternion(), _id = new THREE.Quaternion();
+const _d = new THREE.Vector3(), _S = new THREE.Vector3(), _E = new THREE.Vector3();
+const _S2 = new THREE.Vector3(), _E2 = new THREE.Vector3();
+const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _y = new THREE.Vector3();
+const _Z = new THREE.Vector3(0, 0, 1);
+
+/**
+ * The turn about `eixo` taking matrix `de` to matrix `para` (same direction, a twist). Raising the
+ * arm twists it one way (-lado), up to ~170° in the cup's pump: the cut between -180° and 180° goes
+ * to the other side, 90° the other way, where the arm does not go.
+ */
+function torcao(para, de, eixo, lado) {
+  _qa.setFromRotationMatrix(para).multiply(_qg.setFromRotationMatrix(de).invert());
+  if (_qa.w < 0) _qa.set(-_qa.x, -_qa.y, -_qa.z, -_qa.w);
+  let tau = 2 * Math.atan2(_qa.x * eixo.x + _qa.y * eixo.y + _qa.z * eixo.z, _qa.w);
+  if (tau * -lado < -Math.PI / 2) tau += lado * -2 * Math.PI;
+  return tau;
+}
+
+function cinturaEscapular(a, P) {
+  _Pi.copy(P.matrixWorld).invert();
+  _qa.setFromRotationMatrix(_A.multiplyMatrices(_Pi, a.B.matrixWorld)); // the arm on the chest
+  _d.set(0, -1, 0).applyQuaternion(_qa);
+  const sobe = Math.acos(THREE.MathUtils.clamp(-_d.y, -1, 1)); // 0 hanging, pi/2 level, pi overhead
+  const g = RITMO * Math.max(0, sobe - INICIO);
+  const e = a.esterno;
+  _G.makeTranslation(e.x, e.y, e.z).multiply(_t.makeRotationZ(a.lado * g * ELEVA)).multiply(_A.makeTranslation(-e.x, -e.y, -e.z));
+  // the helper: the girdle, then a little of the arm's swing on it since rest (direction to
+  // direction: one turn, never the double cover that flipped at -pi in the cup's pump)
+  _d.applyQuaternion(_qg.setFromAxisAngle(_Z, -a.lado * g * ELEVA));
+  _q.setFromUnitVectors(a.dir0, _d);
+  // the turn about the front-back axis (raising the arm sideways) dips the helper's inner end:
+  // that part it follows a little; the rest (the arm forward, back) half, as the deltoid needs
+  _qg.set(0, 0, _q.z, _q.w).normalize(); // swing-twist: the twist about z
+  _q.multiply(_qa.copy(_qg).invert());
+  _q.copy(_id.identity().slerp(_q, 0.5)).multiply(_qa.identity().slerp(_qg, SEGUE));
+  const p = a.pivo;
+  _A.makeTranslation(p.x, p.y, p.z).multiply(_t.makeRotationFromQuaternion(_q)).multiply(_R.makeTranslation(-p.x, -p.y, -p.z));
+  a.osso.matrixWorld.multiplyMatrices(P.matrixWorld, _G).multiply(_A).multiply(a.off);
+  // the model's arm as the joints put it: shoulder, elbow
+  _S.setFromMatrixPosition(a.braco.matrixWorld);
+  _E.setFromMatrixPosition(a.cotovelo.matrixWorld);
+  // the whole arm rides the risen shoulder, bent as the animation bent it: holding the hand where it
+  // was (two-bone IK) folded the straight arm 70° over the head (dev 2026-12-13); a straight arm
+  // reaches higher with the shoulder up, and the cup follows the hands (festa-3d.js)
+  _S2.copy(_S).applyMatrix4(_Gw.multiplyMatrices(P.matrixWorld, _G).multiply(_Pi));
+  a.sobe.subVectors(_S2, _S);
+  _E2.copy(_E).add(a.sobe);
+  // the upper arm on the girdle, as a direction
+  _u.subVectors(_E2, _S2).transformDirection(_Pi).applyQuaternion(_qg.setFromAxisAngle(_Z, -a.lado * g * ELEVA));
+  // The arm's twist grows along it: none at the shoulder, all of it at the elbow. The animations
+  // raise the arm forward and over (a turn about x), which from the model's arms-out rest is the
+  // same direction twisted ~140° about the arm: at the shoulder, the skin's linear blend of that
+  // twist with the untwisted body pinched the sleeve (candy wrapper); at the elbow the twist must
+  // be all there, or the elbow's tip faces away from its bend and the arm seems bent backwards.
+  _B.copy(a.braco.matrixWorld); // the upper arm and forearm as the animation turned them
+  _T.copy(a.cotovelo.matrixWorld);
+  _q.setFromUnitVectors(a.dir0, _u);
+  _A.makeTranslation(p.x, p.y, p.z).multiply(_t.makeRotationFromQuaternion(_q)).multiply(_R.makeTranslation(-p.x, -p.y, -p.z));
+  a.braco.matrixWorld.multiplyMatrices(P.matrixWorld, _G).multiply(_A).multiply(a.restB); // untwisted
+  _B.premultiply(_f0.makeTranslation(a.sobe.x, a.sobe.y, a.sobe.z)); // the animation's, on the risen shoulder
+  _y.subVectors(_E2, _S2).normalize();
+  const tau = torcao(_B, a.braco.matrixWorld, _y, a.lado);
+  for (let i = 0; i < 2; i++) {
+    // each turns about the bone's axis, as the forearm below (the animation's) does: about the
+    // mesh's own centre the turns met the elbow 2-3 cm apart, and the arm kinked there
+    const m = a.umeros[i].matrixWorld.multiplyMatrices(a.braco.matrixWorld, a.umero[i]);
+    _v.setFromMatrixPosition(m).sub(_S2);
+    _v.copy(_S2).addScaledVector(_y, _v.dot(_y));
+    _f0.makeTranslation(_v.x, _v.y, _v.z).multiply(_t.makeRotationAxis(_y, (tau * (i + 1)) / 3)).multiply(_R.makeTranslation(-_v.x, -_v.y, -_v.z));
+    m.premultiply(_f0);
+  }
+  a.cotovelo.matrixWorld.copy(_T).premultiply(_f0.makeTranslation(a.sobe.x, a.sobe.y, a.sobe.z)); // forearm and hand as animated
+  for (let i = 0; i < 3; i++) a.torcoes[i].matrixWorld.multiplyMatrices(a.cotovelo.matrixWorld, a.torcao[i]);
+  if (a.mao !== 1) a.torcoes[2].matrixWorld.scale(_v.setScalar(a.mao)); // the glove, about the wrist
 }
 
 // ---------------------------------------------------------------------------------------
@@ -335,9 +415,11 @@ function pintarMolde(tela, kit, numero, ao) {
     g.drawImage(ao, 0, 0, MOLDE, MOLDE);
     g.restore();
   }
-  // collar and cuffs last (the shade is black off the pieces): a trim in the sleeve's colour, or dark
+  // collar and cuffs last (the shade is black off the pieces): a trim in the sleeve's colour, or dark;
+  // the cuff is painted at the sleeve's end (its last 2.5 cm: atlas y 944-990, boneco.py)
   g.fillStyle = estampada ? PRETO : kit.lado;
   g.fillRect(0, 990, 1024, 34);
+  g.fillRect(0, 944, 1024, 46);
 }
 
 function pintarNumero(g, kit, numero) {
