@@ -123,8 +123,9 @@ for sl in (-1, 1):
 # coincidentes): com elas o cálculo dos pesos por calor não converge e a malha fica sem peso
 bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
 bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-4)
-# a boca do antebraço: o corte da malha-base é em dente de serra, e com a mão virada a borda rasgada
-# aparecia em volta da palma. Corta reto um pouco antes e fecha: fica um aro limpo, a dobra do punho
+# a boca do antebraço: o corte da malha-base é em dente de serra. Corta reto antes do punho e deixa
+# aberto: a mão é costurada ali (abaixo), com o pulso entre os dois anéis
+BOCA = 0.49  # do ombro, ao longo do braço
 for sl in (-1, 1):
     faces = [f for f in bm.faces if f.calc_center_median().x * sl > 0.3]
     geo = (
@@ -134,30 +135,47 @@ for sl in (-1, 1):
     )
     d = braco_dir(sl)
     bmesh.ops.bisect_plane(
-        bm, geom=geo, plane_co=OMBRO[sl] + d * 0.525, plane_no=d, clear_outer=True
+        bm, geom=geo, plane_co=OMBRO[sl] + d * BOCA, plane_no=d, clear_outer=True
     )
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-boca = [
-    e
-    for e in bm.edges
-    if e.is_boundary
-    and min(((e.verts[0].co + e.verts[1].co) / 2 - PUNHO[sl]).length for sl in (-1, 1)) < 0.08
-]
-bmesh.ops.holes_fill(bm, edges=boca, sides=0)
-# o pulso afina nos últimos 7 cm (a 65% no corte): a mão emenda sem o degrau de um punho de luva
-for sl in (-1, 1):
-    d = braco_dir(sl)
-    aro = [v for e in boca for v in e.verts if (v.co - PUNHO[sl]).length < 0.08]
-    centro = sum((v.co for v in aro), Vector()) / len(aro)
-    for v in bm.verts:
-        t = (v.co - OMBRO[sl]).dot(d)
-        r = (v.co - centro) - d * (v.co - centro).dot(d)
-        if v.co.x * sl < 0.3 or not 0.455 < t <= 0.526 or r.length > 0.09:
-            continue
-        k = (t - 0.455) / 0.07
-        v.co -= r * 0.35 * k * k * (3 - 2 * k)
 bm.to_mesh(corpo.data)
 bm.free()
+
+
+# O braço da malha-base não está no eixo dos ossos: de 12 cm do ombro ao cotovelo ele sobe ~15°
+# acima do eixo e o antebraço passa 5-6 cm acima dele, paralelo. Erguido, a pele vinha torta (o
+# braço para dentro, o antebraço para fora: o cotovelo apontando para a cabeça, dev 13/12). Cada
+# anel desliza, sem mudar de forma, até o centro (o da caixa: a média puxa para onde há mais
+# vértices) cair no eixo; até 12 cm do ombro nada muda (a cava e a axila ficam).
+def centro_do_anel(sl, t, folga=0.006):
+    d = braco_dir(sl)
+    anel = [
+        r - d * r.dot(d)
+        for r in (v.co - OMBRO[sl] for v in corpo.data.vertices if v.co.x * sl > 0.25)
+        if abs(r.dot(d) - t) < folga and (r - d * r.dot(d)).length < 0.13
+    ]
+    return Vector([(max(r[i] for r in anel) + min(r[i] for r in anel)) / 2 for i in range(3)])
+
+
+for sl in (-1, 1):
+    d = braco_dir(sl)
+    ts = [0.12 + 0.03 * k for k in range(13)]  # até a boca (0.48)
+    cs = [centro_do_anel(sl, t) for t in ts]
+    cs = [cs[0], *((a + b + c) / 3 for a, b, c in zip(cs, cs[1:], cs[2:], strict=False)), cs[-1]]
+    cs = [c - cs[0] for c in cs]  # a 12 cm, nenhum deslize
+
+    def desvio(t, ts=ts, cs=cs):
+        if t <= ts[0]:
+            return Vector()
+        for t0, t1, c0, c1 in zip(ts, ts[1:], cs, cs[1:], strict=False):
+            if t <= t1:
+                return c0.lerp(c1, (t - t0) / (t1 - t0))
+        return cs[-1]
+
+    for v in corpo.data.vertices:
+        r = v.co - OMBRO[sl]
+        if v.co.x * sl > 0.25 and (r - d * r.dot(d)).length < 0.13:
+            v.co -= desvio(r.dot(d))
 
 botas = []  # (o pé agora é da própria malha da perna)
 
@@ -333,39 +351,142 @@ for sl in (-1, 1):
         aneis_=8,
     )  # um ponto, de desenho
 
-# ---- as mãos: a mão estilizada da Human Base Meshes (encaixar_mao.py), uma em cada punho, no
-# centro de verdade da boca do antebraço (a malha passa 2-3 cm acima do eixo), entrando 2,5 cm nele
+# ---- as mãos: a mão estilizada da Human Base Meshes (encaixar_mao.py), costurada na boca do
+# antebraço numa pele só. Peça separada enfiada no antebraço, a emenda aparecia: duas superfícies
+# se cruzando, cada uma com a sua luz (dev 13/12). Agora o domo do pulso da mão sai e os dois anéis
+# se ligam por anéis suavizados (bridge edge loops), que afinam do antebraço à mão
 MAO_BASE = Path(__file__).with_name("mao-base.obj")
+MAO_EM = 0.51  # o pulso da mão, do ombro ao longo do braço (o antebraço acaba em BOCA)
 
 
-def boca_do_antebraco(sl):
-    d, t0, soma, n = braco_dir(sl), (PUNHO[sl] - OMBRO[sl]).length, Vector(), 0
-    for v in corpo.data.vertices:
-        r = v.co - OMBRO[sl]
-        t = r.dot(d)
-        if abs(t - t0) < 0.012 and (r - d * t).length < 0.09:
-            soma, n = soma + (r - d * t), n + 1
-    return PUNHO[sl] + soma / n
+def centro_da_boca(sl):
+    """O desvio do centro da boca do antebraço (o anel do corte) para o eixo do braço: a malha
+    passa 2-3 cm acima dele (um filtro de raio cortava parte do anel: o centro saía 3,5 cm fora)."""
+    d = braco_dir(sl)
+    anel = [
+        v.co - OMBRO[sl]
+        for v in corpo.data.vertices
+        if v.co.x * sl > 0.3 and abs((v.co - OMBRO[sl]).dot(d) - BOCA) < 0.003
+    ]
+    c = sum(anel, Vector()) / len(anel)
+    return c - d * c.dot(d)
+
+
+def borda(bm, sl, t0):
+    """As arestas de borda do braço `sl` no anel a t0 do ombro."""
+    d = braco_dir(sl)
+    return [
+        e
+        for e in bm.edges
+        if e.is_boundary
+        and e.verts[0].co.x * sl > 0.3
+        and abs(((e.verts[0].co + e.verts[1].co) / 2 - OMBRO[sl]).dot(d) - t0) < 0.02
+    ]
+
+
+def contorno(pontos, centro, d):
+    """O raio do anel `pontos` em volta de `centro` por ângulo (perpendicular a d), interpolado."""
+    a = d.orthogonal().normalized()
+    b = d.cross(a)
+    amostras = sorted(
+        (
+            math.atan2((p - centro).dot(b), (p - centro).dot(a)),
+            (p - centro - d * (p - centro).dot(d)).length,
+        )
+        for p in pontos
+    )
+    amostras = (
+        [(f - 2 * math.pi, r) for f, r in amostras[-1:]]
+        + amostras
+        + [(f + 2 * math.pi, r) for f, r in amostras[:1]]
+    )
+
+    def raio(p):
+        f = math.atan2((p - centro).dot(b), (p - centro).dot(a))
+        for (f0, r0), (f1, r1) in zip(amostras, amostras[1:], strict=False):
+            if f0 <= f <= f1:
+                return r0 + (r1 - r0) * (f - f0) / max(f1 - f0, 1e-9)
+        return amostras[0][1]
+
+    return raio
+
+
+def afinar_antebraco(sl, m):
+    """O antebraço (redondo, 10 cm na boca) afina do cotovelo à boca, ângulo a ângulo, até o
+    contorno da boca da mão (6,8 x 5,8): largo até a boca, a ponte virava para dentro de uma vez
+    e o pulso ficava um degrau; afinando só nos últimos 10 cm, sobrava um calombo (dev 13/12)."""
+    d = braco_dir(sl)
+    centro = OMBRO[sl] + d * BOCA + centro_da_boca(sl)
+    bm = bmesh.new()
+    bm.from_mesh(m)
+    mao = contorno([v.co for v in bm.verts if v.is_boundary], centro, d)
+    bm.free()
+    perto = [
+        v
+        for v in corpo.data.vertices
+        if v.co.x * sl > 0.3
+        and BOCA - 0.175 < (v.co - OMBRO[sl]).dot(d)
+        and (v.co - centro - d * (v.co - centro).dot(d)).length < 0.12
+    ]
+    boca = contorno([v.co for v in perto if (v.co - OMBRO[sl]).dot(d) > BOCA - 0.003], centro, d)
+    for v in perto:
+        t = (v.co - OMBRO[sl]).dot(d)
+        k = min(1.0, max(0.0, (t - (BOCA - 0.17)) / 0.17))
+        k = k * k * (3 - 2 * k)
+        eixo = centro + d * (v.co - centro).dot(d)
+        r = v.co - eixo
+        v.co = eixo + r * (1 + k * (mao(v.co) / boca(v.co) - 1))
 
 
 for sl in (-1, 1):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.wm.obj_import(filepath=str(MAO_BASE), forward_axis="Y", up_axis="Z")
     o = bpy.context.selected_objects[0]
-    o.name = "mao"
     m = o.data
     while m.uv_layers:
         m.uv_layers.remove(m.uv_layers[0])
-    m.uv_layers.new(name="UVMap")
+    # 10% maior: com a base da malha ficava pequena para o antebraço cartum; com 30%, gigante
+    m.transform(Matrix.Scale(1.1, 4))
     if sl < 0:  # a mão da base é a esquerda do jogador (+x): a outra é o espelho
         m.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
         m.flip_normals()
     d = braco_dir(sl)
     R = Vector((0, 0, -1)).rotation_difference(d).to_matrix().to_4x4()  # do braço caído ao repouso
-    m.transform(Matrix.Translation(boca_do_antebraco(sl) - d * 0.025) @ R)
+    origem = OMBRO[sl] + d * MAO_EM + centro_da_boca(sl)
+    m.transform(Matrix.Translation(origem) @ R)
+    bm = bmesh.new()
+    bm.from_mesh(m)
+    bmesh.ops.bisect_plane(  # o domo do pulso sai: fica a boca da mão, já com a seção cheia
+        bm,
+        geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+        plane_co=origem + d * 0.005,
+        plane_no=d,
+        clear_inner=True,
+    )
+    bm.to_mesh(m)
+    bm.free()
     for f in m.polygons:
         f.use_smooth = True
-    aneis.append((o, "mao"))
+    afinar_antebraco(sl, m)
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    corpo.select_set(True)
+    bpy.context.view_layer.objects.active = corpo
+    bpy.ops.object.join()
+    # o pulso: 3 anéis da boca do antebraço à da mão, curvados pela superfície dos dois lados
+    with bpy.context.temp_override(object=corpo, active_object=corpo):
+        bpy.ops.object.mode_set(mode="EDIT")
+        bm = bmesh.from_edit_mesh(corpo.data)
+        for g in (bm.verts, bm.edges, bm.faces):
+            for x in g:
+                x.select = False
+        for e in borda(bm, sl, BOCA) + borda(bm, sl, MAO_EM + 0.005):
+            e.select = True
+        bmesh.update_edit_mesh(corpo.data)
+        bpy.ops.mesh.bridge_edge_loops(
+            number_cuts=3, interpolation="SURFACE", smoothness=0.5, profile_shape_factor=0
+        )
+        bpy.ops.object.mode_set(mode="OBJECT")
 
 # (a barra na cintura virou boia: barra de camisa é plana, fica só o corte do material)
 
@@ -430,7 +551,7 @@ def zona(c):
     if br:
         _, t = br
         return (
-            "camisa" if t < 0.17 else ("mao" if t > 0.52 else "antebraco")
+            "camisa" if t < 0.17 else ("mao" if t > 0.5 else "antebraco")
         )  # manga no molde; antebraço: manga longa no goleiro
     if c.z > gola_z(c.x, c.y) - 0.012:  # o pescoço e o decote: pele acima da borda da gola
         return "pele"
@@ -621,41 +742,65 @@ with bpy.context.temp_override(object=corpo, active_object=corpo, selected_objec
 TORCAO = ("cotovelo", "torcao1", "torcao2", "mao")
 
 
-def centro_do_antebraco(sl, t0):
+def centro(sl, origem, t0, pecas, raio):
+    """O centro de verdade da seção do braço a t0 de `origem` (a malha passa fora do eixo)."""
     eixo, soma, n = braco_dir(sl), Vector(), 0
     for f in corpo.data.polygons:
-        if NOMES[f.material_index] not in ("antebraco", "mao"):
+        if NOMES[f.material_index] not in pecas or f.center.x * sl < 0.2:
             continue
         for vi in f.vertices:
-            d = corpo.data.vertices[vi].co - COTOVELO[sl]
+            d = corpo.data.vertices[vi].co - origem
             t = d.dot(eixo)
-            if abs(t - t0) < 0.02 and (d - eixo * t).length < 0.09:
+            if abs(t - t0) < 0.02 and (d - eixo * t).length < raio:
                 soma, n = soma + d - eixo * t, n + 1
-    return COTOVELO[sl] + eixo * t0 + soma / n
+    return origem + eixo * t0 + soma / n
 
+
+def repartir(sl, s, nomes, origem, comprimento):
+    """O peso do primeiro osso se reparte, ao longo do braço, entre as 4 estações de `nomes`."""
+    grupos_ = {g.name: g for g in corpo.vertex_groups}
+    estacoes = [grupos_.get(f"{n}{s}") or corpo.vertex_groups.new(name=f"{n}{s}") for n in nomes]
+    eixo = braco_dir(sl)
+    for v in corpo.data.vertices:
+        try:
+            w = estacoes[0].weight(v.index)
+        except RuntimeError:
+            continue
+        f = min(3.0, max(0.0, (v.co - origem).dot(eixo) / comprimento * 3))
+        i = min(2, int(f))
+        estacoes[0].remove([v.index])
+        estacoes[i].add([v.index], w * (i + 1 - f), "ADD")
+        estacoes[i + 1].add([v.index], w * (f - i), "ADD")
+
+
+# Torção também no braço (upperarm twist): ela cresce de nenhuma no ombro (na emenda com o tronco
+# afinava a manga) a toda no cotovelo, onde a ponta do cotovelo tem de ficar do lado em que ele
+# dobra (com a torção toda no antebraço, o braço parecia dobrar para trás, dev 13/12)
+UMERO = ("braco", "umero1", "umero2", "cotovelo")
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode="EDIT")
+for sl, s in ((-1, "E"), (1, "D")):
+    comprimento = (COTOVELO[sl] - OMBRO[sl]).length
+    for i, nome in enumerate(UMERO[1:3], 1):
+        c = centro(sl, OMBRO[sl], comprimento * i / 3, ("camisa", "antebraco"), 0.1)
+        osso(f"{nome}{s}", c, c + braco_dir(sl) * 0.06, f"{UMERO[i - 1]}{s}")
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.objects.active = corpo
+for sl, s in ((-1, "E"), (1, "D")):
+    repartir(sl, s, UMERO, OMBRO[sl], (COTOVELO[sl] - OMBRO[sl]).length)
+gr = {g.name: g for g in corpo.vertex_groups}
 
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.mode_set(mode="EDIT")
 for sl, s in ((-1, "E"), (1, "D")):
     comprimento = (PUNHO[sl] - COTOVELO[sl]).length
     for i, nome in enumerate(TORCAO[1:], 1):
-        c = centro_do_antebraco(sl, comprimento * i / 3)
+        c = centro(sl, COTOVELO[sl], comprimento * i / 3, ("antebraco", "mao"), 0.09)
         osso(f"{nome}{s}", c, c + braco_dir(sl) * 0.06, f"{TORCAO[i - 1]}{s}")
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.objects.active = corpo
 for sl, s in ((-1, "E"), (1, "D")):
-    estacoes = [gr[f"cotovelo{s}"]] + [corpo.vertex_groups.new(name=f"{n}{s}") for n in TORCAO[1:]]
-    eixo, comprimento = braco_dir(sl), (PUNHO[sl] - COTOVELO[sl]).length
-    for v in corpo.data.vertices:
-        try:
-            w = estacoes[0].weight(v.index)
-        except RuntimeError:
-            continue
-        f = min(3.0, max(0.0, (v.co - COTOVELO[sl]).dot(eixo) / comprimento * 3))
-        i = min(2, int(f))
-        estacoes[0].remove([v.index])
-        estacoes[i].add([v.index], w * (i + 1 - f), "ADD")
-        estacoes[i + 1].add([v.index], w * (f - i), "ADD")
+    repartir(sl, s, TORCAO, COTOVELO[sl], (PUNHO[sl] - COTOVELO[sl]).length)
 # peças rígidas presas inteiras a um osso: chuteira no tornozelo, gola no peito (o punho não: ele
 # leva os pesos da pele por baixo, e se deforma junto com a ponta da manga)
 grupos = {g.name: g for g in corpo.vertex_groups}
