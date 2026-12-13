@@ -369,23 +369,16 @@ for sl in (-1, 1):
 
 # (a barra na cintura virou boia: barra de camisa é plana, fica só o corte do material)
 
-# ---- acabamento: travas sob a sola e as luvas do goleiro (o código esconde as luvas no jogador
-# de linha e as mãos no goleiro) ----
+# ---- acabamento: travas sob a sola e o punho de velcro da luva (o código o esconde no jogador de
+# linha) ----
 for sl in (-1, 1):
     for y in (0.03, -0.02, -0.075, -0.13):  # do calcanhar ao bico, dois a dois
         for dx in (-0.022, 0.022):
             elipsoide("sola", (sl * 0.1 + dx, y, 0.006), (0.009, 0.009, 0.009), seg=6, aneis_=4)
+    # a luva do goleiro é a própria mão (corpo-novo.js: o material das luvas e o osso 20% maior);
+    # aqui só o punho de velcro, abraçando o pulso onde ele afina
     d = braco_dir(sl)
-    c = MAO[sl] + d * 0.015
-    elipsoide("luva", c, (0.06, 0.042, 0.085), seg=10, aneis_=6)  # a mão aberta, larga e chata
-    elipsoide("luva", c + d * -0.07, (0.055, 0.055, 0.03), seg=10, aneis_=3)  # o punho de velcro
-    elipsoide(
-        "luva",
-        c + Vector((-sl * 0.045, -0.04, 0.0)) - d * 0.01,
-        (0.024, 0.024, 0.045),
-        seg=6,
-        aneis_=5,
-    )  # polegar
+    anel("luva", PUNHO[sl] - d * 0.015, d, 0.009, folga=0.002, nseg=16, nmin=4, alcance=0.09)
 
 # ---- materiais por zona (os nomes são os de j.mats no boneco-3d.js) ----
 NOMES = [

@@ -191,10 +191,10 @@ function vestirCorpo(j, m, lado = MOLDE) {
         : n === "sobrancelha" ? mats.cabelo
         : n === "olho" ? OLHO
         : n === "sola" ? SOLA
-        : n === "luva" ? (mats.luvas ?? mats.pele)
+        : n === "luva" || n === "mao" ? (mats.luvas ?? mats.pele)
         : (mats[n] ?? mats.pele);
-      // the keeper: gloves and long sleeves (no cuff halfway up the arm); the others, bare hands
-      if ((n === "mao" || n === "punho") && mats.luvas) o.visible = false;
+      // the keeper's glove is the hand itself in the gloves' colour, 20% bigger (cinturaEscapular),
+      // with the velcro cuff; the others, bare hands
       if (n === "luva" && !mats.luvas) o.visible = false;
     }
   });
@@ -225,6 +225,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
     a.braco = osso[`braco${l}`];
     a.cotovelo = osso[`cotovelo${l}`];
     a.torcoes = TORCAO.map((n) => torcoes[`${n}${l}`]);
+    a.mao = mats.luvas ? LUVA : 1;
   }
   // the shirt's hem trails the body (secondary motion): a follower of the hips' speed
   // shortcut: driven by the frame clock, so the hem alone may differ a hair between browsers; fine while it is cosmetic
@@ -266,6 +267,7 @@ const ELEVA = 0.7;
 const SEGUE = 0.15;
 const MAO = 0.31; // the hand on the model's forearm bone, along its y (boneco.py: MAO - COTOVELO)
 const TORCAO = ["torcao1", "torcao2", "mao"]; // the forearm's twist bones and the hand (boneco.py)
+const LUVA = 1.2; // the keeper's hand in a glove: the same hand, bigger
 const _Pi = new THREE.Matrix4(), _A = new THREE.Matrix4(), _G = new THREE.Matrix4(), _Gw = new THREE.Matrix4();
 const _R = new THREE.Matrix4(), _f0 = new THREE.Matrix4(), _t = new THREE.Matrix4(), _T = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qg = new THREE.Quaternion(), _id = new THREE.Quaternion();
@@ -348,6 +350,7 @@ function cinturaEscapular(a, P) {
     _f0.makeTranslation(_v.x, _v.y, _v.z).multiply(_t.makeRotationAxis(_x, (tau * (i + 1)) / 3)).multiply(_R.makeTranslation(-_v.x, -_v.y, -_v.z));
     m.premultiply(_f0);
   }
+  if (a.mao !== 1) a.torcoes[2].matrixWorld.scale(_v.setScalar(a.mao)); // the glove, about the wrist
 }
 
 // ---------------------------------------------------------------------------------------

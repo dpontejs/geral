@@ -279,3 +279,26 @@ console.log(JSON.stringify({
 """)
     for pose, angulo in saida.items():
         assert angulo < 0.01, pose
+
+
+def test_luva_do_goleiro_e_a_mao_nova_maior_e_com_o_material_das_luvas():
+    # the keeper's glove is the model's own hand: its material swapped and the hand bone 20% bigger
+    saida = rodar("""
+const ver = (j) => {
+  const pecas = {};
+  j.grupo.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.visible) return;
+    const n = o.userData.peca;
+    if (n === "mao" || n === "luva") pecas[n] = o.material === j.mats.luvas ? "luvas" : "pele";
+  });
+  let mao;
+  j.grupo.traverse((o) => o.isBone && o.name === "maoD" && (mao = o));
+  return { pecas, escala: +new THREE.Vector3().setFromMatrixScale(mao.matrixWorld).x.toFixed(3) };
+};
+const linha = novo(); vestirCorpo(linha, modelo); linha.grupo.updateMatrixWorld(true);
+const goleiro = novo(0xabcdef); vestirCorpo(goleiro, modelo); goleiro.grupo.updateMatrixWorld(true);
+console.log(JSON.stringify({ linha: ver(linha), goleiro: ver(goleiro) }));
+""")
+    assert saida["linha"]["pecas"] == {"mao": "pele"}
+    assert saida["goleiro"]["pecas"] == {"mao": "luvas", "luva": "luvas"}
+    assert abs(saida["goleiro"]["escala"] / saida["linha"]["escala"] - 1.2) < 0.01
