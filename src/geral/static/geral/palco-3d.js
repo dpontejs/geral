@@ -22,6 +22,7 @@ export function criarPalco(
     neblina = [45, 170],
     sol: s = { posicao: [-30, 60, 50], alvo: [0, 0, 10], mapa: 1024, caixa: { left: -18, right: 18, top: 18, bottom: -18, near: 40, far: 120 } },
     ceuZ = 0,
+    novo = false, // CORPO_NOVO's scene: neutral tone mapping, grass in relief, a crowd that does not flicker
   },
 ) {
   el.classList.add(...classes);
@@ -65,6 +66,8 @@ export function criarPalco(
   // Only the players, the ball and the goal cast shadows, from the one sun.
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Khronos PBR Neutral: highlights roll off instead of clipping, base colours (the kits) kept
+  if (novo) renderer.toneMapping = THREE.NeutralToneMapping;
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(COR.board);
   cena.fog = new THREE.Fog(COR.board, ...neblina);
@@ -84,19 +87,19 @@ export function criarPalco(
   cena.add(contra);
 
   const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const gramado = montarGramado(cena, anisotropia);
+  const gramado = montarGramado(cena, anisotropia, { relevo: novo });
   cena.traverse((o) => o.isMesh && (o.receiveShadow = true));
   const { rede, gol: golMalha } = montarGol(cena, anisotropia);
   const torroes = criarTorroes(cena);
   // The stadium: the old one until the match's comes (visual-jogador.js estadioDaPartida).
-  let estadio = montarEstadio(cena);
+  let estadio = montarEstadio(cena, {}, { suave: novo });
   let estadioChave = "{}";
   function trocarEstadio(cfg = {}) {
     const chave = JSON.stringify(cfg);
     if (chave === estadioChave) return;
     estadioChave = chave;
     estadio.descartar();
-    estadio = montarEstadio(cena, cfg);
+    estadio = montarEstadio(cena, cfg, { suave: novo });
     gramado.vestir(cfg);
     aplicarCeu(cena, { hemi, sol, contra }, estadio.ceu, ceuZ);
   }

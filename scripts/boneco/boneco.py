@@ -11,7 +11,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Quaternion, Vector
 
 SAIDA = sys.argv[sys.argv.index("--") + 1]
 ABRE = 0.7  # braços abertos no repouso (A-pose), rad: o braço não encosta no tronco ao pesar
@@ -101,9 +101,14 @@ bm = bmesh.new()
 bm.from_mesh(corpo.data)
 
 
-def cortar(co, no):
-    geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
-    bmesh.ops.bisect_plane(bm, geom=geo, plane_co=co, plane_no=no)
+def cortar(co, no, lado=None):
+    """Corta a malha no plano; com `lado`, só do lado desse braço (x * lado > 0.1): os planos da
+    manga são infinitos e, na malha toda, se cruzavam no meio das costas (triângulos finíssimos
+    ali entortavam a normal: uma mancha na camisa, dev 12/12)."""
+    faces = [f for f in bm.faces if lado is None or f.calc_center_median().x * lado > 0.1]
+    vs = {v for f in faces for v in f.verts}
+    es = {e for f in faces for e in f.edges}
+    bmesh.ops.bisect_plane(bm, geom=[*vs, *es, *faces], plane_co=co, plane_no=no)
 
 
 cortar((0, 0, 1.3), (0, 1, 0))  # a costura lateral: frente e costas se encontram numa linha reta
@@ -111,7 +116,7 @@ for z in (0.97, 0.66, 0.55, 0.115):  # 0.115: a boca da chuteira
     cortar((0, 0, z), (0, 0, 1))
 for sl in (-1, 1):
     for t in (0.02, 0.17, 0.52):  # 0.02: a cava, a costura reta entre manga e tronco
-        cortar(OMBRO[sl] + braco_dir(sl) * t, braco_dir(sl))
+        cortar(OMBRO[sl] + braco_dir(sl) * t, braco_dir(sl), lado=sl)
 bm.to_mesh(corpo.data)
 bm.free()
 
@@ -297,6 +302,24 @@ for sl in (-1, 1):
 
 # (a barra na cintura virou boia: barra de camisa é plana, fica só o corte do material)
 
+# ---- acabamento: travas sob a sola e as luvas do goleiro (o código esconde as luvas no jogador
+# de linha e as mãos no goleiro) ----
+for sl in (-1, 1):
+    for y in (0.03, -0.02, -0.075, -0.13):  # do calcanhar ao bico, dois a dois
+        for dx in (-0.022, 0.022):
+            elipsoide("sola", (sl * 0.1 + dx, y, 0.006), (0.009, 0.009, 0.009), seg=6, aneis_=4)
+    d = braco_dir(sl)
+    c = MAO[sl] + d * 0.015
+    elipsoide("luva", c, (0.06, 0.042, 0.085), seg=10, aneis_=6)  # a mão aberta, larga e chata
+    elipsoide("luva", c + d * -0.07, (0.055, 0.055, 0.03), seg=10, aneis_=3)  # o punho de velcro
+    elipsoide(
+        "luva",
+        c + Vector((-sl * 0.045, -0.04, 0.0)) - d * 0.01,
+        (0.024, 0.024, 0.045),
+        seg=6,
+        aneis_=5,
+    )  # polegar
+
 # ---- materiais por zona (os nomes são os de j.mats no boneco-3d.js) ----
 NOMES = [
     "camisa",
@@ -313,6 +336,8 @@ NOMES = [
     "rosto",
     "sobrancelha",
     "olho",
+    "sola",
+    "luva",
 ]
 for o, nome in aneis:
     for n in NOMES:
@@ -355,7 +380,9 @@ def zona(c):
         return "calcao"
     if c.z > 0.55:
         return "pele"
-    return "meia" if c.z > 0.115 else "botas"
+    if c.z > 0.115:
+        return "meia"
+    return "sola" if c.z < 0.02 else "botas"  # a sola: o fundo da chuteira, escuro
 
 
 for f in corpo.data.polygons:
@@ -511,6 +538,8 @@ for f in corpo.data.polygons:
         "rosto": "cabeca",
         "sobrancelha": "cabeca",
         "olho": "cabeca",
+        "sola": f"tornozelo{lado}",
+        "luva": f"cotovelo{lado}",
     }.get(nome)
     if not osso:
         continue
@@ -567,6 +596,103 @@ for sl, s_ in ((-1, "E"), (1, "D")):
         k = (1 - d / 0.16) ** 2
         # para fora pela normal (volume do deltoide) e um pouco para cima (trapézio, clavícula)
         chave.data[v.index].co = v.co + v.normal * (0.045 * k) + Vector((0, 0, 0.03 * k))
+
+# ---- a barra da camisa ao vento (movimento secundário): a parte de baixo da camisa vai para
+# trás e abre um pouco; o código (corpo-novo.js) a aplica pela velocidade do corpo, que atrasa
+barra = corpo.shape_key_add(name="barra", from_mix=False)
+i_camisa = NOMES.index("camisa")
+na_camisa = {vi for f in corpo.data.polygons if f.material_index == i_camisa for vi in f.vertices}
+for v in corpo.data.vertices:
+    if v.index not in na_camisa or not 0.9 < v.co.z < 1.22 or abs(v.co.x) > 0.3:
+        continue
+    k = ((1.22 - v.co.z) / 0.27) ** 1.5
+    lado = Vector((v.co.x, 0, 0)) * 0.12
+    barra.data[v.index].co = v.co + Vector((0, 0.05 * k, -0.01 * k)) + lado * k
+
+
+# ---- o braço erguido (pose space deformation por delta mush): com o braço acima da cabeça a pele
+# linear dobra a junção da manga com o tronco num degrau e afunda a axila (dev 12/12, a festa).
+# A forma corretiva sai da própria pose: o braço erguido como no jogo (o osso auxiliar com metade do
+# swing e a clavícula subindo, como no corpo-novo.js), o Corrective Smooth alisa só o ombro, e a
+# diferença volta ao repouso pela matriz de pele de cada vértice. O código a aplica do braço na
+# horizontal até lá em cima.
+def pose_cima(sl, alvo):
+    pb = {b.name: b for b in rig.pose.bones}
+    s_ = "E" if sl < 0 else "D"
+    d0 = braco_dir(sl)
+    d1 = Vector((sl * alvo[0], alvo[1], alvo[2])).normalized()
+    giro = d0.rotation_difference(d1)
+    sobe = math.acos(max(-1.0, min(1.0, -d1.z)))
+
+    def em_volta(ponto, rot):
+        return Matrix.Translation(ponto) @ rot.to_matrix().to_4x4() @ Matrix.Translation(-ponto)
+
+    pb[f"braco{s_}"].matrix = em_volta(OMBRO[sl], giro) @ pb[f"braco{s_}"].bone.matrix_local
+    # a clavícula: gira em volta do esterno até o ombro subir (o mesmo 0.4 por radiano do código)
+    esterno = Vector((sl * 0.04, 0, OMBRO[sl].z))
+    encolhe = 0.4 * max(0.0, sobe - math.pi / 2)
+    cl = None
+    for sinal in (1, -1):
+        c = em_volta(esterno, Quaternion((0, 1, 0), sinal * encolhe))
+        if cl is None or (c @ OMBRO[sl]).z > (cl @ OMBRO[sl]).z:
+            cl = c
+    meio = Quaternion().slerp(giro, 0.5)
+    pb[f"ombro{s_}"].matrix = cl @ em_volta(OMBRO[sl], meio) @ pb[f"ombro{s_}"].bone.matrix_local
+
+
+def posicoes():
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    ev = corpo.evaluated_get(dg)
+    m = ev.to_mesh()
+    ps = [v.co.copy() for v in m.vertices]
+    ev.to_mesh_clear()
+    return ps
+
+
+nomes_grupos = {g.index: g.name for g in corpo.vertex_groups}
+# dois alvos, misturados no código pela direção do braço: "cima", erguido e aberto (a festa),
+# e "topo", reto para cima e um pouco para dentro (o levantador da taça)
+ALVOS = {"cima": (0.3, -0.1, 1.0), "topo": (-0.15, -0.05, 1.0)}
+for (sl, s_), (forma, alvo) in [(lado, a) for lado in ((-1, "E"), (1, "D")) for a in ALVOS.items()]:
+    regiao = corpo.vertex_groups.new(name=f"regiao{s_}")
+    for v in corpo.data.vertices:
+        d = (v.co - OMBRO[sl]).length
+        # o ombro e o tronco; o tubo da manga não (o punho é rígido no braço e descolaria dele)
+        t = (v.co - OMBRO[sl]).dot(braco_dir(sl)) / 0.29
+        manga = min(1.0, max(0.0, (0.1 - t) / 0.08))
+        if v.co.x * sl > 0.04 and d < 0.36 and manga > 0:
+            regiao.add([v.index], min(1.0, (0.36 - d) / 0.14) * manga, "REPLACE")
+    pose_cima(sl, alvo)
+    lbs = posicoes()
+    cs = corpo.modifiers.new("cs", "CORRECTIVE_SMOOTH")
+    cs.iterations = 40
+    cs.smooth_type = "LENGTH_WEIGHTED"
+    cs.rest_source = "ORCO"
+    cs.vertex_group = regiao.name
+    liso = posicoes()
+    corpo.modifiers.remove(cs)
+    pb = {b.name: b for b in rig.pose.bones}
+    pele = {n: pb[n].matrix @ pb[n].bone.matrix_local.inverted() for n in pb}
+    chave = corpo.shape_key_add(name=f"{forma}{s_}", from_mix=False)
+    for v in corpo.data.vertices:
+        delta = liso[v.index] - lbs[v.index]
+        if delta.length < 5e-4:  # under half a millimetre: invisible, and the GLB stores it sparse
+            continue
+        m = Matrix(((0, 0, 0), (0, 0, 0), (0, 0, 0)))
+        soma = 0.0
+        for g in v.groups:
+            nome = nomes_grupos.get(g.group)
+            if nome in pele and g.weight > 0:
+                m += pele[nome].to_3x3() * g.weight
+                soma += g.weight
+        if soma <= 0:
+            continue
+        m = m * (1 / soma)
+        chave.data[v.index].co = v.co + m.inverted() @ delta
+    for b in rig.pose.bones:
+        b.matrix_basis = Matrix()
+    corpo.vertex_groups.remove(regiao)
 
 # o nó da malha não pode chamar "corpo", o nome do osso do quadril (o GLTFLoader renomearia um)
 corpo.name = "malha"

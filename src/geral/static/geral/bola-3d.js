@@ -4,7 +4,9 @@
 // Contract coordinates (0-1000) are the goal as the kicker sees it: x = 0 is his left (world
 // -x), y = 0 the ground, y = 1000 the crossbar.
 import * as THREE from "../vendor/three/three.module.js";
-import { entre, NO_PE, prender, suave } from "./animacao-3d.js";
+import { ALCANCE, encaixa, entre, frango, NO_PE, prender, sorteio, suave } from "./animacao-3d.js";
+
+export { encaixa, frango }; // the scenes take them with the ball
 import { EIXO_Z } from "./boneco-3d.js";
 import { COR, folgaDaRede, fundoDaRede, GOL } from "./campo-3d.js";
 import { relogio } from "./mergulho-3d.js";
@@ -133,7 +135,7 @@ export function bolaDepois(plano, resultado, dt, calmo = false) {
     defesa: [lado * 4.2, 3.2, 9], // off the glove at once: a save is a hit, not a drop
     trave: [c.y > GOL.altura - 0.1 ? lado * 0.6 : -lado * 2.4, c.y > GOL.altura - 0.1 ? 3.2 : 0.8, 8.5],
     // which way off the wall: drawn from where the ball hit it, the same in both browsers
-    barreira: [(((Math.sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453) % 1) + 1) % 1 * 2 - 1, 2.6, 0],
+    barreira: [sorteio(c) * 2 - 1, 2.6, 0],
   }[resultado];
   if (resultado === "barreira") {
     const volta = plano.origem.clone().sub(c).setY(0).normalize().multiplyScalar(4.5);
@@ -220,8 +222,8 @@ export function sacudirRede(rede, plano, resultado, dt, { calmo = false } = {}) 
 export function alvoDoGoleiro(lance, plano) {
   const lado = lance.defesa.lado;
   const s = lado === "esquerda" ? -1 : lado === "direita" ? 1 : 0;
-  const alcance = 2.4;
-  if (lance.resultado === "defesa") {
+  const alcance = ALCANCE;
+  if (lance.resultado === "defesa" || frango(lance, plano)) {
     const c = plano.chegada.clone();
     c.x = prender(c.x, -alcance - 0.3, alcance + 0.3);
     return c;
@@ -291,6 +293,8 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
     // drops into his arms from its top, in front of his face, not through his head.
     const encaixe = Boolean(tl.contato && tl.lance.chute?.cavadinha);
     if (tl.contato) bola.position.addScaledVector(tl.contato.clone().sub(voo.chegada), suave(entre(k, encaixe ? 0.25 : 0.55, 1)));
+    // a howler: it brushes the glove at the end and dips under it (or over a low one)
+    else if (frango(tl.lance, voo)) bola.position.y += (voo.chegada.y > 0.5 ? -0.12 : 0.1) * Math.sin(Math.PI * entre(k, 0.85, 1));
     bola.quaternion.setFromUnitVectors(EIXO_Z, voo.curva.getTangent(u));
     const e = calmo ? 1 : 1.08 + (tl.lance.chute?.cavadinha ? 0.2 : 0.5) * Math.exp(-4 * k);
     bola.scale.set(1 / Math.sqrt(e), 1 / Math.sqrt(e), e);
@@ -298,12 +302,14 @@ export function porBola({ bola, malha }, t, tl, { bolaEm, fimVoo, calmo = false 
     return { fase: "voo" };
   }
   // A save holds the ball in the glove for a beat (the keeper's clock), then it bounces off; a
-  // chip caught in the middle stays in his hands (dev, 2026-12-04).
+  // chip caught in the middle stays in his hands (dev, 2026-12-04), and so does a ball he
+  // catches (encaixa): it rides the glove (`tl.luva`, when the scene gave it) as he lands.
   const dt = Math.max(0, relogio(t, tl.mergulho) - fimVoo) / 1000 / tl.lento;
-  if (tl.contato && tl.lance.chute?.cavadinha) {
+  if (tl.contato && (tl.lance.chute?.cavadinha || tl.encaixe)) {
     bola.quaternion.identity();
     bola.scale.set(1, 1, 1);
-    bola.position.copy(tl.contato);
+    if (tl.luva) tl.luva.getWorldPosition(bola.position);
+    else bola.position.copy(tl.contato);
     girar(malha, bola, null, 0, 0);
     return { fase: "depois", dt };
   }

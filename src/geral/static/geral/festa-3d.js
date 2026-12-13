@@ -158,8 +158,10 @@ export function criarFesta(THREE, { cena, camera, jogador, descansar, calmo = fa
     const k = taca(ms, calmo);
     const bomba = calmo || ms >= FESTA_MS ? 0 : Math.sin(Math.max(0, ms - 1500) / 210) * 0.12 * suave(entre(ms, 1500, 1800)) * (1 - suave(entre(ms, FESTA_MS - 500, FESTA_MS)));
     const braco = -1.25 - (Math.PI - 1.35 + bomba) * k; // forward at the chest -> straight up
-    p.bracoE.rotation.set(braco, 0, 0.2 + 0.05 * k);
-    p.bracoD.rotation.set(braco, 0, -0.2 - 0.05 * k);
+    // up, the arms go parallel (not in over his head): the hands meet the cup's handles, and the
+    // new body's shoulder stays in the range its corrective shapes cover (dev 2026-12-12)
+    p.bracoE.rotation.set(braco, 0, 0.2 * (1 - k));
+    p.bracoD.rotation.set(braco, 0, -0.2 * (1 - k));
     p.cotoveloE.rotation.x = p.cotoveloD.rotation.x = -0.35 * (1 - k);
     p.corpo.rotation.x = -0.12 * k; // leaning back a touch, chest out
     const L = 0.62; // shoulder to hands

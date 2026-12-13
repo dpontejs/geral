@@ -52,12 +52,26 @@ def test_nomes_dos_nos_sao_unicos():
     assert len(nomes) == len(set(nomes))
 
 
+# the corrective shapes the code drives (corpo-novo.js), in the GLB's order
+FORMAS = ["ombroE", "ombroD", "barra", "cimaE", "topoE", "cimaD", "topoD"]
+
+
 def test_formas_do_ombro_e_materiais():
     g = _gltf()
-    assert all(m.get("extras", {}).get("targetNames") == ["ombroE", "ombroD"] for m in g["meshes"])
+    assert all(m.get("extras", {}).get("targetNames") == FORMAS for m in g["meshes"])
     # the code paints each piece by material name (mats[nome], antebraco, mao)
     materiais = {m["name"] for m in g["materials"]}
-    assert {"camisa", "calcao", "pele", "meia", "botas", "mao", "antebraco"} <= materiais
+    assert {
+        "camisa",
+        "calcao",
+        "pele",
+        "meia",
+        "botas",
+        "mao",
+        "antebraco",
+        "sola",
+        "luva",
+    } <= materiais
 
 
 def test_orcamento_de_tamanho():
@@ -66,5 +80,34 @@ def test_orcamento_de_tamanho():
         g["accessors"][p["indices"]]["count"] // 3 for m in g["meshes"] for p in m["primitives"]
     )
     assert tris <= 12_000
-    assert GLB.stat().st_size <= 600 * 1024
+    # 600 KB until the raised-arm corrections (cima/topo, 2026-12-12): their normals are most of
+    # the 40 KB more, and without them the light still draws the old dent on the fixed shoulder
+    assert GLB.stat().st_size <= 680 * 1024
     assert AO.stat().st_size <= 512 * 1024
+
+
+def test_costas_sem_normal_torta():
+    # the sleeves' cutting planes crossed mid-back and left slivers there: a vertex's normal
+    # tilted 20° up, drawn as a dark speck on the shirt (dev, 2026-12-12)
+    import array
+
+    dados = GLB.read_bytes()
+    g = _gltf()
+    binario = dados[20 + struct.unpack_from("<I", dados, 12)[0] + 8 :]
+
+    def floats(i):
+        a = g["accessors"][i]
+        v = g["bufferViews"][a["bufferView"]]
+        inicio = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return array.array("f", binario[inicio : inicio + a["count"] * 12])
+
+    tortas = []
+    for p in g["meshes"][0]["primitives"]:
+        if g["materials"][p["material"]]["name"] != "camisa":
+            continue
+        pos, nor = floats(p["attributes"]["POSITION"]), floats(p["attributes"]["NORMAL"])
+        for i in range(0, len(pos), 3):
+            x, y, z = pos[i : i + 3]
+            if abs(x) < 0.08 and 0.95 < y < 1.3 and z < 0 and abs(nor[i + 1]) > 0.15:
+                tortas.append((round(x, 3), round(y, 3)))
+    assert not tortas
