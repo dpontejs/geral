@@ -212,7 +212,7 @@ def _modulos_de(inicio: str) -> set[str]:
     fila = [inicio]
     while fila:
         texto = (ESTATICO / fila.pop()).read_text(encoding="utf-8")
-        for nome in re.findall(r'from "(?:\./|/static/geral/)([\w-]+\.js)"', texto):
+        for nome in re.findall(r'(?:from |import\()"(?:\./|/static/geral/)([\w-]+\.js)"', texto):
             if nome not in vistos:
                 vistos.add(nome)
                 fila.append(nome)
@@ -259,6 +259,7 @@ def test_selecao_vem_com_os_escudos_e_importa_so_o_boneco(cliente):
     assert {n.strip() for n in do_boneco.group(1).split(",")} == {
         "aplicarVisual",
         "descansar",
+        "largarJogador",
         "montarJogador",
         "uniforme",
         "vestirJogador",

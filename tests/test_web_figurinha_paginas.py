@@ -138,7 +138,7 @@ def _modulos_de(inicio: str) -> set[str]:
     fila = [inicio]
     while fila:
         texto = (ESTATICO / fila.pop()).read_text(encoding="utf-8")
-        for nome in re.findall(r'from "(?:\./|/static/geral/)([\w-]+\.js)"', texto):
+        for nome in re.findall(r'(?:from |import\()"(?:\./|/static/geral/)([\w-]+\.js)"', texto):
             if nome not in vistos:
                 vistos.add(nome)
                 fila.append(nome)

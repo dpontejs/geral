@@ -1,4 +1,4 @@
-"""The team selection's own pieces (selecao.js) and the create flow it starts: selection first,
+"""The team selection's own pieces (escolha.js) and the create flow it starts: selection first,
 the room's form after, never both on screen (docs/features/selecao-geral-rascunho.html)."""
 
 import json
@@ -13,7 +13,7 @@ from geral.games.mano.times import GRADE
 
 ROOT = Path(__file__).resolve().parents[1]
 ESTATICO = ROOT / "src/geral/static/geral"
-MODULO = ESTATICO / "selecao.js"
+MODULO = ESTATICO / "escolha.js"
 SLUGS = [t["slug"] for t in GRADE]
 
 
@@ -76,9 +76,94 @@ def test_entrar_no_torneio_tambem_escolhe_antes():
     assert "if (TORNEIO && !meuTime) return telaEscolha();" in entrar
 
 
-@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "selecao.js"])
+@pytest.mark.parametrize(
+    "jogo", ["mano.js", "garrincha.js", "figurinha.js", "escolha.js", "selecao.js"]
+)
 def test_paginas_dos_jogos_sao_js_valido(jogo):
     node = shutil.which("node")
     assert node, "node is needed to check the page's module"
     feito = subprocess.run([node, "--check", str(ESTATICO / jogo)], capture_output=True, text=True)
     assert feito.returncode == 0, feito.stderr
+
+
+@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "figurinha.js"])
+def test_escolha_do_time_abre_sem_esperar_o_3d(jogo):
+    """The create step is on screen before the 3D (~2 MB) downloads: nothing the page imports
+    statically, however deep, may pull Three.js in; the scene comes by import()."""
+    vistos, fila = set(), [jogo]
+    while fila:
+        nome = fila.pop()
+        texto = (ESTATICO / nome).read_text(encoding="utf-8")
+        assert "three.module" not in texto, f"{jogo} waits for the 3D through {nome}"
+        novos = set(re.findall(r'from "(?:\./|/static/geral/)([\w-]+\.js)"', texto)) - vistos
+        vistos |= novos
+        fila += novos
+    assert "escolha.js" in vistos
+    assert 'import("/static/geral/' in (ESTATICO / jogo).read_text(encoding="utf-8")
+
+
+def test_previa_do_uniforme_veste_o_corpo_novo():
+    js = (ESTATICO / "selecao.js").read_text(encoding="utf-8")
+    previa = js[js.index("function montarPrevias(") : js.index("function girar(")]
+    assert "if (corpoLigado()) pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
+    # the body's download starts with the team step, to be there for the kit's
+    assert "if (corpoLigado()) adiantarCorpo()" in js[js.index("mostrar(novo)") :]
+
+
+def _carga(corpo: str):
+    """Runs `corpo` with carga-3d.js as C and a form stand-in, `form(ligado)`."""
+    return _rodar(
+        f"const C = await import({json.dumps((ESTATICO / 'carga-3d.js').as_uri())});"
+        "const botao = { disabled: false, textContent: 'Criar sala' };"
+        "const erro = { hidden: true, textContent: '' };"
+        "const form = { isConnected: true,"
+        " querySelector: (s) => (s === '.pr-erro' ? erro : botao) };" + corpo
+    )
+
+
+def test_envio_espera_o_3d_antes_de_ocupar_a_vaga():
+    """The server counts a seat absent from the POST on (10 s in the Figurinha): the form waits
+    for the 3D first, its button saying so, and a second tap does not send twice."""
+    feito = _carga(
+        "let solta; const c = C.criarCarga(() => new Promise((r) => (solta = r)));"
+        "const um = c.antesDeEnviar(form); const durante = { ...botao };"
+        "const dois = await c.antesDeEnviar(form); solta();"
+        "console.log(JSON.stringify([durante, dois, await um, botao]));"
+    )
+    assert feito == [
+        {"disabled": True, "textContent": "Carregando…"},
+        False,
+        True,
+        {"disabled": False, "textContent": "Criar sala"},
+    ]
+
+
+def test_envio_desiste_se_o_formulario_saiu_da_tela():
+    assert (
+        _carga(
+            "const c = C.criarCarga(async () => {}); const p = c.antesDeEnviar(form);"
+            "form.isConnected = false; console.log(JSON.stringify(await p));"
+        )
+        is False
+    )
+
+
+def test_falha_do_3d_avisa_no_formulario_e_tenta_de_novo():
+    feito = _carga(
+        "let vez = 0; const c = C.criarCarga(async () => {"
+        " if (++vez === 1) throw new Error('rede'); });"
+        "const um = await c.antesDeEnviar(form); const aviso = { ...erro }; const b = { ...botao };"
+        "console.log(JSON.stringify([um, aviso.hidden, aviso.textContent, b,"
+        " await c.antesDeEnviar(form), vez]));"
+    )
+    assert feito[:2] == [False, False] and "internet" in feito[2]
+    assert feito[3:] == [{"disabled": False, "textContent": "Criar sala"}, True, 2]
+
+
+@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "figurinha.js"])
+def test_todo_formulario_de_sala_espera_o_3d(jogo):
+    js = (ESTATICO / jogo).read_text(encoding="utf-8")
+    envios = js.split('addEventListener("submit"')[1:]
+    assert len(envios) == (2 if jogo == "figurinha.js" else 3)  # create, join (and watch)
+    for envio in envios:
+        assert "antesDeEnviar(" in envio[: envio.index("postar(")]

@@ -2,10 +2,18 @@
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
-import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
-import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
-import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
+import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { criarCarga } from "/static/geral/carga-3d.js";
+
+// The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
+let criarCena, corDoClube, retrato;
+const { carregar: carregar3d, antesDeEnviar } = criarCarga(() =>
+  Promise.all([import("/static/geral/figurinha-cena.js"), import("/static/geral/retrato-3d.js")]).then(([c, r]) => {
+    ({ criarCena } = c);
+    ({ corDoClube, retrato } = r);
+  }),
+);
 
 const raiz = document.getElementById("figurinha");
 const API = "/api/jogos/figurinha";
@@ -108,8 +116,17 @@ const relogio = () => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function conectar() {
+async function conectar() {
   fonte?.close();
+  try {
+    await carregar3d();
+  } catch (erro) {
+    console.error("3D:", erro);
+    palco.innerHTML = '<div class="espera so"><div class="ticket" role="alert"><h2>Não deu para carregar o jogo</h2><p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p></div></div>';
+    return;
+  }
+  if (!eu) return; // gave up while it loaded
+  fonte?.close(); // another try may have connected meanwhile
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
   fonte.addEventListener("estado", (ev) => {
     const novo = JSON.parse(ev.data);
@@ -267,6 +284,7 @@ function telaCriar() {
   });
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (!(await antesDeEnviar(ev.target))) return;
     const bot = marcado(contra, "contra") === "bot";
     const r = await postar("/salas", { apelido: form.apelido.value, time: meuTime, bot: bot ? marcado($("#fg-nivel"), "nivel") : null, publica: !bot && marcado($("#fg-tipo"), "tipo") === "publica" });
     if (!r.ok) return mostrarErro(form, r);
@@ -298,6 +316,7 @@ function telaEntrar(motivo = "") {
   trocarTime(form);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (!(await antesDeEnviar(ev.target))) return;
     const r = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value, time: meuTime });
     if (!r.ok) return mostrarErro(form, r);
     eu = { jogador: r.json.jogador, token: r.json.token };
@@ -840,3 +859,4 @@ setInterval(() => {
 $("#fg-tipo-sala").textContent = SALA ? (PUBLICA ? "Sala pública: aparece nas salas abertas e qualquer um entra." : "Sala privada: entra quem tem o link ou o código.") : "Sala privada por padrão: entra quem tem o link ou o código.";
 desenhar();
 if (SALA && eu) conectar();
+setTimeout(() => carregar3d().catch(() => {}), 0); // after the first screen; `conectar` tells of a failure

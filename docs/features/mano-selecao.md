@@ -111,7 +111,8 @@ class AcaoPronto(BaseModel):
 - `cursor` tem limite próprio (`INTERVALO_CURSOR` = 0,1 s), fora do `INTERVALO_ACAO`; o servidor
   só reenvia `estado` quando o cursor muda.
 - Erros: 409 ação fora da fase/etapa ou uniforme bloqueado; 422 time que não está em `TIMES`.
-- Front: `src/geral/static/geral/selecao.js` + `selecao.css` (módulo comum, usado por `mano.js`,
+- Front: `src/geral/static/geral/escolha.js` (o passo antes da sala: sem Three.js, abre sem esperar o 3D;
+  `conectar` espera por ele), `selecao.js` (a seleção ao vivo na sala) + `selecao.css` (módulo comum, usado por `mano.js`,
   `garrincha.js` e a inscrição do torneio). Escudo por `data-escudo` vindo do template
   (`Team.logo`), nunca URL montada no JS.
 - Banco: nada (tudo em memória). Sem flag de ambiente: as duas telas entram juntas, no mesmo PR.
@@ -144,7 +145,7 @@ class AcaoPronto(BaseModel):
 - [x] `test_acao_fora_da_fase_da_409`: `cursor` em jogo, `pronto` na etapa `time`.
 - [ ] `test_torneio_inscricao_guarda_time_e_uniforme` (fatia 4).
 - [x] Página: `selecao.js` importa de `boneco-3d.js` só `montarJogador`, `vestirJogador`,
-  `uniforme`, `aplicarVisual`, `descansar` (`test_selecao_vem_com_os_escudos_e_importa_so_o_boneco`).
+  `uniforme`, `aplicarVisual`, `descansar`, `largarJogador` (`test_selecao_vem_com_os_escudos_e_importa_so_o_boneco`).
 
 ## Verificação ponta a ponta
 

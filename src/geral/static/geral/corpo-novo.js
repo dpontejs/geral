@@ -53,6 +53,11 @@ function corpoLigado() {
 function pedirCorpoNovo(j, { molde = MOLDE } = {}) {
   if (modelo) return vestirCorpo(j, modelo, molde);
   esperando.push([j, molde]);
+  adiantarCorpo();
+}
+
+/** Start the model's download, once, before any player asks for it. */
+function adiantarCorpo() {
   carga ??= carregar("/static/geral/modelos").then(
     (m) => {
       modelo = m;
@@ -526,4 +531,4 @@ function relevo() {
   return RELEVO;
 }
 
-export { corpoLigado, pedirCorpoNovo, prepararModelo, vestirCorpo };
+export { adiantarCorpo, corpoLigado, pedirCorpoNovo, prepararModelo, vestirCorpo };
