@@ -7,7 +7,7 @@ export const htmlAssistir = ({ publica, nota = "" }) => `<div class="espera so">
     <form class="ticket" id="mn-assistir">
       <h2>Assistir da arquibancada</h2>
       <p>${nota ? `${esc(nota)} ` : ""}${publica ? "Escolha um apelido e peça um lugar: um dos jogadores deixa." : "Escolha um apelido e sente atrás do gol."} Dá para falar no chat.</p>
-      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
       <p class="pr-erro" role="alert" hidden></p>
       <button class="btn lamp-btn" type="submit">${publica ? "Pedir para assistir" : "Assistir"}</button>
     </form>
@@ -29,6 +29,7 @@ export function erroAssistir(dados) {
   const erro = dados?.erro;
   if (erro === "room is over") return "A partida já acabou.";
   if (erro === "nickname already in the room") return "Esse apelido já está na sala. Escolha outro.";
+  if (erro === "nickname belongs to an account") return "Esse apelido é de quem tem conta. Escolha outro ou entre na sua.";
   if (erro === "nickname not allowed") return "Esse apelido não pode. Escolha outro.";
   if (erro === "nickname must have 2 to 16 characters") return "O apelido precisa ter de 2 a 16 letras.";
   return "Não deu para entrar. Tente de novo.";

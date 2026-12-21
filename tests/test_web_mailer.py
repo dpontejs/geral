@@ -98,3 +98,39 @@ def test_log_mailer_sends_nothing(caplog) -> None:
     LogMailer().send_confirmation("ana@example.com", URL, [get_team("abc")])
 
     assert URL in caplog.text
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("codigo", "motivo", "assunto", "link"),
+    [
+        ("012345", "criar", "012345 é o seu código da Geral", None),
+        ("012345", "senha", "012345 é o seu código para trocar a senha", None),
+        (None, "ja_tem", "Você já tem conta na Geral", "https://geral.test/conta/esqueci"),
+    ],
+)
+def test_account_email_carries_the_code_or_the_way_in(codigo, motivo, assunto, link) -> None:
+    route = respx.post(RESEND_URL).mock(return_value=httpx.Response(200, json={"id": "e1"}))
+
+    mailer().send_account("ana@example.com", codigo, motivo)
+
+    payload = json.loads(route.calls.last.request.content)
+    assert payload["to"] == ["ana@example.com"]
+    assert payload["from"] == "Geral <geral@example.com>"
+    assert payload["subject"] == assunto
+    for content in (payload["html"], payload["text"]):
+        assert (codigo or link) in content
+        assert "None" not in content
+
+
+@respx.mock
+def test_account_email_error_raises_mail_error() -> None:
+    respx.post(RESEND_URL).mock(return_value=httpx.Response(500, json={"message": "down"}))
+
+    with pytest.raises(MailError):
+        mailer().send_account("ana@example.com", "012345", "criar")
+
+
+def test_log_mailer_shows_the_code_in_development(caplog) -> None:
+    LogMailer().send_account("ana@example.com", "012345", "criar")
+    assert "012345" in caplog.text

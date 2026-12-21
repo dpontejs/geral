@@ -44,6 +44,7 @@ const APRESENTACAO_MS = 5000; // the match's presentation (games/sala_de_dois.py
 const ERROS = {
   "nickname must have 2 to 16 characters": "O apelido precisa ter de 2 a 16 letras.",
   "nickname not allowed": "Esse apelido não pode. Escolha outro.",
+  "nickname belongs to an account": "Esse apelido é de quem tem conta. Escolha outro ou entre na sua.",
   "nickname already in the room": "Esse apelido já está na sala. Escolha outro.",
   "too many rooms, try later": "Muitas salas criadas daqui agora. Tente de novo daqui a pouco.",
   "unknown team": "Escolha o seu time.",
@@ -183,7 +184,7 @@ function telaCriar() {
       <h2>Nova sala</h2>
       ${htmlMeuTime(TIME[meuTime])}
       <p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
-      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Online", bot: "Contra o bot", ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
       <fieldset class="campo-f" id="mn-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="mn-nivel">${chips("nivel", NIVEIS, "medio")}</div></fieldset>
       <p class="fine" id="mn-torneio-nota" hidden>Torneio de 3 a 16 pessoas, mata-mata no Garrincha. Vagas que sobram viram bots.</p>
@@ -247,7 +248,7 @@ function telaEntrar(erro = "") {
       <h2>${TORNEIO ? "Entrar no torneio" : "Entrar na sala"}</h2>
       ${TORNEIO ? htmlMeuTime(TIME[meuTime]) : ""}
       <p>${TORNEIO ? (PUBLICA ? "Torneio público do Garrincha: escolha um apelido e entre." : "Te chamaram para um torneio do Garrincha. Escolha um apelido e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Garrincha. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
-      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+      <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
       <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
       <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
     </form>

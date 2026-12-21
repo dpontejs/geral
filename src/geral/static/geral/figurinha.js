@@ -26,6 +26,7 @@ const ERROS = {
   "sem vaga: venda uma figurinha antes": "Sem vaga: venda uma figurinha antes.",
   "eliminated": "Você foi eliminado: agora é só torcer.",
   "waiting for a second player": "Espere mais alguém entrar.",
+  "nickname belongs to an account": "Esse apelido é de quem tem conta. Escolha outro ou entre na sua.",
   "nickname already in the room": "Esse apelido já está na sala.",
   "nickname must have 2 to 16 characters": "O apelido tem de 2 a 16 letras.",
   "nickname not allowed": "Esse apelido não vale.",
@@ -245,7 +246,7 @@ function telaCriar() {
     <h2>Nova sala</h2>
     ${htmlMeuTime(TIME[meuTime])}
     <p>Monte o seu time de figurinhas rodada a rodada e enfrente os amigos. Ganha quem sobrar.</p>
-    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
     <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="fg-contra">${chips("contra", { amigos: "Online", bot: "Contra 3 bots" }, "amigos")}</div></fieldset>
     <fieldset class="campo-f" id="fg-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="fg-nivel">${chips("nivel", { facil: "Fácil", dificil: "Difícil" }, "facil")}</div></fieldset>
     <fieldset class="campo-f" id="fg-tipo-campo"><legend>Quem entra</legend><div class="chips" id="fg-tipo">${chips("tipo", { privada: "Privada", publica: "Pública" }, "privada")}</div>
@@ -290,7 +291,7 @@ function telaEntrar(motivo = "") {
   if (!meuTime) return telaEscolha();
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
     <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${htmlMeuTime(TIME[meuTime])}${motivo ? `<p>${esc(motivo)}</p>` : ""}
-    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false"></label>
+    <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false"></label>
     <p class="pr-erro" role="alert" hidden></p>
     <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
   const form = $("#fg-entrar");

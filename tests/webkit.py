@@ -22,6 +22,7 @@ class FakeMailer:
         self.sent: list[tuple[str, str, list[str]]] = []
         self.editions: list[tuple[str, str, str, str, str, str]] = []
         self.notifications: list[tuple[str, str, str]] = []
+        self.accounts: list[tuple[str, str | None, str]] = []  # (to, code, reason)
         self.fail = False
         self.fail_editions = False
 
@@ -36,6 +37,11 @@ class FakeMailer:
         if self.fail_editions:
             raise MailError("Resend is down")
         self.editions.append((email, team.slug, subject, html, text, unsubscribe_url, bet_token))
+
+    def send_account(self, email, codigo, motivo) -> None:
+        if self.fail:
+            raise MailError("Resend is down")
+        self.accounts.append((email, codigo, motivo))
 
     def send_notification(self, to, subject, text) -> None:
         self.notifications.append((to, subject, text))

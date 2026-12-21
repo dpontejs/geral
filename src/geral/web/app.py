@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 
-from fastapi import BackgroundTasks, FastAPI, Form, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Query, Request, Response
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -53,6 +53,7 @@ from geral.games.carreira import dados as carreira_dados
 from geral.games.carreira import draft as carreira_draft
 from geral.games.carreira import motor as carreira_motor
 from geral.games.carreira import regras as carreira_regras
+from geral.games.salas import ErroSala
 from geral.games.setea0 import dados as setea0_dados
 from geral.games.setea0 import motor as setea0_motor
 from geral.games.setea0.modelos import ESQUEMAS as SETEA0_ESQUEMAS
@@ -76,6 +77,8 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
+from geral.web.contas import Contas
+from geral.web.contas_store import ContaStore
 from geral.web.figurinha import criar_figurinha
 from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
@@ -485,7 +488,12 @@ def create_app(
     def page(request: Request, name: str, status: int = 200, **context) -> HTMLResponse:
         context.setdefault("public_url", public_url)
         context.setdefault("corpo_novo", settings.CORPO_NOVO)  # the 3D games' new body
-        return templates.TemplateResponse(request, name, context, status_code=status)
+        context["contas"] = contas is not None
+        context["conta"] = contas.conta_da(request) if contas else None
+        response = templates.TemplateResponse(request, name, context, status_code=status)
+        if contas:
+            contas.renovar(request, response)
+        return response
 
     def message(request: Request, title: str, text: str, status: int = 200, **extra):
         return page(request, "message.html.j2", status, title=title, text=text, **extra)
@@ -507,6 +515,20 @@ def create_app(
             central=load_snapshot(central_file),
             **context,
         )
+
+    contas = (
+        Contas(
+            ContaStore(store.path),
+            mailer,
+            page,
+            now,
+            is_valid_email,
+            RateLimiter,
+            seguro=public_url.startswith("https://"),
+        )
+        if settings.CONTAS
+        else None
+    )
 
     craque_pools: dict[str, list[craque.Craque]] = {}
 
@@ -795,19 +817,24 @@ def create_app(
             refresher.stop()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-    app.include_router(prancheta.router)
-    app.include_router(mano.router)
-    if garrincha:
-        app.include_router(garrincha.router)
-    if torneio:
-        app.include_router(torneio.router)
-    if torneio_garrincha:
-        app.include_router(torneio_garrincha.router)
-    if figurinha:
-        app.include_router(figurinha.router)
+    if contas:
+        app.include_router(contas.router)
+
+        @app.exception_handler(ErroSala)
+        def recusado(_request: Request, erro: ErroSala):
+            return JSONResponse({"erro": erro.motivo}, status_code=erro.status)
+
+    hubs = [
+        hub
+        for hub in (prancheta, mano, garrincha, torneio, torneio_garrincha, figurinha)
+        if hub  # behind its flag
+    ]
+    for hub in hubs:
+        app.include_router(
+            hub.router, dependencies=[Depends(contas.apelido_livre)] if contas else []
+        )
     # The open rooms list (/jogos and each game's page): any hub with `abertas()` joins it.
-    hubs = (prancheta, mano, garrincha, torneio, torneio_garrincha, figurinha)
-    app.include_router(rota_abertas([h for h in hubs if h], now))
+    app.include_router(rota_abertas(hubs, now))
     app.include_router(
         paginas_prancheta(
             prancheta,
