@@ -3,7 +3,7 @@
 import logging
 from email.utils import formataddr, parseaddr
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 import httpx
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -20,6 +20,7 @@ SUBJECT = "Confirme sua inscrição na Geral"
 HUB_NAME = "Geral"
 HUB_MAILBOX = "geral"  # confirmations and notices: geral@<domain>, with the Geral's own avatar
 TEMPLATES = Path(__file__).parent / "templates"
+Motivo = Literal["criar", "senha", "ja_tem"]  # why an account e-mail goes out (contas.py)
 
 
 class MailError(Exception):
@@ -39,6 +40,8 @@ class Mailer(Protocol):
         unsubscribe_url: str,
         bet_token: str | None = None,
     ) -> None: ...
+
+    def send_account(self, email: str, codigo: str | None, motivo: Motivo) -> None: ...
 
     def send_notification(self, to: str, subject: str, text: str) -> None: ...
 
@@ -103,6 +106,31 @@ class ResendConfirmationMailer:
         except SendError as e:
             raise MailError(str(e)) from e
 
+    def send_account(self, email: str, codigo: str | None, motivo: Motivo) -> None:
+        """The games' account: the code to confirm it or to change the password, or, for a
+        sign-up with an e-mail that has one, the notice to its owner."""
+        assunto = {
+            "criar": f"{codigo} é o seu código da Geral",
+            "senha": f"{codigo} é o seu código para trocar a senha",
+            "ja_tem": "Você já tem conta na Geral",
+        }[motivo]
+        context = {
+            "codigo": codigo,
+            "motivo": motivo,
+            "assunto": assunto,
+            "public_url": self.public_url,
+        }
+        sent = self._post(
+            {
+                "from": formataddr((HUB_NAME, self.hub_address)),
+                "to": [email],
+                "subject": assunto,
+                "html": _env.get_template("email/conta.html.j2").render(context),
+                "text": _env.get_template("email/conta.txt.j2").render(context),
+            }
+        )
+        logger.info("Account e-mail sent (%s, id=%s)", motivo, sent.get("id"))
+
     def send_notification(self, to: str, subject: str, text: str) -> None:
         """Plain-text notice to the owner (new subscriber)."""
         self._post(
@@ -133,6 +161,11 @@ class LogMailer:
         bet_token: str | None = None,
     ) -> None:
         logger.warning("RESEND_API_KEY not set; would send %r to %s", subject, email)
+
+    def send_account(self, email: str, codigo: str | None, motivo: Motivo) -> None:
+        logger.warning(
+            "RESEND_API_KEY not set; account code for %s (%s): %s", email, motivo, codigo
+        )
 
     def send_notification(self, to: str, subject: str, text: str) -> None:
         logger.warning("RESEND_API_KEY not set; would notify %s: %s", to, subject)

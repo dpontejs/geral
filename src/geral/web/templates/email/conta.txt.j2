@@ -1,0 +1,10 @@
+GERAL
+{% if motivo == "ja_tem" %}
+Alguém tentou criar uma conta nos joguinhos da Geral com este e-mail, que já tem uma. Se foi você, é só entrar. Esqueceu a senha? Crie outra: {{ public_url }}/conta/esqueci
+
+Se não foi você, é só ignorar este e-mail: nada mudou na sua conta.
+{% else %}
+Seu código para {% if motivo == "criar" %}criar a conta{% else %}trocar a senha{% endif %}: {{ codigo }}
+
+Digite na página da Geral. O código vale por 15 minutos. Não passe para ninguém. Se não foi você que pediu, é só ignorar este e-mail.
+{% endif %}
