@@ -11,6 +11,9 @@ import pytest
 from test_partidas import banco, contas, criar, duelo, figurinha, guardar, partidas, torneio  # noqa: F401 (fixtures)
 from webkit import NOW
 
+from geral.web.ingressos import JOGOS_DO_DIA, TETO_JOGOS_DO_DIA
+from geral.web.partidas import DO_DIA
+
 DIA = timedelta(days=1)
 
 
@@ -22,7 +25,8 @@ def ana(contas):
 def test_valores_de_cada_jogo(ana, partidas) -> None:
     casos = [
         (lambda q: partidas.solo(ana.id, "craque-do-dia", "geral/9", True, q, dono=False), 2),
-        (lambda q: partidas.solo(ana.id, "craque-do-dia", "vasco/9", True, q, dono=False), 0),
+        # each edition is its own challenge (dono, 21/12): it pays too
+        (lambda q: partidas.solo(ana.id, "craque-do-dia", "vasco/9", True, q, dono=False), 2),
         (lambda q: partidas.solo(ana.id, "quem-e", "geral/9", False, q, dono=False), 2),
         (lambda q: partidas.solo(ana.id, "carreira", "a/b", True, q, dono=True), 3),
         (lambda q: partidas.solo(ana.id, "7a0", "abc/s", False, q, dono=True), 3),
@@ -156,3 +160,24 @@ def test_quem_sai_do_figurinha_nao_ganha_nem_o_titulo(ana, partidas) -> None:
     sumula = figurinha("b", 0, ("Ana", False), ("Bia", False))
     partidas.registrar("figurinha", sumula, {0: ana.id}, NOW + DIA)
     assert partidas.saldo(ana.id) == 15
+
+
+def test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles(ana, partidas) -> None:
+    """Dono, 21/12: cada edição paga 2, até 12 por dia somando os jogos do dia; o resto do teto
+    geral (30) fica para as partidas."""
+    edicoes = ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "nautico"]
+    for e in edicoes:
+        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
+    assert partidas.saldo(ana.id) == TETO_JOGOS_DO_DIA == 12
+    partidas.solo(ana.id, "onde-jogou", "geral/9", True, NOW, dono=False)
+    assert partidas.saldo(ana.id) == 12  # the four daily games share it
+    partidas.solo(ana.id, "carreira", "a/b", True, NOW, dono=True)
+    assert partidas.saldo(ana.id) == 15  # a career is not a daily game
+    partidas.solo(ana.id, "quem-e", "geral/9", True, NOW, dono=False)
+    assert partidas.saldo(ana.id) == 15  # the same edition again: once
+    partidas.solo(ana.id, "quem-e", "sport/9", True, NOW + DIA, dono=False)
+    assert partidas.saldo(ana.id) == 17  # a new day
+
+
+def test_lista_dos_jogos_do_dia_e_a_mesma() -> None:
+    assert set(JOGOS_DO_DIA) == set(DO_DIA)

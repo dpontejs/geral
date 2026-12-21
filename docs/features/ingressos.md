@@ -27,7 +27,8 @@ e a mesma partida nunca paga duas vezes.
 
 - Banco: `conta_ingressos(conta_id, motivo, ref, valor, dia, quando)`, única por
   `(conta_id, motivo, ref)`. Apagar a conta apaga as linhas.
-- Valores: jogo do dia 2 (uma vez por jogo e desafio, em qualquer edição); Carreira e 7a0 3;
+- Valores: jogo do dia 2 por desafio e edição (cada edição sorteia o seu jogador), até 12 por dia
+  somando os quatro jogos do dia (dono, 21/12); desafio antigo é treino e não paga; Carreira e 7a0 3;
   partida online 3, mais 2 na vitória; contra bot 1; título 10.
 - Teto de 30 por dia (Brasília). Título fica fora do teto, até 3 pagos por dia.
 - Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as
@@ -52,6 +53,7 @@ e a mesma partida nunca paga duas vezes.
 ## Critérios de aceite (como testes)
 
 - [x] `test_valores_de_cada_jogo`
+- [x] `test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles`
 - [x] `test_mesma_partida_paga_uma_vez`
 - [x] `test_teto_do_dia_e_titulos_fora_dele`
 - [x] `test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria`

@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 CAIXA = 10  # a box in the shop (loja.py)
 BOAS_VINDAS = 50  # five boxes
-DO_DIA = 2  # a daily game, once per challenge whatever the edition
+DO_DIA = 2  # a daily game, once per challenge and edition (each edition draws its own)
+JOGOS_DO_DIA = ("craque-do-dia", "onde-jogou", "quem-e", "velha-do-dia")
+TETO_JOGOS_DO_DIA = 12  # their part of TETO_DO_DIA, the rest is the matches' (dono, 21/12)
 LONGO = 3  # a career, a 7a0 campaign
 ONLINE, VITORIA = 3, 2
 CONTRA_BOT = 1
@@ -52,10 +54,18 @@ def boas_vindas(db: sqlite3.Connection, now: datetime) -> None:
 def pagar_solo(
     db: sqlite3.Connection, conta_id: int, jogo: str, partida: str, longo: bool, quando: datetime
 ) -> None:
-    """A solo game. The daily ones pay by the challenge's number: the team editions are the same
-    game, and one a day is what it is worth."""
-    ref = partida if longo else partida.rpartition("/")[2]
-    _pagar_partida(db, conta_id, f"{jogo}/{ref}", LONGO if longo else DO_DIA, quando)
+    """A solo game: a career or campaign, or a daily challenge in one edition (`edição/número`),
+    these up to TETO_JOGOS_DO_DIA a day all together."""
+    valor = LONGO
+    if not longo:
+        ganho = db.execute(
+            "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
+            " AND motivo = 'partida' AND dia = ? AND substr(ref, 1, instr(ref, '/') - 1) IN"
+            f" ({', '.join('?' * len(JOGOS_DO_DIA))})",
+            (conta_id, dia(quando), *JOGOS_DO_DIA),
+        ).fetchone()[0]
+        valor = min(DO_DIA, TETO_JOGOS_DO_DIA - ganho)
+    _pagar_partida(db, conta_id, f"{jogo}/{partida}", valor, quando)
 
 
 def pagar_partida(
