@@ -1,6 +1,8 @@
 """The account pages (docs/features/contas.md), behind `CONTAS`."""
 
 import re
+import sqlite3
+from contextlib import closing
 from datetime import timedelta
 
 import pytest
@@ -121,6 +123,7 @@ def test_apelido_tomado_antes_da_confirmacao_volta_ao_cadastro(client, mailer) -
     tela = client.post("/conta/confirmar", data={"pedido": pedido, "codigo": codigo})
     assert tela.status_code == 400
     assert "já é de outra conta" in tela.text and 'action="/conta/criar"' in tela.text
+    assert 'value="bia@example.com"' in tela.text  # nothing to type again but the password
 
 
 @pytest.mark.parametrize(
@@ -203,7 +206,7 @@ def test_visitante_no_perfil_vai_para_a_entrada(client, rota) -> None:
 
 
 def test_falha_no_envio_avisa_e_nao_conta(client, mailer, monkeypatch) -> None:
-    monkeypatch.setattr("geral.web.contas.CODIGOS_POR_DIA", 1)
+    monkeypatch.setattr("geral.web.contas_store.CADASTROS_POR_DIA", 1)
     mailer.fail = True
     tela = pedir(client)
     assert tela.status_code == 502 and "Não conseguimos enviar" in tela.text
@@ -250,7 +253,8 @@ def test_cadastro_recusado_nao_gasta_o_limite(client) -> None:
 
 
 def test_teto_do_dia(client, mailer, monkeypatch) -> None:
-    monkeypatch.setattr("geral.web.contas.CODIGOS_POR_DIA", 1)
+    monkeypatch.setattr("geral.web.contas_store.CODIGOS_POR_DIA", 1)
+    monkeypatch.setattr("geral.web.contas_store.CADASTROS_POR_DIA", 1)
     pedir(client)
     assert pedir(client, "bia@example.com", "Bia").status_code == 429
     assert client.post("/conta/esqueci", data={"email": ANA}).status_code == 429
@@ -278,6 +282,63 @@ def test_desligada_nao_existe(store, mailer, clock) -> None:
 
 def test_rodape_avisa_do_cookie(client) -> None:
     assert "cookie" in client.get("/").text and "sem cookies" not in client.get("/").text
+
+
+def test_limite_de_codigos_da_rede_por_dia(client, clock) -> None:
+    for i in range(10):
+        assert pedir(client, f"p{i}@example.com", f"Pessoa {i}").status_code == 200
+        clock.now += timedelta(hours=1)
+    assert pedir(client, "outra@example.com", "Outra").status_code == 429
+
+
+def test_recarregar_a_tela_do_codigo_nao_manda_outro(client, mailer) -> None:
+    for rota, dados in (
+        ("criar", {"email": ANA, "senha": SENHA, "apelido": "Ana"}),
+        ("esqueci", {"email": ANA}),
+    ):
+        ida = client.post(f"/conta/{rota}", data=dados, follow_redirects=False)
+        assert ida.status_code == 303
+        tela = client.get(ida.headers["location"])
+        assert tela.status_code == 200 and "Código" in tela.text
+    assert len(mailer.accounts) == 1
+
+
+@pytest.mark.parametrize("rota", ["confirmar", "nova-senha", "entrar", "sair", "senha", "apagar"])
+def test_abrir_o_endereco_de_um_formulario_leva_a_conta(client, rota) -> None:
+    resposta = client.get(f"/conta/{rota}")
+    assert resposta.status_code == 200 and resposta.url.path == "/conta"
+
+
+@pytest.mark.parametrize(
+    "cabecalhos", [{"Sec-Fetch-Site": "cross-site"}, {"Origin": "https://outro.example"}]
+)
+def test_outro_site_nao_entra_nem_sai_por_ninguem(client, mailer, cabecalhos) -> None:
+    criar(client, mailer)
+    dados = {"email": ANA, "senha": SENHA}
+    for rota in ("sair", "entrar"):
+        resposta = client.post(
+            f"/conta/{rota}", data=dados, headers=cabecalhos, follow_redirects=False
+        )
+        assert resposta.status_code == 403 and "set-cookie" not in resposta.headers
+    assert conectado(client)
+    client.post("/conta/sair", headers={"Origin": "https://geral.test"})
+    assert not conectado(client)
+
+
+def test_erro_aponta_o_campo(client) -> None:
+    tela = pedir(client, email="ana").text
+    assert re.search(r'<input name="email"[^>]*aria-invalid="true"[^>]*autofocus', tela)
+    assert tela.count("aria-invalid") == 1
+
+
+def test_renovar_com_o_banco_ocupado_nao_quebra_a_pagina(client, mailer, clock, store) -> None:
+    criar(client, mailer)
+    clock.now += timedelta(days=2)
+    with closing(sqlite3.connect(store.path, isolation_level=None)) as db:
+        db.execute("BEGIN IMMEDIATE")  # reads go on, writes wait
+        assert client.get("/jogos").status_code == 200
+        db.execute("ROLLBACK")
+    assert "set-cookie" in client.get("/jogos").headers  # renewed on the next page
 
 
 # --- the rooms -------------------------------------------------------------------------------
@@ -357,3 +418,12 @@ def test_sala_com_corpo_ruim_continua_422(jogos) -> None:
 def test_apelido_vai_na_pagina_para_preencher_o_campo(jogos) -> None:
     assert '<body data-apelido="Ana">' in jogos.get("/jogos/mano").text
     assert "<body>" in outro_aparelho(jogos).get("/jogos/mano").text
+
+
+def test_banco_travado_nao_para_quem_joga(jogos, store) -> None:
+    visitante = outro_aparelho(jogos)
+    sala = abrir(visitante, "mano", "Bia").json()["id"]
+    with closing(sqlite3.connect(store.path, isolation_level=None)) as db:
+        db.execute("BEGIN EXCLUSIVE")
+        assert chegar(visitante, "mano", sala, "entrar", "Caio").status_code == 200
+        db.execute("ROLLBACK")

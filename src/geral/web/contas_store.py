@@ -28,6 +28,12 @@ TENTATIVAS = 5
 SESSAO_VALE = timedelta(days=90)
 RENOVA = timedelta(days=1)  # a session in use is pushed forward at most this often
 GUARDA_PEDIDO = timedelta(days=1)  # the daily cap counts them; then they are deleted
+# Codes e-mailed per day: the Resend quota is the newsletters' too. The last ones are kept for who
+# forgot the password: a busy day of sign-ups must not lock anyone out.
+CODIGOS_POR_DIA, CADASTROS_POR_DIA = 30, 20
+ESPERA_DB = 1.0  # seconds to wait for a locked SQLite, as in the rooms (salas.py)
+# Letters that look like Latin ones: "Ana" with a Cyrillic "A" would pass for the real one.
+PARECIDAS = str.maketrans("авекмнорстухіјѕαβεζηικμνορτυχı", "abekmhopctyxijsabezhikmnoptyxi")
 
 CODIGO_RUIM = "Código errado ou vencido. Confira o e-mail ou peça outro."
 MOTIVOS = {
@@ -79,6 +85,15 @@ class ErroConta(Exception):
         self.texto = texto
 
 
+class TetoDoDia(Exception):
+    """No more codes go out today."""
+
+
+def chave_apelido(apelido: str) -> str:
+    """What makes two nicknames the same: no case, accents, punctuation, spaces or look-alikes."""
+    return normalizar(apelido.lower().translate(PARECIDAS)).replace(" ", "")
+
+
 def _resumo(texto: str) -> str:
     return hashlib.sha256(texto.encode()).hexdigest()
 
@@ -89,8 +104,6 @@ def _hash_senha(senha: str, sal: bytes | None = None) -> str:
 
 
 def _confere(senha: str, guardado: str) -> bool:
-    if len(senha) > SENHA_MAX:  # nobody's: do not hash a book
-        return False
     sal = bytes.fromhex(guardado.partition("$")[0])
     return hmac.compare_digest(_hash_senha(senha, sal), guardado)
 
@@ -105,7 +118,7 @@ def _validar_apelido(apelido: str) -> str:
         apelido = validar_apelido(apelido, [])
     except ErroSala as erro:
         raise ErroConta("apelido", MOTIVOS[erro.motivo]) from erro
-    if not normalizar(apelido):  # its key would be the same for every emoji nickname
+    if not chave_apelido(apelido):  # its key would be the same for every emoji nickname
         raise ErroConta("apelido", "O apelido precisa ter pelo menos uma letra ou número.")
     return apelido
 
@@ -124,7 +137,7 @@ class ContaStore:
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
         """One write transaction: two sign-ups at once take turns."""
-        with closing(sqlite3.connect(self.path, isolation_level=None)) as db:
+        with closing(sqlite3.connect(self.path, timeout=ESPERA_DB, isolation_level=None)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("BEGIN IMMEDIATE")
@@ -136,27 +149,29 @@ class ContaStore:
             db.execute("COMMIT")
 
     def _um(self, sql: str, *args: object) -> sqlite3.Row | None:
-        with closing(sqlite3.connect(self.path)) as db:
+        with closing(sqlite3.connect(self.path, timeout=ESPERA_DB)) as db:
             db.row_factory = sqlite3.Row
             return db.execute(sql, args).fetchone()
 
     # --- contas ---
 
     def autenticar(self, email: str, senha: str) -> Conta | None:
+        if len(senha) > SENHA_MAX:  # nobody's: do not hash a book
+            return None
         linha = self._um("SELECT * FROM contas WHERE email = ?", normalize(email))
         if linha is None:
-            _hash_senha(
-                senha[:SENHA_MAX]
-            )  # the same time as a wrong password: no hint of who has an account
+            _hash_senha(senha)  # the same time as a wrong password: no hint of who has an account
             return None
         return _conta(linha) if _confere(senha, linha["senha_hash"]) else None
 
     def dono_do_apelido(self, apelido: str) -> int | None:
-        chave = normalizar(apelido)
+        chave = chave_apelido(apelido)
         linha = self._um("SELECT id FROM contas WHERE apelido_chave = ?", chave) if chave else None
         return linha["id"] if linha else None
 
     def _senha_certa(self, conta_id: int, senha: str) -> bool:
+        if len(senha) > SENHA_MAX:
+            return False
         linha = self._um("SELECT senha_hash FROM contas WHERE id = ?", conta_id)
         return linha is not None and _confere(senha, linha["senha_hash"])
 
@@ -177,7 +192,7 @@ class ContaStore:
             with self._db() as db:
                 db.execute(
                     "UPDATE contas SET apelido = ?, apelido_chave = ? WHERE id = ?",
-                    (apelido, normalizar(apelido), conta_id),
+                    (apelido, chave_apelido(apelido), conta_id),
                 )
         except sqlite3.IntegrityError as erro:
             raise _apelido_ocupado() from erro
@@ -187,7 +202,9 @@ class ContaStore:
             return False
         with self._db() as db:
             db.execute(
-                "DELETE FROM conta_codigos WHERE email = (SELECT email FROM contas WHERE id = ?)",
+                # the row stays, empty, for the day's count
+                "UPDATE conta_codigos SET email = '', senha_hash = NULL, apelido = NULL, usado = 1"
+                " WHERE email = (SELECT email FROM contas WHERE id = ?)",
                 (conta_id,),
             )
             db.execute("DELETE FROM contas WHERE id = ?", (conta_id,))  # and its sessions
@@ -230,11 +247,10 @@ class ContaStore:
         apelido: str | None = None,
     ) -> tuple[str, str]:
         pedido, codigo = secrets.token_urlsafe(16), f"{secrets.randbelow(1_000_000):06d}"
+        self.limpar(now)
         with self._db() as db:
-            db.execute(
-                "DELETE FROM conta_codigos WHERE criado_em < ?",
-                ((now - GUARDA_PEDIDO).isoformat(),),
-            )
+            if not self._cabe(db, finalidade, now):  # counted in the transaction that adds one
+                raise TetoDoDia
             db.execute(
                 "INSERT INTO conta_codigos (pedido, finalidade, email, codigo_hash, senha_hash,"
                 " apelido, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -255,11 +271,40 @@ class ContaStore:
         with self._db() as db:
             db.execute("DELETE FROM conta_codigos WHERE pedido = ?", (pedido,))
 
-    def pedidos_desde(self, quando: datetime) -> int:
+    def limpar(self, now: datetime) -> None:
+        """Old requests carry an e-mail and a password's hash: they do not outlive the day."""
+        with self._db() as db:
+            db.execute(
+                "DELETE FROM conta_codigos WHERE criado_em < ?",
+                ((now - GUARDA_PEDIDO).isoformat(),),
+            )
+
+    def pedidos_do_dia(self, now: datetime) -> int:
+        with closing(sqlite3.connect(self.path, timeout=ESPERA_DB)) as db:
+            return self._contar(db, now)
+
+    def cabe(self, finalidade: str, now: datetime) -> bool:
+        """Room for one more code today (`_pedido` has the last word)."""
+        with closing(sqlite3.connect(self.path, timeout=ESPERA_DB)) as db:
+            return self._cabe(db, finalidade, now)
+
+    def _cabe(self, db: sqlite3.Connection, finalidade: str, now: datetime) -> bool:
+        teto = CODIGOS_POR_DIA if finalidade == "senha" else CADASTROS_POR_DIA
+        return self._contar(db, now) < teto
+
+    def _contar(self, db: sqlite3.Connection, now: datetime) -> int:
+        return db.execute(
+            "SELECT count(*) FROM conta_codigos WHERE criado_em >= ?",
+            ((now - GUARDA_PEDIDO).isoformat(),),
+        ).fetchone()[0]
+
+    def do_pedido(self, pedido: str) -> tuple[str, str]:
+        """The (e-mail, nickname) typed in a sign-up, for its own screens."""
         linha = self._um(
-            "SELECT count(*) FROM conta_codigos WHERE criado_em >= ?", quando.isoformat()
+            "SELECT email, apelido FROM conta_codigos WHERE pedido = ? AND finalidade != 'senha'",
+            pedido,
         )
-        return linha[0] if linha else 0
+        return (linha["email"], linha["apelido"] or "") if linha else ("", "")
 
     def _conferir(self, pedido: str, codigo: str, finalidade: str, now: datetime) -> sqlite3.Row:
         """The request a right code opens (not spent yet); each try counts, right or wrong."""
@@ -291,7 +336,7 @@ class ContaStore:
         with self._db() as db:
             if db.execute("SELECT 1 FROM contas WHERE email = ?", (email,)).fetchone():
                 raise ErroConta("email", "Esse e-mail já tem conta. É só entrar.")
-            chave = normalizar(apelido)
+            chave = chave_apelido(apelido)
             if db.execute("SELECT 1 FROM contas WHERE apelido_chave = ?", (chave,)).fetchone():
                 raise _apelido_ocupado()
             self._gastar(db, pedido)
@@ -334,7 +379,7 @@ class ContaStore:
         return token
 
     def sessao(self, token: str, now: datetime) -> tuple[Conta, bool] | None:
-        """The signed-in account, and whether the session was just renewed (so is its cookie)."""
+        """The signed-in account, and whether it is time to renew the session."""
         linha = self._um(
             "SELECT contas.*, renovada_em FROM conta_sessoes JOIN contas ON contas.id = conta_id"
             " WHERE token_hash = ? AND renovada_em > ?",
@@ -343,14 +388,14 @@ class ContaStore:
         )
         if linha is None:
             return None
-        renova = now - datetime.fromisoformat(linha["renovada_em"]) >= RENOVA
-        if renova:
-            with self._db() as db:
-                db.execute(
-                    "UPDATE conta_sessoes SET renovada_em = ? WHERE token_hash = ?",
-                    (now.isoformat(), _resumo(token)),
-                )
-        return _conta(linha), renova
+        return _conta(linha), now - datetime.fromisoformat(linha["renovada_em"]) >= RENOVA
+
+    def renovar_sessao(self, token: str, now: datetime) -> None:
+        with self._db() as db:
+            db.execute(
+                "UPDATE conta_sessoes SET renovada_em = ? WHERE token_hash = ?",
+                (now.isoformat(), _resumo(token)),
+            )
 
     def fechar_sessao(self, token: str) -> None:
         with self._db() as db:

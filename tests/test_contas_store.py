@@ -1,12 +1,14 @@
 """Accounts, codes and sessions in the SQLite (docs/features/contas.md), without HTTP."""
 
+import hashlib
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
 from webkit import NOW
 
-from geral.web.contas_store import Conta, ContaStore, ErroConta
+from geral.web.contas_store import Conta, ContaStore, ErroConta, TetoDoDia
 
 SENHA = "bola na rede"
 
@@ -121,13 +123,15 @@ def test_apelido_que_nao_vale(contas, apelido) -> None:
     assert erro.value.campo == "apelido"
 
 
-def test_sessao_vence_em_90_dias_e_renova_uma_vez_por_dia(contas) -> None:
+def test_sessao_vence_em_90_dias_e_pede_renovacao_uma_vez_por_dia(contas) -> None:
     conta = criar(contas)
     token = contas.abrir_sessao(conta.id, NOW)
     assert contas.sessao(token, NOW + timedelta(hours=1)) == (conta, False)
     assert contas.sessao(token, NOW + timedelta(days=1)) == (conta, True)
+    assert contas.sessao(token, NOW + timedelta(days=1)) == (conta, True)  # reading renews nothing
+    contas.renovar_sessao(token, NOW + timedelta(days=1))
     assert contas.sessao(token, NOW + timedelta(days=1, hours=1)) == (conta, False)
-    assert contas.sessao(token, NOW + timedelta(days=90, hours=1)) == (conta, True)  # renewed
+    assert contas.sessao(token, NOW + timedelta(days=90, hours=1)) == (conta, True)
     assert contas.sessao(token, NOW + timedelta(days=181)) is None
     assert contas.sessao("inventado", NOW) is None
 
@@ -204,12 +208,67 @@ def test_teto_do_dia_conta_os_emails_enviados(contas) -> None:
     pedido, _ = contas.pedir_senha("ana@example.com", NOW)
     contas.pedir_conta("ana@example.com", SENHA, "Outra", NOW)  # "you already have an account"
     contas.pedir_senha("ninguem@example.com", NOW)  # sends nothing
-    assert contas.pedidos_desde(NOW - timedelta(days=1)) == 3
+    assert contas.pedidos_do_dia(NOW) == 3
     contas.esquecer_pedido(pedido)  # the sending failed
-    assert contas.pedidos_desde(NOW - timedelta(days=1)) == 2
+    assert contas.pedidos_do_dia(NOW) == 2
 
 
 def test_pedidos_velhos_sao_apagados(contas) -> None:
     contas.pedir_conta("ana@example.com", SENHA, "Ana", NOW)
     contas.pedir_conta("bia@example.com", SENHA, "Bia", NOW + timedelta(days=2))
     assert "ana@example.com" not in "\n".join(sqlite3.connect(contas.path).iterdump())
+
+
+@pytest.mark.parametrize("senha", ["chute errado", "x" * 129])
+def test_entrar_custa_o_mesmo_com_e_sem_conta(contas, monkeypatch, senha) -> None:
+    criar(contas)
+    contagem = []
+    de_verdade = hashlib.scrypt
+    monkeypatch.setattr("hashlib.scrypt", lambda *a, **k: contagem.append(1) or de_verdade(*a, **k))
+    assert contas.autenticar("ana@example.com", senha) is None
+    com = len(contagem)
+    assert contas.autenticar("ninguem@example.com", senha) is None
+    assert len(contagem) == 2 * com
+
+
+def test_teto_do_dia_vale_com_pedidos_ao_mesmo_tempo(contas, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.contas_store.CADASTROS_POR_DIA", 3)
+
+    def pedir(i: int) -> bool:
+        try:
+            contas.pedir_conta(f"p{i}@example.com", SENHA, f"Pessoa {i}", NOW)
+        except TetoDoDia:
+            return False
+        return True
+
+    with ThreadPoolExecutor(8) as varios:
+        assert sum(varios.map(pedir, range(8))) == 3
+
+
+def test_cadastros_nao_gastam_a_reserva_de_quem_esqueceu_a_senha(contas, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.contas_store.CADASTROS_POR_DIA", 1)
+    monkeypatch.setattr("geral.web.contas_store.CODIGOS_POR_DIA", 2)
+    criar(contas)
+    with pytest.raises(TetoDoDia):
+        contas.pedir_conta("bia@example.com", SENHA, "Bia", NOW)
+    assert contas.pedir_senha("ana@example.com", NOW)[1]
+    with pytest.raises(TetoDoDia):
+        contas.pedir_senha("ana@example.com", NOW)
+
+
+def test_apagar_a_conta_nao_devolve_o_email_ao_teto(contas) -> None:
+    conta = criar(contas)
+    assert contas.apagar(conta.id, SENHA)
+    assert contas.pedidos_do_dia(NOW) == 1
+
+
+def test_cadastro_abandonado_some_quando_o_site_sobe(contas) -> None:
+    contas.pedir_conta("ana@example.com", SENHA, "Ana", NOW)
+    ContaStore(contas.path).limpar(NOW + timedelta(days=2))
+    assert "ana@example.com" not in "\n".join(sqlite3.connect(contas.path).iterdump())
+
+
+@pytest.mark.parametrize("parecido", ["А" + "na", "An" + "а", "A.n.a", "A na", "Αna", "ANA", "áná"])
+def test_apelido_parecido_e_o_mesmo(contas, parecido) -> None:
+    conta = criar(contas)
+    assert contas.dono_do_apelido(parecido) == conta.id

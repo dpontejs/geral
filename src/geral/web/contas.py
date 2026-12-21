@@ -5,15 +5,18 @@ purpose: hashing a password takes a while, and the live rooms' loop must not wai
 """
 
 import logging
+import sqlite3
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Annotated
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, BackgroundTasks, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from geral.games.salas import ErroSala
-from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta
+from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
 from geral.web.mailer import Mailer, MailError, Motivo
 from geral.web.store import normalize
 from geral.web.team_requests import network
@@ -24,8 +27,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 COOKIE = "geral_sessao"
-CODIGOS_POR_DIA = 30  # global cap: the Resend quota is the newsletters' too
 MUITAS = "Muitas tentativas. Espere um pouco e tente de novo."
+HOJE_NAO = "Muitos pedidos hoje. Tente de novo amanhã."
 
 Campo = Annotated[str, Form()]
 
@@ -51,7 +54,10 @@ class Contas:
         self._entradas_rede = limite(60, timedelta(minutes=15))
         self._codigos_email = limite(3, timedelta(hours=1))
         self._codigos_rede = limite(5, timedelta(hours=1))
-        self.router = APIRouter()
+        # nobody alone uses up the day's codes (contas_store.CODIGOS_POR_DIA)
+        self._codigos_rede_dia = limite(10, timedelta(days=1))
+        store.limpar(now())
+        self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
         self._rotas()
 
     # --- sessão ---
@@ -60,8 +66,12 @@ class Contas:
         """Who is signed in, read once per request; a bad or expired cookie is just a visitor."""
         if not hasattr(request.state, "conta"):
             token = request.cookies.get(COOKIE)
-            achada = self.store.sessao(token, self._now()) if token else None
-            request.state.conta, request.state.renovou = achada or (None, False)
+            try:
+                achada = self.store.sessao(token, self._now()) if token else None
+            except sqlite3.OperationalError:
+                logger.exception("contas: could not read a session")
+                achada = None
+            request.state.conta, request.state.renova = achada or (None, False)
         return request.state.conta
 
     async def apelido_livre(self, request: Request) -> None:
@@ -73,16 +83,31 @@ class Contas:
         except ValueError:
             return  # the route itself refuses it
         apelido = corpo.get("apelido") if isinstance(corpo, dict) else None
-        dono = self.store.dono_do_apelido(apelido) if isinstance(apelido, str) else None
-        if dono is None:
-            return
-        conta = self.conta_da(request)
-        if conta is None or conta.id != dono:
+        # in a thread: a slow database must not stop the loop, and with it every live room
+        if isinstance(apelido, str) and not await run_in_threadpool(self._pode, request, apelido):
             raise ErroSala(422, "nickname belongs to an account")
 
+    def _pode(self, request: Request, apelido: str) -> bool:
+        try:
+            dono = self.store.dono_do_apelido(apelido)
+        except sqlite3.OperationalError:
+            logger.exception("contas: could not check a nickname")
+            return True  # playing matters more than a namesake for a moment
+        if dono is None:
+            return True
+        conta = self.conta_da(request)
+        return conta is not None and conta.id == dono
+
     def renovar(self, request: Request, response: Response) -> None:
-        if getattr(request.state, "renovou", False):
-            self._gravar(response, request.cookies[COOKIE])
+        """The session in use, pushed forward together with its cookie (only a page can)."""
+        if not getattr(request.state, "renova", False):
+            return
+        token = request.cookies[COOKIE]
+        try:
+            self.store.renovar_sessao(token, self._now())
+        except sqlite3.OperationalError:
+            return  # the next page tries again
+        self._gravar(response, token)
 
     def _gravar(self, response: Response, token: str) -> None:
         response.set_cookie(
@@ -112,17 +137,18 @@ class Contas:
             f"{rede}|{normalize(email)}", self._now()
         )
 
-    def _sem_codigo(self, request: Request, email: str) -> str | None:
+    def _sem_codigo(self, request: Request, email: str, finalidade: Motivo) -> str | None:
         """Why no code can be asked for now; the same with or without an account."""
         agora = self._now()
-        if self.store.pedidos_desde(agora - timedelta(days=1)) >= CODIGOS_POR_DIA:
-            logger.warning("Daily cap of %d account codes reached", CODIGOS_POR_DIA)
-            return "Muitos pedidos hoje. Tente de novo amanhã."
-        if self._codigos_rede.allow(_rede(request), agora) and self._codigos_email.allow(
+        if not self.store.cabe(finalidade, agora):
+            logger.warning("Daily cap of account codes reached (%s)", finalidade)
+            return HOJE_NAO
+        rede = _rede(request)
+        if not self._codigos_rede.allow(rede, agora) or not self._codigos_email.allow(
             normalize(email), agora
         ):
-            return None
-        return MUITAS
+            return MUITAS
+        return None if self._codigos_rede_dia.allow(rede, agora) else HOJE_NAO
 
     def _enviar(self, pedido: str, email: str, codigo: str | None, motivo: Motivo) -> bool:
         try:
@@ -159,14 +185,24 @@ class Contas:
                 return recusa(400, "Digite um e-mail válido.", "email")
             try:
                 self.store.validar(senha, apelido)
-                if motivo := self._sem_codigo(request, email):
+                if motivo := self._sem_codigo(request, email, "criar"):
                     return recusa(429, motivo)
                 pedido, codigo = self.store.pedir_conta(email, senha, apelido, self._now())
             except ErroConta as erro:
                 return recusa(400, erro.texto, erro.campo)
+            except TetoDoDia:
+                return recusa(429, HOJE_NAO)
             if not self._enviar(pedido, email, codigo, "criar" if codigo else "ja_tem"):
                 return recusa(502, "Não conseguimos enviar o e-mail agora. Tente de novo.")
-            return self._tela(request, "confirmar", pedido=pedido, email=normalize(email))
+            # a page of its own: a phone that drops the tab reloads it without asking for another
+            return _ir(f"/conta/confirmar?pedido={pedido}")
+
+        @router.get("/conta/confirmar", response_class=HTMLResponse)
+        def confirmar_tela(request: Request, pedido: str = ""):
+            if not pedido:
+                return _ir("/conta")
+            email, _ = self.store.do_pedido(pedido)
+            return self._tela(request, "confirmar", pedido=pedido, email=email)
 
         @router.post("/conta/confirmar", response_class=HTMLResponse)
         def confirmar(request: Request, pedido: Campo = "", codigo: Campo = ""):
@@ -174,8 +210,16 @@ class Contas:
                 return self._entrou(self.store.confirmar_conta(pedido, codigo, self._now()))
             except ErroConta as erro:
                 tela = {"codigo": "confirmar", "apelido": "criar", "email": "entrar"}[erro.campo]
+                email, apelido = self.store.do_pedido(pedido)
                 return self._tela(
-                    request, tela, 400, erro=erro.texto, campo=erro.campo, pedido=pedido
+                    request,
+                    tela,
+                    400,
+                    erro=erro.texto,
+                    campo=erro.campo,
+                    pedido=pedido,
+                    email=email,
+                    apelido=apelido,
                 )
 
         @router.post("/conta/entrar", response_class=HTMLResponse)
@@ -206,12 +250,21 @@ class Contas:
                     campo="email",
                     email=email,
                 )
-            if motivo := self._sem_codigo(request, email):
+            if motivo := self._sem_codigo(request, email, "senha"):
                 return self._tela(request, "esqueci", 429, erro=motivo, email=email)
-            pedido, codigo = self.store.pedir_senha(email, self._now())
+            try:
+                pedido, codigo = self.store.pedir_senha(email, self._now())
+            except TetoDoDia:
+                return self._tela(request, "esqueci", 429, erro=HOJE_NAO, email=email)
             if codigo:  # after the answer: waiting for it would tell there is an account
                 depois.add_task(self._enviar, pedido, email, codigo, "senha")
-            return self._tela(request, "nova-senha", pedido=pedido, email=normalize(email))
+            return _ir(f"/conta/nova-senha?pedido={pedido}")
+
+        @router.get("/conta/nova-senha", response_class=HTMLResponse)
+        def nova_senha_tela(request: Request, pedido: str = ""):
+            if not pedido:
+                return _ir("/conta")
+            return self._tela(request, "nova-senha", pedido=pedido)
 
         @router.post("/conta/nova-senha", response_class=HTMLResponse)
         def nova_senha(request: Request, pedido: Campo = "", codigo: Campo = "", senha: Campo = ""):
@@ -222,6 +275,9 @@ class Contas:
                     request, "nova-senha", 400, erro=erro.texto, campo=erro.campo, pedido=pedido
                 )
             return self._entrou(conta)
+
+        for so_formulario in ("entrar", "sair", "apelido", "senha", "apagar"):
+            router.add_api_route(f"/conta/{so_formulario}", lambda: _ir("/conta"), methods=["GET"])
 
         # --- perfil ---
 
@@ -234,7 +290,13 @@ class Contas:
                 self.store.trocar_apelido(conta.id, apelido)
             except ErroConta as erro:
                 return self._tela(
-                    request, "perfil", 400, erro=erro.texto, secao="apelido", apelido=apelido
+                    request,
+                    "perfil",
+                    400,
+                    erro=erro.texto,
+                    campo="apelido",
+                    secao="apelido",
+                    apelido=apelido,
                 )
             return _ir("/conta")
 
@@ -248,10 +310,17 @@ class Contas:
             try:
                 trocou = self.store.trocar_senha(conta.id, atual, nova)
             except ErroConta as erro:
-                return self._tela(request, "perfil", 400, erro=erro.texto, secao="senha")
+                return self._tela(
+                    request, "perfil", 400, erro=erro.texto, campo="nova", secao="senha"
+                )
             if not trocou:
                 return self._tela(
-                    request, "perfil", 400, erro="A senha atual está errada.", secao="senha"
+                    request,
+                    "perfil",
+                    400,
+                    erro="A senha atual está errada.",
+                    campo="atual",
+                    secao="senha",
                 )
             return self._entrou(conta)  # every other device has to sign in again
 
@@ -264,9 +333,28 @@ class Contas:
                 return self._tela(request, "perfil", 429, erro=MUITAS, secao="apagar")
             if not self.store.apagar(conta.id, senha):
                 return self._tela(
-                    request, "perfil", 400, erro="A senha está errada.", secao="apagar"
+                    request,
+                    "perfil",
+                    400,
+                    erro="A senha está errada.",
+                    campo="senha",
+                    secao="apagar",
                 )
             return _sair("/conta")
+
+
+def _do_proprio_site(request: Request) -> None:
+    """Another site's form can neither sign a person out nor into someone else's account."""
+    if request.method == "GET":
+        return
+    vem_de = request.headers.get("sec-fetch-site")
+    origem = request.headers.get("origin")
+    if vem_de is not None:
+        proprio = vem_de in ("same-origin", "none")
+    else:  # an old browser
+        proprio = origem is None or urlsplit(origem).netloc == request.headers.get("host")
+    if not proprio:
+        raise HTTPException(403, "envie o formulário pela página da Geral")
 
 
 def _rede(request: Request) -> str:
