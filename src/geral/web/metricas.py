@@ -60,7 +60,7 @@ FROM (SELECT confirmed_at, unsubscribed_at FROM subscribers
 WHERE confirmed_at IS NOT NULL
 """
 ROBOS = re.compile(r"bot|crawl|spider|slurp|preview|headless|facebookexternalhit|monitor", re.I)
-SECOES = {"central", "bolao", "palpite", "pedir"}
+SECOES = {"central", "bolao", "palpite", "pedir", "jogador"}
 
 
 def secao(path: str) -> str | None:

@@ -7,7 +7,7 @@
     <div>
       <h3>Por apelido</h3>
       <ol>
-        {% for c in campeoes.apelidos %}<li><span class="anf">{{ c.apelido }}</span><span class="lamp">{{ c.titulos }} {{ "título" if c.titulos == 1 else "títulos" }}</span></li>{% endfor %}
+        {% for c in campeoes.apelidos %}<li><span class="anf">{% if c.conta %}<a href="/jogador/{{ c.apelido | urlencode }}">{{ c.apelido }}</a>{% else %}{{ c.apelido }}{% endif %}</span><span class="lamp">{{ c.titulos }} {{ "título" if c.titulos == 1 else "títulos" }}</span></li>{% endfor %}
       </ol>
     </div>
     {% if campeoes.times %}<div>

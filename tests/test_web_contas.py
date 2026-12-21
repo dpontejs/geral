@@ -3,10 +3,10 @@
 import re
 import sqlite3
 from contextlib import closing
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from webkit import ANA, make_client
+from webkit import ANA, NOW, make_client
 
 from geral.games.prancheta.sala import Evento as EventoPrancheta
 from geral.games.salas import Evento
@@ -498,7 +498,7 @@ def test_ranking_mostra_o_apelido_atual(jogos) -> None:
     acabar(jogos, "figurinha", sala, ["Ana", "Bia"])
     jogos.post("/conta/apelido", data={"apelido": "Aninha"})
     ranking = hub_de(jogos, "figurinha").campeoes()["apelidos"]
-    assert ranking == [{"apelido": "Aninha", "titulos": 1}]
+    assert ranking == [{"apelido": "Aninha", "titulos": 1, "conta": True}]
 
 
 def test_falha_ao_contar_nao_derruba_a_sala(jogos, monkeypatch) -> None:
@@ -549,3 +549,81 @@ def test_apelido_que_vagou_na_prancheta_nao_leva_a_partida(jogos) -> None:
     hub = hub_de(jogos, "prancheta")
     hub._entregar(hub._salas[sala], hub._salas[sala].sala.encerrar(hub._now()))
     assert "Prancheta 1 0 0 0" in numeros(jogos)
+
+
+# --- the trophy room -------------------------------------------------------------------------
+
+
+def ganhar(jogos, jogo: str, vezes: int = 1, quando=None) -> list[str]:
+    """Ana's titles, straight into her account's matches; their súmulas' ids."""
+    hub, conta = hub_de(jogos, jogo), hub_de(jogos, jogo).partidas
+    ids = []
+    for i in range(vezes):
+        id_ = f"{jogo[0]}{i:05d}-{1 if jogo == 'figurinha' else 't'}"
+        if jogo == "figurinha":
+            gente = [{"apelido": a, "bot": False} for a in ("Ana", "Bia")]
+            sumula = {"id": id_, "rodadas": [[{"a": 0, "b": 1}]], "jogadores": gente, "campeao": 0}
+        else:
+            sumula = {"id": id_, "tipo": "torneio", "campeao": {"apelido": "Ana", "bot": False}}
+        conta.registrar(jogo, sumula, {0: 1}, (quando or hub._now()) + timedelta(minutes=i))
+        ids.append(id_)
+    return ids
+
+
+def test_sala_de_trofeus_mostra_cada_titulo_com_a_sumula(jogos) -> None:
+    # 01:30 UTC of the 11th is still the 10th in Brasília
+    ganhar(jogos, "figurinha", 2, quando=datetime(2026, 11, 11, 1, 30, tzinfo=UTC))
+    ganhar(jogos, "mano")
+    pagina = outro_aparelho(jogos).get("/jogador/Ana")  # anyone sees it
+    assert pagina.status_code == 200
+    assert "3 títulos" in pagina.text and "2 vitórias em 2 partidas online" in pagina.text
+    assert pagina.text.count("trofeus/figurinha.png") == 2
+    for link in (
+        "/jogos/figurinha/s/f00000-1",
+        "/jogos/figurinha/s/f00001-1",
+        "/jogos/mano/t/m00000",
+    ):
+        assert f'href="{link}"' in pagina.text
+    assert "10/11" in pagina.text and "11/11" not in pagina.text
+
+
+def test_sala_vazia_convida_a_jogar(jogos) -> None:
+    pagina = jogos.get("/jogador/Ana").text
+    assert "Nenhum título ainda" in pagina
+    for jogo in ("figurinha", "garrincha", "mano"):
+        assert f'href="/jogos/{jogo}"' in pagina
+
+
+def test_muitos_titulos_mostram_os_recentes_e_o_resto_em_numero(jogos) -> None:
+    ids = ganhar(jogos, "figurinha", 17)
+    pagina = jogos.get("/jogador/Ana").text
+    assert pagina.count("trofeus/figurinha.png") == 12 and "+ 5" in pagina
+    assert ids[-1] in pagina and ids[0] not in pagina
+    assert "17 títulos" in pagina
+
+
+def test_sala_publica_nao_mostra_email_nem_bots(jogos) -> None:
+    bot = {"id": "b-1", "jogadores": [{"apelido": "Ana"}, {"apelido": "Z", "bot": True}]}
+    hub_de(jogos, "mano").partidas.registrar("mano", bot | {"vencedor": 0}, {0: 1}, NOW)
+    pagina = outro_aparelho(jogos).get("/jogador/Ana").text
+    assert ANA not in pagina and "bot" not in pagina.casefold().split("<main")[1]
+    assert "Nenhuma partida online ainda" in pagina
+
+
+def test_grafia_do_apelido_leva_a_pagina_certa(jogos) -> None:
+    assert jogos.get("/jogador/ANA", follow_redirects=False).headers["location"] == "/jogador/Ana"
+    assert jogos.get("/jogador/ninguem").status_code == 404
+    jogos.post("/conta/apelido", data={"apelido": "Zé/10 ?"})
+    achada = jogos.get("/jogador/z%C3%A910")
+    assert achada.status_code == 200 and "Zé/10 ?" in achada.text
+
+
+def test_ranking_leva_a_sala_de_quem_tem_conta(jogos) -> None:
+    visitante = outro_aparelho(jogos)
+    sala = abrir(jogos, "figurinha", "Ana").json()["id"]
+    chegar(visitante, "figurinha", sala, "entrar", "Bia")
+    acabar(jogos, "figurinha", sala, ["Ana", "Bia"])
+    acabar(jogos, "figurinha", sala, ["Bia", "Ana"], partida=2)
+    pagina = visitante.get("/jogos/figurinha").text
+    assert 'href="/jogador/Ana"' in pagina and "/jogador/Bia" not in pagina
+    assert 'href="/jogador/Ana"' in jogos.get("/conta").text

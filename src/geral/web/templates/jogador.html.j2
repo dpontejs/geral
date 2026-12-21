@@ -1,0 +1,44 @@
+{% extends "base.html.j2" %}
+{# The trophy room of a player with an account: a shelf per game, a piece per title. #}
+{% macro contar(n, um, varios) %}{{ n }} {{ um if n == 1 else varios }}{% endmacro %}
+{% set titulos = prateleiras | sum(attribute="total") %}
+{% set partidas = numeros | sum(attribute="partidas") %}
+{% set vitorias = numeros | sum(attribute="vitorias") %}
+{% block title %}Sala de troféus de {{ apelido }} · Geral{% endblock %}
+{% block og_title %}Sala de troféus de {{ apelido }}{% endblock %}
+{% block og_description %}{{ contar(titulos, "título", "títulos") }} nos joguinhos da Geral.{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="sala-trofeus wall">
+  <div class="wrap">
+    <h1>{{ apelido }}</h1>
+    <p class="resumo">{% if partidas %}{{ contar(titulos, "título", "títulos") }} e {{ contar(vitorias, "vitória", "vitórias") }} em {{ contar(partidas, "partida", "partidas") }} online{% else %}{{ contar(titulos, "título", "títulos") if titulos else "A vitrine está esperando o primeiro título" }}{% endif %}</p>
+    <div class="vitrine">
+      {% for p in prateleiras %}
+      <section class="prateleira" aria-labelledby="p-{{ p.jogo }}">
+        {% if p.pecas %}
+        <ul>
+          {% for t in p.pecas %}<li><a class="peca" href="{{ t.link }}" aria-label="Título de {{ t.quando.strftime("%d/%m/%Y") }}: ver a súmula"><img src="/static/geral/trofeus/{{ p.jogo }}.png" alt="" width="96" height="102"><span>{{ t.quando.strftime("%d/%m") }}</span></a></li>
+          {% endfor %}
+          {% if p.total > p.pecas | length %}<li class="mais">+ {{ p.total - p.pecas | length }}</li>{% endif %}
+        </ul>
+        {% else %}
+        <div class="vazia"><img src="/static/geral/trofeus/{{ p.jogo }}.png" alt="" width="96" height="102"><p>Nenhum título ainda. <a href="/jogos/{{ p.jogo }}">Jogar</a></p></div>
+        {% endif %}
+        <div class="tabua"><h2 id="p-{{ p.jogo }}">{{ p.nome }}</h2>{% if p.total %}<span>{{ contar(p.total, "título", "títulos") }}</span>{% endif %}</div>
+      </section>
+      {% endfor %}
+    </div>
+    <div class="folha">
+      <h2>Partidas online</h2>
+      {% if numeros %}
+      <table class="numeros">
+        <thead><tr><th scope="col">Jogo</th><th scope="col">Partidas</th><th scope="col">Vitórias</th></tr></thead>
+        <tbody>{% for n in numeros %}<tr><th scope="row">{{ n.nome }}</th><td>{{ n.partidas }}</td><td>{{ n.vitorias }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<p>Nenhuma partida online ainda.</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
