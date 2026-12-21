@@ -15,10 +15,17 @@ DO_DIA = 2  # a daily game, once per challenge and edition (each edition draws i
 JOGOS_DO_DIA = ("craque-do-dia", "onde-jogou", "quem-e", "velha-do-dia")
 TETO_JOGOS_DO_DIA = 12  # their part of TETO_DO_DIA, the rest is the matches' (dono, 21/12)
 LONGO = 3  # a career, a 7a0 campaign
-ONLINE, VITORIA = 3, 2
-CONTRA_BOT = 1
+# an online match: (taking part, winning more), ~1.6 a minute of its median length in production
+# (dono, 21/12: Mano 1.9 min, Garrincha 2.5, Prancheta 7.4, Figurinha 7.7); against bots, a third
+PAGA = {
+    "mano": (3, 2),
+    "velha": (3, 2),
+    "garrincha": (4, 2),
+    "prancheta": (8, 4),
+    "figurinha": (12, 4),
+}
 TITULO = 10
-TETO_DO_DIA = 30  # what the matches pay in a day; the titles are apart
+TETO_DO_DIA = 200  # what the matches pay in a day, 20 boxes; the titles are apart (dono, 21/12)
 TITULOS_POR_DIA = 3
 
 SCHEMA = """
@@ -82,7 +89,8 @@ def pagar_partida(
 ) -> None:
     ref = f"{jogo}/{partida}"
     if not torneio:  # its matches were already paid, one by one
-        valor = (ONLINE + VITORIA * venceu) if online else CONTRA_BOT
+        participar, vencer = PAGA[jogo]
+        valor = (participar + vencer * venceu) if online else max(1, participar // 3)
         _pagar_partida(db, conta_id, ref, valor, quando)
     if titulo:
         pagos = db.execute(

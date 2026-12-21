@@ -17,6 +17,7 @@ from webkit import ANA, make_client
 
 from geral.games import onde_jogou, quem_e
 from geral.games.velha.base import answers
+from geral.web.ingressos import TETO_DO_DIA
 
 
 @pytest.fixture
@@ -383,13 +384,13 @@ def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
 
 def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
     sala = ana.get("/conta").text
-    assert "0 de 30" in sala and sala.count("+2") == 4  # the four daily games
+    assert f"0 de {TETO_DO_DIA}" in sala and sala.count("+2") == 4  # the four daily games
     chutar(ana)
     sala = ana.get("/conta").text
-    assert "2 de 30" in sala and sala.count('class="feito"') == 1
+    assert f"2 de {TETO_DO_DIA}" in sala and sala.count('class="feito"') == 1
     clock.now += timedelta(days=1)
     sala = ana.get("/conta").text
-    assert "0 de 30" in sala and 'class="feito"' not in sala
+    assert f"0 de {TETO_DO_DIA}" in sala and 'class="feito"' not in sala
 
 
 def test_as_duas_abas_vem_na_mesma_moldura(ana) -> None:
