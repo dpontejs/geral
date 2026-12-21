@@ -153,6 +153,13 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 .pr .sl-corpo .link code:only-child { border-right: 3px solid var(--ink); }
 .sl-quadro .sl-confronto { min-height: 280px; }
 .sl-quadro .sl-criar.so .sl-corpo { min-height: 120px; }
+/* one height for every screen before the match, the tallest one's (dev, 21/12): the shorter ones
+   grow, the paper takes the room left and the buttons stay at the foot, so nothing jumps */
+.sl[role=region], .sl-quadro { --sl-altura: 924px; min-height: var(--sl-altura); }
+:is(.sl[role=region], .sl-quadro) > .sl-criar { flex: 1; }
+:is(.sl[role=region], .sl-quadro) > .sl-rodape { margin-top: auto; }
+.sl-quadro .sl-painel { display: flex; flex-direction: column; }
+.sl-quadro .sl-corpo { flex: 1; }
 .sl-tem-codigo { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 16px 18px; }
 .sl-tem-codigo > div { flex: 1 1 260px; }
 .sl-tem-codigo h2 { font-size: 28px; }
@@ -207,6 +214,8 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
   .sl-criar .sl-nome { font-size: 30px; }
   .sl-criar .sl-painel > header { display: none; }
   .sl-quadro .sl-confronto { min-height: 0; }
+  .sl[role=region], .sl-quadro { --sl-altura: 1080px; }
+  .sl-criar:not(.so) { grid-template-rows: auto 1fr; } /* the room left goes to the paper, not the scoreboard */
   .sl-quadro .sl-codigo { gap: 8px; }
   .sl-codigo .sl-nome { font-size: 40px; }
   .pr .sl .ticket.sl-corpo { padding: 14px 12px 16px; }

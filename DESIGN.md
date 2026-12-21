@@ -245,6 +245,9 @@ campos; 8–10 px em turf para molduras de placar; tracejado de 3 px para o pico
 - **De cima para baixo:** faixa de lâmpadas (título, jogo, passo); placar à esquerda com o time ou o
   código da sala; folha de papel com cabeçalho à direita; rodapé com o caminho de volta à esquerda e
   a ação principal, amarela, à direita. No celular, o placar sobe e vira uma faixa.
+- **Uma altura só** (dev, 21/12): a da tela mais alta, o uniforme: 924 px no computador e 1080 px no celular (`--sl-altura` em
+  `selecao.css`), em todas essas telas e em qualquer opção marcada. A sobra vai para o papel; os
+  botões ficam no pé. Tela nova tem de caber nessa altura: medir com o roteiro de navegador.
 
 ### Seleção de times (Mano a Mano e Garrincha)
 - **Style:** folha de papel com faixa de lâmpadas; o confronto é um placar; cartões de papel do
