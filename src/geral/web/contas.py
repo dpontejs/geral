@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta
 from geral.web.mailer import Mailer, MailError, Motivo
 from geral.web.store import normalize
@@ -62,6 +63,22 @@ class Contas:
             achada = self.store.sessao(token, self._now()) if token else None
             request.state.conta, request.state.renovou = achada or (None, False)
         return request.state.conta
+
+    async def apelido_livre(self, request: Request) -> None:
+        """A dependency of every room API: an account's nickname is only its owner's to use."""
+        if request.method != "POST":
+            return
+        try:
+            corpo = await request.json()
+        except ValueError:
+            return  # the route itself refuses it
+        apelido = corpo.get("apelido") if isinstance(corpo, dict) else None
+        dono = self.store.dono_do_apelido(apelido) if isinstance(apelido, str) else None
+        if dono is None:
+            return
+        conta = self.conta_da(request)
+        if conta is None or conta.id != dono:
+            raise ErroSala(422, "nickname belongs to an account")
 
     def renovar(self, request: Request, response: Response) -> None:
         if getattr(request.state, "renovou", False):

@@ -463,7 +463,7 @@
       <form class="ticket" id="pr-criar">
         <h2>Nova sala</h2>
         <p>Escolha seu apelido e quantas rodadas. Depois é só mandar o link no grupo.</p>
-        <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+        <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
         <fieldset class="campo-f"><legend>Rodadas · cada um desenha uma vez por rodada</legend><div class="chips" id="pr-rodadas">
           ${[1, 2, 3].map((n) => `<button class="chip" type="button" data-rodadas="${n}" aria-pressed="${n === 2}">${n}</button>`).join("")}</div></fieldset>
         <fieldset class="campo-f"><legend>Quem entra</legend><div class="chips" id="pr-tipo">
@@ -497,7 +497,7 @@
         return;
       }
       botao.disabled = false;
-      mostrarErro(e.target, status === 429 ? "Muitas salas criadas daqui agora há pouco. Tente daqui a um tempo." : erroApelido(status));
+      mostrarErro(e.target, status === 429 ? "Muitas salas criadas daqui agora há pouco. Tente daqui a um tempo." : erroApelido(status, dados));
     });
   }
   function telaEntrar(nota = "") {
@@ -508,7 +508,7 @@
       <form class="ticket" id="pr-entrar">
         <h2>Entrar na sala</h2>
         <p>${esc(nota || (PUBLICA ? "Sala pública: escolha um apelido e entre." : "Te chamaram para desenhar e adivinhar. Escolha um apelido e peça para entrar: o anfitrião aceita."))}</p>
-        <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" spellcheck="false" placeholder="Como a turma te chama"></label>
+        <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="pr-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
         <p class="pr-erro" role="alert" hidden></p>
         <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
       </form>
@@ -528,11 +528,13 @@
       if (status === 404) return aviso("A sala acabou", "Essa sala já fechou. Crie outra e chame a turma de novo.");
       if (status === 409 && PUBLICA) return mostrarErro(e.target, "A sala está cheia, ou já fechou. Procure outra nas salas abertas.");
       if (status === 409) return mostrarErro(e.target, "Muita gente pedindo para entrar agora, ou a partida já acabou. Tente daqui a pouco.");
-      mostrarErro(e.target, erroApelido(status));
+      mostrarErro(e.target, erroApelido(status, dados));
     });
   }
-  // By the HTTP status and the action only: the server's reason is for logs, not for screens.
-  function erroApelido(status) {
+  // By the HTTP status and the action only: the server's reason is for logs, not for screens
+  // (but a nickname that belongs to an account has its own way out).
+  function erroApelido(status, dados) {
+    if (dados?.erro === "nickname belongs to an account") return "Esse apelido é de quem tem conta. Escolha outro ou entre na sua.";
     if (status === 0) return "Sem conexão. Tente de novo.";
     if (status === 422) return "Esse apelido não vale: de 2 a 16 caracteres, sem palavrão e diferente dos outros na sala.";
     if (status === 429) return "Calma: muitas tentativas seguidas. Espere um pouco e tente de novo.";

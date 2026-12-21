@@ -278,3 +278,82 @@ def test_desligada_nao_existe(store, mailer, clock) -> None:
 
 def test_rodape_avisa_do_cookie(client) -> None:
     assert "cookie" in client.get("/").text and "sem cookies" not in client.get("/").text
+
+
+# --- the rooms -------------------------------------------------------------------------------
+
+RECUSA = {"erro": "nickname belongs to an account"}
+SALAS = {
+    "mano": {"modo": "penaltis"},
+    "mano/torneios": {},
+    "garrincha": {},
+    "garrincha/torneios": {},
+    "figurinha": {},
+    "prancheta": {"rodadas": 1},
+}
+
+
+@pytest.fixture
+def jogos(store, mailer, clock):
+    """Every online game on; Ana has an account and is signed in."""
+    ligados = dict.fromkeys(
+        ("CONTAS", "GARRINCHA", "FIGURINHA", "MANO_TORNEIO", "GARRINCHA_TORNEIO"), True
+    )
+    client = make_client(store, mailer, clock, **ligados)
+    criar(client, mailer)
+    return client
+
+
+def abrir(client, jogo: str, apelido: str):
+    corpo = {"apelido": apelido, "publica": True} | SALAS[jogo]
+    if jogo != "prancheta":
+        corpo["time"] = "flamengo"
+    return client.post(f"/api/jogos/{jogo}/salas", json=corpo)
+
+
+def chegar(client, jogo: str, sala: str, como: str, apelido: str):
+    corpo = {"apelido": apelido}
+    if como == "entrar" and jogo != "prancheta":
+        corpo["time"] = "vasco"
+    return client.post(f"/api/jogos/{jogo}/salas/{sala}/{como}", json=corpo)
+
+
+@pytest.mark.parametrize("jogo", SALAS)
+def test_apelido_de_conta_e_so_dela(jogos, jogo) -> None:
+    visitante = outro_aparelho(jogos)
+    for parecido in ("Ana", " ANA ", "aná"):
+        recusa = abrir(visitante, jogo, parecido)
+        assert recusa.status_code == 422 and recusa.json() == RECUSA
+    sala = abrir(visitante, jogo, "Bia").json()["id"]
+    recusa = chegar(visitante, jogo, sala, "entrar", "Ana")
+    assert recusa.status_code == 422 and recusa.json() == RECUSA
+    assert chegar(jogos, jogo, sala, "entrar", "Ana").status_code == 200
+    assert abrir(jogos, jogo, "Ana").status_code == 201
+
+
+@pytest.mark.parametrize("jogo", [j for j in SALAS if j != "prancheta"])
+def test_apelido_de_conta_na_arquibancada(jogos, jogo) -> None:
+    visitante = outro_aparelho(jogos)
+    sala = abrir(visitante, jogo, "Bia").json()["id"]
+    recusa = chegar(visitante, jogo, sala, "assistir", "Ana")
+    assert recusa.status_code == 422 and recusa.json() == RECUSA
+
+
+@pytest.mark.parametrize("jogo", SALAS)
+def test_visitante_joga_tudo_sem_conta(jogos, jogo) -> None:
+    visitante = outro_aparelho(jogos)
+    assert visitante.get(f"/jogos/{jogo.partition('/')[0]}").status_code == 200
+    assert abrir(visitante, jogo, "🔥🔥").status_code == 201  # as before the accounts
+    sala = abrir(visitante, jogo, "Bia").json()["id"]
+    assert chegar(visitante, jogo, sala, "entrar", "Caio").status_code == 200
+
+
+def test_sala_com_corpo_ruim_continua_422(jogos) -> None:
+    assert jogos.post("/api/jogos/mano/salas", json=["Ana"]).status_code == 422
+    assert jogos.post("/api/jogos/mano/salas", json={"apelido": 7}).status_code == 422
+    assert jogos.post("/api/jogos/mano/salas", content=b"{").status_code == 422
+
+
+def test_apelido_vai_na_pagina_para_preencher_o_campo(jogos) -> None:
+    assert '<body data-apelido="Ana">' in jogos.get("/jogos/mano").text
+    assert "<body>" in outro_aparelho(jogos).get("/jogos/mano").text

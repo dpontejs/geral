@@ -281,7 +281,7 @@ input.nick { width: min(100%, 320px); display: block; }
 {% if club %}{{ club.style() }}{% endif %}
 {% block head %}{% endblock %}
 </head>
-<body>
+<body{% if conta %} data-apelido="{{ conta.apelido }}"{% endif %}>
 <header>
   <div class="wrap">
     <a class="brand" href="/" aria-label="Geral, início"><img src="/static/geral/icon-512.png" alt=""><b>GERAL</b></a>
