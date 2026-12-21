@@ -117,8 +117,6 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 .sl-camisa small { font: 600 13px/1.25 var(--body); margin-top: 3px; }
 .sl-camisa.foco { outline: 4px solid var(--lamp); box-shadow: 0 0 0 7px var(--ink); }
 .sl-camisa[aria-disabled=true]:not(.foco) { opacity: .45; cursor: not-allowed; }
-.sl-camisa.falta { background: #2b5a3b; color: #fff; }
-.sl-camisa.falta img { filter: brightness(0); opacity: .42; }
 .sl-camisa:focus-visible { outline: 3px solid var(--ticket); outline-offset: 3px; }
 .sl-camisas li:has(.convite) { width: 210px; }
 .sl-camisa.convite { background: var(--turf); color: #fff; align-content: end; grid-template-rows: auto auto; padding: 12px; }

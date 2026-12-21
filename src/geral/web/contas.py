@@ -435,14 +435,11 @@ class Contas:
 
         @router.get("/api/colecao")
         def colecao(request: Request):
-            """The games' kit choice: what the account has and, for it alone, the catalogue."""
-            conta = self.conta_da(request)
+            """The games' kit choice: the historical kits of who is signed in."""
+            minhas = self.colecao(request)
             corpo = {
-                "conta": conta is not None,
-                "minhas": sorted(self.colecao(request)),
-                "pecas": [{k: v for k, v in p.items() if k != "historia"} for p in CATALOGO]
-                if conta
-                else [],
+                "conta": self.conta_da(request) is not None,
+                "pecas": [p for p in CATALOGO if p["id"] in minhas],
             }
             return JSONResponse(corpo, headers={"Cache-Control": "no-store"})
 

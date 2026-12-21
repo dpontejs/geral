@@ -264,10 +264,10 @@ let camisa = "casa";
 function escolherCamisa(form) {
   const caixa = $(".fg-camisa div", form);
   camisa = camisaGuardada(meuTime);
-  const desenha = () => {
+  const desenha = () => { // always for a new pick: it comes in sight
     const rolagem = $(".sl-camisas", caixa)?.scrollLeft ?? null;
     caixa.innerHTML = htmlCamisas({ time: meuTime, uso: camisa });
-    rolarCamisas($(".sl-camisas", caixa), rolagem);
+    rolarCamisas($(".sl-camisas", caixa), rolagem, true);
   };
   desenha();
   pedirColecao(() => {

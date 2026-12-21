@@ -738,7 +738,7 @@ function receber(tipo, d) {
   tentativas = 0;
   arquibancada.mostrar(est);
   if (assistindo()) chat.mostrar(est.fase !== "espectador_pedido"); // talks once let in
-  else if (est.jogadores?.[1 - est.voce]?.bot && !est.espectadores?.length) chat.mostrar(false); // no one to talk to
+  else chat.mostrar(!est.jogadores?.[1 - est.voce]?.bot || Boolean(est.espectadores?.length)); // the bot does not talk
   render();
 }
 

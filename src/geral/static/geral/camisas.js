@@ -1,5 +1,5 @@
-// The shirts to play in (docs/features/uniforme-nos-jogos.md): today's two kits, the historical
-// ones the account has and, as shadows, the ones still to come out of the shop's boxes. A strip of
+// The shirts to play in (docs/features/uniforme-nos-jogos.md): today's two kits and the historical
+// ones the account has; with none of the club, one card leads to the shop. A strip of
 // photos (uniformes/<id>.webp), free of Three.js: the Mano a Mano and the Garrincha show it in the
 // room's selection (selecao.js), the Figurinha in its form. The server checks whose each one is.
 import { esc } from "./escolha.js";
@@ -8,22 +8,21 @@ const V = new URL(import.meta.url).search; // the deploy's version, from the imp
 const HOJE = { casa: "Titular", fora: "Reserva" };
 const GUARDADA = "geral:camisa:"; // + club: the last shirt played in
 
-let dados = null; // {conta, minhas, pecas}; no `pecas` for a visitor
+let dados = null; // {conta, pecas: mine}; null too when the site has no accounts
 let pedido = null;
-/** Asks for the collection once per page; `aoChegar` is called when it is in. */
+/** Asks for the collection once per page; `aoChegar` is called when it is in, or failed. */
 export function pedirColecao(aoChegar) {
   pedido ??= fetch("/api/colecao", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null)
     .then((d) => (dados = d));
-  pedido.then((d) => d && aoChegar());
+  pedido.then(aoChegar);
 }
 
 const pecasDe = (time) => (dados?.pecas ?? []).filter((p) => p.clube === time);
-const tenho = (id) => Boolean(dados?.minhas.includes(id));
 
 /** What I may wear for this club, in the strip's order. */
-export const minhasCamisas = (time) => ["casa", "fora", ...pecasDe(time).filter((p) => tenho(p.id)).map((p) => p.id)];
+export const minhasCamisas = (time) => ["casa", "fora", ...pecasDe(time).map((p) => p.id)];
 
 /** The last shirt played in with this club, if still mine; else the first kit. */
 export function camisaGuardada(time) {
@@ -55,20 +54,16 @@ export function htmlCamisas({ time, uso, bloqueada = null, parada = false }) {
     const porque = id === bloqueada ? "O outro já veste essa" : nota;
     return `<li><button type="button" class="sl-camisa ${raridade}${id === uso ? " foco" : ""}" data-sl="kit" data-valor="${esc(id)}" aria-pressed="${id === uso}"${presa ? ' aria-disabled="true"' : ""}>${foto(id in HOJE ? `${time}-${id}` : id)}<b>${esc(nome)}</b><small>${esc(porque)}</small></button></li>`;
   };
-  const pecas = pecasDe(time);
-  const minhas = pecas.filter((p) => tenho(p.id)).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
-  const faltam = pecas
-    .filter((p) => !tenho(p.id))
-    .map((p) => `<li><a class="sl-camisa falta ${p.raridade}" href="/loja" target="_blank" title="Sai nas caixas da loja">${foto(p.id)}<b>${esc(p.nome)}</b><small>${p.ano}, falta</small></a></li>`);
-  const convite = dados && !dados.conta ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>Com uma conta grátis, as que você ganhar na loja aparecem aqui.</small></a></li>` : "";
-  return `<ul class="sl-camisas" aria-label="Camisas">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${faltam.join("")}${convite}</ul>`;
+  const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
+  const convite = dados && !minhas.length ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
+  return `<ul class="sl-camisas" aria-label="Camisas">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>`;
 }
 
-/** Puts back the strip's scroll after a redraw, with the shirt on in sight. */
-export function rolarCamisas(ul, antes) {
+/** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */
+export function rolarCamisas(ul, antes, mostrar) {
   if (!ul) return;
   if (antes !== null) ul.scrollLeft = antes;
-  const uso = ul.querySelector(".foco");
+  const uso = mostrar && ul.querySelector(".foco");
   if (!uso) return;
   const [a, b] = [uso.offsetLeft - 16, uso.offsetLeft + uso.offsetWidth + 16];
   if (a < ul.scrollLeft) ul.scrollLeft = a;

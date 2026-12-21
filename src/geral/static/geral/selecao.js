@@ -22,7 +22,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   if (corpoLigado()) adiantarCorpo();
   let est = null;
   let ativo = false;
+  let colecao = false; // the answer about my shirts is in
   let vestida = false; // `vestirGuardada` ran for this kit step
+  let pedida = null; // the last shirt I asked for
   let meuCursor = null; // my cursor, ahead of the server while I move it
   let enviando = false;
   let enviado = null; // the last cursor the server took
@@ -37,10 +39,11 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   const quem = (i) => est.jogadores[i]?.apelido ?? "";
 
   // ---- sending ----------------------------------------------------------------------------
-  async function enviar(tipo, dados = {}) {
+  async function enviar(tipo, dados = {}, vale = () => true) {
     let status = await acao(tipo, dados);
     for (let i = 0; status === 429 && i < 3; i++) {
       await new Promise((r) => setTimeout(r, 350));
+      if (!vale()) break;
       status = await acao(tipo, dados);
     }
     return status;
@@ -83,14 +86,14 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     const meu = lados()[eu()];
     if (meu.pronto || lado === est.selecao.bloqueado || lado === meu.uniforme) return;
     guardarCamisa(meu.time, lado);
-    enviar("uniforme", { uniforme: lado });
+    pedida = lado;
+    enviar("uniforme", { uniforme: lado }, () => pedida === lado); // a newer pick drops this one
   }
-  /** At the kit step, once: the shirt I last played in with this club. */
+  /** Each time the kit step opens, once: the shirt I last played in with this club. */
   function vestirGuardada() {
-    if (!ativo || vestida || est.selecao.etapa !== "uniforme") return;
+    if (!ativo || !colecao || vestida) return;
     vestida = true;
-    const lado = camisaGuardada(lados()[eu()].time);
-    if (lados()[eu()].uniforme === "casa" && lado !== "casa") vestir(lado);
+    vestir(camisaGuardada(lados()[eu()].time));
   }
   // the bot's kit is picked by who plays against it, not on the same club's kit
   const bloqueadoDoBot = (bot) => (lados()[eu()].time === bot.time ? lados()[eu()].uniforme : null);
@@ -118,7 +121,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       e.preventDefault();
       const livres = minhasCamisas(meu.time).filter((u) => u !== est.selecao.bloqueado);
       vestir(passo(livres, meu.uniforme, e.key));
-    } else if (e.key === "Enter" && !e.target.closest("button")) {
+    } else if (e.key === "Enter" && !e.target.closest("button, a")) {
       e.preventDefault();
       if (!meu.pronto) enviar("pronto");
     } else if (e.key === "Escape") destravar();
@@ -226,15 +229,23 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   function desenhar() {
     const uniformes = est.selecao.etapa === "uniforme";
     const html = `<div class="sl" role="region" aria-label="Seleção de times">${uniformes ? telaUniforme() : telaTime()}</div>`;
-    antes = { cursor: cursorDe(eu()), travado: lados()[eu()].time };
+    antes = { ...antes, cursor: cursorDe(eu()), travado: lados()[eu()].time };
     if (el.__html === html) return;
     const foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
     const rolagem = el.querySelector(".sl-camisas")?.scrollLeft ?? null;
     el.innerHTML = el.__html = html;
-    rolarCamisas(el.querySelector(".sl-camisas"), rolagem);
-    if (foco?.sl) el.querySelector(`[data-sl="${foco.sl}"]${foco.valor ? `[data-valor="${foco.valor}"]` : ""}`)?.focus();
+    const uso = lados()[eu()].uniforme;
+    rolarCamisas(el.querySelector(".sl-camisas"), rolagem, rolagem === null || uso !== antes.uso);
+    antes.uso = uso;
+    if (foco?.sl) el.querySelector(`[data-sl="${foco.sl}"]${foco.bot ? "[data-bot]" : ":not([data-bot])"}${foco.valor ? `[data-valor="${foco.valor}"]` : ""}`)?.focus();
     if (uniformes) montarPrevias();
     else soltarPrevias();
+  }
+
+  function atualizar() {
+    if (est.selecao.etapa === "uniforme") vestirGuardada();
+    else vestida = false;
+    desenhar();
   }
 
   // ---- the kit preview: the match's player, standing, turning slowly ------------------------
@@ -322,11 +333,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       if (!ativo) {
         ativo = true;
         meuCursor = enviado = null;
-        vestida = false;
         pedirColecao(() => {
-          if (!ativo) return;
-          vestirGuardada();
-          desenhar();
+          colecao = true;
+          if (ativo) atualizar();
         });
         document.addEventListener("keydown", tecla);
         relogio = setInterval(() => {
@@ -335,8 +344,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
         }, 250);
       }
       if (voltouAoTime || lados()[eu()].time) meuCursor = null;
-      if (voltouAoTime) vestida = false;
-      desenhar();
+      atualizar();
     },
     /** Leaves the screen (the match began, or the room ended): frees the previews. */
     esconder() {

@@ -209,8 +209,10 @@ def test_vendor_com_cache_longo_e_gzip(store, mailer, clock):
     assert "REVISION = '187'" in resposta.text  # the client unzipped it: the file itself
 
 
-def test_estaticos_da_geral_com_cache_pela_versao(store, mailer, clock):
+def test_estaticos_da_geral_com_cache_pela_versao(store, mailer, clock, monkeypatch):
     from webkit import make_client
+
+    monkeypatch.setenv("GIT_SHA", "abc123")  # the image's; without it nothing is kept
 
     app = make_client(store, mailer, clock)
     css = re.search(r"/static/geral/mano\.css\?v=\w+", app.get("/jogos/mano").text)[0]
@@ -229,6 +231,9 @@ def test_estaticos_da_geral_com_cache_pela_versao(store, mailer, clock):
     assert pedir("/static/geral/mano.css") == ("no-cache", "gzip")
     escudo = "/static/geral/escudos-16bit/abc.png"
     assert pedir(escudo) == ("public, max-age=86400", None)  # already compressed
+    monkeypatch.delenv("GIT_SHA")
+    app = make_client(store, mailer, clock)  # a developer edits under the same version
+    assert pedir(css) == ("no-cache", "gzip")
 
 
 @pytest.mark.parametrize("jogo", ["mano", "garrincha", "figurinha"])

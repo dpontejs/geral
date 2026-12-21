@@ -192,9 +192,9 @@ class CacheEstatico:
     UM_DIA = "public, max-age=86400"
     IMAGENS = (".png", ".webp", ".jpg", ".svg", ".ico")
 
-    def __init__(self, app: ASGIApp, versao: str) -> None:
+    def __init__(self, app: ASGIApp, versao: str | None) -> None:
         self.app = app
-        self.versao = f"v={versao}".encode()
+        self.versao = versao and f"v={versao}".encode()
         self.gzip = GZipMiddleware(app, minimum_size=1000, compresslevel=6)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -901,7 +901,10 @@ def create_app(
     # Brands (mascot, e-mail logo, link preview) of the hub and of every team.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.add_middleware(ContaVisitas, store=metricas, now=now)
-    app.add_middleware(CacheEstatico, versao=ASSET_VERSION)
+    # on a developer's machine the files change under the same version: nothing is kept
+    app.add_middleware(
+        CacheEstatico, versao=ASSET_VERSION if os.environ.get("GIT_SHA", "dev") != "dev" else None
+    )
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def index(request: Request):

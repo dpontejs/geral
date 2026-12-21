@@ -11,7 +11,8 @@ Jogar com os uniformes históricos ganhos na loja. O adversário e a arquibancad
 ## Regras
 
 - Titular e reserva são de todos. Uma peça histórica, só de quem a tem, e só com o clube dela.
-- As que faltam aparecem como sombra, com o caminho para a loja. Visitante vê o convite.
+- A faixa mostra só o que a pessoa tem (dev, 21/12). Sem nenhuma do clube, e para o visitante, um
+  cartão leva à loja.
 - **Mano a Mano e Garrincha:** na etapa de uniforme da sala. Mesmo clube e mesma camisa dos dois
   lados não entra. O uniforme do bot segue sendo titular ou reserva.
 - **Figurinha:** no formulário, junto do time. Se os dois lados vestirem o mesmo, o visitante troca.
@@ -20,8 +21,7 @@ Jogar com os uniformes históricos ganhos na loja. O adversário e a arquibancad
 
 ## Contratos
 
-- `GET /api/colecao` → `{conta, minhas: [id], pecas: [{id, clube, nome, ano, raridade}]}`;
-  visitante recebe as listas vazias.
+- `GET /api/colecao` → `{conta, pecas}`: as peças de quem está na conta; visitante, nenhuma.
 - Ação `uniforme` das salas: `casa`, `fora` ou o id de uma peça. 422 se não for do clube ou da
   coleção (`Hub.colecao`, lida do banco pela sessão); 409 se o outro já veste.
 - `estado.selecao.lados[i].peca` = `{nome, ano}` da histórica, para quem não tem o catálogo.
