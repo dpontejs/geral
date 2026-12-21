@@ -10,18 +10,16 @@ import { FESTA_MS } from "/static/geral/festa-3d.js";
 import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { criarCarga } from "/static/geral/carga-3d.js";
 
-// The 3D (Three.js, the scene) downloads after the first screen, which does not need it: the team
-// grid and the forms open at once, and only entering a room waits for it (`conectar`).
+// The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
 let criarCena, letreiroDoLance, selecao;
-let carga3d = null;
-function carregar3d() {
-  carga3d ??= Promise.all([import("/static/geral/mano-cena.js"), import("/static/geral/selecao.js")]).then(([c, s]) => {
+const { carregar: carregar3d, antesDeEnviar } = criarCarga(() =>
+  Promise.all([import("/static/geral/mano-cena.js"), import("/static/geral/selecao.js")]).then(([c, s]) => {
     ({ criarCena, letreiroDoLance } = c);
     selecao = s.criarSelecao({ el: palco, jogo: "Mano a Mano", sala: () => SALA, times: TIMES, acao, restam });
-  });
-  return carga3d;
-}
+  }),
+);
 
 const raiz = document.getElementById("mano");
 // The room's API and page: a match (/s/) or a tournament (/t/, docs/features/mano-torneio.md).
@@ -239,6 +237,7 @@ function telaCriar(erro = "") {
   escolherChip(tipo);
   $("#mn-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!(await antesDeEnviar(e.target))) return;
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const c = marcado(contra, "contra");
@@ -291,6 +290,7 @@ function telaEntrar(erro = "") {
   if (TORNEIO) trocarTime($("#mn-entrar"));
   $("#mn-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!(await antesDeEnviar(e.target))) return;
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: $("#mn-apelido").value.trim(), time: TORNEIO ? meuTime : timeGuardado(TIMES) });
@@ -323,6 +323,7 @@ function telaAssistir(nota = "") {
   palco.innerHTML = palco.__html = htmlAssistir({ publica: PUBLICA, nota });
   $("#mn-assistir").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!(await antesDeEnviar(e.target))) return;
     const botao = e.target.querySelector("[type=submit]");
     botao.disabled = true;
     const { status, dados } = await postar(`/salas/${SALA}/assistir`, { apelido: $("#mn-apelido").value.trim() });
@@ -820,6 +821,10 @@ const EVENTOS = ["chat", "estado", "cobranca_inicio", "cobranca", "fim", "recusa
 async function conectar() {
   pararFonte();
   chat.mostrar(true);
+  if (!est) {
+    escolha.esconder(); // the grid's arrow keys go with the form
+    palco.innerHTML = palco.__html = '<div class="espera so"><div class="ticket"><p>Conectando…</p></div></div>';
+  }
   try {
     await carregar3d();
   } catch (erro) {

@@ -4,18 +4,16 @@
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { criarCarga } from "/static/geral/carga-3d.js";
 
-// The 3D (Three.js, the scene) downloads after the first screen, which does not need it: the team
-// grid and the forms open at once, and only entering a room waits for it (`conectar`).
+// The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
 let criarCena, corDoClube, retrato;
-let carga3d = null;
-function carregar3d() {
-  carga3d ??= Promise.all([import("/static/geral/figurinha-cena.js"), import("/static/geral/retrato-3d.js")]).then(([c, r]) => {
+const { carregar: carregar3d, antesDeEnviar } = criarCarga(() =>
+  Promise.all([import("/static/geral/figurinha-cena.js"), import("/static/geral/retrato-3d.js")]).then(([c, r]) => {
     ({ criarCena } = c);
     ({ corDoClube, retrato } = r);
-  });
-  return carga3d;
-}
+  }),
+);
 
 const raiz = document.getElementById("figurinha");
 const API = "/api/jogos/figurinha";
@@ -286,6 +284,7 @@ function telaCriar() {
   });
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (!(await antesDeEnviar(ev.target))) return;
     const bot = marcado(contra, "contra") === "bot";
     const r = await postar("/salas", { apelido: form.apelido.value, time: meuTime, bot: bot ? marcado($("#fg-nivel"), "nivel") : null, publica: !bot && marcado($("#fg-tipo"), "tipo") === "publica" });
     if (!r.ok) return mostrarErro(form, r);
@@ -317,6 +316,7 @@ function telaEntrar(motivo = "") {
   trocarTime(form);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (!(await antesDeEnviar(ev.target))) return;
     const r = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value, time: meuTime });
     if (!r.ok) return mostrarErro(form, r);
     eu = { jogador: r.json.jogador, token: r.json.token };
