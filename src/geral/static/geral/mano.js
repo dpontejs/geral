@@ -5,12 +5,23 @@
 // mano-cena.js; the screens around it (create, join, waiting, the end) are drawn here. My token
 // for the room stays in localStorage (`mano:<id>`).
 import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
-import { criarCena, letreiroDoLance } from "/static/geral/mano-cena.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/faixa-do-chute.js";
 import { FESTA_MS } from "/static/geral/festa-3d.js";
 import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
-import { criarEscolha, criarSelecao, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
+import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+
+// The 3D (Three.js, the scene) downloads after the first screen, which does not need it: the team
+// grid and the forms open at once, and only entering a room waits for it (`conectar`).
+let criarCena, letreiroDoLance, selecao;
+let carga3d = null;
+function carregar3d() {
+  carga3d ??= Promise.all([import("/static/geral/mano-cena.js"), import("/static/geral/selecao.js")]).then(([c, s]) => {
+    ({ criarCena, letreiroDoLance } = c);
+    selecao = s.criarSelecao({ el: palco, jogo: "Mano a Mano", sala: () => SALA, times: TIMES, acao, restam });
+  });
+  return carga3d;
+}
 
 const raiz = document.getElementById("mano");
 // The room's API and page: a match (/s/) or a tournament (/t/, docs/features/mano-torneio.md).
@@ -693,7 +704,6 @@ async function irParaNovaSala(e) {
 }
 
 // ---- the team selection (selecao.js): both in the room, before each match --------------------
-const selecao = criarSelecao({ el: palco, jogo: "Mano a Mano", sala: () => SALA, times: TIMES, acao, restam });
 function telaSelecao() {
   if (assistindo()) return telaArquibancada("Escolha dos times", "Os jogadores estão escolhendo os times e os uniformes. A partida começa já.");
   const primeira = tela !== "selecao";
@@ -807,9 +817,17 @@ function receber(tipo, d) {
 }
 
 const EVENTOS = ["chat", "estado", "cobranca_inicio", "cobranca", "fim", "recusado", "chave", "novo_torneio"];
-function conectar() {
+async function conectar() {
   pararFonte();
   chat.mostrar(true);
+  try {
+    await carregar3d();
+  } catch (erro) {
+    console.error("3D:", erro);
+    return aviso("Não deu para carregar o jogo", "Confira a internet e recarregue a página: seu lugar na sala continua guardado.");
+  }
+  if (!eu || tela === "aviso") return; // gave up while it loaded
+  pararFonte(); // another try may have connected meanwhile
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
   for (const t of EVENTOS) {
     fonte.addEventListener(t, (e) => {
@@ -896,3 +914,4 @@ else if (!eu && !TORNEIO && (QUER_ASSISTIR || raiz.dataset.cheia)) telaAssistir(
 else if (!eu && raiz.dataset.cheia && TORNEIO) aviso("O torneio já começou", "Não dá mais para entrar neste torneio. Crie o seu e chame a turma.");
 else if (!eu) telaEntrar();
 else conectar();
+setTimeout(() => carregar3d().catch(() => {}), 0); // after the first screen; `conectar` tells of a failure

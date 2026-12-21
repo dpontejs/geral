@@ -1,143 +1,16 @@
-// The team selection (docs/features/mano-selecao.md), in the Geral's own 16-bit look
-// (docs/features/selecao-geral-rascunho.html), shared by the Mano a Mano and the Garrincha.
-// Two screens: the create step (`criarEscolha`: my club alone, before the room; the room's form
-// comes after, with `htmlMeuTime`) and the room's live one (`criarSelecao`): the room's `estado`
-// in phase `selecao` says where each cursor is, what each locked and who is ready; this draws it
-// and sends my moves. Home (the host) on the left, away on the right; my cursor lights the card
-// yellow, the other's is a dashed frame. Then the kit, with the match's own player turning in it
-// (boneco-3d.js, only imported).
+// The room's team selection (docs/features/mano-selecao.md), in the Geral's own 16-bit look
+// (docs/features/selecao-geral-rascunho.html), shared by the Mano a Mano and the Garrincha; the
+// create step, before the room, is escolha.js. The room's `estado` in phase `selecao` says where
+// each cursor is, what each locked and who is ready; this draws it and sends my moves. Home (the
+// host) on the left, away on the right; my cursor lights the card yellow, the other's is a dashed
+// frame. Then the kit, with the match's own player turning in it (boneco-3d.js, only imported).
 import * as THREE from "../vendor/three/three.module.js";
-import { aplicarVisual, descansar, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { aplicarVisual, descansar, largarJogador, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
+import { adiantarCorpo, corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
+import { cartao, esc, escudoGrande, guardar, passo, START, TECLAS } from "./escolha.js";
 import { visual } from "./visual-jogador.js";
 
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const COLUNAS = 3;
 const KITS = { casa: ["Titular", "Camisa 1"], fora: ["Reserva", "Camisa 2"] };
-const GUARDADO = "geral:time"; // the last team locked: the next room's cursor starts on it
-
-/** The last team I locked, if still one of `times`: the next room's cursor starts on it. */
-export function timeGuardado(times) {
-  try {
-    const t = localStorage.getItem(GUARDADO);
-    return times.some((x) => x.slug === t) ? t : null;
-  } catch {
-    return null;
-  }
-}
-function guardar(t) {
-  try {
-    localStorage.setItem(GUARDADO, t);
-  } catch {
-    /* private mode */
-  }
-}
-
-const PASSOS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUNAS, ArrowDown: COLUNAS };
-/** Where an arrow key takes the cursor on the grid (wrapping around); null for other keys. */
-export function passo(slugs, atual, tecla) {
-  const d = PASSOS[tecla];
-  if (d === undefined) return null;
-  const i = slugs.indexOf(atual);
-  return slugs[(i + d + slugs.length) % slugs.length];
-}
-
-/** One club's card: real crest, name; `cursor` is "1P" (mine: lit) or "2P" (the other's). */
-function cartao(t, { cursor = null, travado = false, botao = false, anima = "" } = {}) {
-  const foco = cursor === "1P";
-  const classe = `sl-time${foco ? " foco" : ""}${travado ? " travado" : ""}${anima ? ` ${anima}` : ""}`;
-  const dentro = `<img src="${esc(t.escudo)}" alt=""><span>${esc(t.nome)}</span>${cursor ? `<i class="sl-cursor${foco ? "" : " p2"}" data-p="${cursor}"></i>` : ""}`;
-  return botao
-    ? `<li><button type="button" class="${classe}" data-sl="time" data-valor="${esc(t.slug)}" aria-pressed="${!!cursor}">${dentro}</button></li>`
-    : `<li class="${classe}" aria-current="${!!cursor}">${dentro}</li>`;
-}
-const escudoGrande = (t) => `<div class="sl-escudo-g"><img src="${esc(t.escudo)}" alt=""></div>`;
-const START = `<span class="sl-start" aria-hidden="true">►</span>`;
-const TECLAS = `<div class="sl-teclas"><span><kbd>◄</kbd><kbd>►</kbd><kbd>▲</kbd><kbd>▼</kbd> mover</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> trocar</span></div>`;
-
-/** The create step: my club alone, before there is a room (no clock, no rival). */
-export function htmlEscolha({ jogo, times, cursor }) {
-  const t = times.find((x) => x.slug === cursor) ?? times[0];
-  return `<div class="sl" role="region" aria-label="Escolha seu time">
-    <header class="sl-faixa"><h2>Escolha seu time</h2><div class="sl-modo">${esc(jogo)}</div><div class="sl-passo">Passo <b>1</b> de 2</div></header>
-    <section class="sl-criar">
-      <div class="sl-confronto so"><div class="sl-escolhido meu">${escudoGrande(t)}<div><div class="sl-lado">Seu time</div><div class="sl-nome">${esc(t.nome)}</div></div></div></div>
-      <div class="sl-painel"><header>Clubes da Geral<span class="sl-estado">Toque duas vezes para confirmar</span></header>
-        <ul class="sl-grade">${times.map((x) => cartao(x, { cursor: x.slug === t.slug ? "1P" : null, botao: true, anima: x.slug === t.slug ? "salta" : "" })).join("")}</ul></div>
-    </section>
-    <footer class="sl-rodape">
-      <button type="button" class="sl-btn" data-sl="aleatorio"><span class="sl-dado">?</span> Aleatório</button>${TECLAS}
-      <button type="button" class="sl-btn cheio" data-sl="confirmar">${START} Confirmar</button>
-    </footer></div>`;
-}
-
-/** The room's form, step 2: the club picked, with the way back to the selection. */
-export function htmlMeuTime(t) {
-  return `<div class="sl-meu"><span class="sl-escudo-p"><img src="${esc(t.escudo)}" alt=""></span><div><small>Seu time</small><b>${esc(t.nome)}</b></div>
-    <button type="button" class="sl-btn" data-sl="trocar-time">◄ Trocar time</button></div>`;
-}
-
-/**
- * The create step in a container given to `mostrar(el, cursor)`: arrows, a tap or Enter move and
- * confirm; `aoConfirmar(slug)` gets the club (also kept for the next visit, `timeGuardado`).
- */
-export function criarEscolha({ jogo, times, aoConfirmar }) {
-  let el = null;
-  let cursor = null;
-  const desenhar = () => {
-    el.innerHTML = htmlEscolha({ jogo, times, cursor });
-    el.querySelector(`[data-valor="${cursor}"]`)?.focus({ preventScroll: true });
-  };
-  const confirmar = () => {
-    const slug = cursor;
-    esconder();
-    guardar(slug);
-    aoConfirmar(slug);
-  };
-  function clique(e) {
-    const b = e.target.closest("[data-sl]");
-    if (!b) return;
-    const { sl, valor } = b.dataset;
-    if (sl === "time") {
-      if (valor === cursor) return confirmar(); // a second tap on the same club confirms it
-      cursor = valor;
-      desenhar();
-    } else if (sl === "confirmar") confirmar();
-    else if (sl === "aleatorio") {
-      const outros = times.map((t) => t.slug).filter((s) => s !== cursor);
-      cursor = outros[Math.floor(Math.random() * outros.length)];
-      desenhar();
-    }
-  }
-  function tecla(e) {
-    if (e.target.closest("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
-    const proximo = passo(times.map((t) => t.slug), cursor, e.key);
-    if (proximo) {
-      e.preventDefault();
-      cursor = proximo;
-      desenhar();
-    } else if (e.key === "Enter" && !e.target.closest("button")) {
-      e.preventDefault();
-      confirmar();
-    }
-  }
-  function esconder() {
-    if (!el) return;
-    el.removeEventListener("click", clique);
-    document.removeEventListener("keydown", tecla);
-    el = null;
-  }
-  return {
-    mostrar(onde, inicial) {
-      esconder();
-      el = onde;
-      cursor = times.some((t) => t.slug === inicial) ? inicial : times[0].slug;
-      el.addEventListener("click", clique);
-      document.addEventListener("keydown", tecla);
-      desenhar();
-    },
-    esconder,
-  };
-}
 
 /** A shirt swatch (CSS background) of a kit, from boneco-3d.js's own patterns. */
 function amostra(time, lado) {
@@ -405,8 +278,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       caixa.prepend(p.renderer.domElement);
       const chave = `${lado.time}:${lado.uniforme}`;
       if (p.chave === chave) continue;
-      if (p.jogador) p.cena.remove(p.jogador.grupo);
+      if (p.jogador) largarJogador(p.jogador);
       const j = montarJogador({ camisa: "#EFE4CC", calcao: "#0B0B0A", meia: "#EFE4CC" });
+      if (corpoLigado()) pedirCorpoNovo(j); // the match's body; the capsules stand in until it loads
       const v = visual(`${sala()}:${est.partida}:${i}`, 0);
       aplicarVisual(j, v);
       vestirJogador(j, uniforme({ time: lado.time, uniforme: lado.uniforme }), v.numero);
@@ -440,6 +314,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     girando = 0;
     for (const [i, p] of previas.entries()) {
       if (!p) continue;
+      if (p.jogador) largarJogador(p.jogador);
       p.renderer.dispose();
       p.renderer.forceContextLoss();
       p.renderer.domElement.remove();
@@ -454,6 +329,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       est = novo;
       if (!ativo) {
         ativo = true;
+        if (corpoLigado()) adiantarCorpo(); // while they pick the team: it is needed at the kit
         meuCursor = enviado = null;
         document.addEventListener("keydown", tecla);
         relogio = setInterval(() => {

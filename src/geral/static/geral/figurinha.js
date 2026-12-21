@@ -2,10 +2,20 @@
 // sala.py foto): create, join, waiting, the shop, the round's results and the end. The server
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
-import { criarCena } from "/static/geral/figurinha-cena.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
-import { corDoClube, retrato } from "/static/geral/retrato-3d.js";
-import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/selecao.js";
+import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+
+// The 3D (Three.js, the scene) downloads after the first screen, which does not need it: the team
+// grid and the forms open at once, and only entering a room waits for it (`conectar`).
+let criarCena, corDoClube, retrato;
+let carga3d = null;
+function carregar3d() {
+  carga3d ??= Promise.all([import("/static/geral/figurinha-cena.js"), import("/static/geral/retrato-3d.js")]).then(([c, r]) => {
+    ({ criarCena } = c);
+    ({ corDoClube, retrato } = r);
+  });
+  return carga3d;
+}
 
 const raiz = document.getElementById("figurinha");
 const API = "/api/jogos/figurinha";
@@ -108,8 +118,17 @@ const relogio = () => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function conectar() {
+async function conectar() {
   fonte?.close();
+  try {
+    await carregar3d();
+  } catch (erro) {
+    console.error("3D:", erro);
+    palco.innerHTML = '<div class="espera so"><div class="ticket" role="alert"><h2>Não deu para carregar o jogo</h2><p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p></div></div>';
+    return;
+  }
+  if (!eu) return; // gave up while it loaded
+  fonte?.close(); // another try may have connected meanwhile
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
   fonte.addEventListener("estado", (ev) => {
     const novo = JSON.parse(ev.data);
@@ -840,3 +859,4 @@ setInterval(() => {
 $("#fg-tipo-sala").textContent = SALA ? (PUBLICA ? "Sala pública: aparece nas salas abertas e qualquer um entra." : "Sala privada: entra quem tem o link ou o código.") : "Sala privada por padrão: entra quem tem o link ou o código.";
 desenhar();
 if (SALA && eu) conectar();
+setTimeout(() => carregar3d().catch(() => {}), 0); // after the first screen; `conectar` tells of a failure

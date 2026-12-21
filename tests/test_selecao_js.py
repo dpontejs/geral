@@ -1,4 +1,4 @@
-"""The team selection's own pieces (selecao.js) and the create flow it starts: selection first,
+"""The team selection's own pieces (escolha.js) and the create flow it starts: selection first,
 the room's form after, never both on screen (docs/features/selecao-geral-rascunho.html)."""
 
 import json
@@ -13,7 +13,7 @@ from geral.games.mano.times import GRADE
 
 ROOT = Path(__file__).resolve().parents[1]
 ESTATICO = ROOT / "src/geral/static/geral"
-MODULO = ESTATICO / "selecao.js"
+MODULO = ESTATICO / "escolha.js"
 SLUGS = [t["slug"] for t in GRADE]
 
 
@@ -76,9 +76,35 @@ def test_entrar_no_torneio_tambem_escolhe_antes():
     assert "if (TORNEIO && !meuTime) return telaEscolha();" in entrar
 
 
-@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "selecao.js"])
+@pytest.mark.parametrize(
+    "jogo", ["mano.js", "garrincha.js", "figurinha.js", "escolha.js", "selecao.js"]
+)
 def test_paginas_dos_jogos_sao_js_valido(jogo):
     node = shutil.which("node")
     assert node, "node is needed to check the page's module"
     feito = subprocess.run([node, "--check", str(ESTATICO / jogo)], capture_output=True, text=True)
     assert feito.returncode == 0, feito.stderr
+
+
+@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "figurinha.js"])
+def test_escolha_do_time_abre_sem_esperar_o_3d(jogo):
+    """The create step is on screen before the 3D (~2 MB) downloads: nothing the page imports
+    statically, however deep, may pull Three.js in; the scene comes by import()."""
+    vistos, fila = set(), [jogo]
+    while fila:
+        nome = fila.pop()
+        texto = (ESTATICO / nome).read_text(encoding="utf-8")
+        assert "three.module" not in texto, f"{jogo} waits for the 3D through {nome}"
+        novos = set(re.findall(r'from "(?:\./|/static/geral/)([\w-]+\.js)"', texto)) - vistos
+        vistos |= novos
+        fila += novos
+    assert "escolha.js" in vistos
+    assert 'import("/static/geral/' in (ESTATICO / jogo).read_text(encoding="utf-8")
+
+
+def test_previa_do_uniforme_veste_o_corpo_novo():
+    js = (ESTATICO / "selecao.js").read_text(encoding="utf-8")
+    previa = js[js.index("function montarPrevias(") : js.index("function girar(")]
+    assert "if (corpoLigado()) pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
+    # the body's download starts with the team step, to be there for the kit's
+    assert "if (corpoLigado()) adiantarCorpo()" in js[js.index("mostrar(novo)") :]
