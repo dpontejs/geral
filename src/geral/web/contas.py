@@ -15,10 +15,23 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import BaseModel, Field
 
+from geral.games.mano.times import GRADE
 from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
 from geral.web.ingressos import CAIXA
+from geral.web.loja import (
+    CATALOGO,
+    CHANCES,
+    CLUBES,
+    GARANTIA,
+    GERAL,
+    PRECOS,
+    VOLTA,
+    Fechada,
+    LojaStore,
+)
 from geral.web.mailer import Mailer, MailError, Motivo
 from geral.web.partidas import JOGOS, PartidaStore
 from geral.web.store import normalize
@@ -39,11 +52,17 @@ HOJE_NAO = "Muitos pedidos hoje. Tente de novo amanhã."
 Campo = Annotated[str, Form()]
 
 
+class Abertura(BaseModel):
+    caixa: str = Field(max_length=40)
+    pedido: str = Field(pattern=r"^[\w-]{8,64}$")  # the page's own id for this opening
+
+
 class Contas:
     def __init__(
         self,
         store: ContaStore,
         partidas: PartidaStore,
+        loja: LojaStore,
         mailer: Mailer,
         render: Callable[..., Response],
         now: Callable[[], datetime],
@@ -53,6 +72,7 @@ class Contas:
     ) -> None:
         self.store = store
         self.partidas = partidas
+        self._loja = loja
         self._mailer = mailer
         self._render = render
         self._now = now
@@ -381,6 +401,40 @@ class Contas:
                 numeros=[n for n in self.partidas.numeros(conta.id) if n["partidas"]],
                 solos=self.partidas.solos(conta.id),
             )
+
+        # --- loja ---
+
+        @router.get("/loja", response_class=HTMLResponse)
+        def loja(request: Request):
+            """The shop; a visitor sees it locked, without the catalogue in the page."""
+            conta = self.conta_da(request)
+            dados = conta and {
+                "pecas": CATALOGO,
+                "minhas": sorted(self._loja.colecao(conta.id)),
+                "saldo": self.partidas.saldo(conta.id),
+                "seca": self._loja.seca(conta.id),
+                "garantia": GARANTIA,
+                "precos": PRECOS,
+                "volta": VOLTA,
+                "clubes": [t for t in GRADE if t["slug"] in CLUBES],
+            }
+            resposta = self._render(
+                request, "loja.html.j2", dados=dados, chances=CHANCES, total=len(CATALOGO)
+            )
+            resposta.headers["Cache-Control"] = "no-store"
+            return resposta
+
+        @router.post("/loja/abrir")
+        def abrir(request: Request, abertura: Abertura):
+            conta = self.conta_da(request)
+            if conta is None:
+                raise HTTPException(401, "Entre na sua conta para abrir caixas.")
+            if abertura.caixa not in (GERAL, *CLUBES):
+                raise HTTPException(422, "unknown box")
+            try:
+                return self._loja.abrir(conta.id, abertura.caixa, abertura.pedido, self._now())
+            except Fechada as motivo:
+                raise HTTPException(409, str(motivo)) from motivo
 
         # --- perfil ---
 

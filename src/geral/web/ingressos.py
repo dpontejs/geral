@@ -9,7 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
-CAIXA = 10  # a box, in the shop to come
+CAIXA = 10  # a box in the shop (loja.py)
 BOAS_VINDAS = 50  # five boxes
 DO_DIA = 2  # a daily game, once per challenge whatever the edition
 LONGO = 3  # a career, a 7a0 campaign
@@ -81,17 +81,17 @@ def pagar_partida(
             (conta_id, dia(quando)),
         ).fetchone()[0]
         if pagos < TITULOS_POR_DIA:
-            _lancar(db, conta_id, "titulo", ref, TITULO, quando)
+            lancar(db, conta_id, "titulo", ref, TITULO, quando)
 
 
 def _pagar_partida(
     db: sqlite3.Connection, conta_id: int, ref: str, valor: int, quando: datetime
 ) -> None:
     if (valor := min(valor, TETO_DO_DIA - ganho_no_dia(db, conta_id, quando))) > 0:
-        _lancar(db, conta_id, "partida", ref, valor, quando)
+        lancar(db, conta_id, "partida", ref, valor, quando)
 
 
-def _lancar(
+def lancar(
     db: sqlite3.Connection, conta_id: int, motivo: str, ref: str, valor: int, quando: datetime
 ) -> None:
     db.execute(

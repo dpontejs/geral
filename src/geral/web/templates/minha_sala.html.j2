@@ -27,7 +27,7 @@
           <div class="canhoto"><b>{{ saldo if saldo is not none else "?" }}</b><h2 id="bilhete">{{ "ingresso" if saldo == 1 else "ingressos" }}</h2></div>
           <div class="corpo">
             <p><strong>{% if caixas %}Dá para {{ contar(caixas, "caixa", "caixas") }}{% else %}Jogue para abrir a primeira caixa{% endif %}</strong></p>
-            <p>A loja abre em breve, com caixas de uniformes históricos. Vá guardando.</p>
+            <p>{% if caixas %}<a href="/loja">Abrir na loja</a>: uniformes históricos dos sete clubes.{% else %}As caixas da <a href="/loja">loja</a> trazem uniformes históricos dos sete clubes.{% endif %}</p>
             <span class="serie">Nº {{ "%06d" | format(conta.id) }}</span>
           </div>
         </section>

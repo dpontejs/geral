@@ -21,7 +21,7 @@ e a mesma partida nunca paga duas vezes.
 
 ## Fora de escopo
 
-- Caixas, coleção e o aviso "+3 ingressos" no fim da partida.
+- O aviso "+3 ingressos" no fim da partida. As caixas e a coleção estão em `loja.md`.
 
 ## Contratos
 

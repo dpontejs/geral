@@ -86,6 +86,7 @@ from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
 from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
 from geral.web.instagram_publicar import Publicador
+from geral.web.loja import LojaStore
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
@@ -528,6 +529,7 @@ def create_app(
         Contas(
             ContaStore(store.path),
             PartidaStore(store.path),
+            LojaStore(store.path),
             mailer,
             page,
             now,
