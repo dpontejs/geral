@@ -590,3 +590,26 @@ async def test_chat_chega_aos_dois(tmp_path):
         lidos = await bia.ate(lambda tipo, _: tipo == "chat")
         assert lidos[-1][1]["apelido"] == "Ana" and lidos[-1][1]["texto"] == "boa sorte"
         assert (await m.agir(sala, tokens[0], "chat", texto="x" * 201)).status_code == 422
+
+
+@assincrono
+async def test_fechar_a_pagina_contra_o_bot_nao_paga_ingresso(tmp_path):
+    """Dono, 21/12: começou contra o bot, fechou a página e ganhou ingresso (W.O. aos 30 s)."""
+    from test_partidas import criar
+
+    from geral.web.contas_store import ContaStore
+    from geral.web.partidas import PartidaStore
+
+    async with mesa(tmp_path) as m:
+        ana = criar(ContaStore(tmp_path / "geral.db"))
+        m.mano.partidas = PartidaStore(tmp_path / "geral.db")
+        antes = m.mano.partidas.saldo(ana.id)
+        criada = await m.criar(bot="facil")
+        m.mano._salas[criada["id"]].contas["Ana"] = ana.id
+        ouvinte = await m.ouvir(criada["id"], criada["token"])
+        m.andar(1)
+        await ouvinte.fechar()  # closed the page
+        for _ in range(31):
+            m.andar(1)
+        assert m.mano.sumula(criada["id"])["wo"] is True  # the room did end by W.O.
+        assert m.mano.partidas.saldo(ana.id) == antes

@@ -34,6 +34,14 @@ e a mesma partida nunca paga duas vezes.
   novas; quem ficou sem recebe ao entrar.
 - O histórico herdado (`herdar-partidas`) não paga. Partida de sala que não pôde ser gravada (banco
   travado por mais de 1 s) também não: fica só no log.
+- **Partida abandonada (dono, 21/12, opção C), no Mano a Mano, no Garrincha e no Figurinha:** conta nos números, mas quem abandona (sair, ou
+  30 s sem a página no Mano e no Garrincha) não ganha nada. Quem fica contra pessoa ganha só a
+  participação online (3, sem os 2 da vitória), e só se já houve lance (cobrança ou posse): W.O. na
+  escolha do time não paga. W.O. contra o bot não paga. No Figurinha, quem saiu (`saiu` na súmula)
+  não ganha os ingressos nem os do título, mesmo com o time vencendo (o título segue na vitrine). Sala que o servidor encerra no meio
+  (`interrompida`) não paga ninguém. O campeão de torneio leva o título mesmo com fase por W.O.
+  Ingressos pagos antes da regra ficam. A Prancheta segue a regra antiga (sala encerrada no meio
+  paga), por decidir.
 - Acerto, lenda e taça não pagam a mais: dá para forjar. O teto limita o resto.
 - Saldo no topo do site. `/conta` abre em **Minha sala**: vitrine, ingressos, o que ganhou hoje do
   teto, os jogos do dia que faltam, números e últimos ganhos. `/conta/ajustes` fica com sair,
@@ -49,3 +57,6 @@ e a mesma partida nunca paga duas vezes.
 - [x] `test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria`
 - [x] `test_historico_herdado_nao_paga`
 - [x] `test_saldo_so_aparece_para_a_dona`
+- [x] `test_partida_abandonada_paga_so_quem_ficou_e_so_a_participacao`
+- [x] `test_quem_sai_do_figurinha_nao_ganha_nem_o_titulo`
+- [x] `test_fechar_a_pagina_contra_o_bot_nao_paga_ingresso` (test_web_mano)
