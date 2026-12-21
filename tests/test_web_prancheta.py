@@ -541,8 +541,8 @@ async def test_fim_grava_sumula(tmp_path):
         assert m.prancheta.viva(sala)  # open for another game: the stream goes on
         assert m.prancheta.sumula(sala) == fim["sumula"]
         assert fim["sumula"]["jogadores"] == [
-            {"apelido": "Bia", "pontos": 5, "gols": 1, "assist": 0},
-            {"apelido": "Ana", "pontos": 2, "gols": 0, "assist": 1},
+            {"id": 2, "apelido": "Bia", "pontos": 5, "gols": 1, "assist": 0},
+            {"id": 1, "apelido": "Ana", "pontos": 2, "gols": 0, "assist": 1},
         ]
         assert [lance["desenhista"] for lance in fim["sumula"]["lances"]] == ["Ana", "Bia"]
         [(id_, criada_em, encerrada_em, _)] = _linhas(m)

@@ -23,16 +23,19 @@ dia não têm súmula.
 
 ## Contratos
 
-- Banco: `conta_partidas(conta_id, jogo, partida, apelido, quando, venceu, online, titulo, torneio)`,
+- Banco: `conta_partidas(conta_id, jogo, partida, lugar, quando, venceu, online, titulo, torneio)`,
   chave `(jogo, partida, conta_id)`: repetir a gravação não soma de novo. Apagar a conta apaga as
   linhas; as súmulas ficam, com o apelido da época.
 - Vale quem estava conectado ao criar a sala ou entrar nela.
 - **Online**: duas pessoas ou mais. A mesma conta em dois lugares é uma pessoa só.
 - **Título**: torneio (que só começa com 3 pessoas) ou sala do Figurinha online. Contra bot não há
   vitória nem título: aparece à parte, como partida jogada.
-- Prancheta: vence quem fez mais pontos sozinho no topo; empate não é vitória.
+- Figurinha: quem saiu da sala antes de a partida começar não jogou.
+- Prancheta: vence quem fez mais pontos sozinho no topo; empate não é vitória. Se os outros foram expulsos,
+  conta como partida, sem vitória.
 - Histórico: `geral herdar-partidas <conta> <apelido antigo>... [--gravar]`. Sem `--gravar`, só
-  mostra. Apelido de outro nome vale até a conta ser criada; o da própria conta, sempre.
+  mostra. Apelido de outro nome vale até a conta ser criada; o da própria conta, sempre
+  (rodar antes de a pessoa trocar de apelido). Todos os apelidos antigos vão num comando só.
 
 ## Critérios de aceite (como testes)
 

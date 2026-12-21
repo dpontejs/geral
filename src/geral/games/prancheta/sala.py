@@ -727,7 +727,13 @@ class Sala:
             "sala": self.id,
             "partida": self._partida,
             "jogadores": [
-                {"apelido": j.apelido, "pontos": j.pontos, "gols": j.gols, "assist": j.assist}
+                {
+                    "id": j.id,
+                    "apelido": j.apelido,
+                    "pontos": j.pontos,
+                    "gols": j.gols,
+                    "assist": j.assist,
+                }
                 for j in jogadores
             ],
             "lances": [dict(lance, acertaram=list(lance["acertaram"])) for lance in self._lances],

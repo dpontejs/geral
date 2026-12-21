@@ -10,7 +10,7 @@ from typer.testing import CliRunner
 from webkit import NOW
 
 from geral.web.contas_store import Conta, ContaStore
-from geral.web.partidas import PartidaStore, participacoes
+from geral.web.partidas import PartidaStore, lugares, participacoes
 
 SENHA = "bola na rede"
 
@@ -40,9 +40,12 @@ def duelo(id_: str, a: str, b: str, vencedor: int | None = 0, bot: bool = False)
     return {"id": id_, "sala": id_, "jogadores": jogadores, "vencedor": vencedor}
 
 
-def figurinha(id_: str, campeao: int | None, *jogadores: tuple[str, bool]) -> dict:
+def figurinha(id_: str, campeao: int | None, *jogadores: tuple[str, bool], fora=()) -> dict:
+    """Everyone met everyone, but who had left (`fora`)."""
+    dentro = [i for i in range(len(jogadores)) if i not in fora]
     return {
         "id": id_,
+        "rodadas": [[{"a": a, "b": b} for a in dentro for b in dentro if a < b]],
         "jogadores": [{"apelido": a, "bot": b} for a, b in jogadores],
         "campeao": campeao,
     }
@@ -64,7 +67,8 @@ def do_jogo(partidas, conta, jogo) -> dict:
 
 def test_participacoes_de_cada_jogo() -> None:
     def resumo(sumula):
-        return [(p.apelido, p.venceu, p.online, p.titulo) for p in participacoes(sumula)]
+        nomes = [j["apelido"] for j in lugares(sumula)]
+        return sorted((nomes[p.lugar], p.venceu, p.online, p.titulo) for p in participacoes(sumula))
 
     assert resumo(duelo("a", "Ana", "Bia", 1)) == [
         ("Ana", False, True, False),
@@ -80,16 +84,19 @@ def test_participacoes_de_cada_jogo() -> None:
     assert resumo(torneio("a-t", "Bot", bot=True)) == resumo(torneio("a-t", None)) == []
     assert [p[1] for p in resumo(prancheta("a", Ana=9, Bia=4))] == [True, False]
     assert [p[1] for p in resumo(prancheta("a", Ana=9, Bia=9))] == [False, False]
-    assert [p[2] for p in resumo(prancheta("a", Ana=9))] == [False]
+    # the other one was sent off: a match (there are no bots), not a win
+    assert resumo(prancheta("a", Ana=9)) == [("Ana", False, True, False)]
+    saiu = figurinha("a", 1, ("Ana", False), ("Bia", False), ("Caio", False), fora=[0])
+    assert [p[0] for p in resumo(saiu)] == ["Bia", "Caio"]
 
 
 def test_numeros_separam_online_de_bot(contas, partidas) -> None:
     ana, bia = criar(contas), criar(contas, "Bia")
-    quem = {"Ana": ana.id, "Bia": bia.id}
+    quem = {0: ana.id, 1: bia.id}
     partidas.registrar("mano", duelo("a", "Ana", "Bia", 0), quem, NOW)
     partidas.registrar("mano", duelo("b", "Ana", "Bia", None), quem, NOW)
-    partidas.registrar("mano", duelo("c", "Ana", "Bot", 0, bot=True), quem, NOW)
-    partidas.registrar("mano", torneio("d-t", "Ana"), quem, NOW)
+    partidas.registrar("mano", duelo("c", "Ana", "Bot", 0, bot=True), {0: ana.id}, NOW)
+    partidas.registrar("mano", torneio("d-t", "Ana"), {0: ana.id}, NOW)
     assert do_jogo(partidas, ana, "mano") == {
         "partidas": 2,  # the tournament itself is no match
         "vitorias": 1,
@@ -107,7 +114,7 @@ def test_numeros_separam_online_de_bot(contas, partidas) -> None:
 def test_contra_bot_nao_e_vitoria_nem_titulo(contas, partidas) -> None:
     ana = criar(contas)
     sumula = figurinha("a", 0, ("Ana", False), ("Bot", True))
-    partidas.registrar("figurinha", sumula, {"Ana": ana.id}, NOW)
+    partidas.registrar("figurinha", sumula, {0: ana.id}, NOW)
     assert do_jogo(partidas, ana, "figurinha") == {
         "partidas": 0,
         "vitorias": 0,
@@ -119,14 +126,14 @@ def test_contra_bot_nao_e_vitoria_nem_titulo(contas, partidas) -> None:
 def test_registrar_duas_vezes_soma_uma(contas, partidas) -> None:
     ana = criar(contas)
     for _ in range(2):
-        partidas.registrar("mano", duelo("a", "Ana", "Caio"), {"Ana": ana.id}, NOW)
+        partidas.registrar("mano", duelo("a", "Ana", "Caio"), {0: ana.id}, NOW)
     assert do_jogo(partidas, ana, "mano")["partidas"] == 1
 
 
 def test_mesma_conta_nos_dois_lados_nao_e_online(contas, partidas) -> None:
     ana = criar(contas)
     sumula = figurinha("a", 1, ("Ana", False), ("Outra", False))
-    partidas.registrar("figurinha", sumula, {"Ana": ana.id, "Outra": ana.id}, NOW)
+    partidas.registrar("figurinha", sumula, {0: ana.id, 1: ana.id}, NOW)
     assert do_jogo(partidas, ana, "figurinha") == {
         "partidas": 0,
         "vitorias": 0,
@@ -139,21 +146,21 @@ def test_mesma_conta_nos_dois_lados_nao_e_online(contas, partidas) -> None:
 def test_quem_nao_tem_conta_nao_deixa_linha(contas, partidas) -> None:
     ana = criar(contas)
     contas.apagar(ana.id, SENHA)
-    partidas.registrar("mano", duelo("a", "Ana", "Caio"), {"Ana": ana.id}, NOW)  # just deleted
+    partidas.registrar("mano", duelo("a", "Ana", "Caio"), {0: ana.id}, NOW)  # just deleted
     with closing(sqlite3.connect(contas.path)) as db:
         assert db.execute("SELECT count(*) FROM conta_partidas").fetchone() == (0,)
 
 
 def test_apagar_a_conta_apaga_os_numeros(contas, partidas) -> None:
     ana = criar(contas)
-    partidas.registrar("mano", torneio("a-t", "Ana"), {"Ana": ana.id}, NOW)
+    partidas.registrar("mano", torneio("a-t", "Ana"), {0: ana.id}, NOW)
     contas.apagar(ana.id, SENHA)
     assert partidas.donos_dos_titulos("mano") == {}
 
 
 def test_titulo_mostra_o_apelido_atual(contas, partidas) -> None:
     ana = criar(contas)
-    partidas.registrar("mano", torneio("a-t", "Ana"), {"Ana": ana.id}, NOW)
+    partidas.registrar("mano", torneio("a-t", "Ana"), {0: ana.id}, NOW)
     contas.trocar_apelido(ana.id, "Aninha")
     assert partidas.donos_dos_titulos("mano") == {"a-t": "Aninha"}
 
@@ -219,3 +226,24 @@ def test_comando_herdar(banco, contas, partidas, monkeypatch) -> None:
     assert rodar(cli.app, ["herdar-partidas", "djana", "Ana", "--gravar"]).exit_code == 0
     assert do_jogo(partidas, ana, "mano")["partidas"] == 1
     assert rodar(cli.app, ["herdar-partidas", "ninguem", "Ana"]).exit_code == 1
+
+
+def test_herdar_dois_apelidos_na_mesma_partida(banco, contas, partidas) -> None:
+    ana = criar(contas, "DJAna")
+    trio = (("Ana", False), ("Aninha", False), ("Bia", False))
+    guardar(banco, "figurinha", ANTES, figurinha("a", 1, *trio))
+    guardar(banco, "figurinha", ANTES, figurinha("b", 1, *trio[:2]))  # against herself
+    partidas.herdar(ana, ["Ana", "Aninha"], gravar=True)
+    assert do_jogo(partidas, ana, "figurinha") == {
+        "partidas": 1,
+        "vitorias": 1,
+        "titulos": 1,
+        "bots": 1,
+    }
+    assert partidas.donos_dos_titulos("figurinha") == {"a": "DJAna", "b": None}
+
+
+def test_herdar_apelido_so_de_emoji_nao_leva_o_dos_outros(banco, contas, partidas) -> None:
+    ana = criar(contas)
+    guardar(banco, "mano", ANTES, duelo("a", "🔥🔥", "!!"))
+    assert partidas.herdar(ana, ["💀💀"], gravar=True) == {}

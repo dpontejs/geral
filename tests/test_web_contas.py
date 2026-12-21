@@ -453,6 +453,10 @@ def acabar(client, jogo: str, sala: str, apelidos: list[str], partida: int = 1) 
         sumula["jogadores"] = [
             {"apelido": a, "bot": False, "pontos": 9 - i} for i, a in enumerate(apelidos)
         ]
+        if jogo == "prancheta":  # with each one's own number in the room
+            na_sala = {j.apelido: j.id for j in hub._salas[sala].sala._todos.values()}
+            for j in sumula["jogadores"]:
+                j["id"] = na_sala[j["apelido"]]
         if jogo != "prancheta":
             sumula["campeao" if jogo == "figurinha" else "vencedor"] = 0
     evento = EventoPrancheta if jogo == "prancheta" else Evento
@@ -524,3 +528,24 @@ def test_partida_de_verdade_do_comeco_ao_wo(jogos, clock) -> None:
         agir(quem, "pronto")
     agir(bia, "sair")
     assert "Mano a Mano 1 1 0 0" in numeros(jogos)
+
+
+def test_apelido_que_vagou_na_prancheta_nao_leva_a_partida(jogos) -> None:
+    """Ana plays as "Craque" and leaves; a visitor takes the nickname before the game ends."""
+
+    def agir(quem, tipo, **campos) -> None:
+        corpo = {"token": quem["token"], "tipo": tipo, **campos}
+        resposta = jogos.post(f"/api/jogos/prancheta/salas/{sala}/acao", json=corpo)
+        assert resposta.status_code == 204, resposta.text
+
+    visitante = outro_aparelho(jogos)
+    bia = abrir(visitante, "prancheta", "Bia").json()
+    sala = bia["id"]
+    ana = chegar(jogos, "prancheta", sala, "entrar", "Craque").json()
+    chegar(visitante, "prancheta", sala, "entrar", "Caio")
+    agir(bia, "comecar")
+    agir(ana, "sair")
+    assert chegar(visitante, "prancheta", sala, "entrar", "Craque").status_code == 200
+    hub = hub_de(jogos, "prancheta")
+    hub._entregar(hub._salas[sala], hub._salas[sala].sala.encerrar(hub._now()))
+    assert "Prancheta 1 0 0 0" in numeros(jogos)

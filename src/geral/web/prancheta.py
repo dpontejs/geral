@@ -194,7 +194,7 @@ class _SalaViva:
     sala: Sala
     vazia_desde: datetime  # since when nobody is connected (counts only while that is so)
     conexoes: list[_Conexao] = field(default_factory=list)
-    contas: dict[str, int] = field(default_factory=dict)  # nickname -> account, who is signed in
+    contas: dict[int, int] = field(default_factory=dict)  # player -> account, who is signed in
 
 
 def _erro(status: int, motivo: str) -> JSONResponse:
@@ -351,7 +351,8 @@ class Prancheta:
                     logger.exception("Prancheta room %s: saving the súmula failed", sala.id)
                     self._retirar(viva)  # nowhere to show it: the room ends here
                     continue
-                contar(self.partidas, "prancheta", dados, viva.contas, self._now())
+                # by player and not by nickname: one freed by who left may be somebody else's now
+                contar(self.partidas, "prancheta", dados, viva.contas, "id", self._now())
         if sala.encerrada:
             self._retirar(viva)
 
@@ -411,7 +412,7 @@ class Prancheta:
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
             viva = self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
-            anotar_conta(viva.contas, request, corpo.apelido)
+            anotar_conta(viva.contas, request, jogador)
             return {"id": sala.id, "jogador": jogador, "token": token}
 
         @router.post("/salas/{sala_id}/entrar")
@@ -426,7 +427,7 @@ class Prancheta:
                 jogador, token, eventos = chegar(corpo.apelido, self._now())
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
-            anotar_conta(viva.contas, request, corpo.apelido)
+            anotar_conta(viva.contas, request, jogador)
             self._entregar(viva, eventos)
             return {"jogador": jogador, "token": token, "pendente": not sala.publica}
 

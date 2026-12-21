@@ -25,14 +25,14 @@ CREATE TABLE IF NOT EXISTS conta_partidas (
     conta_id INTEGER NOT NULL REFERENCES contas (id) ON DELETE CASCADE,
     jogo TEXT NOT NULL,
     partida TEXT NOT NULL,
-    apelido TEXT NOT NULL,
+    lugar INTEGER NOT NULL,
     quando TEXT NOT NULL,
     venceu INTEGER NOT NULL,
     online INTEGER NOT NULL,
     titulo INTEGER NOT NULL,
     torneio INTEGER NOT NULL,
     PRIMARY KEY (jogo, partida, conta_id),
-    UNIQUE (jogo, partida, apelido)
+    UNIQUE (jogo, partida, lugar)
 );
 CREATE INDEX IF NOT EXISTS conta_partidas_conta ON conta_partidas (conta_id);
 """
@@ -42,25 +42,32 @@ CREATE INDEX IF NOT EXISTS conta_partidas_conta ON conta_partidas (conta_id);
 class Participacao:
     """A person's part in a finished match (or a tournament won)."""
 
-    apelido: str
+    lugar: int  # the seat: its place in `lugares(sumula)`
     venceu: bool
     online: bool  # two people or more; the rest is practice against the bots
     titulo: bool
     torneio: bool = False
 
 
-def participacoes(sumula: dict, contas: dict[str, int] | None = None) -> list[Participacao]:
-    """Every person in a súmula of any online game. `contas` (nickname -> account) tells when two
-    seats are the same person: beating yourself is no online match."""
-    if sumula.get("tipo") == "torneio":  # it only starts with three people or more
-        campeao = sumula["campeao"]
-        if campeao is None or campeao["bot"]:
-            return []
-        return [Participacao(campeao["apelido"], True, True, True, torneio=True)]
-    jogadores = sumula["jogadores"]
+def lugares(sumula: dict) -> list[dict]:
+    """Who is in a súmula, in order; a tournament's own has only its champion."""
+    if sumula.get("tipo") == "torneio":
+        return [sumula["campeao"]] if sumula["campeao"] else []
+    return sumula["jogadores"]
+
+
+def participacoes(sumula: dict, contas: dict[int, int] | None = None) -> list[Participacao]:
+    """Every person who played a match of any online game, the winner first. `contas` (seat ->
+    account) tells when two seats are the same person: beating yourself is no online match."""
+    jogadores = lugares(sumula)
     pessoas = [i for i, j in enumerate(jogadores) if not j.get("bot")]
+    if sumula.get("tipo") == "torneio":  # it only starts with three people or more
+        return [Participacao(i, True, True, True, torneio=True) for i in pessoas]
+    if "rodadas" in sumula:  # the Figurinha lists who left the room before the match too
+        jogaram = {r[lado] for rodada in sumula["rodadas"] for r in rodada for lado in ("a", "b")}
+        pessoas = [i for i in pessoas if i in jogaram]
     quem = contas or {}
-    online = len({quem.get(jogadores[i]["apelido"], jogadores[i]["apelido"]) for i in pessoas}) >= 2
+    online = len({("conta", quem[i]) if i in quem else ("lugar", i) for i in pessoas}) >= 2
     vale_titulo = "campeao" in sumula  # the Figurinha: winning the room is a title
     if vale_titulo:
         vencedor = sumula["campeao"]
@@ -69,13 +76,14 @@ def participacoes(sumula: dict, contas: dict[str, int] | None = None) -> list[Pa
     else:  # the Prancheta: the most points, alone at the top
         pontos = [j["pontos"] for j in jogadores]
         topo = max(pontos, default=0)
-        vencedor = pontos.index(topo) if topo and pontos.count(topo) == 1 else None
-    return [
-        Participacao(
-            jogadores[i]["apelido"], i == vencedor, online, vale_titulo and online and i == vencedor
-        )
+        vencedor = pontos.index(topo) if online and topo and pontos.count(topo) == 1 else None
+        # no bots there: alone in the súmula, the others were sent off
+        online = online or len(pessoas) == 1
+    todas = [
+        Participacao(i, i == vencedor, online, vale_titulo and online and i == vencedor)
         for i in pessoas
     ]
+    return sorted(todas, key=lambda p: not p.venceu)  # an account in two seats keeps its best
 
 
 class PartidaStore:
@@ -91,29 +99,35 @@ class PartidaStore:
         db.row_factory = sqlite3.Row
         return db
 
-    def registrar(self, jogo: str, sumula: dict, contas: dict[str, int], quando: datetime) -> None:
-        """A match just ended: a row for each account in it. Repeating it changes nothing."""
+    def registrar(self, jogo: str, sumula: dict, contas: dict[int, int], quando: datetime) -> None:
+        """A match just ended: a row for each account in it, by seat (`lugares`). Repeating it
+        changes nothing."""
         with closing(self._connect()) as db, db:
-            # the winner first: an account in two seats keeps one row, its best
-            for p in sorted(participacoes(sumula, contas), key=lambda p: not p.venceu):
-                if p.apelido in contas:
-                    self._somar(db, contas[p.apelido], jogo, sumula["id"], p, quando.isoformat())
+            self._somar(db, jogo, sumula, contas, quando.isoformat())
 
     def _somar(
-        self,
-        db: sqlite3.Connection,
-        conta_id: int,
-        jogo: str,
-        partida: str,
-        p: Participacao,
-        quando: str,
-    ) -> bool:
-        feito = db.execute(  # nothing for an account deleted during the match
-            "INSERT OR IGNORE INTO conta_partidas"
-            " SELECT id, ?, ?, ?, ?, ?, ?, ?, ? FROM contas WHERE id = ?",
-            (jogo, partida, p.apelido, quando, p.venceu, p.online, p.titulo, p.torneio, conta_id),
-        )
-        return bool(feito.rowcount)
+        self, db: sqlite3.Connection, jogo: str, sumula: dict, contas: dict[int, int], quando: str
+    ) -> int:
+        novas = 0
+        for p in participacoes(sumula, contas):
+            if p.lugar not in contas:
+                continue
+            novas += db.execute(  # nothing for an account deleted during the match
+                "INSERT OR IGNORE INTO conta_partidas"
+                " SELECT id, ?, ?, ?, ?, ?, ?, ?, ? FROM contas WHERE id = ?",
+                (
+                    jogo,
+                    sumula["id"],
+                    p.lugar,
+                    quando,
+                    p.venceu,
+                    p.online,
+                    p.titulo,
+                    p.torneio,
+                    contas[p.lugar],
+                ),
+            ).rowcount
+        return novas
 
     def numeros(self, conta_id: int) -> list[dict]:
         """Each game's numbers: matches and wins only online, the ones against bots apart."""
@@ -142,10 +156,12 @@ class PartidaStore:
         """Ties the matches played before the accounts, by nickname: how many, per game.
 
         An old nickname counts until the account was made (anyone may use it after); the account's
-        own one counts always, for nobody else can. A match another account has stays with it.
+        own one counts always, for nobody else could use it since. (After a rename that is not so:
+        run this before one.) A match another account has stays with it.
         """
         proprio = chave_apelido(conta.apelido)
-        chaves = {chave_apelido(a) for a in antigos} | {proprio}
+        # an emoji nickname has an empty key, everyone's: it is nobody's to inherit
+        chaves = {chave_apelido(a) for a in antigos} - {""} | {proprio}
         contagem: dict[str, int] = {}
         with closing(self._connect()) as db:
             criada_em = db.execute(
@@ -158,12 +174,16 @@ class PartidaStore:
                 for id_, quando, dados in db.execute(
                     f"SELECT id, encerrada_em, dados FROM {jogo}_sumulas"  # noqa: S608 (our own name)
                 ).fetchall():
-                    for p in participacoes(json.loads(dados)):
-                        chave = chave_apelido(p.apelido)
-                        if chave not in chaves or (chave != proprio and quando >= criada_em):
-                            continue
-                        if self._somar(db, conta.id, jogo, id_, p, quando):
-                            contagem[jogo] = contagem.get(jogo, 0) + 1
+                    sumula = {**json.loads(dados), "id": id_}
+                    dela = {
+                        i: conta.id
+                        for i, j in enumerate(lugares(sumula))
+                        if (chave := chave_apelido(j["apelido"])) in chaves
+                        and not j.get("bot")
+                        and (chave == proprio or quando < criada_em)
+                    }
+                    if novas := self._somar(db, jogo, sumula, dela, quando):
+                        contagem[jogo] = contagem.get(jogo, 0) + novas
             if gravar:
                 db.commit()
             else:

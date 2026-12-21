@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from geral.games.salas import ErroSala, Evento, espectador
+from geral.web.partidas import lugares
 from geral.web.sse import SEM_TOKEN, Fluxo, sse
 from geral.web.team_requests import network
 
@@ -164,14 +165,22 @@ def contar(
     partidas: "PartidaStore | None",
     jogo: str,
     sumula: dict,
-    contas: dict[str, int],
+    contas: dict[Any, int],
+    campo: str,
     agora: datetime,
 ) -> None:
-    """A finished match in the numbers of the accounts that played it; never breaks the room."""
+    """A finished match in the numbers of the accounts that played it; never breaks the room.
+
+    `campo` is what `contas` knows people by, in each of the súmula's players."""
     if partidas is None or not contas:
         return
     try:
-        partidas.registrar(jogo, sumula, contas, agora)
+        de_quem = {
+            i: contas[j[campo]]
+            for i, j in enumerate(lugares(sumula))
+            if j[campo] in contas and not j.get("bot")
+        }
+        partidas.registrar(jogo, sumula, de_quem, agora)
     except Exception:
         logger.exception("%s %s: counting the match failed", jogo, sumula["id"])
 
@@ -195,15 +204,13 @@ class _SalaViva:
     contas: dict[str, int] = field(default_factory=dict)  # nickname -> account, who is signed in
 
 
-def anotar_conta(contas: dict[str, int], request: Request, apelido: str) -> None:
-    """Someone took a place: their account, if signed in (`Contas.apelido_livre` found it out).
-
-    A nickname is one person's at a time in a room, so it tells who is who in the súmula."""
+def anotar_conta[C](contas: dict[C, int], request: Request, quem: C) -> None:
+    """Someone took a place: their account, if signed in (`Contas.apelido_livre` found it out)."""
     conta = getattr(request.state, "conta", None)
     if conta is None:
-        contas.pop(apelido.strip(), None)  # it may have been someone's who left
+        contas.pop(quem, None)  # it may have been someone's who left
     else:
-        contas[apelido.strip()] = conta.id
+        contas[quem] = conta.id
 
 
 def _erro(status: int, motivo: str) -> JSONResponse:
@@ -416,7 +423,9 @@ class Hub:
                     logger.exception("%s room %s: saving the súmula failed", self.nome, sala.id)
                     self._retirar(viva)  # nowhere to show it: the room ends here
                     continue
-                contar(self.partidas, self.jogo, evento.dados["sumula"], viva.contas, self._now())
+                # a nickname is one person's in the súmula: seats are fixed once a match starts
+                sumula = evento.dados["sumula"]
+                contar(self.partidas, self.jogo, sumula, viva.contas, "apelido", self._now())
         if sala.encerrada:
             self._retirar(viva)
 
@@ -481,7 +490,7 @@ class Hub:
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
             viva = self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
-            anotar_conta(viva.contas, request, corpo.apelido)
+            anotar_conta(viva.contas, request, corpo.apelido.strip())
             return {"id": sala.id, "jogador": jogador, "token": token}
 
         @router.post("/salas/{sala_id}/entrar")
@@ -495,7 +504,7 @@ class Hub:
                 jogador, token, eventos = chegar(corpo.apelido, self._now(), corpo.time)
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
-            anotar_conta(viva.contas, request, corpo.apelido)
+            anotar_conta(viva.contas, request, corpo.apelido.strip())
             self._entregar(viva, eventos)
             # a room whose private link lets anyone in (`aprova_entrada = False`) has no request
             pendente = not sala.publica and getattr(sala, "aprova_entrada", True)

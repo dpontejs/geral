@@ -816,9 +816,9 @@ def test_sumula_ordenada_por_pontos():
         "sala": "abc234",
         "partida": 1,
         "jogadores": [
-            {"apelido": "Bia", "pontos": 11, "gols": 1, "assist": 1},
-            {"apelido": "Caio", "pontos": 10, "gols": 1, "assist": 0},
-            {"apelido": "Ana", "pontos": 9, "gols": 1, "assist": 2},
+            {"id": 2, "apelido": "Bia", "pontos": 11, "gols": 1, "assist": 1},
+            {"id": 3, "apelido": "Caio", "pontos": 10, "gols": 1, "assist": 0},
+            {"id": 1, "apelido": "Ana", "pontos": 9, "gols": 1, "assist": 2},
         ],
         "lances": [
             {"desenhista": "Ana", "palavra": "Frasqueira", "acertaram": ["Caio", "Bia"]},
