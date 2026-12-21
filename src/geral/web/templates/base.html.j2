@@ -75,6 +75,7 @@ p { text-wrap: pretty; }
 
 /* cabeçalho */
 header { background: var(--turf); color: var(--paper); }
+.conta-link { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .brand img { width: 48px; height: 48px; }
@@ -243,6 +244,9 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
   nav { gap: 0; font-size: 16px; }
   nav a { padding: 12px 8px; }
   nav a[href="/"], nav a[href="/pedir"] { display: none; }
+  /* the account goes up to the brand's row: the nav's has no room left at 360 px */
+  header .wrap { position: relative; }
+  .conta-link { position: absolute; top: 8px; right: 16px; max-width: 11em; }
   .edition-head .wrap { gap: 12px; padding-block: 12px 24px; }
   .edition-head h1 { font-size: 40px; }
   .edition-body .wrap { padding-block: 16px 40px; }
