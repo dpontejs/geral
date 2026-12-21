@@ -13,11 +13,20 @@ from pathlib import Path
 
 from geral.web.contas_store import ESPERA_DB, Conta, chave_apelido
 
-JOGOS = {  # each game's súmulas are in `<jogo>_sumulas`
+JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
     "mano": "Mano a Mano",
     "garrincha": "Garrincha",
     "figurinha": "Figurinha",
     "prancheta": "Prancheta",
+    "velha": "Jogo da velha",
+}
+SOLO = {  # alone: the name and what a win is called (one, many)
+    "craque-do-dia": ("Craque do dia", "acerto", "acertos"),
+    "onde-jogou": ("Onde jogou?", "acerto", "acertos"),
+    "quem-e": ("Quem é?", "acerto", "acertos"),
+    "velha-do-dia": ("Velha do dia", "completa", "completas"),
+    "carreira": ("Carreira", "lenda", "lendas"),
+    "7a0": ("7a0", "taça", "taças"),
 }
 
 DAO_TITULO = ("figurinha", "garrincha", "mano")  # the trophy room's shelves, in order
@@ -106,6 +115,36 @@ class PartidaStore:
         changes nothing."""
         with closing(self._connect()) as db, db:
             self._somar(db, jogo, sumula, contas, quando.isoformat())
+
+    def solo(
+        self, conta_id: int, jogo: str, partida: str, venceu: bool, quando: datetime, dono: bool
+    ) -> None:
+        """A game of `SOLO` just ended; the first result stays. `dono`: the match is one person's
+        (a career, a campaign: its first account keeps it), not a challenge everyone plays."""
+        lugar = 0 if dono else conta_id  # everyone has their own place in the day's challenge
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT OR IGNORE INTO conta_partidas"
+                " SELECT id, ?, ?, ?, ?, ?, 0, 0, 0 FROM contas WHERE id = ?",
+                (jogo, partida, lugar, quando.isoformat(), venceu, conta_id),
+            )
+
+    def solos(self, conta_id: int) -> list[dict]:
+        """The solo games played: how many, and the wins by their name."""
+        with closing(self._connect()) as db:
+            linhas = db.execute(
+                "SELECT jogo, count(*) AS jogados, sum(venceu) AS feitos FROM conta_partidas"
+                " WHERE conta_id = ? GROUP BY jogo",
+                (conta_id,),
+            ).fetchall()
+        feitos = {linha["jogo"]: (linha["jogados"], linha["feitos"]) for linha in linhas}
+        solos = []
+        for jogo, (nome, um, varios) in SOLO.items():
+            if jogo in feitos:
+                jogados, n = feitos[jogo]
+                resultado = f"{n} {um if n == 1 else varios}"
+                solos.append({"nome": nome, "jogados": jogados, "feitos": resultado})
+        return solos
 
     def _somar(
         self, db: sqlite3.Connection, jogo: str, sumula: dict, contas: dict[int, int], quando: str

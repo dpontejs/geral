@@ -138,6 +138,7 @@ class Contas:
     def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
         if tela == "perfil" and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
+            contexto["solos"] = self.partidas.solos(conta.id)
             contexto["numeros"] = [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]]
         resposta = self._render(request, "conta.html.j2", status, tela=tela, **contexto)
         resposta.headers["Cache-Control"] = "no-store"
@@ -325,6 +326,7 @@ class Contas:
                     for jogo, ganhos in titulos.items()
                 ],
                 numeros=[n for n in self.partidas.numeros(conta.id) if n["partidas"]],
+                solos=self.partidas.solos(conta.id),
             )
 
         # --- perfil ---

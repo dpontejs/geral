@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS velha_partidas (
     criada_em TEXT NOT NULL,
     revanche TEXT,
     proposta TEXT,
-    reservada INTEGER NOT NULL DEFAULT 0
+    reservada INTEGER NOT NULL DEFAULT 0,
+    x_conta INTEGER,
+    o_conta INTEGER
 );
 """
 
@@ -62,6 +64,8 @@ class Row:
     revanche: str | None = None  # the rematch's id, once someone asked for it
     proposta: dict | None = None  # {"tipo": "encerrar" | "sortear", "lado": who asked}
     reservada: bool = False  # a rematch: the free seat is the old opponent's, not the link's
+    x_conta: int | None = None  # the account of who plays, if signed in
+    o_conta: int | None = None
 
     @property
     def complete(self) -> bool:
@@ -78,6 +82,10 @@ class DuelStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.executescript(SCHEMA)
+            colunas = {linha[1] for linha in db.execute("PRAGMA table_info(velha_partidas)")}
+            for coluna in ("x_conta", "o_conta"):  # added after the table was in production
+                if coluna not in colunas:
+                    db.execute(f"ALTER TABLE velha_partidas ADD COLUMN {coluna} INTEGER")
 
     def _connect(self) -> sqlite3.Connection:
         # One writer at a time: a read may also write (expired turns), so it locks too.
@@ -85,18 +93,20 @@ class DuelStore:
         db.execute("BEGIN IMMEDIATE")
         return db
 
-    def create(self, board_code: str, now: datetime, side: str) -> tuple[str, str, str]:
+    def create(
+        self, board_code: str, now: datetime, side: str, conta: int | None = None
+    ) -> tuple[str, str, str]:
         """A new duel: (id, the creator's token, the creator's side). Old duels are deleted here."""
         duel_id, token = secrets.token_urlsafe(6), secrets.token_urlsafe(16)
         with closing(self._connect()) as db:
             db.execute(
                 "DELETE FROM velha_partidas WHERE criada_em < ?", ((now - LIFETIME).isoformat(),)
             )
-            self._insert(db, duel_id, board_code, side, token, now)
+            self._insert(db, duel_id, board_code, side, token, now, conta)
             db.execute("COMMIT")
         return duel_id, token, side
 
-    def join(self, duel_id: str, now: datetime) -> tuple[str, str] | None:
+    def join(self, duel_id: str, now: datetime, conta: int | None = None) -> tuple[str, str] | None:
         """(token, side) of the second player, once; None when both are in. The clock starts."""
         with closing(self._connect()) as db:
             row = self._load(db, duel_id, now)
@@ -104,12 +114,18 @@ class DuelStore:
                 db.execute("ROLLBACK")
                 return None
             token, side = secrets.token_urlsafe(16), "O" if row.o_token is None else "X"
-            self._claim(db, duel_id, side, token, now)
+            self._claim(db, duel_id, side, token, now, conta)
             db.execute("COMMIT")
         return token, side
 
     def rematch(
-        self, duel_id: str, token: str, now: datetime, judge: Judge, board_code: str
+        self,
+        duel_id: str,
+        token: str,
+        now: datetime,
+        judge: Judge,
+        board_code: str,
+        conta: int | None = None,
     ) -> tuple[str, str, str]:
         """(id, token, side) of this player in the rematch of a finished duel, sides swapped.
 
@@ -129,13 +145,15 @@ class DuelStore:
             if row.revanche is None:
                 new_id = secrets.token_urlsafe(6)
                 new_token = _rematch_token(token, new_id)
-                self._insert(db, new_id, board_code, new_side, new_token, now, reservada=True)
+                self._insert(
+                    db, new_id, board_code, new_side, new_token, now, conta, reservada=True
+                )
                 db.execute("UPDATE velha_partidas SET revanche = ? WHERE id = ?", (new_id, row.id))
             else:
                 new_id, new_token = row.revanche, _rematch_token(token, row.revanche)
                 rematch = self._load(db, new_id, now)
                 if rematch.side_of(new_token) is None:
-                    self._claim(db, new_id, new_side, new_token, now)
+                    self._claim(db, new_id, new_side, new_token, now, conta)
             db.execute("COMMIT")
         return new_id, new_token, new_side
 
@@ -259,7 +277,7 @@ class DuelStore:
     def _load(self, db: sqlite3.Connection, duel_id: str, now: datetime) -> Row:
         found = db.execute(
             "SELECT id, tabuleiro, x_token, o_token, jogadas, prazo, criada_em, revanche, proposta,"
-            " reservada"
+            " reservada, x_conta, o_conta"
             " FROM velha_partidas WHERE id = ?",
             (duel_id,),
         ).fetchone()
@@ -278,6 +296,8 @@ class DuelStore:
             revanche=found[7],
             proposta=json.loads(found[8]) if found[8] else None,
             reservada=bool(found[9]),
+            x_conta=found[10],
+            o_conta=found[11],
         )
 
     def _insert(
@@ -288,23 +308,31 @@ class DuelStore:
         side: str,
         token: str,
         now: datetime,
+        conta: int | None,
         reservada: bool = False,
     ) -> None:
-        column = "x_token" if side == "X" else "o_token"
+        lado = side.lower()
         db.execute(
-            f"INSERT INTO velha_partidas (id, tabuleiro, {column}, criada_em, reservada)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (duel_id, code, token, now.isoformat(), int(reservada)),
+            f"INSERT INTO velha_partidas"
+            f" (id, tabuleiro, {lado}_token, {lado}_conta, criada_em, reservada)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (duel_id, code, token, conta, now.isoformat(), int(reservada)),
         )
 
     def _claim(
-        self, db: sqlite3.Connection, duel_id: str, side: str, token: str, now: datetime
+        self,
+        db: sqlite3.Connection,
+        duel_id: str,
+        side: str,
+        token: str,
+        now: datetime,
+        conta: int | None,
     ) -> None:
         """The second player takes `side`: the duel is complete and X's clock starts."""
-        column = "x_token" if side == "X" else "o_token"
+        lado = side.lower()
         db.execute(
-            f"UPDATE velha_partidas SET {column} = ?, prazo = ? WHERE id = ?",
-            (token, (now + TURN).isoformat(), duel_id),
+            f"UPDATE velha_partidas SET {lado}_token = ?, {lado}_conta = ?, prazo = ? WHERE id = ?",
+            (token, conta, (now + TURN).isoformat(), duel_id),
         )
 
     def _expire(self, db: sqlite3.Connection, row: Row, now: datetime, judge: Judge) -> Row:

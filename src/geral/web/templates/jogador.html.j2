@@ -39,6 +39,12 @@
       </table>
       {% else %}<p>Nenhuma partida online ainda.</p>{% endif %}
     </div>
+    {% if solos %}
+    <div class="folha">
+      <h2>Jogos solo</h2>
+      {% include "_solos.html.j2" %}
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endblock %}
