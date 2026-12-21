@@ -247,16 +247,16 @@ const ESTAMPAS = {
     for (let i = 0; i < n; i++) (g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h);
     if (fio) for (let i = 1; i < n; i++) (g.fillStyle = fio), g.fillRect(w * (i / n - 0.009), 0, w * 0.018, h);
   },
-  // a sash from the wearer's right shoulder to his left hip: on the chest it runs from your
-  // top-left to your bottom-right, on the back (`costas`) from your top-right to bottom-left
-  // (`espelho`: from the other shoulder; `borda`: a thread along it)
-  faixa: (g, { base, cor, borda, espelho = false, costas = false }, w, h) => {
+  // a sash from the wearer's left shoulder to his right hip, under the crest as on the real shirt:
+  // on the chest from your top right to your bottom left, on the back (`costas`) from your top left;
+  // `borda`, a thread along it
+  faixa: (g, { base, cor, borda, costas = false }, w, h) => {
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
     const banda = (tinta, folga) => {
       g.fillStyle = tinta;
       g.beginPath();
-      for (const [x, y] of [[-folga, 0.1], [0.3 + folga, 0.1], [1 + folga, 0.9], [0.7 - folga, 0.9]]) g.lineTo((costas !== espelho ? 1 - x : x) * w, y * h);
+      for (const [x, y] of [[-folga, 0.1], [0.3 + folga, 0.1], [1 + folga, 0.9], [0.7 - folga, 0.9]]) g.lineTo((costas ? x : 1 - x) * w, y * h);
       g.closePath();
       g.fill();
     };

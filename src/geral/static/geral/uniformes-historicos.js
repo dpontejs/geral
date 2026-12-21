@@ -203,12 +203,12 @@ export const HISTORICOS = {
   "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, escudo: "historicos/flamengo-2025", detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] },
 
   "vasco-1923": lisa(K, { gola: W, punho: W, calcao: W, escudo: "historicos/vasco-1923", detalhes: [["polo", { cor: W }]] }),
-  "vasco-1998": { camisa: ["faixa", { base: W, cor: K, borda: R, espelho: true }], costas: liso(W), lado: W, gola: K, punho: K, calcao: W, meia: W, escudo: "historicos/vasco-1998" },
+  "vasco-1998": { camisa: ["faixa", { base: W, cor: K, borda: R }], costas: liso(W), lado: W, gola: K, punho: K, calcao: W, meia: W, escudo: "historicos/vasco-1998" },
   "vasco-2003": lisa(K, { numero: "#C9A227", contorno: K, escudo: "historicos/vasco-2003" }),
   "vasco-2010": lisa(W, { camisa: ["cruzada", { base: W, cor: "#C8102E", filete: W }], gola: "#C8102E", punho: "#C8102E", numero: "#C8102E", escudo: "historicos/vasco-2010", escudoEm: NA_CRUZ }),
   "vasco-2012": lisa("#1F4E9C", { camisa: ["cruzada", { base: "#1F4E9C", cor: W }], gola: W, calcao: W, meia: W, escudo: "historicos/vasco-2010", escudoEm: NA_CRUZ }),
   "vasco-2013": lisa("#FAEFD0", { camisa: ["mapa", { base: "#FAEFD0", cor: "#EFD3A2" }], costas: liso("#FAEFD0"), gola: K, calcao: "#1C1C1C", meia: "#1C1C1C", escudo: "historicos/vasco-2013", detalhes: [["polo", { cor: K }]] }),
-  "vasco-2015": lisa(K, { camisa: ["faixa", { base: K, cor: "#26262A", borda: "#C9A227", espelho: true }], costas: liso(K), gola: "#D9C08A", punho: "#D9C08A", numero: "#D9C08A", contorno: K, escudo: "historicos/vasco-2015" }),
+  "vasco-2015": lisa(K, { camisa: ["faixa", { base: K, cor: "#26262A", borda: "#C9A227" }], costas: liso(K), gola: "#D9C08A", punho: "#D9C08A", numero: "#D9C08A", contorno: K, escudo: "historicos/vasco-2015" }),
   "vasco-2019": lisa(W, { gola: K, punho: K, calcao: K, meia: K, escudo: "historicos/vasco-2019", detalhes: [["polo", { cor: K }]] }),
 
   "palmeiras-1915": lisa("#1E6B3A", { gola: W, punho: W, calcao: W, meias: faixas("#1E6B3A", [0, 0.2, W]), escudo: "historicos/palmeiras-1915" }),

@@ -82,3 +82,18 @@ def test_sem_uniforme_escolhido_veste_a_titular():
         "const um = (u) => JSON.stringify(B.uniforme({ time: 'vasco', uniforme: u }));"
         "console.log(JSON.stringify(um(null) === um('casa')));"
     )
+
+
+def test_faixa_do_vasco_desce_do_ombro_esquerdo_de_quem_veste():
+    """As on the real shirt, under the crest: from your top right on the chest, mirrored behind."""
+    feito = _rodar(
+        "const alto = (costas) => { const p = [];"
+        "  const c = { fillRect() {}, beginPath() {}, closePath() {}, fill() {},"
+        "    lineTo: (x, y) => p.push([x, y]) };"
+        "  const kit = B.uniforme({ time: 'vasco', uniforme: 'casa' });"
+        "  const [e, params] = costas ? kit.costas : kit.camisa; B.ESTAMPAS[e](c, params, 100, 100);"
+        "  const topo = Math.min(...p.map(([, y]) => y));"
+        "  return Math.max(...p.filter(([, y]) => y === topo).map(([x]) => x)); };"
+        "console.log(JSON.stringify([alto(false), alto(true)]));"
+    )
+    assert feito[0] > 90 and feito[1] < 40
