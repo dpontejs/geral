@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS velha_partidas (
     proposta TEXT,
     reservada INTEGER NOT NULL DEFAULT 0,
     x_conta INTEGER,
-    o_conta INTEGER
+    o_conta INTEGER,
+    acabou_em TEXT
 );
 """
 
@@ -66,6 +67,7 @@ class Row:
     reservada: bool = False  # a rematch: the free seat is the old opponent's, not the link's
     x_conta: int | None = None  # the account of who plays, if signed in
     o_conta: int | None = None
+    acabou_em: datetime | None = None
 
     @property
     def complete(self) -> bool:
@@ -80,12 +82,14 @@ class DuelStore:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(sqlite3.connect(self.path)) as db:
             db.executescript(SCHEMA)
+        with closing(self._connect()) as db:  # one at a time: two starts would add them twice
             colunas = {linha[1] for linha in db.execute("PRAGMA table_info(velha_partidas)")}
-            for coluna in ("x_conta", "o_conta"):  # added after the table was in production
-                if coluna not in colunas:
-                    db.execute(f"ALTER TABLE velha_partidas ADD COLUMN {coluna} INTEGER")
+            for coluna in ("x_conta INTEGER", "o_conta INTEGER", "acabou_em TEXT"):
+                if coluna.split()[0] not in colunas:  # added after the table was in production
+                    db.execute(f"ALTER TABLE velha_partidas ADD COLUMN {coluna}")
+            db.execute("COMMIT")
 
     def _connect(self) -> sqlite3.Connection:
         # One writer at a time: a read may also write (expired turns), so it locks too.
@@ -204,6 +208,7 @@ class DuelStore:
                 db.execute("COMMIT")
                 raise
             row.jogadas, row.prazo = jogadas, None if after.over else now + TURN
+            row.acabou_em = now if after.over else None
             row.proposta = None  # a move goes on with the game
             self._save(db, row)
             db.execute("COMMIT")
@@ -260,6 +265,7 @@ class DuelStore:
                 raise DuelConflict("the other player answers a proposal")
             if aceita and row.proposta["tipo"] == "encerrar":
                 row.jogadas, row.prazo = [*row.jogadas, {"encerrar": True}], None
+                row.acabou_em = now
             elif aceita:
                 row.tabuleiro, row.jogadas, row.prazo = board_code, [], now + TURN
             row.proposta = None
@@ -277,7 +283,7 @@ class DuelStore:
     def _load(self, db: sqlite3.Connection, duel_id: str, now: datetime) -> Row:
         found = db.execute(
             "SELECT id, tabuleiro, x_token, o_token, jogadas, prazo, criada_em, revanche, proposta,"
-            " reservada, x_conta, o_conta"
+            " reservada, x_conta, o_conta, acabou_em"
             " FROM velha_partidas WHERE id = ?",
             (duel_id,),
         ).fetchone()
@@ -298,6 +304,7 @@ class DuelStore:
             reservada=bool(found[9]),
             x_conta=found[10],
             o_conta=found[11],
+            acabou_em=datetime.fromisoformat(found[12]) if found[12] else None,
         )
 
     def _insert(
@@ -341,6 +348,7 @@ class DuelStore:
         while row.prazo is not None and now >= row.prazo:
             row.jogadas.append({"estouro": True})
             over = judge(row.tabuleiro, row.jogadas).over
+            row.acabou_em = row.prazo if over else None  # not when someone came to look
             row.prazo = None if over else row.prazo + TURN
             changed = True
         if changed:
@@ -349,13 +357,14 @@ class DuelStore:
 
     def _save(self, db: sqlite3.Connection, row: Row) -> None:
         db.execute(
-            "UPDATE velha_partidas SET tabuleiro = ?, jogadas = ?, prazo = ?, proposta = ?"
-            " WHERE id = ?",
+            "UPDATE velha_partidas SET tabuleiro = ?, jogadas = ?, prazo = ?, proposta = ?,"
+            " acabou_em = ? WHERE id = ?",
             (
                 row.tabuleiro,
                 json.dumps(row.jogadas),
                 row.prazo.isoformat() if row.prazo else None,
                 json.dumps(row.proposta) if row.proposta else None,
+                row.acabou_em.isoformat() if row.acabou_em else None,
                 row.id,
             ),
         )

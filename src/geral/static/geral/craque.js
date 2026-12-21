@@ -36,14 +36,15 @@
     write(KEY, day);
     if (!archive) write(`${KEY}:${number}`, day);
   };
-  let day = read(KEY, null);
+  let day = geral.meu(read(KEY, null));
   if (!day && archive) {
     // Played on its own day as "today's game": show it as it was left.
-    const daily = read(`craque:${edition}`, null);
+    const daily = geral.meu(read(`craque:${edition}`, null));
     if (daily && daily.number === number) day = daily;
   }
   // A new day, or the list changed the answer's length: start over.
   if (!day || day.number !== number || day.letters !== letters) day = { number, letters, guesses: [] };
+  if (geral.meu(day).conta) save(); // signed in: from now on it is this account's
   let verdict = null;
 
   const el = (tag, cls, text) => {

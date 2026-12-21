@@ -39,13 +39,14 @@
     write(KEY, day);
     if (!archive) write(`${KEY}:${number}`, day); // for when it shows up among the past ones
   };
-  let day = read(KEY, null);
+  let day = geral.meu(read(KEY, null));
   if (!day && archive) {
-    const daily = read("velha:geral", null); // played on its own day as "today's game"
+    const daily = geral.meu(read("velha:geral", null)); // played on its own day as "today's game"
     if (daily && daily.number === number) day = daily;
   }
   // A new day, or the board changed (a data update): start over.
   if (!day || day.number !== number || day.board !== board) day = { number, board, chutes: [] };
+  if (geral.meu(day).conta) save(); // signed in: from now on it is this account's
   let verdict = { casas: {}, acertos: [], over: false, revelacao: null, nomes: {} };
   let busy = false;
   let chosen = null; // the cell being filled

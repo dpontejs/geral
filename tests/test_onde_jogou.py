@@ -119,6 +119,13 @@ def test_judge_ends_after_three_wrong_clubs_or_giving_up_and_reveals(data) -> No
     assert won.over and won.solved and won.achados == 4
 
 
+def test_judge_does_not_take_every_club_after_three_wrong_ones(data) -> None:
+    """The page stops there; a request may not."""
+    tudo = ["Q105", "Q107", "Q108", "Q100", "Q101", "Q103", "Q104"]
+    verdict = judge(data, player(data, "Romário"), tudo, desistiu=False)
+    assert verdict.over and not verdict.solved
+
+
 def test_judge_ignores_a_repeated_guess(data) -> None:
     verdict = judge(data, player(data, "Romário"), ["Q105", "Q105", "Q105"], desistiu=False)
 

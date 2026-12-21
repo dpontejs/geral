@@ -421,7 +421,7 @@ def test_sala_com_corpo_ruim_continua_422(jogos) -> None:
 
 
 def test_apelido_vai_na_pagina_para_preencher_o_campo(jogos) -> None:
-    assert '<body data-apelido="Ana">' in jogos.get("/jogos/mano").text
+    assert '<body data-apelido="Ana" data-conta="1">' in jogos.get("/jogos/mano").text
     assert "<body>" in outro_aparelho(jogos).get("/jogos/mano").text
 
 

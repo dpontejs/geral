@@ -294,7 +294,7 @@ def judge(
     guesses = [q for q in dict.fromkeys(palpites) if q not in dados]  # a repeat counts once
     found = {q for q in guesses if q in career}
     wrong = [q for q in guesses if q not in career]
-    solved = found == career
+    solved = found == career and len(wrong) < MAX_WRONG
     over = solved or len(wrong) >= MAX_WRONG or desistiu
     return Verdict(
         slots=[

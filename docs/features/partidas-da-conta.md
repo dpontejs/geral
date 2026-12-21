@@ -35,9 +35,13 @@ dia não têm súmula.
 - **Solo** (`online = 0`, fora de vitórias, títulos e ranking): jogos do dia, Carreira e 7a0, com o
   próprio nome do feito: acerto, velha completa, lenda (nota 85 ou mais), taça.
 - Jogo do dia: só o desafio de hoje, um resultado por conta e desafio, o primeiro. Os antigos são
-  treino. Carreira e campanha do 7a0: a primeira conta que terminar fica com ela.
+  treino; o de ontem vale até as 3 h. Carreira e campanha do 7a0: uma por sorteio (as sementes), da
+  primeira conta que terminar; trocar nome, camisa ou respostas não faz outra.
 - Jogo da velha por link: partida online. A conta de cada lado fica em `velha_partidas`
-  (`x_conta`, `o_conta`); conta quando alguém vê o duelo terminado.
+  (`x_conta`, `o_conta`); conta quando alguém vê o duelo terminado, com a hora em que
+  acabou. Sem nenhuma casa tomada, ou com a mesma conta dos dois lados, não conta.
+- **Para os ingressos:** acerto de jogo do dia não prova nada (a resposta aparece para quem desistir
+  em outra aba), nem lenda ou taça (a semente vem do navegador). Pagar pela participação, com teto.
 - Histórico: `geral herdar-partidas <conta> <apelido antigo>... [--gravar]`. Sem `--gravar`, só
   mostra. Apelido de outro nome vale até a conta ser criada; o da própria conta, sempre
   (rodar antes de a pessoa trocar de apelido). Todos os apelidos antigos vão num comando só.

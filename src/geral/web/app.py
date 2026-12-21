@@ -143,6 +143,9 @@ SCORE_RE = re.compile(r"^(\d)-(\d)$")
 NICKNAME_RE = re.compile(r"^[\w' -]+$")
 STATIC = Path(__file__).resolve().parents[1] / "static"
 # The scoreboard clock: Brasília time, no daylight saving since 2019 (no tzdata in the image).
+REMATCHES_PER_NETWORK = 40  # and rematches: a duel takes a couple of minutes
+SOLOS_POR_CONTA = 60  # solo games an account counts per hour: more than anyone plays by hand
+HORAS_DE_TOLERANCIA = 3  # a daily game started before midnight still counts until 3 h
 DUELS_PER_NETWORK = 20  # jogo da velha duels created per network per hour
 SALAS_POR_REDE = 20  # Prancheta rooms created per network per hour
 MANO_SALAS_POR_REDE = 20  # Mano a Mano rooms created per network per hour
@@ -411,6 +414,8 @@ def create_app(
     team_requests = team_requests or TeamRequestStore(store.path)
     duels = DuelStore(store.path)  # jogo da velha by link: its own table in the same SQLite
     duel_limiter = RateLimiter(DUELS_PER_NETWORK, timedelta(hours=1))
+    rematch_limiter = RateLimiter(REMATCHES_PER_NETWORK, timedelta(hours=1))
+    solo_limiter = RateLimiter(SOLOS_POR_CONTA, timedelta(hours=1))  # what an account counts
     banners = BannerStore(store.path)  # `geral especial`: a title on top of one team's edition
     notes = NoteStore(store.path)  # `geral novidade`: on top of each team's next edition
     metricas = MetricasStore(store.path, secret)  # the owner's numbers, same SQLite
@@ -1895,7 +1900,7 @@ def create_app(
     ) -> None:
         """A finished solo game in the numbers of who is signed in; never breaks the game."""
         conta = contas.conta_da(request) if contas else None
-        if conta is None:
+        if conta is None or not solo_limiter.allow(str(conta.id), now()):
             return
         try:
             contas.partidas.solo(conta.id, jogo, partida, venceu, now(), dono)
@@ -1905,7 +1910,9 @@ def create_app(
     def contar_do_dia(
         request: Request, jogo: str, edition: str, number: int, hoje: int, venceu: bool
     ) -> None:
-        if number == hoje:  # the old challenges are practice
+        # the old challenges are practice; yesterday's may end a little after midnight
+        madrugada = now().astimezone(BRASILIA).hour < HORAS_DE_TOLERANCIA
+        if number == hoje or (madrugada and number == hoje - 1):
             contar_solo(request, jogo, f"{edition}/{number}", venceu)
 
     @app.post("/api/jogos/craque-do-dia/{edition}/{number}")
@@ -2057,7 +2064,8 @@ def create_app(
             resumo = carreira_codigo.resumir(entrada, carreira)
             codigo = carreira_codigo.codificar(dados.versao, edition, entrada, resumo, dados)
             contou = contar_carreira(request, dados, entrada, codigo, carreira.final.nota)
-            chave = hashlib.sha256(codigo.encode()).hexdigest()  # as in its scoreboard
+            # by its draws: another name, shirt or answer on them is the same career
+            chave = f"{body.semente_draft}/{entrada.semente}"
             contar_solo(request, "carreira", chave, carreira.final.nota >= LENDA, dono=True)
             if contou and contou["novo"]:  # kept once, with the count (same cap per network)
                 guardar(codigo, carreira)
@@ -2328,8 +2336,9 @@ def create_app(
         except Setea0Invalida as invalida:
             return JSONResponse({"detail": str(invalida)}, status_code=422)
         codigo = setea0_guardar(request, body, campanha) if campanha else None
-        if codigo:
-            contar_solo(request, "7a0", codigo, campanha.campeao, dono=True)
+        if campanha:  # by its draw, link or not: other choices on it are the same campaign
+            chave = f"{edicao}/{body.semente}"
+            contar_solo(request, "7a0", chave, campanha.campeao, dono=True)
         return {
             "partida": jogado.model_dump(mode="json"),
             "adversario": adversario,
@@ -2463,18 +2472,20 @@ def create_app(
 
     duelos_contados: set[str] = set()  # the tabs keep asking about a finished duel
 
-    def contar_duelo(row, vencedor: str | None) -> None:
+    def contar_duelo(row, state) -> None:
         """A finished duel in the numbers of the accounts that played it (`PartidaStore`)."""
         lados = {i: c for i, c in enumerate((row.x_conta, row.o_conta)) if c is not None}
         if not contas or not lados or row.id in duelos_contados:
             return
+        if row.x_conta == row.o_conta or not state.casas:  # against oneself, or nobody played
+            return
         sumula = {
             "id": row.id,
             "jogadores": [{"apelido": "X"}, {"apelido": "O"}],
-            "vencedor": {"X": 0, "O": 1}.get(vencedor or ""),
+            "vencedor": {"X": 0, "O": 1}.get(state.vencedor or ""),
         }
         try:
-            contas.partidas.registrar("velha", sumula, lados, now())
+            contas.partidas.registrar("velha", sumula, lados, row.acabou_em or now())
             duelos_contados.add(row.id)
         except sqlite3.Error:
             logger.exception("contas: could not count duel %s", row.id)
@@ -2489,7 +2500,7 @@ def create_app(
         board = velha_tabuleiro.parse_board(base, row.tabuleiro)
         state = duel_judge(row.tabuleiro, row.jogadas)
         if state.over:
-            contar_duelo(row, state.vencedor)
+            contar_duelo(row, state)
         hidden = not row.complete  # nobody sees the board before the clock runs
         return {
             "id": row.id,
@@ -2534,6 +2545,8 @@ def create_app(
 
     @app.post("/api/jogos/velha/partidas/{duel_id}/revanche")
     def velha_duel_rematch(request: Request, duel_id: str, body: DuelTokenIn):
+        if not rematch_limiter.allow(network(request.client.host if request.client else ""), now()):
+            return JSONResponse({"detail": "too many duels, try later"}, status_code=429)
         board = velha_tabuleiro.make_board(velha(), random.Random())
         try:
             new_id, token, side = duels.rematch(

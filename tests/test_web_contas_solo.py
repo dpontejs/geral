@@ -3,7 +3,7 @@
 import re
 import sqlite3
 from contextlib import closing
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 import test_web_carreira as carreira
@@ -109,6 +109,8 @@ def test_carreira_terminada_conta_uma_vez(ana) -> None:
         assert solo(ana) == ""  # only at the end
         pedido["escolhas"].append(0)
     ana.post(f"{carreira.API}/geral/simular", json=pedido)
+    outro_nome = pedido | {"craque": pedido["craque"] | {"nome": "Tião", "camisa": 7}}
+    assert ana.post(f"{carreira.API}/geral/simular", json=outro_nome).json()["carreira"]["final"]
     lendas = int(corpo["carreira"]["final"]["nota"] >= 85)
     assert f"Carreira 1 {lendas} lenda" in solo(ana)
 
@@ -117,6 +119,8 @@ def test_campanha_do_7a0(ana, publicado) -> None:  # noqa: F811
     pedido = setea0._terminada()
     corpo = ana.post(f"{setea0.API}/jogo", json=pedido).json()
     ana.post(f"{setea0.API}/jogo", json=pedido)
+    trocado = pedido | {"escolhas": pedido["escolhas"][::-1]}  # the same lineup, sent backwards
+    assert ana.post(f"{setea0.API}/jogo", json=trocado).status_code == 200
     taca = "1 taça" if corpo["campanha"]["campeao"] else "0 taças"
     assert f"7a0 1 {taca}" in solo(ana)
 
@@ -181,10 +185,85 @@ def test_revanche_do_duelo_troca_os_lados_e_conta(ana) -> None:
     assert "Jogo da velha 2 1 0 0" in numeros(ana)
 
 
-def test_duelo_que_acaba_pelo_relogio_conta(ana, clock) -> None:
+def jogar_uma(client, criado, entrou) -> None:
+    """X takes a cell; nobody moves again."""
+    from geral.games.velha.board import parse_board
+
+    id_ = criado["id"]
+    tabuleiro = parse_board(duelo.BASE, client.get(f"{duelo.API}/{id_}").json()["codigo"])
+    token = {criado["lado"]: criado["token"], entrou["lado"]: entrou["token"]}["X"]
+    assert duelo.move(client, id_, token, 0, 0, duelo.right(tabuleiro, 0)).status_code == 200
+
+
+def test_duelo_que_acaba_pelo_relogio_conta_com_a_hora_do_fim(ana, clock, store) -> None:
+    criado, entrou = duelar(ana, outro_aparelho(ana))
+    jogar_uma(ana, criado, entrou)
+    comeco = clock.now
+    clock.now += timedelta(hours=20)  # someone comes back to look
+    assert ana.get(f"{duelo.API}/{criado['id']}").json()["over"]
+    linha = numeros(ana)
+    assert "Jogo da velha 1 " in linha
+    with closing(sqlite3.connect(store.path)) as db:
+        (quando,) = db.execute("SELECT quando FROM conta_partidas").fetchone()
+    assert datetime.fromisoformat(quando) < comeco + timedelta(hours=1)
+
+
+def test_duelo_sem_nenhuma_jogada_nao_conta(ana, clock) -> None:
     criado, _ = duelar(ana, outro_aparelho(ana))
     acabar(ana, criado["id"], clock)
+    assert numeros(ana) == ""
+
+
+def test_duelo_contra_si_mesmo_nao_conta(ana) -> None:
+    criado, entrou = duelar(ana, ana)
+    vencer(ana, criado, entrou, criado)
+    assert numeros(ana) == ""
+
+
+def test_duelo_entre_duas_contas(ana, mailer) -> None:
+    bia = outro_aparelho(ana)
+    criar(bia, mailer, "bia@example.com", "Bia")
+    criado, entrou = duelar(ana, bia)
+    vencer(ana, criado, entrou, entrou)
     assert "Jogo da velha 1 0 0 0" in numeros(ana)
+    assert "Jogo da velha 1 1 0 0" in numeros(bia)
+
+
+def test_revanche_tem_limite_por_rede(ana, monkeypatch) -> None:
+    visitante = outro_aparelho(ana)
+    criado, entrou = duelar(ana, visitante)
+    vencer(ana, criado, entrou, criado)
+    url = f"{duelo.API}/{criado['id']}/revanche"
+    respostas = [ana.post(url, json={"token": criado["token"]}).status_code for _ in range(41)]
+    assert respostas == [200] * 40 + [429]
+
+
+def test_campanha_conta_mesmo_sem_link(ana, publicado, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setattr("geral.web.app.RateLimiter.allow", lambda self, k, n: self.limit != 30)
+    corpo = ana.post(f"{setea0.API}/jogo", json=setea0._terminada()).json()
+    assert corpo["fim"] and corpo["codigo"] is None
+    assert "7a0 1 " in solo(ana)
+
+
+def test_uma_conta_nao_soma_solos_sem_fim(ana, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.app.RateLimiter.allow", lambda self, k, n: self.limit != 60)
+    chutar(ana)
+    assert solo(ana) == ""
+
+
+@pytest.mark.parametrize(("hora", "conta"), [(2, True), (3, False)])
+def test_jogo_de_ontem_vale_ate_as_tres(ana, clock, hora, conta) -> None:
+    clock.now = craque.DAY.replace(hour=0) + timedelta(days=1, hours=3 + hora)  # Brasília: UTC-3
+    ana.post("/api/jogos/onde-jogou/geral/9", json={"palpites": [], "desistiu": True})
+    assert ("Onde jogou? 1" in solo(ana)) is conta
+
+
+def test_carreira_de_nota_alta_e_lenda(ana, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.app.LENDA", 1)
+    pedido = carreira._comeco(ana) | {"semente": "fixa", "escolhas": []}
+    while not ana.post(f"{carreira.API}/geral/simular", json=pedido).json()["carreira"]["final"]:
+        pedido["escolhas"].append(0)
+    assert "Carreira 1 1 lenda" in solo(ana)
 
 
 def test_banco_de_duelos_antigo_ganha_as_colunas(tmp_path) -> None:

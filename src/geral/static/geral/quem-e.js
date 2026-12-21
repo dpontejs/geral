@@ -45,16 +45,17 @@
     write(KEY, day);
     if (!archive) write(`${KEY}:${number}`, day);
   };
-  let day = read(KEY, null);
+  let day = geral.meu(read(KEY, null));
   if (!day && archive) {
     // Played on its own day as "today's game": show it as it was left.
-    const daily = read(`quem-e:${edition}`, null);
+    const daily = geral.meu(read(`quem-e:${edition}`, null));
     if (daily && daily.number === number) day = daily;
   }
   // A new day, or the list changed today's player: start over.
   if (!day || day.number !== number || day.player !== player) {
     day = { number, player, palpites: [], desistiu: false };
   }
+  if (geral.meu(day).conta) save(); // signed in: from now on it is this account's
   let verdict = null;
   let busy = false;
   let page = 0;
