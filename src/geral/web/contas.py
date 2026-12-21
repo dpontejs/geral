@@ -64,6 +64,7 @@ class Contas:
         # (contas_store.CODIGOS_POR_DIA) stay out of one network's reach
         self._codigos_rede_dia = limite(20, timedelta(days=1))
         store.limpar(now())
+        partidas.boas_vindas(now())  # who had an account before the ingressos
         self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
         self._rotas()
 
@@ -80,6 +81,15 @@ class Contas:
                 achada = None
             request.state.conta, request.state.renova = achada or (None, False)
         return request.state.conta
+
+    def saldo(self, request: Request) -> int | None:
+        """The ingressos of who is signed in, for the top of every page."""
+        conta = self.conta_da(request)
+        try:
+            return self.partidas.saldo(conta.id) if conta else None
+        except sqlite3.OperationalError:
+            logger.exception("contas: could not read a balance")
+            return None
 
     async def apelido_livre(self, request: Request) -> None:
         """A dependency of every room API: an account's nickname is only its owner's to use.
@@ -138,6 +148,10 @@ class Contas:
     def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
         if tela == "perfil" and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
+            contexto["extrato"] = [
+                {**e, "quando": e["quando"].astimezone(BRASILIA)}
+                for e in self.partidas.extrato(conta.id)
+            ]
             contexto["solos"] = self.partidas.solos(conta.id)
             contexto["numeros"] = [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]]
         resposta = self._render(request, "conta.html.j2", status, tela=tela, **contexto)
@@ -220,7 +234,9 @@ class Contas:
         @router.post("/conta/confirmar", response_class=HTMLResponse)
         def confirmar(request: Request, pedido: Campo = "", codigo: Campo = ""):
             try:
-                return self._entrou(self.store.confirmar_conta(pedido, codigo, self._now()))
+                conta = self.store.confirmar_conta(pedido, codigo, self._now())
+                self.partidas.boas_vindas(self._now())
+                return self._entrou(conta)
             except ErroConta as erro:
                 tela = {"codigo": "confirmar", "apelido": "criar", "email": "entrar"}[erro.campo]
                 email, apelido = self.store.do_pedido(pedido)

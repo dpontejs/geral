@@ -49,7 +49,7 @@ def entrar(client, email=ANA, senha=SENHA):
 
 
 def conectado(client, apelido="Ana") -> bool:
-    return f"<span>{apelido}</span></a>" in client.get("/").text
+    return f"<span>{apelido}</span><b" in client.get("/").text
 
 
 def sem_pedido(html: str) -> str:

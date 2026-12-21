@@ -1,0 +1,45 @@
+# Ingressos: a moeda dos joguinhos
+
+- **Data:** 2026-12-21
+- **Status:** valores combinados com o dev no chat (21/12)
+- **ADRs:** —
+
+## Objetivo
+
+Quem tem conta ganha ingressos por jogar qualquer jogo e vai usá-los para abrir caixas de uniformes e
+craques. Ninguém compra ingresso: só se ganha jogando.
+
+## Escolha
+
+Livro-razão (*append-only ledger*): cada ganho ou gasto é uma linha, e o saldo é a soma. Uma coluna
+de saldo seria mais simples, mas não explica de onde veio cada ingresso nem se conserta quando algo
+sai errado. Guardar só os gastos e calcular os ganhos pelas partidas prenderia o passado: mudar um
+valor mudaria o saldo de todos.
+
+O pagamento é gravado na mesma transação da partida (`conta_partidas`): ou os dois ficam, ou nenhum,
+e a mesma partida nunca paga duas vezes.
+
+## Fora de escopo
+
+- Caixas, coleção e o aviso "+3 ingressos" no fim da partida.
+
+## Contratos
+
+- Banco: `conta_ingressos(conta_id, motivo, ref, valor, dia, quando)`, única por
+  `(conta_id, motivo, ref)`. Apagar a conta apaga as linhas.
+- Valores: jogo do dia 2 (uma vez por jogo e desafio, em qualquer edição); Carreira e 7a0 3;
+  partida online 3, mais 2 na vitória; contra bot 1; título 10.
+- Teto de 30 por dia (Brasília). Título fica fora do teto, até 3 pagos por dia.
+- Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as novas.
+- O histórico herdado (`herdar-partidas`) não paga.
+- Acerto, lenda e taça não pagam a mais: dá para forjar. O teto limita o resto.
+- Saldo no topo do site e em `/conta`, com os últimos ganhos. Não aparece na sala pública.
+
+## Critérios de aceite (como testes)
+
+- [x] `test_valores_de_cada_jogo`
+- [x] `test_mesma_partida_paga_uma_vez`
+- [x] `test_teto_do_dia_e_titulos_fora_dele`
+- [x] `test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria`
+- [x] `test_historico_herdado_nao_paga`
+- [x] `test_saldo_so_aparece_para_a_dona`

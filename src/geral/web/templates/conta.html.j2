@@ -75,6 +75,11 @@
     <p>Você entrou como <b>{{ conta.apelido }}</b> ({{ conta.email }}).</p>
     <form method="post" action="/conta/sair"><button class="btn secondary">Sair</button></form>
     <p class="outra"><a href="/jogador/{{ conta.apelido | urlencode }}">Ver a sua sala de troféus</a></p>
+    <div class="parte">
+      <h2>{{ saldo or 0 }} ingressos</h2>
+      <p>Você ganha jogando, qualquer jogo. Logo eles vão abrir caixas com uniformes históricos: guarde os seus.</p>
+      {% if extrato %}<ul class="extrato" aria-label="Últimos ingressos">{% for e in extrato %}<li><span>{{ e.texto }} <small>{{ e.quando.strftime("%d/%m") }}</small></span><b>{{ "%+d" | format(e.valor) }}</b></li>{% endfor %}</ul>{% endif %}
+    </div>
     {% if numeros %}
     <div class="parte">
       <h2>Seus números</h2>

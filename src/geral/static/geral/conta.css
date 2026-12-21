@@ -8,6 +8,12 @@
 @media (max-width: 640px) { .numeros th { font-size: 13px; } .numeros th, .numeros td { padding-inline: 2px; } }
 .numeros tbody th { font-size: 17px; }
 @media (max-width: 640px) { .numeros tbody th { font-size: 15px; } }
+@media (max-width: 350px) { .numeros tbody th { font-size: 13px; } }
+
+/* what came in and out of the ingressos */
+.extrato { list-style: none; margin: 0; padding: 0; max-width: 420px; }
+.extrato li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(0, 0, 0, .15); font-variant-numeric: tabular-nums; }
+.extrato small { font-size: 14px; color: var(--ink-soft); }
 
 /* a sala de troféus: a cabinet over the pitch, a shelf per game, a piece per title */
 .sala-trofeus { padding-block: 30px 56px; }

@@ -298,3 +298,30 @@ def test_falha_ao_contar_nao_quebra_o_jogo(ana, monkeypatch) -> None:
 
     monkeypatch.setattr(PartidaStore, "solo", quebrar)
     chutar(ana)
+
+
+# --- ingressos ---
+
+
+def saldo(client) -> str | None:
+    achado = re.search(r'class="saldo"[^>]*>.*?(\d+)<', client.get("/jogos").text, re.S)
+    return achado.group(1) if achado else None
+
+
+def test_saldo_so_aparece_para_a_dona(ana, mailer) -> None:
+    visitante = outro_aparelho(ana)
+    assert saldo(visitante) is None
+    assert saldo(ana) == "50"  # the welcome gift, on creating the account
+    chutar(ana)
+    assert saldo(ana) == "52"
+    perfil = ana.get("/conta").text
+    assert "Boas-vindas" in perfil and "Craque do dia" in perfil
+    assert "ngresso" not in visitante.get("/jogador/Ana").text.partition("<main")[2]
+
+
+def test_conta_de_antes_dos_ingressos_ganha_as_boas_vindas(ana, store, mailer, clock) -> None:
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM conta_ingressos")  # as it was before this version
+    assert saldo(ana) == "0"
+    make_client(store, mailer, clock, CONTAS=True)  # the site starts again
+    assert saldo(ana) == "50"
