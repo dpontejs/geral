@@ -31,6 +31,7 @@ from geral.games.salas import (
     espectador,
     texto_do_chat,
 )
+from geral.games.uniformes import e_do_clube, peca
 
 PRAZO_ESCOLHA = timedelta(seconds=10)  # to lock each choice
 AUSENCIA = timedelta(seconds=30)  # with no events connection for this long: loses by W.O.
@@ -40,7 +41,6 @@ ESPERA_FIM = timedelta(minutes=10)  # a finished match waits this long for a rem
 INTERVALO_ACAO = timedelta(seconds=0.3)  # one action per player every this long
 INTERVALO_CURSOR = timedelta(seconds=0.1)  # the selection's cursor has its own, shorter, limit
 PRAZO_SELECAO = timedelta(seconds=60)  # to pick team and kit: then what is on the cursor goes
-UNIFORMES = ("casa", "fora")
 APELIDO_MIN, APELIDO_MAX = 2, 16
 APELIDO_BOT: dict[Nivel, str] = {
     "facil": "Bot fácil",
@@ -72,7 +72,7 @@ class _Jogador:
     apelido: str
     token: str | None  # the bot has none
     time: str  # a slug of TIMES (in the selection: the cursor)
-    uniforme: str | None  # "casa" | "fora"; None while the team is being picked
+    uniforme: str | None  # games/uniformes.py; None while the team is being picked
     desde: datetime  # last time the player had no events connection (or joined)
     conexoes: int = 0
     ultima_acao: datetime | None = None
@@ -599,7 +599,7 @@ class SalaDeDois:
                 raise ErroSala(409, "the other is not a bot")
         j = self._jogadores[jogador]
         uniforme = dados.get("uniforme")
-        if uniforme not in UNIFORMES:
+        if not e_do_clube(j.time, uniforme):  # whose it is, the hub knows (`colecao`)
             raise ErroSala(422, "unknown kit")
         if uniforme == self._bloqueado(jogador):
             raise ErroSala(409, "the other wears that kit")
@@ -645,6 +645,7 @@ class SalaDeDois:
                     "cursor": j.time,
                     "time": j.time if j.escolheu else None,
                     "uniforme": j.uniforme,
+                    "peca": peca(j.uniforme),
                     "pronto": j.pronto,
                     "bot": j.bot,
                 }

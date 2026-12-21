@@ -7,6 +7,7 @@ import sqlite3
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,7 @@ def test_catalogo_e_o_mesmo_do_boneco_e_tem_foto() -> None:
     do_boneco = re.findall(r'^  "?([a-z]+-\d{4}[a-z-]*)"?:', js, re.M)
     assert sorted(POR_ID) == sorted(do_boneco) and len(POR_ID) == 63
     fotos = {f"{id_}{fim}.webp" for id_ in POR_ID for fim in ("", "-giro")}
+    fotos |= {f"{p['clube']}-{lado}.webp" for p in CATALOGO for lado in ("casa", "fora")}
     assert {f.name for f in (ESTATICO / "uniformes").iterdir()} == fotos
     por_clube = {(p["clube"], p["raridade"]) for p in CATALOGO}
     # a club's box draws the rarity first: every club needs a piece of each
@@ -269,3 +271,47 @@ def test_outro_site_nao_abre_caixa(cliente) -> None:
         headers={"sec-fetch-site": "cross-site"},
     )
     assert feito.status_code == 403 and dados(cliente)["saldo"] == 50
+
+
+def test_colecao_para_os_jogos(cliente, visitante) -> None:
+    from test_web_contas import outro_aparelho
+
+    assert outro_aparelho(cliente).get("/api/colecao").json() == {
+        "conta": False,
+        "minhas": [],
+        "pecas": [],
+    }
+    peca = cliente.post("/loja/abrir", json={"caixa": "geral", "pedido": "pedido-1"}).json()["peca"]
+    minha = cliente.get("/api/colecao")
+    assert minha.json()["minhas"] == [peca] and len(minha.json()["pecas"]) == 63
+    assert minha.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("jogo", ["mano", "garrincha", "figurinha"])
+def test_so_joga_com_a_camisa_quem_a_tem(store, mailer, clock, monkeypatch, jogo) -> None:
+    from test_web_contas import criar as criar_conta
+    from test_web_contas import outro_aparelho
+    from webkit import make_client
+
+    ana = make_client(store, mailer, clock, CONTAS=True, FIGURINHA=True)
+    criar_conta(ana, mailer)
+    sempre(monkeypatch, "bahia-1988")
+    ana.post("/loja/abrir", json={"caixa": "bahia", "pedido": "pedido-1"})
+    api = f"/api/jogos/{jogo}/salas"
+    corpo = {"apelido": "Ana", "time": "bahia", "bot": "facil"}
+    if jogo == "mano":
+        corpo["modo"] = "penaltis"
+
+    def vestir(client, sala, uniforme):
+        acao = {"token": sala["token"], "tipo": "uniforme", "uniforme": uniforme}
+        return client.post(f"{api}/{sala['id']}/acao", json=acao)
+
+    sala = ana.post(api, json=corpo).json()
+    assert vestir(ana, sala, "bahia-1931").status_code == 422  # not out of a box yet
+    assert vestir(ana, sala, "bahia-1988").status_code == 204
+    visitante = outro_aparelho(ana)
+    dele = visitante.post(api, json=corpo | {"apelido": "Visita"}).json()
+    recusa = vestir(visitante, dele, "bahia-1988")
+    assert recusa.status_code == 422 and recusa.json() == {"erro": "not your kit"}
+    clock.now += timedelta(seconds=1)
+    assert vestir(visitante, dele, "fora").status_code == 204

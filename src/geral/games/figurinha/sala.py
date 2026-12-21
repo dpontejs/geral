@@ -29,6 +29,7 @@ from geral.games.figurinha.torneio import RODADAS, VIDAS, Jogo, aplicar, campeao
 from geral.games.prancheta.filtro import tem_palavrao
 from geral.games.sala_de_dois import validar_apelido
 from geral.games.salas import CHAT_INTERVALO, ErroSala, Evento, texto_do_chat
+from geral.games.uniformes import e_do_clube
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,7 @@ class _Jogador:
     token: str | None  # bots have none
     nivel: Nivel | None  # a bot's level
     camisa: str = ""  # the club whose kit this player's whole team wears on the 3D pitch
+    uniforme: str = "casa"  # which of its kits (games/uniformes.py)
     mesa: Mesa = field(default_factory=nova_mesa)
     vidas: int = VIDAS
     vidas_antes: int = VIDAS  # before this round's results: the page shows these until the end
@@ -212,6 +214,7 @@ class Sala:
             "trocar_loja": self._trocar,
             "pronto": self._pronto,
             "cancelar_pronto": self._cancelar_pronto,
+            "uniforme": self._uniforme,
             "visto": self._visto,
             "revanche": self._revanche,
             "sair": self._sair,
@@ -223,6 +226,24 @@ class Sala:
         eventos = tratar(j, acao, agora)
         j.ultima_acao = agora
         return eventos
+
+    def _uniforme(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
+        """The kit the whole team wears, from the next match on."""
+        if not e_do_clube(j.camisa, acao.get("uniforme")):
+            raise ErroSala(422, "unknown kit")
+        j.uniforme = acao["uniforme"]
+        return self._estados(agora)
+
+    def _kits(self, a: int, b: int | None) -> list[list[str]]:
+        """[club, kit] of a match's two sides; the visitor changes when both would wear the same.
+        `b` None: the ghost, in a drawn club's first kit."""
+        casa = [self._jogadores[a].camisa, self._jogadores[a].uniforme]
+        if b is None:
+            return [casa, [self._camisa(evitar=casa[0]), "casa"]]
+        fora = [self._jogadores[b].camisa, self._jogadores[b].uniforme]
+        if fora == casa:
+            fora[1] = "casa" if fora[1] == "fora" else "fora"
+        return [casa, fora]
 
     def _chat(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         texto = texto_do_chat(acao.get("texto"))
@@ -460,14 +481,12 @@ class Sala:
             self._jogadores[a].saldo += gols
             if b is not None:
                 self._jogadores[b].saldo -= gols
-            casa = self._jogadores[a].camisa
-            fora = self._camisa(evitar=casa) if b is None else self._jogadores[b].camisa
             resultados.append(
                 {
                     "a": a,
                     "b": b,
                     "fantasma": b is None,
-                    "camisas": [[casa, "casa"], [fora, "fora" if fora == casa else "casa"]],
+                    "camisas": self._kits(a, b),
                     "times": [[e.model_dump() if e else None for e in t] for t in times],
                     "setores": [
                         self._setores(times[0], times[1]),
@@ -650,6 +669,7 @@ class Sala:
                     "vitorias": j.vitorias,
                     "colocacao": colocacao[j.id],
                     "camisa": j.camisa,
+                    "uniforme": j.uniforme,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and (j.token not in self._tokens or self._ausente(j, agora)),
                 }

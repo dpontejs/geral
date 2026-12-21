@@ -855,6 +855,7 @@ def create_app(
     for hub in hubs:
         if contas:
             hub.partidas = contas.partidas
+            hub.colecao = contas.colecao
         app.include_router(
             hub.router, dependencies=[Depends(contas.apelido_livre)] if contas else []
         )

@@ -1,8 +1,9 @@
-"""The shop's photos of the historical kits, from the 3D doll (docs/features/loja.md).
+"""The photos of the kits, from the 3D doll, for the shop and the games' kit choice.
 
 Usage: uv run --with playwright python scripts/fotos_uniformes.py [filtro]
-(needs `playwright install chromium`). Writes, for each id with `filtro` in it, `<id>.webp` (the
-shirt alone) and `<id>-giro.webp` (the doll in 12 frames, side by side) in static/geral/uniformes.
+(needs `playwright install chromium`). Writes in static/geral/uniformes, for each id with `filtro`
+in it, `<id>.webp` (the shirt alone; also `<clube>-casa` and `-fora`, today's kits) and
+`<id>-giro.webp` (the doll in 12 frames, side by side).
 """
 
 import base64
@@ -43,9 +44,11 @@ const espera = (pronto) => new Promise((ok) => {
   const olha = () => (pronto() ? ok() : setTimeout(olha, 20));
   olha();
 });
-window.ids = Object.keys(HISTORICOS);
+const clubes = [...new Set(Object.keys(HISTORICOS).map((id) => id.split("-")[0]))];
+window.ids = [...Object.keys(HISTORICOS), ...clubes.flatMap((c) => [`${c}-casa`, `${c}-fora`])];
 window.foto = async (id) => {
-  const kit = B.uniforme({ time: id.split("-")[0], uniforme: id });
+  const [time, lado] = id.split("-");
+  const kit = B.uniforme({ time, uniforme: /^(casa|fora)$/.test(lado) ? lado : id });
   const j = B.montarJogador({ camisa: 0, calcao: 0, meia: 0 });
   pedirCorpoNovo(j);
   B.aplicarVisual(j, { pele: "#8a5a3a", cabelo: "curto", corCabelo: "#1a1210" });
@@ -108,7 +111,8 @@ def main(filtro: str = "") -> None:
         ids = [i for i in pagina.evaluate("ids") if filtro in i]
         for id_ in ids:
             fotos = pagina.evaluate("(id) => foto(id)", id_)
-            for fim, foto in zip(("", "-giro"), fotos, strict=True):
+            de_hoje = id_.endswith(("-casa", "-fora"))  # the games show only the shirt
+            for fim, foto in zip(("",) if de_hoje else ("", "-giro"), fotos, strict=False):
                 dados = base64.b64decode(foto.partition(",")[2])
                 (DESTINO / f"{id_}{fim}.webp").write_bytes(dados)
         navegador.close()

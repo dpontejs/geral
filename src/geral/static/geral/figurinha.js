@@ -4,6 +4,7 @@
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
 import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { camisaGuardada, guardarCamisa, htmlCamisas, pedirColecao, rolarCamisas } from "/static/geral/camisas.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
 
 // The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
@@ -257,11 +258,40 @@ function telaEscolha() {
 }
 const trocarTime = (form) => form.querySelector('[data-sl="trocar-time"]').addEventListener("click", telaEscolha);
 
+// The shirt my team plays in, in the form: photos, no 3D to wait for. Sent once in the room.
+const CAMPO_CAMISA = '<fieldset class="campo-f fg-camisa"><legend>Camisa do time</legend><div></div></fieldset>';
+let camisa = "casa";
+function escolherCamisa(form) {
+  const caixa = $(".fg-camisa div", form);
+  camisa = camisaGuardada(meuTime);
+  const desenha = () => {
+    const rolagem = $(".sl-camisas", caixa)?.scrollLeft ?? null;
+    caixa.innerHTML = htmlCamisas({ time: meuTime, uso: camisa });
+    rolarCamisas($(".sl-camisas", caixa), rolagem);
+  };
+  desenha();
+  pedirColecao(() => {
+    if (!form.isConnected) return;
+    camisa = camisaGuardada(meuTime);
+    desenha();
+  });
+  caixa.addEventListener("click", (e) => {
+    const b = e.target.closest('[data-sl="kit"]');
+    if (!b) return;
+    guardarCamisa(meuTime, (camisa = b.dataset.valor));
+    desenha();
+    $(`[data-valor="${camisa}"]`, caixa).focus();
+  });
+}
+// refused (a shirt from another account): the first kit stays
+const vestir = () => camisa !== "casa" && postar(`/salas/${SALA}/acao`, { token: eu.token, tipo: "uniforme", uniforme: camisa });
+
 function telaCriar() {
   if (!meuTime) return telaEscolha();
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-criar">
     <h2>Nova sala</h2>
     ${htmlMeuTime(TIME[meuTime])}
+    ${CAMPO_CAMISA}
     <p>Monte o seu time de figurinhas rodada a rodada e enfrente os amigos. Ganha quem sobrar.</p>
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
     <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="fg-contra">${chips("contra", { amigos: "Online", bot: "Contra 3 bots" }, "amigos")}</div></fieldset>
@@ -274,6 +304,7 @@ function telaCriar() {
   ${FORM_CODIGO}</div>`;
   const form = $("#fg-criar");
   trocarTime(form);
+  escolherCamisa(form);
   const contra = $("#fg-contra");
   escolherChip($("#fg-nivel"));
   escolherChip($("#fg-tipo"));
@@ -292,6 +323,7 @@ function telaCriar() {
     SALA = r.json.id;
     eu = { jogador: r.json.jogador, token: r.json.token };
     gravar(SALA, eu);
+    vestir();
     history.replaceState(null, "", `/jogos/figurinha/s/${SALA}`);
     document.querySelectorAll("[data-salas-abertas], .campeoes").forEach((el) => el.remove());
     conectar();
@@ -308,12 +340,13 @@ function mostrarErro(form, r) {
 function telaEntrar(motivo = "") {
   if (!meuTime) return telaEscolha();
   palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
-    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${htmlMeuTime(TIME[meuTime])}${motivo ? `<p>${esc(motivo)}</p>` : ""}
+    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${htmlMeuTime(TIME[meuTime])}${CAMPO_CAMISA}${motivo ? `<p>${esc(motivo)}</p>` : ""}
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false"></label>
     <p class="pr-erro" role="alert" hidden></p>
     <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
   const form = $("#fg-entrar");
   trocarTime(form);
+  escolherCamisa(form);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!(await antesDeEnviar(ev.target))) return;
@@ -321,6 +354,7 @@ function telaEntrar(motivo = "") {
     if (!r.ok) return mostrarErro(form, r);
     eu = { jogador: r.json.jogador, token: r.json.token };
     gravar(SALA, eu);
+    vestir();
     conectar();
     palco.innerHTML = '<p class="fg-carregando">Entrando…</p>';
   });
@@ -756,7 +790,7 @@ function montarFesta(slot, campeao) {
   slot.replaceWith(el);
   try {
     const api = criarCena(el);
-    api.festejar({ time: campeao.camisa, uniforme: "casa", nome: campeao.apelido, semente: `${SALA}:${est.partida}` });
+    api.festejar({ time: campeao.camisa, uniforme: campeao.uniforme, nome: campeao.apelido, semente: `${SALA}:${est.partida}` });
     cena3d = { chave, el, api, faixa: () => {} };
   } catch {
     sem3d = true;
