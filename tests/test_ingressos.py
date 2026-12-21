@@ -127,3 +127,32 @@ def test_extrato_e_apagar_a_conta(ana, contas, partidas) -> None:
     contas.apagar(ana.id, "bola na rede")
     with closing(sqlite3.connect(contas.path)) as db:
         assert db.execute("SELECT count(*) FROM conta_ingressos").fetchone() == (0,)
+
+
+def test_partida_abandonada_paga_so_quem_ficou_e_so_a_participacao(ana, partidas) -> None:
+    """Regra C (dono, 21/12): quem abandona não ganha; quem fica contra pessoa ganha só a
+    participação, e só se já houve lance; sala encerrada pelo servidor não paga."""
+    lance = {"cobrancas": [{"batedor": 0, "resultado": "gol"}]}
+    casos = [
+        ({**duelo("a", "Ana", "Bia"), "wo": True, **lance}, 3),  # ficou: participação
+        ({**duelo("b", "Ana", "Bia"), "wo": True, "posses": [{}]}, 3),  # Garrincha
+        ({**duelo("c", "Ana", "Bia"), "wo": True, "cobrancas": []}, 0),  # W.O. na escolha
+        ({**duelo("d", "Ana", "Bia", 1), "wo": True, **lance}, 0),  # abandonou
+        ({**duelo("e", "Ana", "B", 1, bot=True), "wo": True, **lance}, 0),  # fechou contra o bot
+        ({**duelo("f", "Ana", "Bia"), "interrompida": True, **lance}, 0),
+    ]
+    for n, (sumula, vale) in enumerate(casos):
+        antes = partidas.saldo(ana.id)
+        partidas.registrar("mano", sumula, {0: ana.id}, NOW + n * DIA)
+        assert partidas.saldo(ana.id) - antes == vale, n
+    assert [p["partidas"] for p in partidas.numeros(ana.id) if p["jogo"] == "mano"] == [5]
+
+
+def test_quem_sai_do_figurinha_nao_ganha_nem_o_titulo(ana, partidas) -> None:
+    sumula = figurinha("a", 0, ("Ana", False), ("Bia", False))
+    sumula["jogadores"][0]["saiu"] = True  # her team played on and won
+    partidas.registrar("figurinha", sumula, {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 0
+    sumula = figurinha("b", 0, ("Ana", False), ("Bia", False))
+    partidas.registrar("figurinha", sumula, {0: ana.id}, NOW + DIA)
+    assert partidas.saldo(ana.id) == 15

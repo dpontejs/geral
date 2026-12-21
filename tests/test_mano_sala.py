@@ -521,6 +521,7 @@ def test_encerrar_no_meio_grava_sumula():
     jogo.cobrar(GOL_ESQUERDA, "direita")
     (sumula,) = _fins(jogo.sala.encerrar(jogo.agora))
     assert sumula["placar"] == [1, 0] and sumula["vencedor"] is None
+    assert sumula["interrompida"] is True  # pays no one (docs/features/ingressos.md)
     assert jogo.sala.encerrada
     assert jogo.sala.encerrar(jogo.agora) == []
 

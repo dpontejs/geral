@@ -107,6 +107,7 @@ class Sala:
         self.criada_em = agora
         self.partida_desde = agora
         self.encerrada = False
+        self.interrompida = False  # closed by the server mid-match: its súmula pays no one
         self.publica = False
         self.aprova_entrada = False  # a private room's link lets in whoever has it
         self._nivel = bot
@@ -409,6 +410,9 @@ class Sala:
         """A person with no page open for AUSENCIA: the room goes on without waiting for them."""
         return not j.bot and j.conexoes == 0 and j.desde is not None and agora - j.desde >= AUSENCIA
 
+    def _saiu(self, j: _Jogador, agora: datetime) -> bool:
+        return not j.bot and (j.token not in self._tokens or self._ausente(j, agora))
+
     def _todos_prontos(self, agora: datetime) -> bool:
         return all(
             j.pronto or j.token not in self._tokens or self._ausente(j, agora)
@@ -526,7 +530,7 @@ class Sala:
         self._prazo = agora + ESPERA_FIM
         for j in self._jogadores:
             j.topou = False
-        return [*self._estados(agora), self._evento("fim", {"sumula": self._sumula()})]
+        return [*self._estados(agora), self._evento("fim", {"sumula": self._sumula(agora)})]
 
     # --- relógio e conexão ---
 
@@ -581,6 +585,7 @@ class Sala:
         """The hub's cleanup: a game in progress keeps its súmula as it stands."""
         if self.encerrada:
             return []
+        self.interrompida = True
         eventos = self._fim(agora) if self._fase in ("loja", "partida") else []
         self.encerrada = True
         self._prazo = None
@@ -596,7 +601,7 @@ class Sala:
         lugar = {j.id: n + 1 for n, j in enumerate(ordem)}
         return [lugar[j.id] for j in self._jogadores]
 
-    def _sumula(self) -> dict:
+    def _sumula(self, agora: datetime) -> dict:
         colocacao = self._colocacao()
         return {
             "id": f"{self.id}-{self._partida}",
@@ -617,10 +622,12 @@ class Sala:
                     "vidas_antes": j.vidas if self._fase != "partida" else j.vidas_antes,
                     "saldo": j.saldo,
                     "colocacao": colocacao[j.id],
+                    "saiu": self._saiu(j, agora),  # gets no ingressos, even if the team won
                 }
                 for j in self._jogadores
             ],
             "campeao": self._campeao,
+            "interrompida": self.interrompida,
         }
 
     def _cartas(self, ids: set[str]) -> dict:
@@ -671,7 +678,7 @@ class Sala:
                     "camisa": j.camisa,
                     "uniforme": j.uniforme,
                     "presente": j.bot or j.conexoes > 0,
-                    "saiu": not j.bot and (j.token not in self._tokens or self._ausente(j, agora)),
+                    "saiu": self._saiu(j, agora),
                 }
                 for j in self._jogadores
             ],

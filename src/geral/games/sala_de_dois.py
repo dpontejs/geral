@@ -159,6 +159,7 @@ class SalaDeDois:
         self.criada_em = agora
         self.partida_desde = agora  # when the current match began (the súmula's `criada_em`)
         self.encerrada = False  # closed for good: the hub drops it
+        self.interrompida = False  # closed by the server mid-match: its súmula pays no one
         # public: listed among the open rooms and joined at once; private: the host approves
         self.publica = False
         self._pedido: _Pedido | None = None  # one request at a time: there is one seat
@@ -511,6 +512,7 @@ class SalaDeDois:
         """The hub's cleanup, for good: a match in progress keeps its súmula as it stands."""
         if self.encerrada:
             return []
+        self.interrompida = True
         eventos = self._fim(agora) if self._fase in self.EM_JOGO else []
         self.encerrada = True
         self._prazo = None
@@ -697,6 +699,7 @@ class SalaDeDois:
             "placar": self._placar(),
             "vencedor": self._vencedor(),
             "wo": self._disputa.perdedor_wo is not None,
+            "interrompida": self.interrompida,
         }
 
     def sumula(self) -> dict | None:

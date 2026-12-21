@@ -784,3 +784,17 @@ def test_mesmo_clube_nunca_com_a_mesma_camisa(a, b, visitante):
     s.entrar("Bia", T0, "abc")
     s._jogadores[0].uniforme, s._jogadores[1].uniforme = a, b
     assert s._kits(0, 1) == [["abc", a], ["abc", visitante]]
+
+
+def test_sumula_marca_quem_saiu_e_a_sala_interrompida():
+    """Quem saiu não ganha ingresso (docs/features/ingressos.md): a súmula diz quem foi."""
+    s, _, _ = com(3)
+    comecar(s)
+    acao(s, 1, tipo="sair")
+    sumula = [e for e in jogar_ate_o_fim(s) if e.tipo == "fim"][0].dados["sumula"]
+    assert [j["saiu"] for j in sumula["jogadores"]] == [False, True, False]
+    assert sumula["interrompida"] is False
+    s, _, _ = com(2)
+    comecar(s)
+    (fim,) = [e for e in s.encerrar(T0) if e.tipo == "fim"]
+    assert fim.dados["sumula"]["interrompida"] is True

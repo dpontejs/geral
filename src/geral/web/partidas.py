@@ -105,6 +105,17 @@ def participacoes(sumula: dict, contas: dict[int, int] | None = None) -> list[Pa
     return sorted(todas, key=lambda p: not p.venceu)  # an account in two seats keeps its best
 
 
+def _paga(sumula: dict, p: Participacao) -> bool:
+    """An abandoned match stays in the numbers, but pays only who stayed (docs/features/
+    ingressos.md): a W.O. pays the one left there, once a kick or a possession was played (the
+    winner's bonus is left out by the caller); a room the server closed mid-match pays no one."""
+    if sumula.get("interrompida") or lugares(sumula)[p.lugar].get("saiu"):
+        return False
+    if sumula.get("wo"):
+        return p.venceu and bool(sumula.get("cobrancas") or sumula.get("posses"))
+    return True
+
+
 class PartidaStore:
     """Needs the accounts' tables (ContaStore) in the same SQLite."""
 
@@ -264,7 +275,7 @@ class PartidaStore:
                     contas[p.lugar],
                 ),
             ).rowcount
-            if nova and pagar:
+            if nova and pagar and _paga(sumula, p):
                 ingressos.pagar_partida(
                     db,
                     contas[p.lugar],
@@ -272,7 +283,7 @@ class PartidaStore:
                     sumula["id"],
                     pagar,
                     online=p.online,
-                    venceu=p.venceu,
+                    venceu=p.venceu and not sumula.get("wo"),
                     titulo=p.titulo,
                     torneio=p.torneio,
                 )
