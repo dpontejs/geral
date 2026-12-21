@@ -2,6 +2,7 @@
 {% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova", "perfil": "Sua conta"} %}
 {% block title %}{{ titulos[tela] }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">
 <style>
 .conta form { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin: 0; }
 .conta label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; width: min(100%, 380px); }
@@ -12,13 +13,6 @@
 .conta .outra { font-size: 16px; margin: 24px 0 0; }
 .conta .outra a { color: inherit; font-weight: 600; }
 .conta h2 { font-size: 32px; margin: 0 0 14px; }
-.conta .numeros { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
-.conta .numeros th { font: 900 15px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; text-align: right; padding: 8px 4px; vertical-align: bottom; }
-.conta .numeros thead th { border-bottom: 3px solid var(--ink); }
-.conta .numeros th:first-child { text-align: left; }
-.conta .numeros td { text-align: right; padding: 8px 4px; }
-.conta .numeros tbody tr + tr > * { border-top: 1px solid rgba(0, 0, 0, .15); }
-@media (max-width: 640px) { .conta .numeros th { font-size: 13px; } .conta .numeros th, .conta .numeros td { padding-inline: 2px; } }
 .conta .parte { border-top: 3px dashed var(--ink); margin-top: 28px; padding-top: 24px; }
 .conta .parte p { font-size: 16px; margin: 0 0 14px; }
 </style>
@@ -80,6 +74,7 @@
     {% else %}
     <p>Você entrou como <b>{{ conta.apelido }}</b> ({{ conta.email }}).</p>
     <form method="post" action="/conta/sair"><button class="btn secondary">Sair</button></form>
+    <p class="outra"><a href="/jogador/{{ conta.apelido | urlencode }}">Ver a sua sala de troféus</a></p>
     {% if numeros %}
     <div class="parte">
       <h2>Seus números</h2>

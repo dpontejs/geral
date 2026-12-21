@@ -9,7 +9,8 @@ import sqlite3
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Annotated
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -18,7 +19,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
 from geral.web.mailer import Mailer, MailError, Motivo
-from geral.web.partidas import PartidaStore
+from geral.web.partidas import JOGOS, PartidaStore
 from geral.web.store import normalize
 from geral.web.team_requests import network
 
@@ -28,6 +29,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 COOKIE = "geral_sessao"
+BRASILIA = ZoneInfo("America/Sao_Paulo")
+PECAS_MAX = 12  # a shelf's pieces; the rest is a number
 MUITAS = "Muitas tentativas. Espere um pouco e tente de novo."
 HOJE_NAO = "Muitos pedidos hoje. Tente de novo amanhã."
 
@@ -287,6 +290,42 @@ class Contas:
 
         for so_formulario in ("entrar", "sair", "apelido", "senha", "apagar"):
             router.add_api_route(f"/conta/{so_formulario}", lambda: _ir("/conta"), methods=["GET"])
+
+        @router.get("/jogador/{apelido:path}", response_class=HTMLResponse)
+        def jogador(request: Request, apelido: str):
+            """The trophy room: public, with nothing of the account but the nickname."""
+            conta = self.store.do_apelido(apelido)
+            if conta is None:
+                return self._render(
+                    request,
+                    "message.html.j2",
+                    404,
+                    title="Jogador não encontrado",
+                    text="Ninguém com conta usa esse apelido agora. Pode ter mudado.",
+                    link_url="/jogos",
+                    link_label="Ver os joguinhos",
+                )
+            if conta.apelido != apelido:
+                return _ir(f"/jogador/{quote(conta.apelido, safe='')}")
+            titulos = self.partidas.titulos(conta.id)
+            return self._render(
+                request,
+                "jogador.html.j2",
+                apelido=conta.apelido,
+                prateleiras=[
+                    {
+                        "jogo": jogo,
+                        "nome": JOGOS[jogo],
+                        "total": len(ganhos),
+                        "pecas": [
+                            {**t, "quando": t["quando"].astimezone(BRASILIA)}
+                            for t in ganhos[:PECAS_MAX]
+                        ],
+                    }
+                    for jogo, ganhos in titulos.items()
+                ],
+                numeros=[n for n in self.partidas.numeros(conta.id) if n["partidas"]],
+            )
 
         # --- perfil ---
 

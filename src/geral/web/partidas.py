@@ -20,6 +20,8 @@ JOGOS = {  # each game's súmulas are in `<jogo>_sumulas`
     "prancheta": "Prancheta",
 }
 
+DAO_TITULO = ("figurinha", "garrincha", "mano")  # the trophy room's shelves, in order
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_partidas (
     conta_id INTEGER NOT NULL REFERENCES contas (id) ON DELETE CASCADE,
@@ -141,6 +143,27 @@ class PartidaStore:
         feitos = {linha["jogo"]: dict(linha) for linha in linhas}
         zero = {"partidas": 0, "vitorias": 0, "titulos": 0, "bots": 0}
         return [{**zero, "nome": n, **feitos.get(j, {}), "jogo": j} for j, n in JOGOS.items()]
+
+    def titulos(self, conta_id: int) -> dict[str, list[dict]]:
+        """The titles by game, the latest first: the súmula's id and when."""
+        with closing(self._connect()) as db:
+            linhas = db.execute(
+                "SELECT jogo, partida, quando, torneio FROM conta_partidas"
+                " WHERE conta_id = ? AND titulo ORDER BY quando DESC, rowid DESC",
+                (conta_id,),
+            ).fetchall()
+        por_jogo: dict[str, list[dict]] = {jogo: [] for jogo in DAO_TITULO}
+        for linha in linhas:
+            pagina, id_ = ("t", linha["partida"].removesuffix("-t"))
+            if not linha["torneio"]:
+                pagina, id_ = "s", linha["partida"]
+            por_jogo[linha["jogo"]].append(
+                {
+                    "link": f"/jogos/{linha['jogo']}/{pagina}/{id_}",
+                    "quando": datetime.fromisoformat(linha["quando"]),
+                }
+            )
+        return por_jogo
 
     def donos_dos_titulos(self, jogo: str) -> dict[str, str | None]:
         """Match -> its winner's current nickname; None when that win is no title after all."""

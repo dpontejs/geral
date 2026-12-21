@@ -303,11 +303,12 @@ class Hub:
         apelidos: dict[str, dict] = {}
         times: dict[str, dict] = {}
         for ordem, (partida, apelido, time, time_nome) in enumerate(linhas):
+            conta = {"conta": True} if partida in donos else {}  # it has a page (/jogador/...)
             apelido = donos.get(partida, apelido)  # an account's title follows its nickname
             if apelido is None:
                 continue
             for chave, mostra, placar in (
-                (apelido.casefold(), {"apelido": apelido}, apelidos),
+                (apelido.casefold(), {"apelido": apelido, **conta}, apelidos),
                 (time, {"time": time, "nome": time_nome}, times),
             ):
                 if chave is None:  # a game without a club to count

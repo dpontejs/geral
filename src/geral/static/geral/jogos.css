@@ -569,6 +569,8 @@ select.chip { appearance: auto; }
 .campeoes li::marker { font: 800 18px/1 var(--display); color: var(--lamp); }
 .campeoes li span + span { float: right; font-size: 16px; }
 .campeoes .anf { font: 800 20px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.campeoes .anf a { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.campeoes .anf a:hover { color: var(--lamp); }
 .campeoes .anf img { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; image-rendering: pixelated; }
 .campeoes h3 { margin: 4px 0 6px; font: 700 12px/1 var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--on-board); opacity: .75; }
 .campeoes-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 32px; }
