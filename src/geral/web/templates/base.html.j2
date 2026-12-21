@@ -323,5 +323,6 @@ input.nick { width: min(100%, 320px); display: block; }
     <span>Guardamos só o seu e-mail e as torcidas que você escolheu. {% if contas %}De quem cria conta nos joguinhos, também o apelido e a senha embaralhada. Contamos acessos por dia, sem rastrear; o único cookie é o que mantém você na sua conta.{% else %}Contamos acessos por dia, sem cookies.{% endif %} Resumos gerados com IA; dados: ESPN e ge.</span>
   </div>
 </footer>
+{% if presente %}{% include "_boas_vindas.html.j2" %}{% endif %}
 </body>
 </html>

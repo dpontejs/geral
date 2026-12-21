@@ -1,1 +1,1 @@
-<nav class="abas" aria-label="Sua conta"><a href="/conta"{% if tela != "ajustes" %} aria-current="page"{% endif %}>Minha sala</a><a href="/conta/ajustes"{% if tela == "ajustes" %} aria-current="page"{% endif %}>Ajustes</a></nav>
+<nav class="abas" aria-label="Sua conta"><a href="/conta" data-painel="painel-sala"{% if tela != "ajustes" %} aria-current="page"{% endif %}>Minha sala</a><a href="/conta/ajustes" data-painel="painel-ajustes"{% if tela == "ajustes" %} aria-current="page"{% endif %}>Ajustes</a></nav>

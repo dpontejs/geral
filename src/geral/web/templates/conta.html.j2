@@ -1,31 +1,13 @@
 {% extends "base.html.j2" %}
-{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova", "ajustes": "Ajustes"} %}
+{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova"} %}
 {% block title %}{{ titulos[tela] }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">
-<style>
-.conta form { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin: 0; }
-.conta label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; width: min(100%, 380px); }
-.conta label small { font-weight: 400; font-size: 14px; color: var(--ink-soft); }
-.conta input:not([type=hidden]) { font: 17px var(--body); padding: 12px; border: 3px solid var(--ink); background: #fff; color: var(--ink); width: 100%; }
-.conta input.codigo { font: 900 34px/1 var(--display); letter-spacing: .3em; }
-.conta .error { width: 100%; margin: 0 0 16px; color: var(--paper); font-size: 17px; }
-.conta .outra { font-size: 16px; margin: 24px 0 0; }
-.conta .outra a { color: inherit; font-weight: 600; }
-.conta h2 { font-size: 32px; margin: 0 0 14px; }
-.conta .parte { border-top: 3px dashed var(--ink); margin-top: 28px; padding-top: 24px; }
-.conta .parte p { font-size: 16px; margin: 0 0 14px; }
-</style>
 {% endblock %}
-{% macro aviso() %}{% if erro %}<p class="error" id="erro" role="alert">{{ erro }}</p>{% endif %}{% endmacro %}
-{% macro ruim(nome) %}{% if campo == nome %} aria-invalid="true" aria-describedby="erro" autofocus{% endif %}{% endmacro %}
-{% macro campo_email() %}<label>E-mail<input name="email"{{ ruim("email") }} type="email" autocomplete="username" maxlength="254" value="{{ email or '' }}" required></label>{% endmacro %}
-{% macro senha(nome, rotulo, nova) %}<label>{{ rotulo }}<input name="{{ nome }}"{{ ruim(nome) }} type="password" autocomplete="{{ 'new-password' if nova else 'current-password' }}" maxlength="128"{% if nova %} minlength="8"{% endif %} required>{% if nova %}<small>Pelo menos 8 caracteres.</small>{% endif %}</label>{% endmacro %}
-{% macro campo_apelido(valor) %}<label>Apelido<input name="apelido"{{ ruim("apelido") }} type="text" autocomplete="nickname" spellcheck="false" minlength="2" maxlength="16" value="{{ valor or '' }}" required><small>É como você aparece nos joguinhos. Só você pode usar.</small></label>{% endmacro %}
-{% macro codigo() %}<input type="hidden" name="pedido" value="{{ pedido }}"><label>Código<input class="codigo" name="codigo"{{ ruim("codigo") }} type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\s*[0-9]{6}\s*" title="Os 6 números do e-mail" required></label>{% endmacro %}
+{% from "_conta_campos.html.j2" import aviso, campo_apelido, campo_email, codigo, senha with context %}
 {% block content %}
 <section class="msg wall conta">
-  <div class="wrap">{% if tela == "ajustes" %}{% include "_conta_abas.html.j2" %}{% endif %}<div class="sheet">
+  <div class="wrap"><div class="sheet">
     <h1>{{ titulos[tela] }}</h1>
     {% if tela == "entrar" %}
     <p>Com uma conta, o seu apelido nos joguinhos é só seu. Para jogar, ela não é obrigatória.</p>
@@ -71,36 +53,6 @@
       <button class="btn">Trocar a senha</button>
     </form>
     <p class="outra"><a href="/conta/esqueci">Pedir outro código</a></p>
-    {% else %}
-    <p>Você entrou como <b>{{ conta.apelido }}</b> ({{ conta.email }}).</p>
-    <form method="post" action="/conta/sair"><button class="btn secondary">Sair da conta</button></form>
-    <div class="parte">
-      <h2>Apelido</h2>
-      {% if secao == "apelido" %}{{ aviso() }}{% endif %}
-      <form method="post" action="/conta/apelido">
-        {{ campo_apelido(apelido or conta.apelido) }}
-        <button class="btn">Trocar o apelido</button>
-      </form>
-    </div>
-    <div class="parte">
-      <h2>Senha</h2>
-      {% if secao == "senha" %}{{ aviso() }}{% endif %}
-      <p>Trocar a senha desconecta os outros aparelhos.</p>
-      <form method="post" action="/conta/senha">
-        {{ senha("atual", "Senha atual", false) }}
-        {{ senha("nova", "Senha nova", true) }}
-        <button class="btn">Trocar a senha</button>
-      </form>
-    </div>
-    <div class="parte">
-      <h2>Apagar a conta</h2>
-      {% if secao == "apagar" %}{{ aviso() }}{% endif %}
-      <p>Apaga o e-mail, a senha, os seus números e o apelido, que fica livre para outra pessoa. As partidas já jogadas ficam no ranking com o apelido da época. Não dá para desfazer.</p>
-      <form method="post" action="/conta/apagar">
-        {{ senha("senha", "Sua senha", false) }}
-        <button class="btn secondary">Apagar a conta</button>
-      </form>
-    </div>
     {% endif %}
   </div></div>
 </section>
