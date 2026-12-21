@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 COOKIE = "geral_sessao"
+BOAS_VINDAS = "boas-vindas"  # the notice of the welcome gift
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 PECAS_MAX = 12  # a shelf's pieces; the rest is a number
 MUITAS = "Muitas tentativas. Espere um pouco e tente de novo."
@@ -90,6 +91,14 @@ class Contas:
             return self.partidas.saldo(conta.id) if conta else None
         except sqlite3.OperationalError:
             logger.exception("contas: could not read a balance")
+            return None
+
+    def presente(self, request: Request) -> int | None:
+        """The welcome gift still to be announced, on the pages where it interrupts nothing."""
+        conta = self.conta_da(request) if request.url.path in ("/", "/jogos", "/conta") else None
+        try:
+            return self.partidas.presente(conta.id) if conta else None
+        except sqlite3.OperationalError:
             return None
 
     async def apelido_livre(self, request: Request) -> None:
@@ -155,7 +164,8 @@ class Contas:
     # --- telas ---
 
     def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
-        if tela == "perfil" and (conta := self.conta_da(request)):
+        minha_sala = tela in ("perfil", "ajustes")
+        if minha_sala and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
             saldo = self.saldo(request)
             contexto |= {
@@ -169,7 +179,7 @@ class Contas:
                     for e in self.partidas.extrato(conta.id)
                 ],
             }
-        pagina = "minha_sala.html.j2" if tela == "perfil" else "conta.html.j2"
+        pagina = "minha_sala.html.j2" if minha_sala else "conta.html.j2"
         resposta = self._render(request, pagina, status, tela=tela, **contexto)
         resposta.headers["Cache-Control"] = "no-store"
         return resposta
@@ -222,6 +232,13 @@ class Contas:
         @router.get("/conta", response_class=HTMLResponse)
         def conta(request: Request):
             return self._tela(request, "perfil" if self.conta_da(request) else "entrar")
+
+        @router.post("/conta/boas-vindas", status_code=204)
+        def boas_vindas_vistas(request: Request):
+            """The welcome message was closed: once per account, on any device."""
+            if conta := self.conta_da(request):
+                self.partidas.avisar(conta.id, BOAS_VINDAS, self._now())
+            return Response(status_code=204)
 
         @router.get("/conta/ajustes", response_class=HTMLResponse)
         def ajustes(request: Request):

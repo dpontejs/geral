@@ -30,6 +30,13 @@ CREATE TABLE IF NOT EXISTS conta_ingressos (
     quando TEXT NOT NULL,
     UNIQUE (conta_id, motivo, ref)
 );
+-- What the account was already told (the welcome gift), so it is told once.
+CREATE TABLE IF NOT EXISTS conta_avisos (
+    conta_id INTEGER NOT NULL REFERENCES contas (id) ON DELETE CASCADE,
+    aviso TEXT NOT NULL,
+    visto_em TEXT NOT NULL,
+    PRIMARY KEY (conta_id, aviso)
+);
 """
 
 

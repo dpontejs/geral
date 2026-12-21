@@ -1,0 +1,7 @@
+{# The account forms' fields; imported with context (`campo`, `erro`, `email`, `pedido`). #}
+{% macro aviso() %}{% if erro %}<p class="error" id="erro" role="alert">{{ erro }}</p>{% endif %}{% endmacro %}
+{% macro ruim(nome) %}{% if campo == nome %} aria-invalid="true" aria-describedby="erro" autofocus{% endif %}{% endmacro %}
+{% macro campo_email() %}<label>E-mail<input name="email"{{ ruim("email") }} type="email" autocomplete="username" maxlength="254" value="{{ email or '' }}" required></label>{% endmacro %}
+{% macro senha(nome, rotulo, nova) %}<label>{{ rotulo }}<input name="{{ nome }}"{{ ruim(nome) }} type="password" autocomplete="{{ 'new-password' if nova else 'current-password' }}" maxlength="128"{% if nova %} minlength="8"{% endif %} required>{% if nova %}<small>Pelo menos 8 caracteres.</small>{% endif %}</label>{% endmacro %}
+{% macro campo_apelido(valor) %}<label>Apelido<input name="apelido"{{ ruim("apelido") }} type="text" autocomplete="nickname" spellcheck="false" minlength="2" maxlength="16" value="{{ valor or '' }}" required><small>É como você aparece nos joguinhos. Só você pode usar.</small></label>{% endmacro %}
+{% macro codigo() %}<input type="hidden" name="pedido" value="{{ pedido }}"><label>Código<input class="codigo" name="codigo"{{ ruim("codigo") }} type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\s*[0-9]{6}\s*" title="Os 6 números do e-mail" required></label>{% endmacro %}

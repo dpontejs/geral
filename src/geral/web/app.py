@@ -497,6 +497,7 @@ def create_app(
         context["contas"] = contas is not None
         context["conta"] = contas.conta_da(request) if contas else None
         context["saldo"] = contas.saldo(request) if contas else None
+        context["presente"] = contas.presente(request) if contas else None
         response = templates.TemplateResponse(request, name, context, status_code=status)
         if contas:
             contas.renovar(request, response)

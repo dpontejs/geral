@@ -351,6 +351,7 @@ def test_saldo_que_nao_da_para_ler_some_da_pagina(ana, monkeypatch) -> None:
 
     monkeypatch.setattr(PartidaStore, "saldo", quebrar)
     assert ana.get("/jogos").status_code == 200 and saldo(ana) is None
+    ana.post("/conta/boas-vindas")
     assert "0 ingressos" not in ana.get("/conta").text
 
 
@@ -362,7 +363,7 @@ def test_minha_sala_abre_com_a_vitrine_e_os_ajustes_ficam_na_outra_aba(ana) -> N
     sala = ana.get("/conta").text.partition("<main")[2]
     assert sala.index('class="vitrine"') < sala.index('class="bilhete"') < sala.index("<table")
     assert "52" in sala and "Dá para 5 caixas" in sala
-    assert "Senha" not in sala and "Apagar" not in sala and ANA not in sala
+    assert re.search(r'id="painel-ajustes"[^>]* hidden', sala)
     ajustes = ana.get("/conta/ajustes")
     assert ajustes.url.path == "/conta/ajustes" and ajustes.headers["cache-control"] == "no-store"
     for acao in ("apelido", "senha", "apagar", "sair"):
@@ -377,7 +378,7 @@ def test_ajustes_de_visitante_levam_a_entrada(ana) -> None:
 def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
     tela = ana.post("/conta/senha", data={"atual": "chute", "nova": "senha novinha"})
     assert tela.status_code == 400 and 'action="/conta/senha"' in tela.text
-    assert 'class="vitrine"' not in tela.text
+    assert re.search(r'id="painel-sala"[^>]* hidden', tela.text)
 
 
 def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
@@ -389,3 +390,46 @@ def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
     clock.now += timedelta(days=1)
     sala = ana.get("/conta").text
     assert "0 de 30" in sala and 'class="feito"' not in sala
+
+
+def test_as_duas_abas_vem_na_mesma_moldura(ana) -> None:
+    """Changing tabs swaps what is below: the tabs and the nickname do not move."""
+    paginas = {aba: ana.get(url).text for aba, url in ABAS.items()}
+    for aba, html in paginas.items():
+        assert 'id="painel-sala"' in html and 'id="painel-ajustes"' in html
+        fechado = {"sala": "ajustes", "ajustes": "sala"}[aba]
+        assert re.search(rf'id="painel-{fechado}"[^>]* hidden', html)
+        assert not re.search(rf'id="painel-{aba}"[^>]* hidden', html)
+        assert html.count('aria-current="page">') >= 1
+    moldura = [
+        html.partition("<main")[2].partition('id="painel-sala"')[0] for html in paginas.values()
+    ]
+    sem_aba = [re.sub(r' aria-current="page"', "", m) for m in moldura]
+    assert sem_aba[0] == sem_aba[1]
+
+
+ABAS = {"sala": "/conta", "ajustes": "/conta/ajustes"}
+
+
+def test_boas_vindas_aparecem_ate_a_pessoa_fechar(ana) -> None:
+    aviso = 'id="boas-vindas"'
+    assert aviso not in outro_aparelho(ana).get("/jogos").text
+    for pagina in ("/", "/jogos", "/conta"):
+        assert aviso in ana.get(pagina).text
+    assert aviso not in ana.get("/jogos/mano").text  # never over a game
+    assert ana.post("/conta/boas-vindas").status_code == 204
+    assert ana.post("/conta/boas-vindas").status_code == 204
+    assert aviso not in ana.get("/conta").text
+    outro = outro_aparelho(ana)
+    outro.post("/conta/entrar", data={"email": ANA, "senha": SENHA})
+    assert aviso not in outro.get("/conta").text  # once per account, not per device
+
+
+def test_boas_vindas_de_visitante(ana) -> None:
+    assert outro_aparelho(ana).post("/conta/boas-vindas").status_code == 204
+
+
+def test_sem_o_presente_nao_ha_aviso(ana, store) -> None:
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM conta_ingressos")
+    assert 'id="boas-vindas"' not in ana.get("/conta").text

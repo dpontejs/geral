@@ -37,7 +37,9 @@ e a mesma partida nunca paga duas vezes.
 - Acerto, lenda e taça não pagam a mais: dá para forjar. O teto limita o resto.
 - Saldo no topo do site. `/conta` abre em **Minha sala**: vitrine, ingressos, o que ganhou hoje do
   teto, os jogos do dia que faltam, números e últimos ganhos. `/conta/ajustes` fica com sair,
-  apelido, senha e apagar. Não aparece na sala pública.
+  apelido, senha e apagar. As duas abas vêm na mesma página, e trocar não recarrega.
+- Mensagem de boas-vindas no início, em `/jogos` e em `/conta`, até a pessoa fechar: uma vez por
+  conta (`conta_avisos`), em qualquer aparelho. Não aparece na sala pública.
 
 ## Critérios de aceite (como testes)
 

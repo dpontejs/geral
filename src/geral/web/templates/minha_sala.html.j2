@@ -1,10 +1,12 @@
 {% extends "base.html.j2" %}
-{# The account's own page: the trophies first, the ingressos and what is left to win today. #}
+{# The account's own page, two panels in one frame: the room (the trophies first, the ingressos and
+   what is left to win today) and the settings. Both come in the page; the tabs only swap them. #}
 {% macro contar(n, um, varios) %}{{ n }} {{ um if n == 1 else varios }}{% endmacro %}
 {% set titulos = prateleiras | sum(attribute="total") %}
 {% set partidas = numeros | sum(attribute="partidas") %}
 {% set vitorias = numeros | sum(attribute="vitorias") %}
-{% block title %}Minha sala · Geral{% endblock %}
+{% from "_conta_campos.html.j2" import aviso, campo_apelido, senha with context %}
+{% block title %}{{ "Ajustes" if tela == "ajustes" else "Minha sala" }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
@@ -17,6 +19,7 @@
       <span class="copiou" role="status"></span>
     </div>
     <p class="resumo">{% if partidas %}{{ contar(titulos, "título", "títulos") }} e {{ contar(vitorias, "vitória", "vitórias") }} em {{ contar(partidas, "partida", "partidas") }} online{% else %}{{ contar(titulos, "título", "títulos") if titulos else "A vitrine está esperando o primeiro título" }}{% endif %}</p>
+    <div id="painel-sala"{% if tela == "ajustes" %} hidden{% endif %}>
     <div class="palco-sala">
       {% include "_vitrine.html.j2" %}
       <div class="lado">
@@ -64,10 +67,64 @@
       </div>
       {% endif %}
     </div>
+    </div>
+    <div id="painel-ajustes" class="conta folhas"{% if tela != "ajustes" %} hidden{% endif %}>
+      <div class="folha">
+        <h2>Apelido</h2>
+        {% if secao == "apelido" %}{{ aviso() }}{% endif %}
+        <form method="post" action="/conta/apelido">
+          {{ campo_apelido(apelido or conta.apelido) }}
+          <button class="btn">Trocar o apelido</button>
+        </form>
+      </div>
+      <div class="folha">
+        <h2>Sair</h2>
+        <p>Você entrou com <b>{{ conta.email }}</b>.</p>
+        <form method="post" action="/conta/sair"><button class="btn secondary">Sair da conta</button></form>
+      </div>
+      <div class="folha">
+        <h2>Senha</h2>
+        {% if secao == "senha" %}{{ aviso() }}{% endif %}
+        <p>Trocar a senha desconecta os outros aparelhos.</p>
+        <form method="post" action="/conta/senha">
+          {{ senha("atual", "Senha atual", false) }}
+          {{ senha("nova", "Senha nova", true) }}
+          <button class="btn">Trocar a senha</button>
+        </form>
+      </div>
+      <div class="folha">
+        <h2>Apagar a conta</h2>
+        {% if secao == "apagar" %}{{ aviso() }}{% endif %}
+        <p>Apaga o e-mail, a senha, os seus números, os ingressos e o apelido, que fica livre para outra pessoa. As partidas já jogadas ficam no ranking com o apelido da época. Não dá para desfazer.</p>
+        <form method="post" action="/conta/apagar">
+          {{ senha("senha", "Sua senha", false) }}
+          <button class="btn secondary">Apagar a conta</button>
+        </form>
+      </div>
+    </div>
   </div>
 </section>
 <script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
 <script>
+  // The tabs swap the panels in place; without this script each one is a page of its own.
+  const abas = [...document.querySelectorAll(".abas a")];
+  const mostrar = (caminho) => {
+    for (const a of abas) {
+      const aqui = a.pathname === caminho;
+      if (aqui) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+      document.getElementById(a.dataset.painel).hidden = !aqui;
+      if (aqui) document.title = `${a.textContent} · Geral`;
+    }
+  };
+  document.querySelector(".abas").addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    if (a.pathname !== location.pathname) history.pushState(null, "", a.href);
+    mostrar(a.pathname);
+  });
+  addEventListener("popstate", () => mostrar(location.pathname));
   document.querySelector("[data-sala]").addEventListener("click", (e) =>
     geral.compartilhar(document.querySelector(".copiou"), "Minha sala de troféus na Geral:", e.currentTarget.dataset.sala));
 </script>

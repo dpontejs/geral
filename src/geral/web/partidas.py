@@ -145,6 +145,24 @@ class PartidaStore:
         with closing(self._connect()) as db, db:
             ingressos.boas_vindas(db, now)
 
+    def presente(self, conta_id: int) -> int | None:
+        """The welcome gift, while its message was not closed."""
+        with closing(self._connect()) as db:
+            linha = db.execute(
+                "SELECT valor FROM conta_ingressos WHERE conta_id = ? AND motivo = 'boas-vindas'"
+                " AND NOT EXISTS (SELECT 1 FROM conta_avisos WHERE aviso = 'boas-vindas'"
+                " AND conta_avisos.conta_id = conta_ingressos.conta_id)",
+                (conta_id,),
+            ).fetchone()
+        return linha["valor"] if linha else None
+
+    def avisar(self, conta_id: int, aviso: str, now: datetime) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT OR IGNORE INTO conta_avisos VALUES (?, ?, ?)",
+                (conta_id, aviso, now.isoformat()),
+            )
+
     def saldo(self, conta_id: int) -> int:
         with closing(self._connect()) as db:
             return ingressos.saldo(db, conta_id)
