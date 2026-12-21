@@ -192,8 +192,8 @@ export const HISTORICOS = {
   // Zico wears in the 45-year launch)
   "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0, 0.36, K], [0.36, 0.38, R])), calcoes: LATERAIS_FLA, meia: K, meias: AROS_FLA, numero: R, escudo: "historicos/flamengo-1981", detalhes: [["jugo", { cor: R }]], detalhesCostas: [["jugo", { cor: R }]] }),
   "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", detalhes: [["polo", { cor: R }], ["bola", { cor: "#F2B01E" }]] },
-  "flamengo-1995": { camisa: ["aros", { cores: [R, K], n: 8 }], lado: "estampa", gola: R, punho: K, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", patrocinios: [["historicos/patrocinios/lubrax", 0.5, 0.465, 0.5]] },
-  "flamengo-1996": { camisa: ["aros", { cores: [R, K], n: 6 }], lado: "estampa", gola: R, punho: W, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", patrocinios: [["historicos/patrocinios/br", 0.5, 0.42, 0.12], ["historicos/patrocinios/lubrax", 0.5, 0.575, 0.5]] },
+  "flamengo-1995": { camisa: ["aros", { cores: [R, K], n: 9 }], lado: "estampa", gola: R, punho: K, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", escudoEm: [0.67, 0.264], patrocinios: [["historicos/patrocinios/lubrax", 0.5, 0.387, 0.52]] },
+  "flamengo-1996": { camisa: ["aros", { cores: [R, K], n: 9 }], lado: "estampa", gola: R, punho: K, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", escudoEm: [0.67, 0.264], patrocinios: [["historicos/patrocinios/br", 0.5, 0.272, 0.11], ["historicos/patrocinios/lubrax", 0.5, 0.387, 0.52]], detalhes: [["polo", { cor: R }]] },
   "flamengo-2002": lisa(R, { gola: K, numero: K, escudo: "historicos/flamengo-2002", detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] }),
   "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: W, contorno: K, escudo: "historicos/flamengo-2008", detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]], detalhesCostas: [["barra", { cor: "#F3CF73" }]] },
   "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W, escudo: "historicos/flamengo-2010" },
@@ -247,7 +247,7 @@ export const HISTORICOS = {
   "csa-2025": { camisa: ["listras", { cores: ["#1230C8", W], n: 5 }], lado: "#1230C8", gola: "#1230C8", punho: "#1230C8", calcao: "#1230C8", meia: "#1230C8" },
 
   "abc-1915": lisa(W, { camisa: faixas(W, [0.44, 0.13, K]), gola: K, calcao: K, meia: K, escudo: null }),
-  "abc-2001": lisa(W, { lado: K, gola: K, calcao: K, meia: K, escudo: "historicos/abc-2004", patrocinios: [["historicos/patrocinios/sams", 0.5, 0.51, 0.44]], detalhes: [["lados", { cor: K }], ["polo", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] }),
+  "abc-2001": { camisa: ["listras", { cores: [K, W], n: 5 }], lado: K, gola: K, punho: K, calcao: K, meia: K, escudo: "historicos/abc-2004", patrocinios: [["historicos/patrocinios/sams", 0.5, 0.53, 0.5]], detalhes: [["polo", { cor: K }]] },
   "abc-2004": lisa(W, { lado: K, gola: K, punho: "#F9C10A", calcao: K, detalhes: [["ombros", { cor: K }]], escudo: "historicos/abc-2004" }),
   "abc-2009": lisa(W, { camisa: ["finas", { base: W, cor: "#BDBDBD", n: 6, larg: 0.55 }], costas: liso(W), lado: K, punho: W, detalhes: [["lados", { cor: K }], ["ombros", { cor: K }]], detalhesCostas: [["lados", { cor: K }], ["ombros", { cor: K }]], escudo: "historicos/abc-2004" }),
   "abc-2010": lisa("#F9C10A", { camisa: faixas("#F9C10A", ...[2, 3, 4, 5, 6, 7].map((i) => [i / 8, 0.012, K])), costas: liso("#F9C10A"), gola: K, calcao: K, numero: K, escudo: "historicos/abc-2004" }),
