@@ -47,13 +47,14 @@ def test_cada_peca_e_de_um_clube_da_geral_e_se_veste_inteira():
         "  const kit = B.uniforme({ time: id.split('-')[0], uniforme: id });"
         "  for (const [e, p] of [kit.camisa, kit.costas, ...(kit.mangas ?? [])])"
         "    B.ESTAMPAS[e](g, p, 512, 640);"
-        "  for (const [d, p] of kit.detalhes ?? []) H.DETALHES[d](g, p, 512, 640);"
+        "  const detalhes = [...(kit.detalhes ?? []), ...(kit.detalhesCostas ?? [])];"
+        "  for (const [d, p] of detalhes) H.DETALHES[d](g, p, 512, 640);"
         "  for (const k of ['lado', 'calcao', 'meia', 'gola', 'punho'])"
         "    if (!kit[k]) throw new Error(`${id}: ${k}`);"
         "}"
         "console.log(JSON.stringify(ids));"
     )
-    assert len(ids) == 59
+    assert len(ids) == 58
     clubes = {t["slug"] for t in GRADE}
     assert {re.match(r"([a-z]+)-\d{4}", i)[1] for i in ids} == clubes
 

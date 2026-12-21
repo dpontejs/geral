@@ -352,7 +352,7 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
     // the band across the chest only: the back is plain under the 1
     return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base, escudo: time };
   }
-  const { meias, ...historico } = (lado.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
+  const { meias, calcoes, ...historico } = (lado.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
   const kit = historico.camisa ? historico : UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
   const [estampa, params] = kit.camisa;
   // The back: a sash (or halves) mirrored, what is only on the chest left out (plain under the
@@ -366,7 +366,8 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
   const aros = kit.lado === "estampa";
   if (historico.camisa) {
     const meia = meias ? textura(`${lado}:meia`, meias) : kit.meia;
-    return { numero: null, escudo: time, costas, ...kit, lado: aros ? textura(lado, kit.camisa) : kit.lado, aros, meia };
+    const calcao = calcoes ? textura(`${lado}:calcao`, calcoes) : kit.calcao;
+    return { numero: null, escudo: time, costas, ...kit, lado: aros ? textura(lado, kit.camisa) : kit.lado, aros, meia, calcao };
   }
   return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia, numero: kit.numero ?? null, escudo: time };
 }

@@ -48,6 +48,11 @@ export const ESTAMPAS_HISTORICAS = {
     cheio(g, base, w, h);
     for (const [y, alto, cor] of faixas) (g.fillStyle = cor), g.fillRect(0, y * h, w, alto * h);
   },
+  // the same, down: [left, width, colour]
+  colunas: (g, { base, colunas }, w, h) => {
+    cheio(g, base, w, h);
+    for (const [x, larg, cor] of colunas) (g.fillStyle = cor), g.fillRect(x * w, 0, larg * w, h);
+  },
   metades: (g, { cores, costas = false }, w, h) => {
     cheio(g, cores[costas ? 1 : 0], w, h);
     g.fillStyle = cores[costas ? 0 : 1];
@@ -115,6 +120,29 @@ export const DETALHES = {
   ombros: (g, { cor }, w, h) => {
     for (const s of [0, 1]) traco(g, cor, [[0, 0], [0.3, 0], [0.17, 0.16], [0, 0.36]].map(([x, y]) => [(s ? 1 - x : x) * w, y * h]));
   },
+  // the shoulders' yoke, from the collar to the sleeves
+  jugo: (g, { cor }, w, h) => {
+    for (const s of [0, 1]) traco(g, cor, [[0, 0], [0.42, 0], [0.4, 0.12], [0.33, 0.17], [0, 0.21]].map(([x, y]) => [(s ? 1 - x : x) * w, y * h]));
+  },
+  // Flamengo's monogram of the eighties, the three stars beside it
+  crf: (g, { cor }, w, h) => {
+    const [x, y, r] = [w * 0.625, h * 0.35, w * 0.068];
+    const linha = (...pontos) => (g.beginPath(), pontos.forEach(([a, b]) => g.lineTo(x + a * r, y + b * r)), g.stroke());
+    g.strokeStyle = cor;
+    g.lineWidth = r * 0.24;
+    g.lineCap = g.lineJoin = "round";
+    g.beginPath();
+    g.arc(x - r * 0.15, y, r, 0.75, 5.5); // the C, round the other two
+    g.stroke();
+    linha([-0.45, 0.75], [-0.45, -0.6], [0.1, -0.6], [0.25, -0.3], [0.1, 0], [-0.4, 0]); // R
+    linha([-0.1, 0], [0.4, 0.8]);
+    linha([0.6, 0.45], [0.6, -0.6], [1.15, -0.6]); // F
+    linha([0.6, -0.05], [1, -0.05]);
+    for (const dy of [-0.85, 0, 0.85]) {
+      const ponta = (i) => [x + r * 1.75 + r * (i % 2 ? 0.13 : 0.3) * Math.sin((i * Math.PI) / 5), y + dy * r - r * (i % 2 ? 0.13 : 0.3) * Math.cos((i * Math.PI) / 5)];
+      traco(g, cor, [...Array(10)].map((_, i) => ponta(i)));
+    }
+  },
   barra: (g, { cor }, w, h) => ((g.fillStyle = cor), g.fillRect(0, h * 0.95, w, h * 0.05)),
   // the collar's front: a filled V, or the two flaps of a polo
   gola_v: (g, { cor }, w, h) => traco(g, cor, [[w * 0.39, h * 0.1], [w * 0.61, h * 0.1], [w / 2, h * 0.3]]),
@@ -162,6 +190,8 @@ const liso = (base) => ["liso", { base }];
 const lisa = (cor, resto) => ({ camisa: liso(cor), lado: cor, gola: cor, punho: cor, calcao: cor, meia: cor, ...resto });
 const faixas = (base, ...f) => ["faixas", { base, faixas: f }];
 const AROS_FLA = ["aros", { cores: [R, K], n: 6 }];
+// shorts seen from the front: black and red down each side
+const LATERAIS_FLA = ["colunas", { base: W, colunas: [[0, 0.09, K], [0.12, 0.05, R], [0.83, 0.05, R], [0.91, 0.09, K]] }];
 const cruz = (cor, resto) => ["cruz", { cor, ...resto }];
 const NO_PEITO = { x: 0.64, y: 0.34, lado: 0.12 };
 
@@ -169,8 +199,10 @@ const NO_PEITO = { x: 0.64, y: 0.34, lado: 0.12 };
 export const HISTORICOS = {
   "flamengo-1912": { camisa: ["quadros", { base: R, cor: K }], lado: R, gola: K, punho: K, calcao: W, meia: K, numero: W, contorno: K },
   "flamengo-1913": { camisa: ["aros", { cores: [R, K], n: 10, fio: W }], lado: "estampa", gola: K, punho: K, calcao: W, meia: K },
-  "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0.45, 0.17, R], [0.7, 0.17, K])), meia: K, meias: AROS_FLA, numero: R }),
-  "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, detalhes: [["polo", { cor: R }], ["bola", { cor: "#F2B01E" }]] },
+  // the white of the world title: red shoulders, black and red sleeves (dev, 2026-12-21; the replica
+  // Zico wears in the 45-year launch)
+  "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0, 0.36, K], [0.36, 0.38, R])), calcoes: LATERAIS_FLA, meia: K, meias: AROS_FLA, numero: R, escudo: null, detalhes: [["jugo", { cor: R }], ["crf", { cor: R }]], detalhesCostas: [["jugo", { cor: R }]] }),
+  "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, escudo: null, detalhes: [["polo", { cor: R }], ["crf", { cor: W }], ["bola", { cor: "#F2B01E" }]] },
   "flamengo-2002": lisa(R, { gola: K, numero: K }),
   "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: "#F3CF73", contorno: K, detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]] },
   "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W },
@@ -231,5 +263,4 @@ export const HISTORICOS = {
   "abc-2023": lisa("#4B1D9E", { camisa: ["ondas", { base: "#4B1D9E", cor: "#6233BC" }], gola: W, punho: W, calcao: K }),
   "abc-2024-excursao": lisa(W, { camisa: ["mapa", { base: W, cor: "#C9C9C9" }], gola: K, calcao: K }),
   "abc-2024-consciencia": lisa("#241A1E", { camisa: ["tom", { base: "#241A1E", cor: "#5A4A50" }], gola: "#9A9A9A", punho: K, calcao: K, meia: K }),
-  "abc-2025": lisa(W, { camisa: faixas(W, [0.44, 0.13, K]), calcao: K }),
 };

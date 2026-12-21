@@ -111,7 +111,7 @@ function prepararModelo(cena, clonar, ao) {
   const ajudantes = {};
   const repouso = {};
   cena.traverse((o) => {
-    if (o.isMesh && o.material.name === "meia") desdobrarMeia(o.geometry);
+    if (o.isMesh && ["meia", "calcao"].includes(o.material.name)) desdobrar(o.geometry);
     if (!o.isBone) return;
     if (partes[o.name]) pares[o.name] = partes[o.name].matrixWorld.clone().invert().multiply(o.matrixWorld);
     const r = /^(braco|cotovelo|umero1|umero2|torcao1|torcao2|mao)([ED])$/.exec(o.name);
@@ -143,13 +143,19 @@ function prepararModelo(cena, clonar, ao) {
   return { cena, clonar, pares, ajudantes, ao };
 }
 
-/** The socks' texture runs up the leg (a hooped sock): the model brings them with no unwrap. */
-function desdobrarMeia(geo) {
+/**
+ * The socks' and shorts' texture is laid from the front, across and up (a hooped sock, a stripe
+ * down the shorts' sides): the model brings them with no unwrap.
+ */
+function desdobrar(geo) {
   geo.computeBoundingBox();
   const { min, max } = geo.boundingBox;
   const { position } = geo.attributes;
   const uv = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) uv[2 * i + 1] = (position.getY(i) - min.y) / (max.y - min.y);
+  for (let i = 0; i < position.count; i++) {
+    uv[2 * i] = (position.getX(i) - min.x) / (max.x - min.x);
+    uv[2 * i + 1] = (position.getY(i) - min.y) / (max.y - min.y);
+  }
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
 }
 
@@ -390,15 +396,18 @@ function pintarMolde(tela, kit, numero, ao) {
     g.restore();
   };
   peca(0, 0, 512, 640, kit.camisa);
-  for (const [detalhe, params] of kit.detalhes ?? []) {
-    g.save();
-    DETALHES[detalhe](g, params, 512, 640);
-    g.restore();
-  }
   peca(512, 0, 512, 640, kit.costas);
+  for (const [x, lista] of [[0, kit.detalhes], [512, kit.detalhesCostas]])
+    for (const [detalhe, params] of lista ?? []) {
+      g.save();
+      g.translate(x, 0);
+      DETALHES[detalhe](g, params, 512, 640);
+      g.restore();
+    }
   const estampada = typeof kit.lado !== "string" || kit.lado === "estampa";
   for (const x of [0, 512]) {
-    if (kit.mangas) peca(x, 640, 512, 350, kit.mangas[x / 512]);
+    // (the left sleeve's seam reads right on the border with the other: its colour goes a little over)
+    if (kit.mangas) peca(x, 640, 512, 350, kit.mangas[x / 512]), x && peca(512, 640, 10, 350, kit.mangas[0]);
     else if (estampada) {
       // The sleeve at the chest's scale: its 384 px are 0.2 m of cloth (640 px are 0.7 m on the
       // chest) and the arm is ~0.44 m around (the chest, 0.64 m). The pattern is painted on a
