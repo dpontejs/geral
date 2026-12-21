@@ -41,17 +41,17 @@ mexer nas salas. Tudo atrás de `CONTAS`.
   (o `bool` diz se renovou); `fechar_sessao(token)`; `fechar_todas(conta_id)`
 - `ErroConta(campo: str, texto: str)`: mensagem em pt-BR para o formulário
 
-- [ ] Testes, um por linha: confirmar cria e autentica; e-mail normalizado; senha de 7 e de 129
+- [x] Testes, um por linha: confirmar cria e autentica; e-mail normalizado; senha de 7 e de 129
   recusada; o banco não contém senha, código nem token em claro; código vencido em 15 min; 5ª errada
   trava até o código certo; pedido de outro com o mesmo e-mail não muda o meu; apelido igual a menos
   de caixa e acento recusado ao pedir e ao confirmar; emoji puro recusado; sessão vence em 90 dias e
   renova uma vez por dia; trocar com código e trocar senha fecham todas as sessões; apagar exige a
   senha, some com sessões e códigos e libera o apelido.
-- [ ] Rodar `uv run pytest tests/test_contas_store.py`: falha por módulo ausente.
-- [ ] Implementar. `autenticar` calcula um scrypt falso quando a conta não existe (mesmo tempo de
+- [x] Rodar `uv run pytest tests/test_contas_store.py`: falha por módulo ausente.
+- [x] Implementar. `autenticar` calcula um scrypt falso quando a conta não existe (mesmo tempo de
   resposta). `UNIQUE` em `email` e `apelido_chave` (= `normalizar`); `IntegrityError` vira
   `ErroConta`. Reusar `validar_apelido`. Apagar códigos com mais de 1 dia ao pedir um novo.
-- [ ] Testes passam; commit `feat: guarda contas, códigos e sessões no banco`.
+- [x] Testes passam; commit `feat: guarda contas, códigos e sessões no banco`.
 
 ### Task 2: e-mails da conta
 
@@ -61,9 +61,9 @@ mexer nas salas. Tudo atrás de `CONTAS`.
 **Produces:** `Mailer.send_account(email: str, codigo: str | None, motivo: Literal["criar", "senha",
 "ja_tem"]) -> None`; `FakeMailer.accounts: list[tuple]`
 
-- [ ] Testes com `respx`: remetente `geral@`, código no HTML e no texto, `ja_tem` sem código e com o
+- [x] Testes com `respx`: remetente `geral@`, código no HTML e no texto, `ja_tem` sem código e com o
   link `/conta/esqueci`, erro da Resend vira `MailError`.
-- [ ] Implementar e commitar `feat: e-mails de código da conta`.
+- [x] Implementar e commitar `feat: e-mails de código da conta`.
 
 ### Task 3: páginas e sessão
 
@@ -74,12 +74,12 @@ Modify `src/geral/config.py`, `src/geral/web/app.py` (`page`, routers), `templat
 `conta_da(request) -> Conta | None` (lê o cookie uma vez por requisição); `page` passa `conta` ao
 template e renova o cookie; `request` com `CONTAS=False` não tem rota `/conta` (404).
 
-- [ ] Testes: os critérios de aceite do spec, os itens 4 e 5 do Review Focus, cada limite (429),
+- [x] Testes: os critérios de aceite do spec, os itens 4 e 5 do Review Focus, cada limite (429),
   atributos do cookie, `/conta*` com `Cache-Control: no-store`, chave desligada = 404 e sem link.
-- [ ] Implementar. Rotas de formulário em `def` (o scrypt não pode parar o laço das salas). Topo:
+- [x] Implementar. Rotas de formulário em `def` (o scrypt não pode parar o laço das salas). Topo:
   "Conta" para visitante e o apelido para quem entrou. Rodapé: com `CONTAS`, avisar o cookie de quem
   entra e o que a conta guarda.
-- [ ] Testes passam; commit `feat: criar conta, entrar e perfil do jogador`.
+- [x] Testes passam; commit `feat: criar conta, entrar e perfil do jogador`.
 
 ### Task 4: apelido reservado e preenchido nas salas
 
@@ -89,15 +89,15 @@ template e renova o cookie; `request` com `CONTAS=False` não tem rota `/conta` 
 **Produces:** `apelido_livre(request) -> None`, em `dependencies=[Depends(...)]` dos seis hubs; lança
 `ErroSala(422, "nickname belongs to an account")`, devolvido como `{"erro": ...}`.
 
-- [ ] Testes parametrizados nos seis hubs: visitante com apelido de conta é recusado ao criar,
+- [x] Testes parametrizados nos seis hubs: visitante com apelido de conta é recusado ao criar,
   entrar e assistir; a dona entra; visitante com outro apelido joga; emoji puro continua valendo.
-- [ ] Implementar. O apelido vai em `<body data-apelido>` e preenche o campo em cada tela; a mensagem
+- [x] Implementar. O apelido vai em `<body data-apelido>` e preenche o campo em cada tela; a mensagem
   nova entra nos mapas de erro: "Esse apelido é de quem tem conta. Escolha outro ou entre na sua."
-- [ ] Testes passam; commit `feat: apelido da conta reservado e preenchido nos jogos`.
+- [x] Testes passam; commit `feat: apelido da conta reservado e preenchido nos jogos`.
 
 ### Task 5: conferir de verdade e abrir o PR
 
-- [ ] Roteiro de navegador com asserts (seção "Verificação ponta a ponta"), a 390 px e 1280 px, com
+- [x] Roteiro de navegador com asserts (seção "Verificação ponta a ponta"), a 390 px e 1280 px, com
   fotos de cada tela para o dev aprovar o visual.
-- [ ] `uv run ruff check .`, `uv run ruff format --check .` e `uv run pytest` ao mesmo tempo;
+- [x] `uv run ruff check .`, `uv run ruff format --check .` e `uv run pytest` ao mesmo tempo;
   revisão em contexto limpo; PR. Ligar `CONTAS` em `geral_flags` (infra) só com o ok do dev.
