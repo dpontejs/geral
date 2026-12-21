@@ -54,7 +54,7 @@ def test_cada_peca_e_de_um_clube_da_geral_e_se_veste_inteira():
         "}"
         "console.log(JSON.stringify(ids));"
     )
-    assert len(ids) == 58
+    assert len(ids) == 63
     clubes = {t["slug"] for t in GRADE}
     assert {re.match(r"([a-z]+)-\d{4}", i)[1] for i in ids} == clubes
 
@@ -91,9 +91,30 @@ def test_faixa_do_vasco_desce_do_ombro_esquerdo_de_quem_veste():
         "  const c = { fillRect() {}, beginPath() {}, closePath() {}, fill() {},"
         "    lineTo: (x, y) => p.push([x, y]) };"
         "  const kit = B.uniforme({ time: 'vasco', uniforme: 'casa' });"
-        "  const [e, params] = costas ? kit.costas : kit.camisa; B.ESTAMPAS[e](c, params, 100, 100);"
+        "  const [e, params] = costas ? kit.costas : kit.camisa;"
+        "  B.ESTAMPAS[e](c, params, 100, 100);"
         "  const topo = Math.min(...p.map(([, y]) => y));"
         "  return Math.max(...p.filter(([, y]) => y === topo).map(([x]) => x)); };"
         "console.log(JSON.stringify([alto(false), alto(true)]));"
     )
     assert feito[0] > 90 and feito[1] < 40
+
+
+def test_emblemas_e_patrocinios_das_pecas_existem():
+    """A kit's crest and sponsors are files: a wrong name would leave the chest bare, silently."""
+    nomes = _rodar(
+        "const nomes = Object.entries(H.HISTORICOS).flatMap(([id, k]) => {"
+        "  const kit = B.uniforme({ time: id.split('-')[0], uniforme: id });"
+        "  return [kit.escudo, ...(kit.patrocinios ?? []).map(([nome]) => nome)]; });"
+        "console.log(JSON.stringify([...new Set(nomes.filter(Boolean))]));"
+    )
+    faltam = [n for n in nomes if not (ESTATICO / "escudos-16bit" / f"{n}.png").is_file()]
+    assert faltam == []
+    pasta = ESTATICO / "escudos-16bit/historicos"
+    usados = {f"{n}.png" for n in nomes}
+    sobram = [
+        str(p.relative_to(ESTATICO / "escudos-16bit"))
+        for p in pasta.rglob("*.png")
+        if str(p.relative_to(ESTATICO / "escudos-16bit")) not in usados
+    ]
+    assert sobram == []

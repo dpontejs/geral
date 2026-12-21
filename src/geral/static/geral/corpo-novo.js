@@ -439,6 +439,16 @@ function pintarMolde(tela, kit, numero, ao) {
     g.drawImage(escudo, cx - lw / 2, pe - lh, lw, lh);
     g.restore();
   }
+  for (const [nome, x, y, larg] of kit.patrocinios ?? []) {
+    const img = escudoCarregado(nome);
+    if (!img) continue;
+    const w = larg * 512;
+    const h = (w * img.naturalHeight) / img.naturalWidth / 0.875; // the atlas stretches down
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, x * 512 - w / 2, y * 640 - h / 2, w, h);
+    g.restore();
+  }
   if (numero) pintarNumero(g, kit, numero);
   if (ao) {
     // the contact shade baked in Blender; its image comes upside down (Blender's origin is the bottom)

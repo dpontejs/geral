@@ -460,7 +460,7 @@ function carregarEscudo(time) {
     escudos.set(time, img);
   }
   const img = escudos.get(time);
-  return img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true }));
+  return img.complete ? Promise.resolve() : new Promise((r) => ["load", "error"].forEach((e) => img.addEventListener(e, r, { once: true }))); // a mark that fails does not hold the others
 }
 
 /** Let a player go: off the scene, his own textures and materials freed (geometries are shared). */
@@ -512,8 +512,9 @@ function vestirJogador(j, kit, numero = null) {
       if (j.vestido !== vestido) return;
       pintar(j, kit, numero);
     });
-  if (kit.escudo && !escudoCarregado(kit.escudo) && typeof Image !== "undefined")
-    carregarEscudo(kit.escudo).then(() => {
+  const marcas = [kit.escudo, ...(kit.patrocinios ?? []).map(([nome]) => nome)].filter((m) => m && !escudoCarregado(m));
+  if (marcas.length && typeof Image !== "undefined")
+    Promise.all(marcas.map(carregarEscudo)).then(() => {
       if (j.vestido !== vestido) return;
       pintar(j, kit, numero);
     });
