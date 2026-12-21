@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
 from geral.web.mailer import Mailer, MailError, Motivo
+from geral.web.partidas import PartidaStore
 from geral.web.store import normalize
 from geral.web.team_requests import network
 
@@ -37,6 +38,7 @@ class Contas:
     def __init__(
         self,
         store: ContaStore,
+        partidas: PartidaStore,
         mailer: Mailer,
         render: Callable[..., Response],
         now: Callable[[], datetime],
@@ -45,6 +47,7 @@ class Contas:
         seguro: bool,
     ) -> None:
         self.store = store
+        self.partidas = partidas
         self._mailer = mailer
         self._render = render
         self._now = now
@@ -76,7 +79,9 @@ class Contas:
         return request.state.conta
 
     async def apelido_livre(self, request: Request) -> None:
-        """A dependency of every room API: an account's nickname is only its owner's to use."""
+        """A dependency of every room API: an account's nickname is only its owner's to use.
+
+        It leaves who is signed in on `request.state.conta`, for the room (`anotar_conta`)."""
         if request.method != "POST":
             return
         try:
@@ -84,20 +89,20 @@ class Contas:
         except ValueError:
             return  # the route itself refuses it
         apelido = corpo.get("apelido") if isinstance(corpo, dict) else None
+        if not isinstance(apelido, str):
+            return
         # in a thread: a slow database must not stop the loop, and with it every live room
-        if isinstance(apelido, str) and not await run_in_threadpool(self._pode, request, apelido):
+        if not await run_in_threadpool(self._pode, request, apelido):
             raise ErroSala(422, "nickname belongs to an account")
 
     def _pode(self, request: Request, apelido: str) -> bool:
+        conta = self.conta_da(request)
         try:
             dono = self.store.dono_do_apelido(apelido)
         except sqlite3.OperationalError:
             logger.exception("contas: could not check a nickname")
             return True  # playing matters more than a namesake for a moment
-        if dono is None:
-            return True
-        conta = self.conta_da(request)
-        return conta is not None and conta.id == dono
+        return dono is None or (conta is not None and conta.id == dono)
 
     def renovar(self, request: Request, response: Response) -> None:
         """The session in use, pushed forward together with its cookie (only a page can)."""
@@ -128,6 +133,9 @@ class Contas:
     # --- telas ---
 
     def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
+        if tela == "perfil" and (conta := self.conta_da(request)):
+            jogos = self.partidas.numeros(conta.id)
+            contexto["numeros"] = [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]]
         resposta = self._render(request, "conta.html.j2", status, tela=tela, **contexto)
         resposta.headers["Cache-Control"] = "no-store"
         return resposta

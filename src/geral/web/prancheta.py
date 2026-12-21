@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field, StrictBool
 from geral.games.prancheta import palavras
 from geral.games.prancheta.sala import ErroSala, Evento, Sala
 from geral.games.prancheta.tipos import Banco
-from geral.web.salas import AcaoChat, listar
+from geral.web.salas import AcaoChat, anotar_conta, contar, listar
 from geral.web.sse import SEM_TOKEN as _SEM_TOKEN
 from geral.web.sse import Fluxo as _Fluxo
 from geral.web.sse import SemToken as SemToken  # re-exported: the tests look for it here
@@ -35,6 +35,7 @@ from geral.web.team_requests import network
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
+    from geral.web.partidas import PartidaStore
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +194,7 @@ class _SalaViva:
     sala: Sala
     vazia_desde: datetime  # since when nobody is connected (counts only while that is so)
     conexoes: list[_Conexao] = field(default_factory=list)
+    contas: dict[int, int] = field(default_factory=dict)  # player -> account, who is signed in
 
 
 def _erro(status: int, motivo: str) -> JSONResponse:
@@ -216,6 +218,7 @@ class Prancheta:
         self._banco = banco
         self._rng = rng
         self._salas: dict[str, _SalaViva] = {}
+        self.partidas: PartidaStore | None = None  # the accounts' matches, set by the app
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:
             db.executescript(SCHEMA)
@@ -347,6 +350,9 @@ class Prancheta:
                 except Exception:
                     logger.exception("Prancheta room %s: saving the súmula failed", sala.id)
                     self._retirar(viva)  # nowhere to show it: the room ends here
+                    continue
+                # by player and not by nickname: one freed by who left may be somebody else's now
+                contar(self.partidas, "prancheta", dados, viva.contas, "id", self._now())
         if sala.encerrada:
             self._retirar(viva)
 
@@ -405,11 +411,12 @@ class Prancheta:
                 jogador, token, _ = sala.entrar(corpo.apelido, agora)
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
-            self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
+            viva = self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
+            anotar_conta(viva.contas, request, jogador)
             return {"id": sala.id, "jogador": jogador, "token": token}
 
         @router.post("/salas/{sala_id}/entrar")
-        async def entrar(sala_id: str, corpo: Entrada):
+        async def entrar(request: Request, sala_id: str, corpo: Entrada):
             """Joins a public room; in a private one, asks the host (the token waits to play)."""
             viva = self._salas.get(sala_id)
             if viva is None:
@@ -420,6 +427,7 @@ class Prancheta:
                 jogador, token, eventos = chegar(corpo.apelido, self._now())
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
+            anotar_conta(viva.contas, request, jogador)
             self._entregar(viva, eventos)
             return {"jogador": jogador, "token": token, "pendente": not sala.publica}
 

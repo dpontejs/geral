@@ -1120,6 +1120,30 @@ def novidade(
     typer.echo("Aviso gravado: vai no topo da próxima edição de cada time e da edição geral.")
 
 
+@app.command("herdar-partidas")
+def herdar_partidas(
+    apelido: Annotated[str, typer.Argument(help="O apelido atual da conta")],
+    antigos: Annotated[list[str], typer.Argument(help="Apelidos que a pessoa usava")],
+    gravar: Annotated[
+        bool, typer.Option("--gravar", help="Grava (sem isso, só mostra o que mudaria)")
+    ] = False,
+) -> None:
+    """Tie the matches a person played before having an account to it, by the old nicknames.
+    Runs next to the page (SUBSCRIBERS_DB)."""
+    from geral.web.contas_store import ContaStore
+    from geral.web.partidas import PartidaStore
+
+    contas = ContaStore(get_settings().SUBSCRIBERS_DB)
+    conta = contas.do_apelido(apelido)
+    if conta is None:
+        typer.echo(f"Nenhuma conta com o apelido {apelido}.")
+        raise typer.Exit(code=1)
+    feito = PartidaStore(contas.path).herdar(conta, antigos, gravar=gravar)
+    for jogo, quantas in feito.items():
+        typer.echo(f"{jogo}: {quantas}")
+    typer.echo("Gravado." if gravar else "Nada foi gravado: rode de novo com --gravar.")
+
+
 @app.command()
 def central(
     out: Annotated[

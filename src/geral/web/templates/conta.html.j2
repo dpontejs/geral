@@ -12,6 +12,13 @@
 .conta .outra { font-size: 16px; margin: 24px 0 0; }
 .conta .outra a { color: inherit; font-weight: 600; }
 .conta h2 { font-size: 32px; margin: 0 0 14px; }
+.conta .numeros { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.conta .numeros th { font: 900 15px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; text-align: right; padding: 8px 4px; vertical-align: bottom; }
+.conta .numeros thead th { border-bottom: 3px solid var(--ink); }
+.conta .numeros th:first-child { text-align: left; }
+.conta .numeros td { text-align: right; padding: 8px 4px; }
+.conta .numeros tbody tr + tr > * { border-top: 1px solid rgba(0, 0, 0, .15); }
+@media (max-width: 640px) { .conta .numeros th { font-size: 13px; } .conta .numeros th, .conta .numeros td { padding-inline: 2px; } }
 .conta .parte { border-top: 3px dashed var(--ink); margin-top: 28px; padding-top: 24px; }
 .conta .parte p { font-size: 16px; margin: 0 0 14px; }
 </style>
@@ -73,6 +80,16 @@
     {% else %}
     <p>Você entrou como <b>{{ conta.apelido }}</b> ({{ conta.email }}).</p>
     <form method="post" action="/conta/sair"><button class="btn secondary">Sair</button></form>
+    {% if numeros %}
+    <div class="parte">
+      <h2>Seus números</h2>
+      <table class="numeros">
+        <thead><tr><th scope="col">Jogo</th><th scope="col">Partidas</th><th scope="col">Vitórias</th><th scope="col">Títulos</th><th scope="col">Contra bot</th></tr></thead>
+        <tbody>{% for n in numeros %}<tr><th scope="row">{{ n.nome }}</th><td>{{ n.partidas }}</td><td>{{ n.vitorias }}</td><td>{{ n.titulos }}</td><td>{{ n.bots }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p style="margin-top: 14px">Partidas e vitórias são só as online. Título é ganhar um torneio ou uma sala do Figurinha com outras pessoas.</p>
+    </div>
+    {% endif %}
     <div class="parte">
       <h2>Apelido</h2>
       {% if secao == "apelido" %}{{ aviso() }}{% endif %}
@@ -94,7 +111,7 @@
     <div class="parte">
       <h2>Apagar a conta</h2>
       {% if secao == "apagar" %}{{ aviso() }}{% endif %}
-      <p>Apaga o e-mail, a senha e o apelido, que fica livre para outra pessoa. Não dá para desfazer.</p>
+      <p>Apaga o e-mail, a senha, os seus números e o apelido, que fica livre para outra pessoa. As partidas já jogadas ficam no ranking com o apelido da época. Não dá para desfazer.</p>
       <form method="post" action="/conta/apagar">
         {{ senha("senha", "Sua senha", false) }}
         <button class="btn secondary">Apagar a conta</button>
