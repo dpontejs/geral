@@ -74,3 +74,11 @@ def test_goleiro_segue_com_a_camisa_de_goleiro():
         "const um = (u) => JSON.stringify(B.uniforme({ time: 'vasco', uniforme: u }, 'goleiro'));"
         "console.log(JSON.stringify(um('vasco-1923') === um('casa')));"
     )
+
+
+def test_sem_uniforme_escolhido_veste_a_titular():
+    """A rematch zeroes the choice: who wins by the other leaving it still lifts the cup dressed."""
+    assert _rodar(
+        "const um = (u) => JSON.stringify(B.uniforme({ time: 'vasco', uniforme: u }));"
+        "console.log(JSON.stringify(um(null) === um('casa')));"
+    )

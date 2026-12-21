@@ -407,7 +407,7 @@ function pintarMolde(tela, kit, numero, ao) {
   const estampada = typeof kit.lado !== "string" || kit.lado === "estampa";
   for (const x of [0, 512]) {
     // (the left sleeve's seam reads right on the border with the other: its colour goes a little over)
-    if (kit.mangas) peca(x, 640, 512, 350, kit.mangas[x / 512]), x && peca(512, 640, 10, 350, kit.mangas[0]);
+    if (kit.mangas) peca(x, 640, 512, 350, kit.mangas[x / 512]), x && peca(512, 640, 3, 350, kit.mangas[0]);
     else if (estampada) {
       // The sleeve at the chest's scale: its 384 px are 0.2 m of cloth (640 px are 0.7 m on the
       // chest) and the arm is ~0.44 m around (the chest, 0.64 m). The pattern is painted on a
@@ -468,7 +468,7 @@ function pintarNumero(g, kit, numero) {
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = 640 * 0.03;
-  g.strokeStyle = kit.contorno ? kit.contorno : kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
+  g.strokeStyle = kit.contorno ?? (kit.numero || escuro ? BRANCO : PRETO);
   g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
   g.strokeText(String(numero), 0, 0, 420 / 0.7);
   g.fillText(String(numero), 0, 0, 420 / 0.7);

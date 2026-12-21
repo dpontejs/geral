@@ -352,7 +352,7 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
     // the band across the chest only: the back is plain under the 1
     return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base, escudo: time };
   }
-  const { meias, calcoes, ...historico } = (lado.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
+  const { meias, calcoes, ...historico } = (lado?.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
   const kit = historico.camisa ? historico : UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
   const [estampa, params] = kit.camisa;
   // The back: a sash (or halves) mirrored, what is only on the chest left out (plain under the
@@ -420,7 +420,7 @@ function pintarCamisa(tela, kit, numero) {
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = H * 0.035;
-  g.strokeStyle = kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
+  g.strokeStyle = kit.contorno ?? (kit.numero || escuro ? BRANCO : PRETO);
   g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
   g.strokeText(String(numero), 0, 0, (largura * 0.9) / 0.62);
   g.fillText(String(numero), 0, 0, (largura * 0.9) / 0.62);

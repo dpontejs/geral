@@ -204,11 +204,11 @@ export const HISTORICOS = {
   "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0, 0.36, K], [0.36, 0.38, R])), calcoes: LATERAIS_FLA, meia: K, meias: AROS_FLA, numero: R, escudo: null, detalhes: [["jugo", { cor: R }], ["crf", { cor: R }]], detalhesCostas: [["jugo", { cor: R }]] }),
   "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, escudo: null, detalhes: [["polo", { cor: R }], ["crf", { cor: W }], ["bola", { cor: "#F2B01E" }]] },
   "flamengo-2002": lisa(R, { gola: K, numero: K }),
-  "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: "#F3CF73", contorno: K, detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]] },
+  "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: "#F3CF73", contorno: K, detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]], detalhesCostas: [["barra", { cor: "#F3CF73" }]] },
   "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W },
   "flamengo-2017": lisa("#F2C200", { gola: "#1B3A8C", punho: "#1B3A8C", numero: "#1B3A8C" }),
   "flamengo-2019": lisa("#8C8F94", { gola: "#D6F000", punho: "#D6F000", numero: "#D6F000", contorno: K }),
-  "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, detalhes: [["lados", { cor: K }]] },
+  "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] },
 
   "vasco-1923": lisa(K, { gola: W, punho: W, calcao: W, escudo: null, detalhes: [cruz("#C8102E", NO_PEITO)] }),
   "vasco-1998": { camisa: ["faixa", { base: W, cor: K }], lado: W, gola: K, punho: K, calcao: W, meia: W, detalhes: [["polo", { cor: K }]] },
@@ -255,7 +255,7 @@ export const HISTORICOS = {
 
   "abc-1915": lisa(W, { camisa: faixas(W, [0.44, 0.13, K]), gola: K, calcao: K, meia: K }),
   "abc-2004": lisa(W, { lado: K, gola: K, punho: "#F9C10A", calcao: K, detalhes: [["ombros", { cor: K }]] }),
-  "abc-2009": lisa(W, { camisa: ["finas", { base: W, cor: "#BDBDBD", n: 6, larg: 0.55 }], costas: liso(W), lado: K, punho: W, detalhes: [["lados", { cor: K }], ["ombros", { cor: K }]] }),
+  "abc-2009": lisa(W, { camisa: ["finas", { base: W, cor: "#BDBDBD", n: 6, larg: 0.55 }], costas: liso(W), lado: K, punho: W, detalhes: [["lados", { cor: K }], ["ombros", { cor: K }]], detalhesCostas: [["lados", { cor: K }], ["ombros", { cor: K }]] }),
   "abc-2010": lisa("#F9C10A", { camisa: faixas("#F9C10A", ...[2, 3, 4, 5, 6, 7].map((i) => [i / 8, 0.012, K])), costas: liso("#F9C10A"), gola: K, calcao: K, numero: K }),
   "abc-2010-listrada": { camisa: ["listras", { cores: [K, W], n: 9 }], lado: K, gola: W, punho: W, calcao: K, meia: K },
   "abc-2013": { camisa: ["listras", { cores: [K, "#1A1A66"], n: 7 }], lado: K, gola: K, punho: K, calcao: K, meia: K, numero: W, contorno: K },
