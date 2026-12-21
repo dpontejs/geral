@@ -93,6 +93,7 @@ from geral.web.mano_torneio import criar_torneio_mano
 from geral.web.metricas import ContaVisitas, MetricasStore, quem, teto
 from geral.web.notes import NoteStore
 from geral.web.palette import club_palette
+from geral.web.partidas import PartidaStore
 from geral.web.prancheta import criar_prancheta
 from geral.web.prancheta_paginas import paginas_prancheta
 from geral.web.salas import rota_abertas
@@ -519,6 +520,7 @@ def create_app(
     contas = (
         Contas(
             ContaStore(store.path),
+            PartidaStore(store.path),
             mailer,
             page,
             now,
@@ -829,7 +831,10 @@ def create_app(
         for hub in (prancheta, mano, garrincha, torneio, torneio_garrincha, figurinha)
         if hub  # behind its flag
     ]
+    app.state.hubs = hubs
     for hub in hubs:
+        if contas:
+            hub.partidas = contas.partidas
         app.include_router(
             hub.router, dependencies=[Depends(contas.apelido_livre)] if contas else []
         )

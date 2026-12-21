@@ -8,6 +8,9 @@ from datetime import timedelta
 import pytest
 from webkit import ANA, make_client
 
+from geral.games.prancheta.sala import Evento as EventoPrancheta
+from geral.games.salas import Evento
+
 SENHA = "bola na rede"
 COOKIE = "geral_sessao"
 
@@ -429,3 +432,95 @@ def test_banco_travado_nao_para_quem_joga(jogos, store) -> None:
         db.execute("BEGIN EXCLUSIVE")
         assert chegar(visitante, "mano", sala, "entrar", "Caio").status_code == 200
         db.execute("ROLLBACK")
+
+
+# --- the matches -----------------------------------------------------------------------------
+
+
+def hub_de(client, jogo: str):
+    """The live hub behind a game's API (the tests end matches by hand)."""
+    return next(h for h in client.app.state.hubs if h.router.prefix == f"/api/jogos/{jogo}")
+
+
+def acabar(client, jogo: str, sala: str, apelidos: list[str], partida: int = 1) -> None:
+    """The room announces its end: the first one won."""
+    hub = hub_de(client, jogo)
+    sumula: dict = {"id": f"{sala}-{partida}", "sala": sala}
+    if jogo.endswith("torneios"):
+        campeao = {"apelido": apelidos[0], "bot": False, "time": "abc", "time_nome": "ABC"}
+        sumula |= {"id": f"{sala}-t", "tipo": "torneio", "campeao": campeao}
+    else:
+        sumula["jogadores"] = [
+            {"apelido": a, "bot": False, "pontos": 9 - i} for i, a in enumerate(apelidos)
+        ]
+        if jogo != "prancheta":
+            sumula["campeao" if jogo == "figurinha" else "vencedor"] = 0
+    evento = EventoPrancheta if jogo == "prancheta" else Evento
+    hub._entregar(hub._salas[sala], [evento("fim", {"sumula": sumula})])
+
+
+def numeros(client) -> str:
+    achado = re.search(r'<table class="numeros".*?</table>', client.get("/conta").text, re.S)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", achado.group(0))) if achado else ""
+
+
+@pytest.mark.parametrize("jogo", SALAS)
+def test_partida_conta_para_quem_estava_conectado(jogos, jogo) -> None:
+    assert numeros(jogos) == ""  # nothing yet: no empty table
+    visitante = outro_aparelho(jogos)
+    sala = abrir(visitante, jogo, "Bia").json()["id"]
+    # signed in, under another nickname: it still counts
+    assert chegar(jogos, jogo, sala, "entrar", "Craque").status_code == 200
+    acabar(jogos, jogo, sala, ["Craque", "Bia"])
+    linha = numeros(jogos)
+    nome = {"mano": "Mano a Mano"}.get(jogo.partition("/")[0], jogo.partition("/")[0].capitalize())
+    titulos = 1 if jogo in ("figurinha", "mano/torneios", "garrincha/torneios") else 0
+    partidas = 0 if jogo.endswith("torneios") else 1
+    assert f"{nome} {partidas} {partidas} {titulos} 0" in linha
+
+
+def test_visitante_nao_soma_para_ninguem(jogos) -> None:
+    visitante = outro_aparelho(jogos)
+    sala = abrir(visitante, "mano", "Bia").json()["id"]
+    assert chegar(visitante, "mano", sala, "entrar", "Caio").status_code == 200
+    acabar(jogos, "mano", sala, ["Bia", "Caio"])
+    assert numeros(jogos) == ""
+
+
+def test_ranking_mostra_o_apelido_atual(jogos) -> None:
+    visitante = outro_aparelho(jogos)
+    sala = abrir(jogos, "figurinha", "Ana").json()["id"]
+    chegar(visitante, "figurinha", sala, "entrar", "Bia")
+    acabar(jogos, "figurinha", sala, ["Ana", "Bia"])
+    jogos.post("/conta/apelido", data={"apelido": "Aninha"})
+    ranking = hub_de(jogos, "figurinha").campeoes()["apelidos"]
+    assert ranking == [{"apelido": "Aninha", "titulos": 1}]
+
+
+def test_falha_ao_contar_nao_derruba_a_sala(jogos, monkeypatch) -> None:
+    sala = abrir(jogos, "mano", "Ana").json()["id"]
+    hub = hub_de(jogos, "mano")
+    monkeypatch.setattr(hub.partidas, "registrar", lambda *a: 1 / 0)
+    acabar(jogos, "mano", sala, ["Ana", "Bia"])
+    assert hub.viva(sala) and hub.sumula(sala)
+
+
+def test_partida_de_verdade_do_comeco_ao_wo(jogos, clock) -> None:
+    """The room's own súmula, not a made-up one: both signed in, one walks out."""
+
+    def agir(quem, tipo, **campos) -> None:
+        clock.now += timedelta(seconds=1)
+        corpo = {"token": quem["token"], "tipo": tipo, **campos}
+        resposta = jogos.post(f"/api/jogos/mano/salas/{sala}/acao", json=corpo)
+        assert resposta.status_code == 204, resposta.text
+
+    visitante = outro_aparelho(jogos)
+    ana = abrir(jogos, "mano", " Ana ").json()
+    sala = ana["id"]
+    bia = chegar(visitante, "mano", sala, "entrar", "Bia").json()
+    agir(bia, "time", time="vasco")  # the host locked hers on creating
+    for quem in (ana, bia):
+        agir(quem, "uniforme", uniforme="casa")
+        agir(quem, "pronto")
+    agir(bia, "sair")
+    assert "Mano a Mano 1 1 0 0" in numeros(jogos)

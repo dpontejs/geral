@@ -131,11 +131,11 @@ class Figurinha(Hub):
         return time
 
     def _titulos(self, db: sqlite3.Connection) -> list[tuple]:
-        """The games won, by nickname only: rooms with two people or more (bots are no title)."""
+        """The games won, (súmula, nickname) and no club: rooms with two people or more."""
         return db.execute(
-            "WITH s AS (SELECT encerrada_em, dados, json_extract(dados, '$.jogadores['"
+            "WITH s AS (SELECT id, encerrada_em, dados, json_extract(dados, '$.jogadores['"
             " || json_extract(dados, '$.campeao') || ']') AS campeao FROM figurinha_sumulas)"
-            " SELECT json_extract(campeao, '$.apelido'), NULL, NULL FROM s"
+            " SELECT id, json_extract(campeao, '$.apelido'), NULL, NULL FROM s"
             " WHERE json_extract(campeao, '$.bot') = 0 AND (SELECT count(*)"
             " FROM json_each(dados, '$.jogadores') WHERE json_extract(value, '$.bot') = 0) >= 2"
             " ORDER BY encerrada_em"

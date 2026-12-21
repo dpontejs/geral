@@ -29,6 +29,7 @@ from geral.web.team_requests import network
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
+    from geral.web.partidas import PartidaStore
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +160,22 @@ class SalaDeJogo(Protocol):
     def foto(self, jogador: int, agora: datetime) -> dict: ...
 
 
+def contar(
+    partidas: "PartidaStore | None",
+    jogo: str,
+    sumula: dict,
+    contas: dict[str, int],
+    agora: datetime,
+) -> None:
+    """A finished match in the numbers of the accounts that played it; never breaks the room."""
+    if partidas is None or not contas:
+        return
+    try:
+        partidas.registrar(jogo, sumula, contas, agora)
+    except Exception:
+        logger.exception("%s %s: counting the match failed", jogo, sumula["id"])
+
+
 # --- hub ---
 
 
@@ -175,6 +192,18 @@ class _SalaViva:
     sala: "SalaDeJogo"
     vazia_desde: datetime  # since when no player is connected (counts only while that is so)
     conexoes: list[_Conexao] = field(default_factory=list)
+    contas: dict[str, int] = field(default_factory=dict)  # nickname -> account, who is signed in
+
+
+def anotar_conta(contas: dict[str, int], request: Request, apelido: str) -> None:
+    """Someone took a place: their account, if signed in (`Contas.apelido_livre` found it out).
+
+    A nickname is one person's at a time in a room, so it tells who is who in the súmula."""
+    conta = getattr(request.state, "conta", None)
+    if conta is None:
+        contas.pop(apelido.strip(), None)  # it may have been someone's who left
+    else:
+        contas[apelido.strip()] = conta.id
 
 
 def _erro(status: int, motivo: str) -> JSONResponse:
@@ -219,6 +248,7 @@ class Hub:
         self._sleep = sleep
         self._rng = rng
         self._salas: dict[str, _SalaViva] = {}
+        self.partidas: PartidaStore | None = None  # the accounts' matches, set by the app
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:
             db.executescript(_schema(tabela))
@@ -262,9 +292,13 @@ class Hub:
         most first (the latest breaks ties); from the súmulas, bots left out."""
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db:
             linhas = self._titulos(db)
+        donos = self.partidas.donos_dos_titulos(self.jogo) if self.partidas else {}
         apelidos: dict[str, dict] = {}
         times: dict[str, dict] = {}
-        for ordem, (apelido, time, time_nome) in enumerate(linhas):
+        for ordem, (partida, apelido, time, time_nome) in enumerate(linhas):
+            apelido = donos.get(partida, apelido)  # an account's title follows its nickname
+            if apelido is None:
+                continue
             for chave, mostra, placar in (
                 (apelido.casefold(), {"apelido": apelido}, apelidos),
                 (time, {"time": time, "nome": time_nome}, times),
@@ -281,9 +315,9 @@ class Hub:
         return {"apelidos": ranking(apelidos), "times": ranking(times)}
 
     def _titulos(self, db: sqlite3.Connection) -> list[tuple]:
-        """(nickname, club, club's name) of each tournament won by a person, oldest first."""
+        """(súmula, nickname, club, its name) of each tournament won by a person, oldest first."""
         return db.execute(
-            "SELECT json_extract(dados, '$.campeao.apelido'),"
+            "SELECT id, json_extract(dados, '$.campeao.apelido'),"
             " json_extract(dados, '$.campeao.time'), json_extract(dados, '$.campeao.time_nome')"
             f" FROM {self._tabela}"  # noqa: S608 (our own name)
             " WHERE json_extract(dados, '$.tipo') = 'torneio'"
@@ -381,6 +415,8 @@ class Hub:
                 except Exception:
                     logger.exception("%s room %s: saving the súmula failed", self.nome, sala.id)
                     self._retirar(viva)  # nowhere to show it: the room ends here
+                    continue
+                contar(self.partidas, self.jogo, evento.dados["sumula"], viva.contas, self._now())
         if sala.encerrada:
             self._retirar(viva)
 
@@ -444,11 +480,12 @@ class Hub:
                 jogador, token, _ = sala.entrar(corpo.apelido, agora, corpo.time)
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
-            self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
+            viva = self._salas[sala.id] = _SalaViva(sala, vazia_desde=agora)
+            anotar_conta(viva.contas, request, corpo.apelido)
             return {"id": sala.id, "jogador": jogador, "token": token}
 
         @router.post("/salas/{sala_id}/entrar")
-        async def entrar(sala_id: str, corpo: Entrada):
+        async def entrar(request: Request, sala_id: str, corpo: Entrada):
             viva = self._salas.get(sala_id)
             if viva is None:
                 return _erro(404, "room not found")
@@ -458,6 +495,7 @@ class Hub:
                 jogador, token, eventos = chegar(corpo.apelido, self._now(), corpo.time)
             except ErroSala as erro:
                 return _erro(erro.status, erro.motivo)
+            anotar_conta(viva.contas, request, corpo.apelido)
             self._entregar(viva, eventos)
             # a room whose private link lets anyone in (`aprova_entrada = False`) has no request
             pendente = not sala.publica and getattr(sala, "aprova_entrada", True)

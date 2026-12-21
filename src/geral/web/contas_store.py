@@ -169,6 +169,10 @@ class ContaStore:
         linha = self._um("SELECT id FROM contas WHERE apelido_chave = ?", chave) if chave else None
         return linha["id"] if linha else None
 
+    def do_apelido(self, apelido: str) -> Conta | None:
+        linha = self._um("SELECT * FROM contas WHERE apelido_chave = ?", chave_apelido(apelido))
+        return _conta(linha) if linha else None
+
     def _senha_certa(self, conta_id: int, senha: str) -> bool:
         if len(senha) > SENHA_MAX:
             return False
