@@ -105,9 +105,11 @@ def test_escolha_do_time_abre_sem_esperar_o_3d(jogo):
 def test_previa_do_uniforme_veste_o_corpo_novo():
     js = (ESTATICO / "selecao.js").read_text(encoding="utf-8")
     previa = js[js.index("function montarPrevias(") : js.index("function girar(")]
-    assert "if (corpoLigado()) pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
-    # the body's download starts with the team step, to be there for the kit's
-    assert "if (corpoLigado()) adiantarCorpo()" in js[js.index("mostrar(novo)") :]
+    assert "pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
+    # never the capsules first: hidden until the body is in, or failed
+    assert previa.index("j.grupo.visible = false") < previa.index("adiantarCorpo().then(")
+    # the download starts with the 3D, not with the screen: against the bot the kit comes first
+    assert js.index("adiantarCorpo();") < js.index("let est = null")
 
 
 def _carga(corpo: str):
@@ -167,3 +169,57 @@ def test_todo_formulario_de_sala_espera_o_3d(jogo):
     assert len(envios) == (2 if jogo == "figurinha.js" else 3)  # create, join (and watch)
     for envio in envios:
         assert "antesDeEnviar(" in envio[: envio.index("postar(")]
+
+
+def test_camisa_usada_volta_em_cada_etapa_de_uniforme():
+    """selecao.js itself, in a room online: team, kit, back to the team, kit again. The shirt last
+    played in is asked for once each time the kit step opens, whenever the collection arrives."""
+    selecao = json.dumps((ESTATICO / "selecao.js").as_uri())
+    feito = _rodar(
+        """
+        const nada = () => {};
+        globalThis.document = { addEventListener: nada, removeEventListener: nada,
+          activeElement: null, querySelector: () => null };
+        globalThis.setInterval = () => 0;
+        globalThis.requestAnimationFrame = () => 1;
+        globalThis.cancelAnimationFrame = nada;
+        const guardado = { "geral:camisa:abc": "abc-1915" };
+        globalThis.localStorage = { getItem: (k) => guardado[k] ?? null,
+          setItem: (k, v) => (guardado[k] = v) };
+        let chega;
+        const minha = { id: "abc-1915", clube: "abc",
+          nome: "Primeira", ano: "1915", raridade: "rara" };
+        const resposta = { ok: true, json: async () => ({ conta: true, pecas: [minha] }) };
+        globalThis.fetch = () => new Promise((ok) => (chega = () => ok(resposta)));
+        """
+        f"const {{ criarSelecao }} = await import({selecao});"
+        """
+        const pedidos = [];
+        const el = { addEventListener: nada, contains: () => false, querySelector: () => null,
+            querySelectorAll: () => [] };
+        const sel = criarSelecao({ el, jogo: "x", sala: () => "s", restam: () => 9,
+          times: [{ slug: "abc", nome: "ABC", escudo: "" },
+            { slug: "vasco", nome: "Vasco", escudo: "" }],
+          acao: async (tipo, d) => (pedidos.push([tipo, d.uniforme]), 204) });
+        const lado = (time, uniforme) => ({ cursor: time, time: uniforme ? time : null,
+            uniforme, pronto: false, bot: false });
+        const estado = (etapa, u) => ({ voce: 0, partida: 1,
+            jogadores: [{ apelido: "A" }, { apelido: "B" }],
+          selecao: { etapa, bloqueado: null,
+            lados: [lado("abc", u), lado("vasco", u && "casa")] } });
+        const passos = [];
+        const respira = () => new Promise((r) => setTimeout(r, 5));
+        const passo = async (...e) => { sel.mostrar(estado(...e));
+            await respira(); passos.push(pedidos.length); };
+        await passo("time", null);
+        await passo("uniforme", "casa"); // the collection is still on its way
+        chega(); await respira(); passos.push(pedidos.length);
+        await passo("uniforme", "abc-1915");
+        passos.push(el.innerHTML.includes("Primeira"));
+        await passo("uniforme", "casa"); // I changed my mind: it does not insist
+        await passo("time", null);
+        await passo("uniforme", "casa"); // back from the team, or a rematch
+        console.log(JSON.stringify([passos, pedidos]));
+        """
+    )
+    assert feito == [[0, 0, 1, 1, True, 1, 1, 2], [["uniforme", "abc-1915"]] * 2]

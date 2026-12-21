@@ -9,6 +9,7 @@ from geral.games.figurinha.mesa import Escalado
 from geral.games.figurinha.sala import MAX_JOGADORES, PRAZO_LOJA, PRAZO_PARTIDA, Sala
 from geral.games.figurinha.torneio import VIDAS
 from geral.games.salas import ErroSala
+from geral.games.uniformes import CATALOGO
 
 T0 = datetime(2026, 12, 3, 20, 0, tzinfo=UTC)
 B = baralho()
@@ -751,3 +752,35 @@ def test_quem_cai_depois_fica_na_frente():
     lugares = [j["colocacao"] for j in foto["jogadores"]]
     assert lugares[foto["campeao"]] == 1
     assert {lugares[i] for i in primeiros} == {3, 4}
+
+
+def test_camisa_escolhida_vai_para_o_campo():
+    s, _, _ = com(2)
+    clube = s.foto(0, T0)["jogadores"][0]["camisa"]
+    de_outro = "vasco-1923" if clube != "vasco" else "abc-1915"
+    for ruim in (de_outro, "listrado", None):
+        with pytest.raises(ErroSala) as erro:
+            acao(s, 0, tipo="uniforme", uniforme=ruim)
+        assert erro.value.status == 422
+    dele = next(p["id"] for p in CATALOGO if p["clube"] == clube)
+    acao(s, 0, tipo="uniforme", uniforme=dele)
+    assert s.foto(1, T0)["jogadores"][0]["uniforme"] == dele
+    assert [clube, dele] in s._kits(0, 1) and [clube, dele] == s._kits(0, None)[0]
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "visitante"),
+    [
+        ("casa", "casa", "fora"),
+        ("fora", "fora", "casa"),
+        ("abc-1915", "abc-1915", "fora"),
+        ("abc-1915", "abc-2001", "abc-2001"),
+        ("fora", "casa", "casa"),
+    ],
+)
+def test_mesmo_clube_nunca_com_a_mesma_camisa(a, b, visitante):
+    s, _ = nova()
+    s.entrar("Ana", T0, "abc")
+    s.entrar("Bia", T0, "abc")
+    s._jogadores[0].uniforme, s._jogadores[1].uniforme = a, b
+    assert s._kits(0, 1) == [["abc", a], ["abc", visitante]]

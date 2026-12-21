@@ -20,10 +20,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
 
 from fastapi import APIRouter, Body, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from geral.games.salas import ErroSala, Evento, espectador
+from geral.games.uniformes import DE_HOJE
 from geral.web.partidas import lugares
 from geral.web.sse import SEM_TOKEN, Fluxo, sse
 from geral.web.team_requests import network
@@ -116,7 +118,7 @@ class AcaoTime(BaseModel):
 class AcaoUniforme(BaseModel):
     token: str = Field(max_length=64)
     tipo: Literal["uniforme"]
-    uniforme: Literal["casa", "fora"]
+    uniforme: str = Field(max_length=40)  # a historical one only by who has it (`Hub.colecao`)
     do_bot: bool = False  # the bot's kit, picked by who plays against it
 
 
@@ -256,6 +258,8 @@ class Hub:
         self._rng = rng
         self._salas: dict[str, _SalaViva] = {}
         self.partidas: PartidaStore | None = None  # the accounts' matches, set by the app
+        # the historical kits of who asks, set by the app too; without accounts, nobody has any
+        self.colecao: Callable[[Request], set[str]] = lambda _request: set()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:
             db.executescript(_schema(tabela))
@@ -524,10 +528,17 @@ class Hub:
             return {"espectador": espectador_, "token": token, "pendente": viva.sala.publica}
 
         @router.post("/salas/{sala_id}/acao", status_code=204)
-        async def agir(sala_id: str, corpo: Annotated[Acao, Body()]):  # type: ignore[valid-type]
+        async def agir(request: Request, sala_id: str, corpo: Annotated[Acao, Body()]):  # type: ignore[valid-type]
             viva = self._salas.get(sala_id)
             if viva is None:
                 return _erro(404, "room not found")
+            if (
+                isinstance(corpo, AcaoUniforme)
+                and corpo.uniforme not in DE_HOJE
+                # in a thread: a slow database must not stop the live rooms' loop
+                and corpo.uniforme not in await run_in_threadpool(self.colecao, request)
+            ):
+                return _erro(422, "not your kit")
             try:
                 jogador = viva.sala.jogador(corpo.token)
                 eventos = viva.sala.agir(jogador, corpo.model_dump(exclude={"token"}), self._now())

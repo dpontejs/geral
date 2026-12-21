@@ -164,45 +164,56 @@ templates.env.globals["scoreboard_animation"] = animation_svg
 
 
 def _asset_version() -> str:
-    """A short hash of the site's own scripts and styles: their links change when they do, so a
-    browser never keeps an old copy (`/static/geral/jogos.css?v=...`)."""
+    """A short hash of the site's own files (scripts, styles, the 3D body, the photos): their
+    links change when they do, so a browser never keeps an old copy (`jogos.css?v=...`)."""
     digest = hashlib.sha256()
-    for path in sorted((STATIC / "geral").glob("*.[cj]s*")):
+    for path in sorted(p for p in (STATIC / "geral").rglob("*") if p.is_file()):
         digest.update(path.read_bytes())
     return digest.hexdigest()[:8]
 
 
-templates.env.globals["asset_version"] = _asset_version()
+ASSET_VERSION = _asset_version()
+templates.env.globals["asset_version"] = ASSET_VERSION
 templates.env.globals["band_colors"] = band_colors
 templates.env.filters["short_day"] = short_day
 templates.env.filters["short_time"] = short_time
 
 
-class VendorCache:
-    """`/static/vendor/`: pinned libraries (Three.js), zipped and cached for a year.
+class CacheEstatico:
+    """How long a browser keeps `/static`, and what goes zipped.
 
-    Only this prefix: the rest of /static revalidates by its `?v=` and the live streams must
-    never be buffered by a compressor. A new library version goes to a new path.
+    What carries the deploy's version (`?v=`, or a library's own path in `vendor/`) never changes:
+    a year. A script or style without it is asked for again every time, so that two deploys never
+    mix; an image without it may be a day old. The live streams are outside /static: a compressor
+    would hold them back.
     """
 
-    PREFIXO = "/static/vendor/"
-    CACHE = "public, max-age=31536000, immutable"
+    UM_ANO = "public, max-age=31536000, immutable"
+    UM_DIA = "public, max-age=86400"
+    IMAGENS = (".png", ".webp", ".jpg", ".svg", ".ico")
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, versao: str | None) -> None:
         self.app = app
-        self.gzip = GZipMiddleware(app, minimum_size=1000)
+        self.versao = versao and f"v={versao}".encode()
+        self.gzip = GZipMiddleware(app, minimum_size=1000, compresslevel=6)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not scope["path"].startswith(self.PREFIXO):
+        if scope["type"] != "http" or not scope["path"].startswith("/static/"):
             await self.app(scope, receive, send)
             return
+        caminho = scope["path"]
+        imagem = caminho.endswith(self.IMAGENS)
+        if caminho.startswith("/static/vendor/") or scope["query_string"] == self.versao:
+            cache = self.UM_ANO
+        else:
+            cache = self.UM_DIA if imagem else "no-cache"
 
         async def com_cache(message: Message) -> None:
-            if message["type"] == "http.response.start" and message["status"] == 200:
-                MutableHeaders(scope=message)["Cache-Control"] = self.CACHE
+            if message["type"] == "http.response.start" and message["status"] in (200, 304):
+                MutableHeaders(scope=message)["Cache-Control"] = cache
             await send(message)
 
-        await self.gzip(scope, receive, com_cache)
+        await (self.app if imagem else self.gzip)(scope, receive, com_cache)
 
 
 class RateLimiter:
@@ -844,6 +855,7 @@ def create_app(
     for hub in hubs:
         if contas:
             hub.partidas = contas.partidas
+            hub.colecao = contas.colecao
         app.include_router(
             hub.router, dependencies=[Depends(contas.apelido_livre)] if contas else []
         )
@@ -889,7 +901,10 @@ def create_app(
     # Brands (mascot, e-mail logo, link preview) of the hub and of every team.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.add_middleware(ContaVisitas, store=metricas, now=now)
-    app.add_middleware(VendorCache)  # pinned libraries: zipped and cached for a year
+    # on a developer's machine the files change under the same version: nothing is kept
+    app.add_middleware(
+        CacheEstatico, versao=ASSET_VERSION if os.environ.get("GIT_SHA", "dev") != "dev" else None
+    )
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def index(request: Request):

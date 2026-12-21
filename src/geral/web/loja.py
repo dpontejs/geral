@@ -5,7 +5,6 @@ result already written. `conta_caixas` is the record of every box opened: the co
 count towards the guaranteed legendary come from it.
 """
 
-import json
 import random
 import sqlite3
 from contextlib import closing
@@ -13,12 +12,10 @@ from datetime import datetime
 from pathlib import Path
 
 from geral.games.mano.times import TIMES
+from geral.games.uniformes import CATALOGO
 from geral.web import ingressos
 from geral.web.contas_store import ESPERA_DB
 
-CATALOGO: list[dict[str, str]] = json.loads(
-    (Path(__file__).parent / "uniformes.json").read_text(encoding="utf-8")
-)
 RARIDADE = {p["id"]: p["raridade"] for p in CATALOGO}
 CLUBES = tuple(dict.fromkeys(p["clube"] for p in CATALOGO))
 GERAL = "geral"

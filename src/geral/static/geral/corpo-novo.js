@@ -57,9 +57,10 @@ function pedirCorpoNovo(j, { molde = MOLDE } = {}) {
   adiantarCorpo();
 }
 
-/** Start the model's download, once, before any player asks for it. */
+/** Start the model's download, once, before any player asks for it; resolves when it is in (or
+ * failed, and the capsules stay). */
 function adiantarCorpo() {
-  carga ??= carregar("/static/geral/modelos").then(
+  return (carga ??= carregar("/static/geral/modelos").then(
     (m) => {
       modelo = m;
       for (const [e, lado] of esperando.splice(0)) vestirCorpo(e, m, lado);
@@ -68,7 +69,7 @@ function adiantarCorpo() {
       esperando.length = 0;
       console.warn("corpo novo: fica o de cápsulas", erro);
     },
-  );
+  ));
 }
 
 // the deploy's version (the import map loads this module with ?v=): a new model is fetched anew
@@ -78,7 +79,7 @@ async function carregar(base) {
   const [{ GLTFLoader }, { clone }, ao] = await Promise.all([
     import("../vendor/three/addons/loaders/GLTFLoader.js"),
     import("../vendor/three/addons/utils/SkeletonUtils.js"), // each clone gets its own bones
-    imagem(`${base}/boneco-ao.png${VERSAO}`),
+    imagem(`${base}/boneco-ao.webp${VERSAO}`),
   ]);
   const gltf = await new GLTFLoader().loadAsync(`${base}/boneco.glb${VERSAO}`);
   return prepararModelo(gltf.scene, clone, ao);

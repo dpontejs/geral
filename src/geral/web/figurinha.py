@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictInt
 from geral.games.figurinha import dados
 from geral.games.figurinha.mesa import Escalado
 from geral.games.figurinha.sala import Nivel, Sala
-from geral.web.salas import ESPERA_DB, AcaoChat, Entrada, Hub
+from geral.web.salas import ESPERA_DB, AcaoChat, AcaoUniforme, Entrada, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -78,7 +78,7 @@ class AcaoSimples(_ComToken):
 
 
 Acao = Annotated[
-    AcaoComprar | AcaoVender | AcaoMover | AcaoVisto | AcaoSimples | AcaoChat,
+    AcaoComprar | AcaoVender | AcaoMover | AcaoVisto | AcaoSimples | AcaoUniforme | AcaoChat,
     Field(discriminator="tipo"),
 ]
 

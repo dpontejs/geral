@@ -20,6 +20,7 @@ from geral.games.sala_de_dois import (
     PRAZO_SELECAO,
 )
 from geral.games.salas import ErroSala
+from geral.games.uniformes import CATALOGO
 
 T0 = datetime(2026, 12, 2, 20, 0, tzinfo=UTC)
 PASSO = INTERVALO_ACAO
@@ -300,3 +301,34 @@ def test_camisa_do_outro_so_contra_o_bot(nova):
         sala.agir(jogador, {"tipo": "time", "time": ("abc", "csa")[jogador]}, T0)
     acao = {"tipo": "uniforme", "uniforme": "fora", "do_bot": True}
     assert _erro(sala, 0, acao, T0 + PASSO) == 409
+
+
+def test_camisa_historica_so_do_proprio_clube(nova):
+    sala = nova("medio")
+    sala.entrar("Ana", T0, "flamengo")
+    assert _erro(sala, 0, {"tipo": "uniforme", "uniforme": "vasco-1923"}, T0 + PASSO) == 422
+    sala.agir(0, {"tipo": "uniforme", "uniforme": "flamengo-1981"}, T0 + PASSO)
+    lado = _sel(sala)["lados"][0]
+    assert lado["uniforme"] == "flamengo-1981"
+    assert lado["peca"] == {"nome": "Mundial de 81", "ano": "1981"}  # the other has no catalogue
+    sala.agir(0, {"tipo": "pronto"}, T0 + PASSO * 2)
+    assert sala.foto(0, T0 + PASSO * 2)["jogadores"][0]["uniforme"] == "flamengo-1981"
+
+
+def test_mesma_camisa_historica_nao_entra_dos_dois_lados(nova):
+    sala = _dupla(nova)
+    for jogador in (0, 1):
+        sala.agir(jogador, {"tipo": "time", "time": "abc"}, T0)
+    sala.agir(0, {"tipo": "uniforme", "uniforme": "abc-1915"}, T0 + PASSO)
+    assert _erro(sala, 1, {"tipo": "uniforme", "uniforme": "abc-1915"}, T0 + PASSO) == 409
+    sala.agir(1, {"tipo": "uniforme", "uniforme": "abc-2001"}, T0 + PASSO * 2)
+    assert [lado["uniforme"] for lado in _sel(sala)["lados"]] == ["abc-1915", "abc-2001"]
+
+
+def test_bot_so_veste_titular_ou_reserva(nova):
+    sala = nova("medio")
+    sala.entrar("Ana", T0, "flamengo")
+    bot = _sel(sala)["lados"][1]["time"]
+    dele = next(p["id"] for p in CATALOGO if p["clube"] == bot)
+    acao = {"tipo": "uniforme", "uniforme": dele, "do_bot": True}
+    assert _erro(sala, 0, acao, T0 + PASSO) == 422

@@ -113,6 +113,15 @@ class Contas:
             logger.exception("contas: could not read a balance")
             return None
 
+    def colecao(self, request: Request) -> set[str]:
+        """The historical kits of who is signed in."""
+        conta = self.conta_da(request)
+        try:
+            return self._loja.colecao(conta.id) if conta else set()
+        except sqlite3.OperationalError:
+            logger.exception("contas: could not read a collection")
+            return set()  # today's kits are everyone's: the match goes on
+
     def presente(self, request: Request) -> int | None:
         """The welcome gift still to be announced, on the pages where it interrupts nothing."""
         conta = self.conta_da(request) if request.url.path in ("/", "/jogos", "/conta") else None
@@ -423,6 +432,16 @@ class Contas:
             )
             resposta.headers["Cache-Control"] = "no-store"
             return resposta
+
+        @router.get("/api/colecao")
+        def colecao(request: Request):
+            """The games' kit choice: the historical kits of who is signed in."""
+            minhas = self.colecao(request)
+            corpo = {
+                "conta": self.conta_da(request) is not None,
+                "pecas": [p for p in CATALOGO if p["id"] in minhas],
+            }
+            return JSONResponse(corpo, headers={"Cache-Control": "no-store"})
 
         @router.post("/loja/abrir")
         def abrir(request: Request, abertura: Abertura):
