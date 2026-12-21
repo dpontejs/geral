@@ -1,0 +1,129 @@
+"""Ingressos: what each game pays, the caps and the welcome gift (docs/features/ingressos.md)."""
+
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from datetime import timedelta
+
+import pytest
+
+# ruff: noqa: F811 (the fixtures come from test_partidas)
+from test_partidas import banco, contas, criar, duelo, figurinha, guardar, partidas, torneio  # noqa: F401 (fixtures)
+from webkit import NOW
+
+DIA = timedelta(days=1)
+
+
+@pytest.fixture
+def ana(contas):
+    return criar(contas)
+
+
+def test_valores_de_cada_jogo(ana, partidas) -> None:
+    casos = [
+        (lambda q: partidas.solo(ana.id, "craque-do-dia", "geral/9", True, q, dono=False), 2),
+        (lambda q: partidas.solo(ana.id, "craque-do-dia", "vasco/9", True, q, dono=False), 0),
+        (lambda q: partidas.solo(ana.id, "quem-e", "geral/9", False, q, dono=False), 2),
+        (lambda q: partidas.solo(ana.id, "carreira", "a/b", True, q, dono=True), 3),
+        (lambda q: partidas.solo(ana.id, "7a0", "abc/s", False, q, dono=True), 3),
+        (lambda q: partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, q), 5),
+        (lambda q: partidas.registrar("mano", duelo("b", "Ana", "Bia", 1), {0: ana.id}, q), 3),
+        (lambda q: partidas.registrar("mano", duelo("c", "Ana", "B", bot=True), {0: ana.id}, q), 1),
+        (lambda q: partidas.registrar("mano", torneio("d-t", "Ana"), {0: ana.id}, q), 10),
+        (
+            lambda q: partidas.registrar(
+                "figurinha", figurinha("e", 0, ("Ana", False), ("Bia", False)), {0: ana.id}, q
+            ),
+            15,
+        ),
+    ]
+    for n, (jogar, vale) in enumerate(casos):
+        antes = partidas.saldo(ana.id)
+        jogar(NOW + n * DIA)
+        assert partidas.saldo(ana.id) - antes == vale, n
+
+
+def test_mesma_partida_paga_uma_vez(ana, partidas) -> None:
+    for _ in range(3):
+        partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 5
+
+
+def test_teto_do_dia_e_titulos_fora_dele(ana, partidas) -> None:
+    for i in range(5):  # 25, then the 30 of the day
+        sala = figurinha(f"f{i}", 0, ("Ana", False), ("Bia", False))
+        partidas.registrar("figurinha", sala, {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 25 + 3 * 10  # three titles paid, not five
+    partidas.registrar("mano", duelo("a", "Ana", "Bia", 1), {0: ana.id}, NOW)
+    partidas.registrar("mano", duelo("b", "Ana", "Bia"), {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 30 + 3 * 10  # the last one paid what was left
+    partidas.registrar("mano", duelo("c", "Ana", "Bia"), {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 60
+    amanha = figurinha("g", 0, ("Ana", False), ("Bia", False))
+    partidas.registrar("figurinha", amanha, {0: ana.id}, NOW + DIA)
+    assert partidas.saldo(ana.id) == 75  # both limits start again
+
+
+def test_tetos_com_partidas_acabando_ao_mesmo_tempo(ana, partidas) -> None:
+    def acabar(i: int) -> None:
+        sala = figurinha(f"f{i}", 0, ("Ana", False), ("Bia", False))
+        partidas.registrar("figurinha", sala, {0: ana.id}, NOW)
+
+    with ThreadPoolExecutor(8) as varios:
+        list(varios.map(acabar, range(40)))
+    assert partidas.saldo(ana.id) == 30 + 3 * 10
+
+
+def test_o_dia_e_o_de_brasilia(ana, partidas) -> None:
+    noite = NOW.replace(hour=2)  # 23 h of the day before in Brasília
+    for i in range(7):
+        partidas.registrar("mano", duelo(f"a{i}", "Ana", "Bia"), {0: ana.id}, noite)
+    assert partidas.saldo(ana.id) == 30
+    partidas.registrar("mano", duelo("b", "Ana", "Bia"), {0: ana.id}, NOW)
+    assert partidas.saldo(ana.id) == 35
+
+
+def test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria(
+    ana,
+    contas,
+    partidas,
+) -> None:
+    partidas.boas_vindas(NOW)  # the site starts with Ana already there
+    bia = criar(contas, "Bia")
+    partidas.boas_vindas(NOW + DIA)
+    partidas.boas_vindas(NOW + 2 * DIA)
+    assert partidas.saldo(ana.id) == partidas.saldo(bia.id) == 50
+
+
+def test_historico_herdado_nao_paga(ana, banco, partidas) -> None:
+    guardar(banco, "mano", NOW - DIA, duelo("a", "Ana", "Bia"))
+    assert partidas.herdar(ana, ["Ana"], gravar=True) == {"mano": 1}
+    assert partidas.saldo(ana.id) == 0
+
+
+def test_partida_e_pagamento_ficam_juntos(ana, partidas, monkeypatch) -> None:
+    def quebrar(*_a, **_k):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr("geral.web.ingressos.pagar_partida", quebrar)
+    with pytest.raises(sqlite3.OperationalError):
+        partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, NOW)
+    monkeypatch.undo()
+    partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, NOW)  # tried again
+    assert partidas.saldo(ana.id) == 5
+
+
+def test_extrato_e_apagar_a_conta(ana, contas, partidas) -> None:
+    partidas.boas_vindas(NOW)
+    sala = figurinha("f", 0, ("Ana", False), ("Bia", False))
+    partidas.registrar("figurinha", sala, {0: ana.id}, NOW + DIA)
+    partidas.solo(ana.id, "quem-e", "geral/9", False, NOW + 2 * DIA, dono=False)
+    assert [(e["texto"], e["valor"]) for e in partidas.extrato(ana.id)] == [
+        ("Quem é?", 2),
+        ("Título no Figurinha", 10),
+        ("Figurinha", 5),
+        ("Boas-vindas", 50),
+    ]
+    contas.apagar(ana.id, "bola na rede")
+    with closing(sqlite3.connect(contas.path)) as db:
+        assert db.execute("SELECT count(*) FROM conta_ingressos").fetchone() == (0,)

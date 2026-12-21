@@ -11,9 +11,9 @@ import test_web_craque as craque
 import test_web_setea0 as setea0
 import test_web_velha as velha
 import test_web_velha_partidas as duelo
-from test_web_contas import criar, numeros, outro_aparelho
+from test_web_contas import SENHA, criar, numeros, outro_aparelho
 from test_web_setea0 import publicado  # noqa: F401 (a fixture)
-from webkit import make_client
+from webkit import ANA, make_client
 
 from geral.games import onde_jogou, quem_e
 from geral.games.velha.base import answers
@@ -298,3 +298,94 @@ def test_falha_ao_contar_nao_quebra_o_jogo(ana, monkeypatch) -> None:
 
     monkeypatch.setattr(PartidaStore, "solo", quebrar)
     chutar(ana)
+
+
+# --- ingressos ---
+
+
+def saldo(client) -> str | None:
+    achado = re.search(r'class="saldo"[^>]*>.*?(\d+)<', client.get("/jogos").text, re.S)
+    return achado.group(1) if achado else None
+
+
+def test_saldo_so_aparece_para_a_dona(ana, mailer) -> None:
+    visitante = outro_aparelho(ana)
+    assert saldo(visitante) is None
+    assert saldo(ana) == "50"  # the welcome gift, on creating the account
+    chutar(ana)
+    assert saldo(ana) == "52"
+    perfil = ana.get("/conta").text
+    assert "Boas-vindas" in perfil and "Craque do dia" in perfil
+    assert "ngresso" not in visitante.get("/jogador/Ana").text.partition("<main")[2]
+
+
+def test_conta_de_antes_dos_ingressos_ganha_as_boas_vindas(ana, store, mailer, clock) -> None:
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM conta_ingressos")  # as it was before this version
+    assert saldo(ana) == "0"
+    make_client(store, mailer, clock, CONTAS=True)  # the site starts again
+    assert saldo(ana) == "50"
+
+
+def quebrar(*_args, **_kwargs):
+    raise sqlite3.OperationalError("database is locked")
+
+
+def test_boas_vindas_perdidas_no_cadastro_chegam_na_proxima_entrada(
+    store, mailer, clock, monkeypatch
+) -> None:
+    from geral.web.partidas import PartidaStore
+
+    monkeypatch.setattr(PartidaStore, "boas_vindas", quebrar)
+    client = make_client(store, mailer, clock, CONTAS=True)  # nor does it stop the site
+    criar(client, mailer)
+    assert saldo(client) == "0"  # in, all the same
+    monkeypatch.undo()
+    monkeypatch.setenv("CENTRAL_REFRESH", "0")
+    client.post("/conta/entrar", data={"email": ANA, "senha": SENHA})
+    assert saldo(client) == "50"
+
+
+def test_saldo_que_nao_da_para_ler_some_da_pagina(ana, monkeypatch) -> None:
+    from geral.web.partidas import PartidaStore
+
+    monkeypatch.setattr(PartidaStore, "saldo", quebrar)
+    assert ana.get("/jogos").status_code == 200 and saldo(ana) is None
+    assert "0 ingressos" not in ana.get("/conta").text
+
+
+# --- minha sala ---
+
+
+def test_minha_sala_abre_com_a_vitrine_e_os_ajustes_ficam_na_outra_aba(ana) -> None:
+    chutar(ana)
+    sala = ana.get("/conta").text.partition("<main")[2]
+    assert sala.index('class="vitrine"') < sala.index('class="bilhete"') < sala.index("<table")
+    assert "52" in sala and "Dá para 5 caixas" in sala
+    assert "Senha" not in sala and "Apagar" not in sala and ANA not in sala
+    ajustes = ana.get("/conta/ajustes")
+    assert ajustes.url.path == "/conta/ajustes" and ajustes.headers["cache-control"] == "no-store"
+    for acao in ("apelido", "senha", "apagar", "sair"):
+        assert f'action="/conta/{acao}"' in ajustes.text
+    assert ANA in ajustes.text
+
+
+def test_ajustes_de_visitante_levam_a_entrada(ana) -> None:
+    assert outro_aparelho(ana).get("/conta/ajustes").url.path == "/conta"
+
+
+def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
+    tela = ana.post("/conta/senha", data={"atual": "chute", "nova": "senha novinha"})
+    assert tela.status_code == 400 and 'action="/conta/senha"' in tela.text
+    assert 'class="vitrine"' not in tela.text
+
+
+def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
+    sala = ana.get("/conta").text
+    assert "0 de 30" in sala and sala.count("+2") == 4  # the four daily games
+    chutar(ana)
+    sala = ana.get("/conta").text
+    assert "2 de 30" in sala and sala.count('class="feito"') == 1
+    clock.now += timedelta(days=1)
+    sala = ana.get("/conta").text
+    assert "0 de 30" in sala and 'class="feito"' not in sala

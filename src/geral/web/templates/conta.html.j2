@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova", "perfil": "Sua conta"} %}
+{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova", "ajustes": "Ajustes"} %}
 {% block title %}{{ titulos[tela] }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">
@@ -25,7 +25,7 @@
 {% macro codigo() %}<input type="hidden" name="pedido" value="{{ pedido }}"><label>Código<input class="codigo" name="codigo"{{ ruim("codigo") }} type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\s*[0-9]{6}\s*" title="Os 6 números do e-mail" required></label>{% endmacro %}
 {% block content %}
 <section class="msg wall conta">
-  <div class="wrap"><div class="sheet">
+  <div class="wrap">{% if tela == "ajustes" %}{% include "_conta_abas.html.j2" %}{% endif %}<div class="sheet">
     <h1>{{ titulos[tela] }}</h1>
     {% if tela == "entrar" %}
     <p>Com uma conta, o seu apelido nos joguinhos é só seu. Para jogar, ela não é obrigatória.</p>
@@ -73,25 +73,7 @@
     <p class="outra"><a href="/conta/esqueci">Pedir outro código</a></p>
     {% else %}
     <p>Você entrou como <b>{{ conta.apelido }}</b> ({{ conta.email }}).</p>
-    <form method="post" action="/conta/sair"><button class="btn secondary">Sair</button></form>
-    <p class="outra"><a href="/jogador/{{ conta.apelido | urlencode }}">Ver a sua sala de troféus</a></p>
-    {% if numeros %}
-    <div class="parte">
-      <h2>Seus números</h2>
-      <table class="numeros">
-        <thead><tr><th scope="col">Jogo</th><th scope="col">Partidas</th><th scope="col">Vitórias</th><th scope="col">Títulos</th><th scope="col">Contra bot</th></tr></thead>
-        <tbody>{% for n in numeros %}<tr><th scope="row">{{ n.nome }}</th><td>{{ n.partidas }}</td><td>{{ n.vitorias }}</td><td>{{ n.titulos }}</td><td>{{ n.bots }}</td></tr>{% endfor %}</tbody>
-      </table>
-      <p style="margin-top: 14px">Partidas e vitórias são só as online. Título é ganhar um torneio ou uma sala do Figurinha com outras pessoas.</p>
-    </div>
-    {% endif %}
-    {% if solos %}
-    <div class="parte">
-      <h2>Jogos solo</h2>
-      {% include "_solos.html.j2" %}
-      <p style="margin-top: 14px">Dos jogos do dia, vale o desafio de hoje, e o primeiro resultado.</p>
-    </div>
-    {% endif %}
+    <form method="post" action="/conta/sair"><button class="btn secondary">Sair da conta</button></form>
     <div class="parte">
       <h2>Apelido</h2>
       {% if secao == "apelido" %}{{ aviso() }}{% endif %}

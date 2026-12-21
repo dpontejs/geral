@@ -1,0 +1,17 @@
+{# The cabinet: a shelf per game, a piece per title (Contas._prateleiras), on /conta and /jogador. #}
+<div class="vitrine">
+  {% for p in prateleiras %}
+  <section class="prateleira" aria-labelledby="p-{{ p.jogo }}">
+    {% if p.pecas %}
+    <ul>
+      {% for t in p.pecas %}<li><a class="peca" href="{{ t.link }}" aria-label="Título de {{ t.quando.strftime("%d/%m/%Y") }}: ver a súmula"><img src="/static/geral/trofeus/{{ p.jogo }}.png" alt="" width="96" height="102"><span>{{ t.quando.strftime("%d/%m") }}</span></a></li>
+      {% endfor %}
+      {% if p.total > p.pecas | length %}<li class="mais">+ {{ p.total - p.pecas | length }}</li>{% endif %}
+    </ul>
+    {% else %}
+    <div class="vazia"><img src="/static/geral/trofeus/{{ p.jogo }}.png" alt="" width="96" height="102"><p>Nenhum título ainda. <a href="/jogos/{{ p.jogo }}">Jogar</a></p></div>
+    {% endif %}
+    <div class="tabua"><h2 id="p-{{ p.jogo }}">{{ p.nome }}</h2>{% if p.total %}<span>{{ p.total }} {{ "título" if p.total == 1 else "títulos" }}</span>{% endif %}</div>
+  </section>
+  {% endfor %}
+</div>

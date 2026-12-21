@@ -8,6 +8,12 @@
 @media (max-width: 640px) { .numeros th { font-size: 13px; } .numeros th, .numeros td { padding-inline: 2px; } }
 .numeros tbody th { font-size: 17px; }
 @media (max-width: 640px) { .numeros tbody th { font-size: 15px; } }
+@media (max-width: 350px) { .numeros tbody th { font-size: 13px; } }
+
+/* what came in and out of the ingressos */
+.extrato { list-style: none; margin: 0; padding: 0; max-width: 420px; }
+.extrato li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(0, 0, 0, .15); font-variant-numeric: tabular-nums; }
+.extrato small { font-size: 14px; color: var(--ink-soft); }
 
 /* a sala de troféus: a cabinet over the pitch, a shelf per game, a piece per title */
 .sala-trofeus { padding-block: 30px 56px; }
@@ -42,3 +48,56 @@
   .tabua { padding-inline: 12px; }
 }
 @media (max-width: 350px) { .peca img { width: 64px; height: 68px; } }
+
+/* minha sala: the account's tabs, the ticket with the balance and today's lamps */
+.abas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.abas a { font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; text-decoration: none; padding: 13px 18px; background: var(--turf); color: var(--paper); }
+.abas a[aria-current] { background: var(--board); color: var(--lamp); }
+.abas a:hover { color: var(--lamp); }
+.minha-sala { padding-top: 20px; }
+.minha-sala .nome { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.minha-sala .nome h1 { min-width: 0; }
+.btn.convite { background: var(--ticket); color: var(--ink); font-size: 20px; padding: 13px 20px; min-height: 48px; }
+.btn.convite:hover { background: #000; color: var(--lamp); }
+.copiou { flex-basis: 100%; color: #fff; font-weight: 700; text-shadow: var(--on-grass); }
+.copiou:empty { display: none; }
+.palco-sala { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.lado { display: grid; gap: 28px; }
+.bilhete { display: grid; grid-template-columns: 124px 1fr; background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--cartaz); }
+.bilhete .canhoto { background: var(--ticket); border-right: 3px dashed var(--ink); padding: 16px 8px; display: grid; align-content: center; justify-items: center; gap: 4px; }
+.bilhete .canhoto b { font: 900 58px/.9 var(--display); font-variant-numeric: tabular-nums; }
+.bilhete .canhoto h2 { font-size: 19px; letter-spacing: .04em; }
+.bilhete .corpo { padding: 16px; display: grid; gap: 8px; font-size: 16px; line-height: 1.4; }
+.bilhete .corpo p { margin: 0; }
+.bilhete .corpo strong { font: 900 25px/1 var(--display); text-transform: uppercase; }
+.bilhete .serie { font: 800 18px/1 var(--stencil); letter-spacing: .1em; }
+.hoje { border: 10px solid var(--turf); box-shadow: var(--cartaz); padding: 16px; }
+.topo-hoje { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.hoje h2.lamp { font-size: 26px; }
+.topo-hoje span { font-size: 20px; letter-spacing: .04em; }
+.lampadas { display: grid; grid-template-columns: repeat(15, 1fr); gap: 5px; margin: 14px 0 8px; }
+.lampadas i { aspect-ratio: 1; border-radius: 50%; background: #33302a; }
+.lampadas .acesa { background: var(--lamp); box-shadow: 0 0 6px rgba(255, 194, 26, .55); }
+.hoje ul { list-style: none; margin: 0; padding: 0; }
+.hoje li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid rgba(255, 255, 255, .12); color: var(--on-board); font-weight: 600; }
+.hoje li a, .hoje li span { padding: 11px 0; }
+.hoje li a { flex: 1; color: var(--paper); text-underline-offset: 3px; }
+.hoje li a:hover { color: var(--lamp); }
+.hoje li b { color: var(--lamp); font-variant-numeric: tabular-nums; }
+.hoje li.feito { opacity: .72; }
+.hoje li.feito b { color: inherit; font-weight: 600; }
+.hoje p { margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: var(--on-board); }
+.folhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 28px; align-items: start; }
+.sala-trofeus .folha .nota { margin-top: 12px; font-size: 15px; color: var(--ink-soft); }
+.extrato { max-width: none; }
+.sala-trofeus .lado .folha { margin-top: 0; }
+.sala-trofeus .lado .folha h2 { font-size: 27px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lampadas .acesa { animation: acender .25s steps(2) backwards; animation-delay: calc(var(--i) * 28ms); }
+  @keyframes acender { from { background: #33302a; box-shadow: none; } }
+}
+@media (max-width: 900px) { .palco-sala { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .minha-sala .nome { gap: 10px; }
+  .btn.convite { font-size: 15px; letter-spacing: .03em; padding: 12px 13px; min-height: 44px; }
+}

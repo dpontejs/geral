@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from geral.web import ingressos
 from geral.web.contas_store import ESPERA_DB, Conta, chave_apelido
 
 JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
@@ -29,6 +30,12 @@ SOLO = {  # alone: the name and what a win is called (one, many)
     "7a0": ("7a0", "taça", "taças"),
 }
 
+DO_DIA = {  # the daily games -> their pages
+    "craque-do-dia": "craque-do-dia",
+    "onde-jogou": "onde-jogou",
+    "quem-e": "quem-e",
+    "velha-do-dia": "velha",
+}
 DAO_TITULO = ("figurinha", "garrincha", "mano")  # the trophy room's shelves, in order
 
 SCHEMA = """
@@ -104,6 +111,7 @@ class PartidaStore:
         self.path = Path(path)
         with closing(self._connect()) as db, db:
             db.executescript(SCHEMA)
+            db.executescript(ingressos.SCHEMA)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=ESPERA_DB)
@@ -114,7 +122,7 @@ class PartidaStore:
         """A match just ended: a row for each account in it, by seat (`lugares`). Repeating it
         changes nothing."""
         with closing(self._connect()) as db, db:
-            self._somar(db, jogo, sumula, contas, quando.isoformat())
+            self._somar(db, jogo, sumula, contas, quando.isoformat(), pagar=quando)
 
     def solo(
         self, conta_id: int, jogo: str, partida: str, venceu: bool, quando: datetime, dono: bool
@@ -123,11 +131,69 @@ class PartidaStore:
         (a career, a campaign: its first account keeps it), not a challenge everyone plays."""
         lugar = 0 if dono else conta_id  # everyone has their own place in the day's challenge
         with closing(self._connect()) as db, db:
-            db.execute(
+            nova = db.execute(
                 "INSERT OR IGNORE INTO conta_partidas"
                 " SELECT id, ?, ?, ?, ?, ?, 0, 0, 0 FROM contas WHERE id = ?",
                 (jogo, partida, lugar, quando.isoformat(), venceu, conta_id),
+            ).rowcount
+            if nova:
+                ingressos.pagar_solo(db, conta_id, jogo, partida, dono, quando)
+
+    # --- ingressos ---
+
+    def boas_vindas(self, now: datetime) -> None:
+        with closing(self._connect()) as db, db:
+            ingressos.boas_vindas(db, now)
+
+    def saldo(self, conta_id: int) -> int:
+        with closing(self._connect()) as db:
+            return ingressos.saldo(db, conta_id)
+
+    def hoje(self, conta_id: int, now: datetime) -> dict:
+        """What was won today of the day's limit, and the daily games still to play."""
+        dia = ingressos.dia(now)
+        with closing(self._connect()) as db:
+            ganho = ingressos.ganho_no_dia(db, conta_id, now)
+            jogados = {
+                linha["jogo"]
+                for linha in db.execute(
+                    "SELECT jogo, quando FROM conta_partidas WHERE conta_id = ?"
+                    " ORDER BY quando DESC LIMIT 200",
+                    (conta_id,),
+                )
+                if ingressos.dia(datetime.fromisoformat(linha["quando"])) == dia
+            }
+        return {
+            "ganho": ganho,
+            "teto": ingressos.TETO_DO_DIA,
+            "vale": ingressos.DO_DIA,
+            "jogos": [
+                {"nome": SOLO[j][0], "feito": j in jogados, "link": f"/jogos/{pagina}"}
+                for j, pagina in DO_DIA.items()
+            ],
+        }
+
+    def extrato(self, conta_id: int, limite: int = 5) -> list[dict]:
+        """The last gains and expenses, the latest first, in words."""
+        with closing(self._connect()) as db:
+            linhas = db.execute(
+                "SELECT motivo, ref, valor, quando FROM conta_ingressos WHERE conta_id = ?"
+                " ORDER BY id DESC LIMIT ?",
+                (conta_id, limite),
+            ).fetchall()
+        nomes = JOGOS | {jogo: solo[0] for jogo, solo in SOLO.items()}
+        itens = []
+        for linha in linhas:
+            nome = nomes.get(linha["ref"].partition("/")[0], "")
+            texto = {"boas-vindas": "Boas-vindas", "titulo": f"Título no {nome}"}
+            itens.append(
+                {
+                    "texto": texto.get(linha["motivo"], nome),
+                    "valor": linha["valor"],
+                    "quando": datetime.fromisoformat(linha["quando"]),
+                }
             )
+        return itens
 
     def solos(self, conta_id: int) -> list[dict]:
         """The solo games played: how many, and the wins by their name."""
@@ -147,13 +213,19 @@ class PartidaStore:
         return solos
 
     def _somar(
-        self, db: sqlite3.Connection, jogo: str, sumula: dict, contas: dict[int, int], quando: str
+        self,
+        db: sqlite3.Connection,
+        jogo: str,
+        sumula: dict,
+        contas: dict[int, int],
+        quando: str,
+        pagar: datetime | None = None,  # the inherited history pays nothing
     ) -> int:
         novas = 0
         for p in participacoes(sumula, contas):
             if p.lugar not in contas:
                 continue
-            novas += db.execute(  # nothing for an account deleted during the match
+            nova = db.execute(  # nothing for an account deleted during the match
                 "INSERT OR IGNORE INTO conta_partidas"
                 " SELECT id, ?, ?, ?, ?, ?, ?, ?, ? FROM contas WHERE id = ?",
                 (
@@ -168,6 +240,19 @@ class PartidaStore:
                     contas[p.lugar],
                 ),
             ).rowcount
+            if nova and pagar:
+                ingressos.pagar_partida(
+                    db,
+                    contas[p.lugar],
+                    jogo,
+                    sumula["id"],
+                    pagar,
+                    online=p.online,
+                    venceu=p.venceu,
+                    titulo=p.titulo,
+                    torneio=p.torneio,
+                )
+            novas += nova
         return novas
 
     def numeros(self, conta_id: int) -> list[dict]:

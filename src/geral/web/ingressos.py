@@ -1,0 +1,113 @@
+"""Ingressos, the games' currency: only earned by playing (docs/features/ingressos.md).
+
+An append-only ledger: a row per gain or expense, the balance is their sum. A match is paid in the
+transaction that records it (`PartidaStore`), so these functions take its connection.
+"""
+
+import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+BRASILIA = ZoneInfo("America/Sao_Paulo")
+CAIXA = 10  # a box, in the shop to come
+BOAS_VINDAS = 50  # five boxes
+DO_DIA = 2  # a daily game, once per challenge whatever the edition
+LONGO = 3  # a career, a 7a0 campaign
+ONLINE, VITORIA = 3, 2
+CONTRA_BOT = 1
+TITULO = 10
+TETO_DO_DIA = 30  # what the matches pay in a day; the titles are apart
+TITULOS_POR_DIA = 3
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS conta_ingressos (
+    id INTEGER PRIMARY KEY,
+    conta_id INTEGER NOT NULL REFERENCES contas (id) ON DELETE CASCADE,
+    motivo TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    valor INTEGER NOT NULL,
+    dia TEXT NOT NULL,
+    quando TEXT NOT NULL,
+    UNIQUE (conta_id, motivo, ref)
+);
+"""
+
+
+def boas_vindas(db: sqlite3.Connection, now: datetime) -> None:
+    """The welcome gift for every account still without it."""
+    db.execute(
+        "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
+        " SELECT id, 'boas-vindas', '', ?, ?, ? FROM contas",
+        (BOAS_VINDAS, dia(now), now.isoformat()),
+    )
+
+
+def pagar_solo(
+    db: sqlite3.Connection, conta_id: int, jogo: str, partida: str, longo: bool, quando: datetime
+) -> None:
+    """A solo game. The daily ones pay by the challenge's number: the team editions are the same
+    game, and one a day is what it is worth."""
+    ref = partida if longo else partida.rpartition("/")[2]
+    _pagar_partida(db, conta_id, f"{jogo}/{ref}", LONGO if longo else DO_DIA, quando)
+
+
+def pagar_partida(
+    db: sqlite3.Connection,
+    conta_id: int,
+    jogo: str,
+    partida: str,
+    quando: datetime,
+    *,
+    online: bool,
+    venceu: bool,
+    titulo: bool,
+    torneio: bool,
+) -> None:
+    ref = f"{jogo}/{partida}"
+    if not torneio:  # its matches were already paid, one by one
+        valor = (ONLINE + VITORIA * venceu) if online else CONTRA_BOT
+        _pagar_partida(db, conta_id, ref, valor, quando)
+    if titulo:
+        pagos = db.execute(
+            "SELECT count(*) FROM conta_ingressos WHERE conta_id = ? AND motivo = 'titulo'"
+            " AND dia = ?",
+            (conta_id, dia(quando)),
+        ).fetchone()[0]
+        if pagos < TITULOS_POR_DIA:
+            _lancar(db, conta_id, "titulo", ref, TITULO, quando)
+
+
+def _pagar_partida(
+    db: sqlite3.Connection, conta_id: int, ref: str, valor: int, quando: datetime
+) -> None:
+    if (valor := min(valor, TETO_DO_DIA - ganho_no_dia(db, conta_id, quando))) > 0:
+        _lancar(db, conta_id, "partida", ref, valor, quando)
+
+
+def _lancar(
+    db: sqlite3.Connection, conta_id: int, motivo: str, ref: str, valor: int, quando: datetime
+) -> None:
+    db.execute(
+        "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (conta_id, motivo, ref, valor, dia(quando), quando.isoformat()),
+    )
+
+
+def ganho_no_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
+    """What the matches of that day paid: the part under `TETO_DO_DIA`."""
+    return db.execute(
+        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
+        " AND motivo = 'partida' AND dia = ?",
+        (conta_id, dia(quando)),
+    ).fetchone()[0]
+
+
+def saldo(db: sqlite3.Connection, conta_id: int) -> int:
+    return db.execute(
+        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?", (conta_id,)
+    ).fetchone()[0]
+
+
+def dia(quando: datetime) -> str:
+    return quando.astimezone(BRASILIA).date().isoformat()

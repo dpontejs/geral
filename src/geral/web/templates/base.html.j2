@@ -77,6 +77,9 @@ p { text-wrap: pretty; }
 header { background: var(--turf); color: var(--paper); }
 .conta-link { display: inline-flex; align-items: center; gap: 7px; }
 .conta-link svg { width: 20px; height: 20px; margin-block: -2px; flex: none; fill: currentColor; }
+.conta-link .saldo { display: inline-flex; align-items: center; gap: 5px; color: var(--ticket); font-weight: 800; }
+.conta-link .saldo svg { width: 20px; height: 14px; margin: 0; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .conta-link span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
@@ -251,6 +254,8 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
   nav .conta-link { position: absolute; top: 8px; right: 8px; height: 40px; min-width: 40px; padding: 0 8px; justify-content: center; }
   nav .conta-link[aria-current] { box-shadow: none; } /* out of the nav's row: the lit colour is enough */
   .conta-link svg { width: 26px; height: 26px; }
+  .conta-link .saldo svg { width: 20px; height: 14px; }
+  .conta-link:not(.visitante) span { max-width: 5.6em; }
   .conta-link.visitante span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .edition-head .wrap { gap: 12px; padding-block: 12px 24px; }
   .edition-head h1 { font-size: 40px; }
@@ -286,6 +291,7 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
 .score-inputs input, input.nick { font: 16px var(--body); padding: 10px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); width: 5em; }
 input.nick { width: min(100%, 320px); display: block; }
 .hidden-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 350px) { .conta-link:not(.visitante) span { max-width: 3.4em; } }
 </style>
 {% if club %}{{ club.style() }}{% endif %}
 {% block head %}{% endblock %}
@@ -302,7 +308,7 @@ input.nick { width: min(100%, 320px); display: block; }
       <a href="/jogos"{% if lit == "jogos" %} aria-current="page"{% endif %}>Joguinhos</a>
       <a href="/pedir"{% if lit == "pedir" %} aria-current="page"{% endif %}>Peça seu time</a>
       {%- if contas %}
-      <a class="conta-link{% if not conta %} visitante{% endif %}" href="/conta"{% if lit == "conta" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="5"/><path d="M2 23c0-6 4.5-9 10-9s10 3 10 9z"/></svg><span>{{ conta.apelido if conta else "Conta" }}</span></a>
+      <a class="conta-link{% if not conta %} visitante{% endif %}" href="/conta"{% if lit == "conta" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="5"/><path d="M2 23c0-6 4.5-9 10-9s10 3 10 9z"/></svg><span>{{ conta.apelido if conta else "Conta" }}</span>{% if saldo is not none and saldo is defined %}<b class="saldo" title="Seus ingressos"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M0 0h24v5a3 3 0 0 0 0 6v5H0v-5a3 3 0 0 0 0-6z"/></svg>{{ saldo }}<i class="so-leitor"> ingressos</i></b>{% endif %}</a>
       {%- endif %}
       <a class="cta" href="/#signup">Entrar na Geral</a>
     </nav>

@@ -49,7 +49,7 @@ def entrar(client, email=ANA, senha=SENHA):
 
 
 def conectado(client, apelido="Ana") -> bool:
-    return f"<span>{apelido}</span></a>" in client.get("/").text
+    return f"<span>{apelido}</span><b" in client.get("/").text
 
 
 def sem_pedido(html: str) -> str:
@@ -626,4 +626,4 @@ def test_ranking_leva_a_sala_de_quem_tem_conta(jogos) -> None:
     acabar(jogos, "figurinha", sala, ["Bia", "Ana"], partida=2)
     pagina = visitante.get("/jogos/figurinha").text
     assert 'href="/jogador/Ana"' in pagina and "/jogador/Bia" not in pagina
-    assert 'href="/jogador/Ana"' in jogos.get("/conta").text
+    assert '/jogador/Ana"' in jogos.get("/conta").text
