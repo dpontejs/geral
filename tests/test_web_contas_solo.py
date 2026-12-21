@@ -11,9 +11,9 @@ import test_web_craque as craque
 import test_web_setea0 as setea0
 import test_web_velha as velha
 import test_web_velha_partidas as duelo
-from test_web_contas import criar, numeros, outro_aparelho
+from test_web_contas import SENHA, criar, numeros, outro_aparelho
 from test_web_setea0 import publicado  # noqa: F401 (a fixture)
-from webkit import make_client
+from webkit import ANA, make_client
 
 from geral.games import onde_jogou, quem_e
 from geral.games.velha.base import answers
@@ -325,3 +325,30 @@ def test_conta_de_antes_dos_ingressos_ganha_as_boas_vindas(ana, store, mailer, c
     assert saldo(ana) == "0"
     make_client(store, mailer, clock, CONTAS=True)  # the site starts again
     assert saldo(ana) == "50"
+
+
+def quebrar(*_args, **_kwargs):
+    raise sqlite3.OperationalError("database is locked")
+
+
+def test_boas_vindas_perdidas_no_cadastro_chegam_na_proxima_entrada(
+    store, mailer, clock, monkeypatch
+) -> None:
+    from geral.web.partidas import PartidaStore
+
+    monkeypatch.setattr(PartidaStore, "boas_vindas", quebrar)
+    client = make_client(store, mailer, clock, CONTAS=True)  # nor does it stop the site
+    criar(client, mailer)
+    assert saldo(client) == "0"  # in, all the same
+    monkeypatch.undo()
+    monkeypatch.setenv("CENTRAL_REFRESH", "0")
+    client.post("/conta/entrar", data={"email": ANA, "senha": SENHA})
+    assert saldo(client) == "50"
+
+
+def test_saldo_que_nao_da_para_ler_some_da_pagina(ana, monkeypatch) -> None:
+    from geral.web.partidas import PartidaStore
+
+    monkeypatch.setattr(PartidaStore, "saldo", quebrar)
+    assert ana.get("/jogos").status_code == 200 and saldo(ana) is None
+    assert "0 ingressos" not in ana.get("/conta").text

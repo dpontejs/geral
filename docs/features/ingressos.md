@@ -30,8 +30,10 @@ e a mesma partida nunca paga duas vezes.
 - Valores: jogo do dia 2 (uma vez por jogo e desafio, em qualquer edição); Carreira e 7a0 3;
   partida online 3, mais 2 na vitória; contra bot 1; título 10.
 - Teto de 30 por dia (Brasília). Título fica fora do teto, até 3 pagos por dia.
-- Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as novas.
-- O histórico herdado (`herdar-partidas`) não paga.
+- Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as
+  novas; quem ficou sem recebe ao entrar.
+- O histórico herdado (`herdar-partidas`) não paga. Partida de sala que não pôde ser gravada (banco
+  travado por mais de 1 s) também não: fica só no log.
 - Acerto, lenda e taça não pagam a mais: dá para forjar. O teto limita o resto.
 - Saldo no topo do site e em `/conta`, com os últimos ganhos. Não aparece na sala pública.
 

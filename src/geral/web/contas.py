@@ -64,7 +64,7 @@ class Contas:
         # (contas_store.CODIGOS_POR_DIA) stay out of one network's reach
         self._codigos_rede_dia = limite(20, timedelta(days=1))
         store.limpar(now())
-        partidas.boas_vindas(now())  # who had an account before the ingressos
+        self._boas_vindas()  # who had an account before the ingressos
         self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
         self._rotas()
 
@@ -138,7 +138,15 @@ class Contas:
             secure=self._seguro,
         )
 
+    def _boas_vindas(self) -> None:
+        """The welcome gift of whoever is still without it, the new account included."""
+        try:
+            self.partidas.boas_vindas(self._now())
+        except sqlite3.OperationalError:
+            logger.exception("contas: the welcome gift waits for the next sign-in")
+
     def _entrou(self, conta: Conta) -> Response:
+        self._boas_vindas()
         resposta = _ir("/conta")
         self._gravar(resposta, self.store.abrir_sessao(conta.id, self._now()))
         return resposta
@@ -234,9 +242,7 @@ class Contas:
         @router.post("/conta/confirmar", response_class=HTMLResponse)
         def confirmar(request: Request, pedido: Campo = "", codigo: Campo = ""):
             try:
-                conta = self.store.confirmar_conta(pedido, codigo, self._now())
-                self.partidas.boas_vindas(self._now())
-                return self._entrou(conta)
+                return self._entrou(self.store.confirmar_conta(pedido, codigo, self._now()))
             except ErroConta as erro:
                 tela = {"codigo": "confirmar", "apelido": "criar", "email": "entrar"}[erro.campo]
                 email, apelido = self.store.do_pedido(pedido)

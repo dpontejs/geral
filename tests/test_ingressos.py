@@ -1,6 +1,7 @@
 """Ingressos: what each game pays, the caps and the welcome gift (docs/features/ingressos.md)."""
 
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import timedelta
 
@@ -58,8 +59,19 @@ def test_teto_do_dia_e_titulos_fora_dele(ana, partidas) -> None:
     assert partidas.saldo(ana.id) == 30 + 3 * 10  # the last one paid what was left
     partidas.registrar("mano", duelo("c", "Ana", "Bia"), {0: ana.id}, NOW)
     assert partidas.saldo(ana.id) == 60
-    partidas.registrar("mano", duelo("d", "Ana", "Bia"), {0: ana.id}, NOW + DIA)
-    assert partidas.saldo(ana.id) == 65
+    amanha = figurinha("g", 0, ("Ana", False), ("Bia", False))
+    partidas.registrar("figurinha", amanha, {0: ana.id}, NOW + DIA)
+    assert partidas.saldo(ana.id) == 75  # both limits start again
+
+
+def test_tetos_com_partidas_acabando_ao_mesmo_tempo(ana, partidas) -> None:
+    def acabar(i: int) -> None:
+        sala = figurinha(f"f{i}", 0, ("Ana", False), ("Bia", False))
+        partidas.registrar("figurinha", sala, {0: ana.id}, NOW)
+
+    with ThreadPoolExecutor(8) as varios:
+        list(varios.map(acabar, range(40)))
+    assert partidas.saldo(ana.id) == 30 + 3 * 10
 
 
 def test_o_dia_e_o_de_brasilia(ana, partidas) -> None:
