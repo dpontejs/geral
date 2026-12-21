@@ -56,7 +56,8 @@ export function htmlCamisas({ time, uso, bloqueada = null, parada = false, bot =
   };
   const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
   const convite = dados && !minhas.length && !bot ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
-  return `<ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>`;
+  const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}" hidden>${sinal}</button>`;
+  return `<div class="sl-carrossel"><ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>${seta(-1, "Camisas anteriores", "◄")}${seta(1, "Mais camisas", "►")}</div>`;
 }
 
 /** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */
@@ -64,8 +65,30 @@ export function rolarCamisas(ul, antes, mostrar) {
   if (!ul) return;
   if (antes !== null) ul.scrollLeft = antes;
   const uso = mostrar && ul.querySelector(".foco");
-  if (!uso) return;
-  const [a, b] = [uso.offsetLeft - 16, uso.offsetLeft + uso.offsetWidth + 16];
-  if (a < ul.scrollLeft) ul.scrollLeft = a;
-  else if (b > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = b - ul.clientWidth;
+  if (uso) {
+    const [a, b] = [uso.offsetLeft - FOLGA, uso.offsetLeft + uso.offsetWidth + FOLGA];
+    if (a < ul.scrollLeft) ul.scrollLeft = a;
+    else if (b > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = b - ul.clientWidth;
+  }
+  setas(ul);
+}
+
+// ---- the carousel's arrows: each one only while there are shirts hidden on its side ----
+const FOLGA = 56; // an arrow's width and a breath: the shirt on is never under it
+function setas(ul) {
+  const [antes, depois] = ul.parentElement.querySelectorAll(".sl-seta");
+  antes.hidden = ul.scrollLeft < 8;
+  depois.hidden = ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (e) => {
+    const seta = e.target.closest?.("[data-rola]");
+    if (!seta) return;
+    const ul = seta.parentElement.querySelector(".sl-camisas");
+    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ul.scrollBy({ left: Number(seta.dataset.rola) * Math.max(128, ul.clientWidth - 2 * FOLGA), behavior: calmo ? "auto" : "smooth" });
+  });
+  const olhar = (alvo) => alvo.matches?.(".sl-camisas") && setas(alvo);
+  document.addEventListener("scroll", (e) => olhar(e.target), true); // scroll does not bubble
+  globalThis.addEventListener?.("resize", () => document.querySelectorAll(".sl-camisas").forEach(setas));
 }

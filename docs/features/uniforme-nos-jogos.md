@@ -17,6 +17,8 @@ Jogar com os uniformes históricos ganhos na loja. O adversário e a arquibancad
   lados não entra. Contra o bot, a pessoa escolhe também a camisa dele: titular, reserva ou uma
   da própria coleção, do clube do bot.
 - **Figurinha:** no formulário, junto do time. Se os dois lados vestirem o mesmo, o visitante troca.
+- A faixa é um carrossel: setas clicáveis quando há camisa escondida daquele lado, ◄ ► no teclado
+  para trocar de camisa e arrastar no celular.
 - A última camisa usada com cada clube volta escolhida na próxima sala (neste navegador).
 - Goleiro continua com a camisa de goleiro. Os torneios seguem com a titular.
 

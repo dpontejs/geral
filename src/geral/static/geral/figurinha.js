@@ -3,8 +3,8 @@
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
-import { criarEscolha, htmlCodigo, htmlQuadro, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
-import { camisaGuardada, guardarCamisa, htmlCamisas, pedirColecao, rolarCamisas } from "/static/geral/camisas.js";
+import { criarEscolha, htmlCodigo, htmlQuadro, passo, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
+import { camisaGuardada, guardarCamisa, htmlCamisas, minhasCamisas, pedirColecao, rolarCamisas } from "/static/geral/camisas.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
 
 // The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
@@ -266,6 +266,11 @@ function escolherCamisa(form) {
     caixa.innerHTML = htmlCamisas({ time: meuTime, uso: camisa });
     rolarCamisas($(".sl-camisas", caixa), rolagem, true);
   };
+  const escolhe = (u) => {
+    guardarCamisa(meuTime, (camisa = u));
+    desenha();
+    $(`[data-valor="${u}"]`, caixa).focus({ preventScroll: true });
+  };
   desenha();
   pedirColecao(() => {
     if (!form.isConnected) return;
@@ -274,10 +279,12 @@ function escolherCamisa(form) {
   });
   caixa.addEventListener("click", (e) => {
     const b = e.target.closest('[data-sl="kit"]');
-    if (!b) return;
-    guardarCamisa(meuTime, (camisa = b.dataset.valor));
-    desenha();
-    $(`[data-valor="${camisa}"]`, caixa).focus();
+    if (b) escolhe(b.dataset.valor);
+  });
+  caixa.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    escolhe(passo(minhasCamisas(meuTime), camisa, e.key));
   });
 }
 // refused (a shirt from another account): the first kit stays
