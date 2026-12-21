@@ -286,12 +286,15 @@ input.nick { width: min(100%, 320px); display: block; }
   <div class="wrap">
     <a class="brand" href="/" aria-label="Geral, início"><img src="/static/geral/icon-512.png" alt=""><b>GERAL</b></a>
     {%- set here = request.url.path -%}
-    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "" -%}
+    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "conta" if here.startswith("/conta") else "" -%}
     <nav aria-label="Seções">
       <a href="/"{% if lit == "inicio" %} aria-current="page"{% endif %}>Início</a>
       <a href="/central"{% if lit == "central" %} aria-current="page"{% endif %}>Central</a>
       <a href="/jogos"{% if lit == "jogos" %} aria-current="page"{% endif %}>Joguinhos</a>
       <a href="/pedir"{% if lit == "pedir" %} aria-current="page"{% endif %}>Peça seu time</a>
+      {%- if contas %}
+      <a class="conta-link" href="/conta"{% if lit == "conta" %} aria-current="page"{% endif %}>{{ conta.apelido if conta else "Conta" }}</a>
+      {%- endif %}
       <a class="cta" href="/#signup">Entrar na Geral</a>
     </nav>
   </div>
@@ -302,7 +305,7 @@ input.nick { width: min(100%, 320px); display: block; }
 <footer>
   <div class="wrap">
     <span>Geral · feita por torcedores, sem ligação oficial com os clubes.</span>
-    <span>Guardamos só o seu e-mail e as torcidas que você escolheu. Contamos acessos por dia, sem cookies. Resumos gerados com IA; dados: ESPN e ge.</span>
+    <span>Guardamos só o seu e-mail e as torcidas que você escolheu. {% if contas %}De quem cria conta nos joguinhos, também o apelido e a senha embaralhada. Contamos acessos por dia, sem rastrear; o único cookie é o que mantém você na sua conta.{% else %}Contamos acessos por dia, sem cookies.{% endif %} Resumos gerados com IA; dados: ESPN e ge.</span>
   </div>
 </footer>
 </body>

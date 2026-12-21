@@ -76,6 +76,8 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.carreira_placar import PlacarStore
+from geral.web.contas import Contas
+from geral.web.contas_store import ContaStore
 from geral.web.figurinha import criar_figurinha
 from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
@@ -485,7 +487,12 @@ def create_app(
     def page(request: Request, name: str, status: int = 200, **context) -> HTMLResponse:
         context.setdefault("public_url", public_url)
         context.setdefault("corpo_novo", settings.CORPO_NOVO)  # the 3D games' new body
-        return templates.TemplateResponse(request, name, context, status_code=status)
+        context["contas"] = contas is not None
+        context["conta"] = contas.conta_da(request) if contas else None
+        response = templates.TemplateResponse(request, name, context, status_code=status)
+        if contas:
+            contas.renovar(request, response)
+        return response
 
     def message(request: Request, title: str, text: str, status: int = 200, **extra):
         return page(request, "message.html.j2", status, title=title, text=text, **extra)
@@ -507,6 +514,20 @@ def create_app(
             central=load_snapshot(central_file),
             **context,
         )
+
+    contas = (
+        Contas(
+            ContaStore(store.path),
+            mailer,
+            page,
+            now,
+            is_valid_email,
+            RateLimiter,
+            seguro=public_url.startswith("https://"),
+        )
+        if settings.CONTAS
+        else None
+    )
 
     craque_pools: dict[str, list[craque.Craque]] = {}
 
@@ -795,6 +816,8 @@ def create_app(
             refresher.stop()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    if contas:
+        app.include_router(contas.router)
     app.include_router(prancheta.router)
     app.include_router(mano.router)
     if garrincha:

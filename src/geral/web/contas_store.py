@@ -89,6 +89,8 @@ def _hash_senha(senha: str, sal: bytes | None = None) -> str:
 
 
 def _confere(senha: str, guardado: str) -> bool:
+    if len(senha) > SENHA_MAX:  # nobody's: do not hash a book
+        return False
     sal = bytes.fromhex(guardado.partition("$")[0])
     return hmac.compare_digest(_hash_senha(senha, sal), guardado)
 
@@ -143,7 +145,9 @@ class ContaStore:
     def autenticar(self, email: str, senha: str) -> Conta | None:
         linha = self._um("SELECT * FROM contas WHERE email = ?", normalize(email))
         if linha is None:
-            _hash_senha(senha)  # the same time as a wrong password: no hint of who has an account
+            _hash_senha(
+                senha[:SENHA_MAX]
+            )  # the same time as a wrong password: no hint of who has an account
             return None
         return _conta(linha) if _confere(senha, linha["senha_hash"]) else None
 
@@ -191,14 +195,19 @@ class ContaStore:
 
     # --- códigos ---
 
-    def pedir_conta(
-        self, email: str, senha: str, apelido: str, now: datetime
-    ) -> tuple[str, str | None]:
-        """(request, code to e-mail); no code when the e-mail has an account: tell its owner."""
+    def validar(self, senha: str, apelido: str) -> str:
+        """The nickname as it will be kept, or ErroConta: checked before an e-mail is spent."""
         _validar_senha(senha)
         apelido = _validar_apelido(apelido)
         if self.dono_do_apelido(apelido) is not None:
             raise _apelido_ocupado()
+        return apelido
+
+    def pedir_conta(
+        self, email: str, senha: str, apelido: str, now: datetime
+    ) -> tuple[str, str | None]:
+        """(request, code to e-mail); no code when the e-mail has an account: tell its owner."""
+        apelido = self.validar(senha, apelido)
         email = normalize(email)
         senha_hash = _hash_senha(senha)
         if self._um("SELECT 1 FROM contas WHERE email = ?", email):
