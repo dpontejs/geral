@@ -31,7 +31,7 @@ from geral.games.salas import (
     espectador,
     texto_do_chat,
 )
-from geral.games.uniformes import DE_HOJE, e_do_clube, peca
+from geral.games.uniformes import e_do_clube, peca
 
 PRAZO_ESCOLHA = timedelta(seconds=10)  # to lock each choice
 AUSENCIA = timedelta(seconds=30)  # with no events connection for this long: loses by W.O.
@@ -597,8 +597,6 @@ class SalaDeDois:
             jogador = 1 - jogador
             if not self._jogadores[jogador].bot:
                 raise ErroSala(409, "the other is not a bot")
-            if dados.get("uniforme") not in DE_HOJE:
-                raise ErroSala(422, "unknown kit")
         j = self._jogadores[jogador]
         uniforme = dados.get("uniforme")
         if not e_do_clube(j.time, uniforme):  # whose it is, the hub knows (`colecao`)

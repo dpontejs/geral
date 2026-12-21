@@ -1,28 +1,34 @@
 // The stands of a 1x1 room (docs/features/espectador.md), the same in the Mano a Mano and the
 // Garrincha: the spectator's screens and, for the players, who asks to watch and how many do.
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+import { esc, htmlQuadro, placaCodigo } from "./escolha.js";
 
 /** The form to take a seat: a private room's link is enough; a public room asks the players. */
-export const htmlAssistir = ({ publica, nota = "" }) => `<div class="espera so">
-    <form class="ticket" id="mn-assistir">
-      <h2>Assistir da arquibancada</h2>
-      <p>${nota ? `${esc(nota)} ` : ""}${publica ? "Escolha um apelido e peça um lugar: um dos jogadores deixa." : "Escolha um apelido e sente atrás do gol."} Dá para falar no chat.</p>
+export const htmlAssistir = ({ publica, nota = "", modo, sala }) =>
+  htmlQuadro({
+    form: "mn-assistir",
+    titulo: "Arquibancada",
+    modo,
+    placa: placaCodigo(sala),
+    cabeca: "Assistir da arquibancada",
+    corpo: `<p>${nota ? `${esc(nota)} ` : ""}${publica ? "Escolha um apelido e peça um lugar: um dos jogadores deixa." : "Escolha um apelido e sente atrás do gol."} Dá para falar no chat.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
-      <p class="pr-erro" role="alert" hidden></p>
-      <button class="btn lamp-btn" type="submit">${publica ? "Pedir para assistir" : "Assistir"}</button>
-    </form>
-  </div>`;
+      <p class="pr-erro" role="alert" hidden></p>`,
+    rodape: `<button class="sl-btn cheio" type="submit">${publica ? "Pedir para assistir" : "Assistir"}</button>`,
+  });
 
 /** Asked to watch a public room: waiting for one of the players. */
-export const HTML_PEDIDO = `<div class="espera so"><div class="ticket mn-espera" role="status">
-    <h2>Pedido enviado</h2>
-    <p>Você pediu para assistir. Quando um dos jogadores deixar, você senta na arquibancada.</p>
+export const HTML_PEDIDO = htmlQuadro({
+  papel: "status",
+  titulo: "Pedido enviado",
+  modo: "Arquibancada",
+  cabeca: "Esperando a resposta",
+  corpo: `<p>Você pediu para assistir. Quando um dos jogadores deixar, você senta na arquibancada.</p>
     <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
-    <p class="fine">Deixe esta página aberta.</p>
-  </div></div>`;
+    <p class="fine">Deixe esta página aberta.</p>`,
+});
 
 /** The stands between matches: the players pick teams, or wait for the second one. */
-export const htmlEntrePartidas = (titulo, texto) => `<div class="espera so"><div class="ticket mn-espera" role="status"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p></div></div>`;
+export const htmlEntrePartidas = (titulo, texto) => htmlQuadro({ papel: "status", titulo: "Arquibancada", modo: "Entre partidas", cabeca: titulo, corpo: `<p>${esc(texto)}</p>` });
 
 /** The spectator's error, in words: the room's answer to `POST /assistir`. */
 export function erroAssistir(dados) {

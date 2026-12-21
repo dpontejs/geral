@@ -325,10 +325,15 @@ def test_mesma_camisa_historica_nao_entra_dos_dois_lados(nova):
     assert [lado["uniforme"] for lado in _sel(sala)["lados"]] == ["abc-1915", "abc-2001"]
 
 
-def test_bot_so_veste_titular_ou_reserva(nova):
+def test_bot_veste_uma_historica_do_clube_dele(nova):
+    """Whose it is, the hub checked: it is mine, worn by the bot."""
     sala = nova("medio")
     sala.entrar("Ana", T0, "flamengo")
     bot = _sel(sala)["lados"][1]["time"]
     dele = next(p["id"] for p in CATALOGO if p["clube"] == bot)
-    acao = {"tipo": "uniforme", "uniforme": dele, "do_bot": True}
-    assert _erro(sala, 0, acao, T0 + PASSO) == 422
+    de_outro = next(p["id"] for p in CATALOGO if p["clube"] not in (bot, "flamengo"))
+    acao = {"tipo": "uniforme", "do_bot": True}
+    assert _erro(sala, 0, {**acao, "uniforme": de_outro}, T0 + PASSO) == 422
+    sala.agir(0, {**acao, "uniforme": dele}, T0 + PASSO)
+    lados = _sel(sala)["lados"]
+    assert (lados[0]["uniforme"], lados[1]["uniforme"]) == ("casa", dele)

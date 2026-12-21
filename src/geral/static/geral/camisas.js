@@ -46,17 +46,17 @@ export const nomeDaCamisa = (u, peca) => HOJE[u] ?? (peca ? `${peca.nome}, ${pec
 
 const foto = (id) => `<img src="/static/geral/uniformes/${esc(id)}.webp${V}" alt="" width="300" height="280">`;
 
-/** The strip. `uso`: the shirt on; `bloqueada`: the one the other wears (same club); `parada`: no
+/** The strip. `bot`: it dresses the bot, with my shirts of its club. `uso`: the shirt on; `bloqueada`: the one the other wears (same club); `parada`: no
  * more changes. Each button carries data-sl="kit" and data-valor. */
-export function htmlCamisas({ time, uso, bloqueada = null, parada = false }) {
+export function htmlCamisas({ time, uso, bloqueada = null, parada = false, bot = false }) {
   const botao = (id, nome, nota, raridade = "") => {
     const presa = parada || id === bloqueada;
-    const porque = id === bloqueada ? "O outro já veste essa" : nota;
-    return `<li><button type="button" class="sl-camisa ${raridade}${id === uso ? " foco" : ""}" data-sl="kit" data-valor="${esc(id)}" aria-pressed="${id === uso}"${presa ? ' aria-disabled="true"' : ""}>${foto(id in HOJE ? `${time}-${id}` : id)}<b>${esc(nome)}</b><small>${esc(porque)}</small></button></li>`;
+    const porque = id === bloqueada ? (bot ? "Você já veste essa" : "O outro já veste essa") : nota;
+    return `<li><button type="button" class="sl-camisa ${raridade}${id === uso ? " foco" : ""}" data-sl="kit"${bot ? ' data-bot="1"' : ""} data-valor="${esc(id)}" aria-pressed="${id === uso}"${presa ? ' aria-disabled="true"' : ""}>${foto(id in HOJE ? `${time}-${id}` : id)}<b>${esc(nome)}</b><small>${esc(porque)}</small></button></li>`;
   };
   const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
-  const convite = dados && !minhas.length ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
-  return `<ul class="sl-camisas" aria-label="Camisas">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>`;
+  const convite = dados && !minhas.length && !bot ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
+  return `<ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>`;
 }
 
 /** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */

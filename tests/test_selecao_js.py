@@ -53,10 +53,22 @@ def test_escolha_antes_da_sala_mostra_meu_time_e_a_grade_sem_relogio():
     assert 'data-sl="confirmar"' in html and 'data-sl="aleatorio"' in html
 
 
-def test_meu_time_no_formulario_tem_o_caminho_de_volta():
+def test_formulario_no_quadro_da_escolha_com_o_caminho_de_volta():
     vasco = json.dumps(next(t for t in GRADE if t["slug"] == "vasco"))
-    html = _rodar(f"console.log(JSON.stringify(S.htmlMeuTime({vasco})));")
+    html = _rodar(
+        "console.log(JSON.stringify(S.htmlQuadro({ form: 'x', titulo: 'Nova <sala>', modo: 'Mano',"
+        f" passo: 2, placa: S.placaTime({vasco}), cabeca: 'c', corpo: '<p>oi</p>',"
+        " rodape: S.TROCAR })));"
+    )
+    assert html.startswith('<form class="sl sl-quadro" id="x">') and "Nova &lt;sala&gt;" in html
     assert "Vasco" in html and "escudos-16bit/vasco.png" in html and 'data-sl="trocar-time"' in html
+
+
+@pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js", "figurinha.js"])
+def test_telas_antes_da_partida_no_mesmo_quadro(jogo):
+    """Every screen before the match is `htmlQuadro`: no loose paper of its own."""
+    js = (ESTATICO / jogo).read_text(encoding="utf-8")
+    assert js.count("htmlQuadro({") >= 4 and "espera so" not in js
 
 
 @pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js"])
@@ -64,7 +76,7 @@ def test_formulario_da_sala_sem_grade_e_so_depois_da_escolha(jogo):
     js = (ESTATICO / jogo).read_text(encoding="utf-8")
     criar = js[js.index("function telaCriar(") : js.index("function telaEntrar(")]
     assert "htmlGrade" not in criar and "sl-grade" not in criar  # no grid in the form
-    assert "htmlMeuTime(" in criar and "if (!meuTime) return telaEscolha();" in criar
+    assert "placaTime(" in criar and "if (!meuTime) return telaEscolha();" in criar
     assert "time: meuTime" in criar
     assert "if (!SALA) telaEscolha();" in js  # the page opens on the selection
 

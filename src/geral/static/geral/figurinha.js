@@ -3,7 +3,7 @@
 // decides everything; the page only shows it and sends the moves (docs/features/figurinha.md).
 import { cartaHtml, depoisDaQueda, dicaDaLoja, entrosaCom, esc, inicioDosLances, lancesNaTela, narracao, placarAntes, nomeCurto, resultadoAberto, selos, seletorDoFoco, vagasEntrosadas } from "/static/geral/figurinha-ui.js";
 import { gerador, roteiro } from "/static/geral/roteiro-lance.js";
-import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { criarEscolha, htmlCodigo, htmlQuadro, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
 import { camisaGuardada, guardarCamisa, htmlCamisas, pedirColecao, rolarCamisas } from "/static/geral/camisas.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
 
@@ -123,7 +123,7 @@ async function conectar() {
     await carregar3d();
   } catch (erro) {
     console.error("3D:", erro);
-    palco.innerHTML = '<div class="espera so"><div class="ticket" role="alert"><h2>Não deu para carregar o jogo</h2><p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p></div></div>';
+    palco.innerHTML = htmlQuadro({ papel: "alert", titulo: "Aviso", modo: "Figurinha", cabeca: "Não deu para carregar o jogo", corpo: "<p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p>" });
     return;
   }
   if (!eu) return; // gave up while it loaded
@@ -249,11 +249,8 @@ const marcado = (grupo, attr) => grupo.querySelector('[aria-pressed="true"]')?.d
 // The club first, the form after (as in the Garrincha): each one wears the club they pick.
 let meuTime = null;
 const escolha = criarEscolha({ jogo: SALA ? "Figurinha · Entrar" : "Figurinha · Nova sala", times: TIMES, aoConfirmar: (slug) => ((meuTime = slug), SALA ? telaEntrar() : telaCriar()) });
-const FORM_CODIGO = `<form class="ticket codigo-form" method="get" action="/jogos/figurinha/entrar"><h2>Tem um código?</h2>
-    <p>Te passaram o código da sala? Digite e entre.</p>
-    <div class="link"><input name="codigo" maxlength="9" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Código da sala"><button class="btn" type="submit">Entrar</button></div></form>`;
 function telaEscolha() {
-  palco.innerHTML = `<div id="fg-escolha"></div>${SALA ? "" : `<div class="espera so">${FORM_CODIGO}</div>`}`;
+  palco.innerHTML = `<div id="fg-escolha"></div>${SALA ? "" : htmlCodigo("figurinha")}`;
   escolha.mostrar($("#fg-escolha"), meuTime || timeGuardado(TIMES));
 }
 const trocarTime = (form) => form.querySelector('[data-sl="trocar-time"]').addEventListener("click", telaEscolha);
@@ -288,20 +285,24 @@ const vestir = () => camisa !== "casa" && postar(`/salas/${SALA}/acao`, { token:
 
 function telaCriar() {
   if (!meuTime) return telaEscolha();
-  palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-criar">
-    <h2>Nova sala</h2>
-    ${htmlMeuTime(TIME[meuTime])}
-    ${CAMPO_CAMISA}
+  palco.innerHTML =
+    htmlQuadro({
+      form: "fg-criar",
+      titulo: "Nova sala",
+      modo: "Figurinha",
+      passo: 2,
+      placa: placaTime(TIME[meuTime]),
+      cabeca: "Como vai ser",
+      corpo: `${CAMPO_CAMISA}
     <p>Monte o seu time de figurinhas rodada a rodada e enfrente os amigos. Ganha quem sobrar.</p>
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
     <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="fg-contra">${chips("contra", { amigos: "Online", bot: "Contra 3 bots" }, "amigos")}</div></fieldset>
     <fieldset class="campo-f" id="fg-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="fg-nivel">${chips("nivel", { facil: "Fácil", dificil: "Difícil" }, "facil")}</div></fieldset>
     <fieldset class="campo-f" id="fg-tipo-campo"><legend>Quem entra</legend><div class="chips" id="fg-tipo">${chips("tipo", { privada: "Privada", publica: "Pública" }, "privada")}</div>
       <p class="fine">Privada: só com o link ou o código, até 8 pessoas entram direto. Pública: também aparece nas salas abertas.</p></fieldset>
-    <p class="pr-erro" role="alert" hidden></p>
-    <button class="btn lamp-btn" type="submit">Criar sala</button>
-  </form>
-  ${FORM_CODIGO}</div>`;
+    <p class="pr-erro" role="alert" hidden></p>`,
+      rodape: `${TROCAR}<button class="sl-btn cheio" type="submit">Criar sala</button>`,
+    }) + htmlCodigo("figurinha");
   const form = $("#fg-criar");
   trocarTime(form);
   escolherCamisa(form);
@@ -339,11 +340,18 @@ function mostrarErro(form, r) {
 
 function telaEntrar(motivo = "") {
   if (!meuTime) return telaEscolha();
-  palco.innerHTML = `<div class="espera so"><form class="ticket" id="fg-entrar">
-    <h2>Entrar na sala ${esc(SALA.toUpperCase())}</h2>${htmlMeuTime(TIME[meuTime])}${CAMPO_CAMISA}${motivo ? `<p>${esc(motivo)}</p>` : ""}
+  palco.innerHTML = htmlQuadro({
+    form: "fg-entrar",
+    titulo: "Entrar na sala",
+    modo: `Figurinha · Sala ${SALA.toUpperCase()}`,
+    passo: 2,
+    placa: placaTime(TIME[meuTime]),
+    cabeca: "Quem é você",
+    corpo: `${CAMPO_CAMISA}${motivo ? `<p>${esc(motivo)}</p>` : ""}
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false"></label>
-    <p class="pr-erro" role="alert" hidden></p>
-    <button class="btn lamp-btn" type="submit">Entrar</button></form></div>`;
+    <p class="pr-erro" role="alert" hidden></p>`,
+    rodape: `${TROCAR}<button class="sl-btn cheio" type="submit">Entrar</button>`,
+  });
   const form = $("#fg-entrar");
   trocarTime(form);
   escolherCamisa(form);
@@ -364,15 +372,19 @@ function telaEspera() {
   const link = `${PUBLICO}/jogos/figurinha/s/${SALA}`;
   const presentes = est.jogadores.filter((j) => !j.saiu).length;
   const anfitriao = est.voce === est.anfitriao;
-  palco.innerHTML = `<div class="espera">
-    <div class="ticket"><h2>Chame a turma</h2><p>Mande o link no grupo, ou passe o código da sala: cabem até ${MAX_JOGADORES}, e quem chega entra direto.</p>
-      <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
+  const comecar = `<button class="sl-btn cheio" type="button" data-acao="comecar"${presentes < 2 ? " disabled" : ""}>Começar</button>`;
+  palco.innerHTML = htmlQuadro({
+    titulo: "Na sala",
+    modo: `Figurinha · ${presentes} de ${MAX_JOGADORES}`,
+    placa: placaCodigo(SALA),
+    cabeca: "Chame a turma",
+    corpo: `<p>Mande o link no grupo, ou passe o código da sala: cabem até ${MAX_JOGADORES}, e quem chega entra direto.</p>
       <div class="link"><code>${esc(link)}</code><button class="btn" type="button" data-copiar="${esc(link)}">Copiar</button></div>
-      <div class="acoes"><a class="btn secondary" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a></div></div>
-    <div class="ticket"><h2>Na sala (${presentes}/${MAX_JOGADORES})</h2><ul class="vagas">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li class="jog${i === est.voce ? " voce" : ""}"><span class="nome">${esc(j.apelido)}${i === est.voce ? " <i>você</i>" : ""}</span><span class="st">${i === est.anfitriao ? '<span class="selo">anfitrião</span>' : esc(TIME[j.camisa]?.nome ?? "na sala")}</span></li>`)).join("")}${"<li class='vazia'>vaga</li>".repeat(Math.max(0, MAX_JOGADORES - presentes))}</ul>
-      ${anfitriao ? `<button class="btn lamp-btn" type="button" data-acao="comecar" ${presentes < 2 ? "disabled" : ""}>Começar</button>${presentes < 2 ? '<p class="fine">Precisa de pelo menos 2.</p>' : ""}` : `<p>Esperando ${esc(nome(est.anfitriao))} começar.</p>`}
-      ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}
-      <button class="btn secondary" type="button" data-acao="sair">Sair da sala</button></div></div>`;
+      <ul class="vagas">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li class="jog${i === est.voce ? " voce" : ""}"><span class="nome">${esc(j.apelido)}${i === est.voce ? " <i>você</i>" : ""}</span><span class="st">${i === est.anfitriao ? '<span class="selo">anfitrião</span>' : esc(TIME[j.camisa]?.nome ?? "na sala")}</span></li>`)).join("")}${"<li class='vazia'>vaga</li>".repeat(Math.max(0, MAX_JOGADORES - presentes))}</ul>
+      <p class="fine">${anfitriao ? (presentes < 2 ? "Precisa de pelo menos 2 para começar." : "Você começa quando a turma estiver completa.") : `Esperando ${esc(nome(est.anfitriao))} começar.`}</p>
+      ${aviso ? `<p class="pr-erro" role="alert">${esc(aviso)}</p>` : ""}`,
+    rodape: `<button class="sl-btn" type="button" data-acao="sair">Sair da sala</button><a class="sl-btn" href="https://wa.me/?text=${encodeURIComponent(`Bora de Figurinha? ${link}`)}" target="_blank" rel="noopener">Mandar no Zap</a>${anfitriao ? comecar : ""}`,
+  });
 }
 
 const igual = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];

@@ -238,6 +238,14 @@ campos; 8–10 px em turf para molduras de placar; tracejado de 3 px para o pico
 - **Style:** papel com borda de 3 px em ink, escudo de 32 px, nome em Big Shoulders.
 - **State:** marcado ganha a cor do clube no fundo e na borda, texto branco.
 
+### Quadro das telas antes da partida (Mano a Mano, Garrincha e Figurinha)
+- **Uma diagramação só** (dev, 21/12): escolha do time, nova sala, entrar, espera, pedido, aviso e
+  uniforme usam o mesmo quadro, na largura toda. Tela nova dessas sai de `htmlQuadro` (`escolha.js`),
+  nunca de um cartão solto.
+- **De cima para baixo:** faixa de lâmpadas (título, jogo, passo); placar à esquerda com o time ou o
+  código da sala; folha de papel com cabeçalho à direita; rodapé com o caminho de volta à esquerda e
+  a ação principal, amarela, à direita. No celular, o placar sobe e vira uma faixa.
+
 ### Seleção de times (Mano a Mano e Garrincha)
 - **Style:** folha de papel com faixa de lâmpadas; o confronto é um placar; cartões de papel do
   mesmo tamanho com o escudo real. Amarelo é "meu" (cursor, cartão aceso); o outro é tracejado.

@@ -14,7 +14,8 @@ Jogar com os uniformes históricos ganhos na loja. O adversário e a arquibancad
 - A faixa mostra só o que a pessoa tem (dev, 21/12). Sem nenhuma do clube, e para o visitante, um
   cartão leva à loja.
 - **Mano a Mano e Garrincha:** na etapa de uniforme da sala. Mesmo clube e mesma camisa dos dois
-  lados não entra. O uniforme do bot segue sendo titular ou reserva.
+  lados não entra. Contra o bot, a pessoa escolhe também a camisa dele: titular, reserva ou uma
+  da própria coleção, do clube do bot.
 - **Figurinha:** no formulário, junto do time. Se os dois lados vestirem o mesmo, o visitante troca.
 - A última camisa usada com cada clube volta escolhida na próxima sala (neste navegador).
 - Goleiro continua com a camisa de goleiro. Os torneios seguem com a titular.
