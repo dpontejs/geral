@@ -1,0 +1,75 @@
+"""The historical kits (uniformes-historicos.js) as boneco-3d.js dresses them."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from geral.games.mano.times import GRADE
+
+ESTATICO = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
+TELA = """
+globalThis.document = { createElement: () => ({ getContext: () => g }) };
+const g = new Proxy({}, {
+  get: (o, k) => o[k] ?? ((...a) => {
+    if (a.some(Number.isNaN)) throw new Error(`NaN: ${String(k)}`);
+  }),
+  set: (o, k, v) => {
+    if (/Style$/.test(k) && typeof v !== "string") throw new Error(`${k} = ${v}`);
+    return (o[k] = v), true;
+  },
+});
+"""
+
+
+def _rodar(corpo: str):
+    node = shutil.which("node")
+    assert node, "node is needed to run the page's module (GitHub's runners have it)"
+    h, b = ((ESTATICO / n).as_uri() for n in ("uniformes-historicos.js", "boneco-3d.js"))
+    script = (
+        f"{TELA} const H = await import({json.dumps(h)}); const B = await import({json.dumps(b)});"
+        + corpo
+    )
+    feito = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30
+    )
+    assert feito.returncode == 0, feito.stderr
+    return json.loads(feito.stdout)
+
+
+def test_cada_peca_e_de_um_clube_da_geral_e_se_veste_inteira():
+    """Every pattern and detail exists and paints (no NaN, no missing colour), and the kit has
+    every piece the doll wears."""
+    ids = _rodar(
+        "const ids = Object.keys(H.HISTORICOS);"
+        "for (const id of ids) {"
+        "  const kit = B.uniforme({ time: id.split('-')[0], uniforme: id });"
+        "  for (const [e, p] of [kit.camisa, kit.costas, ...(kit.mangas ?? [])])"
+        "    B.ESTAMPAS[e](g, p, 512, 640);"
+        "  for (const [d, p] of kit.detalhes ?? []) H.DETALHES[d](g, p, 512, 640);"
+        "  for (const k of ['lado', 'calcao', 'meia', 'gola', 'punho'])"
+        "    if (!kit[k]) throw new Error(`${id}: ${k}`);"
+        "}"
+        "console.log(JSON.stringify(ids));"
+    )
+    assert len(ids) == 59
+    clubes = {t["slug"] for t in GRADE}
+    assert {re.match(r"([a-z]+)-\d{4}", i)[1] for i in ids} == clubes
+
+
+def test_peca_de_outro_clube_ou_desconhecida_vira_a_titular():
+    feito = _rodar(
+        "const casa = B.uniforme({ time: 'vasco', uniforme: 'casa' });"
+        "console.log(JSON.stringify(['flamengo-1981', 'vasco-1800', 'fora', 'vasco-1923']"
+        ".map((u) => JSON.stringify(B.uniforme({ time: 'vasco', uniforme: u }))"
+        " === JSON.stringify(casa))));"
+    )
+    assert feito == [True, True, False, False]
+
+
+def test_goleiro_segue_com_a_camisa_de_goleiro():
+    assert _rodar(
+        "const um = (u) => JSON.stringify(B.uniforme({ time: 'vasco', uniforme: u }, 'goleiro'));"
+        "console.log(JSON.stringify(um('vasco-1923') === um('casa')));"
+    )

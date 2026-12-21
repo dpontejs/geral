@@ -5,6 +5,7 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { BRANCO, ESTAMPAS, FONTE_NUMERO, PRETO, QUADRIL, descansar, escudoCarregado, montarJogador } from "./boneco-3d.js";
 import { claro } from "./campo-3d.js";
+import { DETALHES } from "./uniformes-historicos.js";
 
 const ABRE = 1.2; // the arms at the model's rest (rad from vertical, near a T), the same as boneco.py
 const MOLDE = 1024; // the shirt's atlas (boneco.py): front, back, sleeves and the trims' band
@@ -110,6 +111,7 @@ function prepararModelo(cena, clonar, ao) {
   const ajudantes = {};
   const repouso = {};
   cena.traverse((o) => {
+    if (o.isMesh && o.material.name === "meia") desdobrarMeia(o.geometry);
     if (!o.isBone) return;
     if (partes[o.name]) pares[o.name] = partes[o.name].matrixWorld.clone().invert().multiply(o.matrixWorld);
     const r = /^(braco|cotovelo|umero1|umero2|torcao1|torcao2|mao)([ED])$/.exec(o.name);
@@ -139,6 +141,16 @@ function prepararModelo(cena, clonar, ao) {
   }
   molde.grupo.remove(cena);
   return { cena, clonar, pares, ajudantes, ao };
+}
+
+/** The socks' texture runs up the leg (a hooped sock): the model brings them with no unwrap. */
+function desdobrarMeia(geo) {
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  const { position } = geo.attributes;
+  const uv = new Float32Array(position.count * 2);
+  for (let i = 0; i < position.count; i++) uv[2 * i + 1] = (position.getY(i) - min.y) / (max.y - min.y);
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
 }
 
 /** Hide the capsules and hang the model's body on the player's joints. */
@@ -378,10 +390,16 @@ function pintarMolde(tela, kit, numero, ao) {
     g.restore();
   };
   peca(0, 0, 512, 640, kit.camisa);
+  for (const [detalhe, params] of kit.detalhes ?? []) {
+    g.save();
+    DETALHES[detalhe](g, params, 512, 640);
+    g.restore();
+  }
   peca(512, 0, 512, 640, kit.costas);
   const estampada = typeof kit.lado !== "string" || kit.lado === "estampa";
   for (const x of [0, 512]) {
-    if (estampada) {
+    if (kit.mangas) peca(x, 640, 512, 350, kit.mangas[x / 512]);
+    else if (estampada) {
       // The sleeve at the chest's scale: its 384 px are 0.2 m of cloth (640 px are 0.7 m on the
       // chest) and the arm is ~0.44 m around (the chest, 0.64 m). The pattern is painted on a
       // chest-sized cloth at that scale, its top at the armpit, and cut to the sleeve: the
@@ -422,8 +440,10 @@ function pintarMolde(tela, kit, numero, ao) {
   }
   // collar and cuffs last (the shade is black off the pieces): a trim in the sleeve's colour, or dark;
   // the cuff is painted at the sleeve's end (its last 2.5 cm: atlas y 944-990, boneco.py)
-  g.fillStyle = estampada ? PRETO : kit.lado;
+  const friso = estampada ? PRETO : kit.lado;
+  g.fillStyle = kit.gola ?? friso;
   g.fillRect(0, 990, 1024, 34);
+  g.fillStyle = kit.punho ?? friso;
   g.fillRect(0, 944, 1024, 46);
 }
 
@@ -439,7 +459,7 @@ function pintarNumero(g, kit, numero) {
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = 640 * 0.03;
-  g.strokeStyle = kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
+  g.strokeStyle = kit.contorno ? kit.contorno : kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
   g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
   g.strokeText(String(numero), 0, 0, 420 / 0.7);
   g.fillText(String(numero), 0, 0, 420 / 0.7);

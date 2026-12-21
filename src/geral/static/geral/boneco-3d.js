@@ -2,6 +2,7 @@
 // kits and the number on the back, and the contact shadows that keep everyone on the grass.
 import * as THREE from "../vendor/three/three.module.js";
 import { COR, claro } from "./campo-3d.js";
+import { ESTAMPAS_HISTORICAS, HISTORICOS } from "./uniformes-historicos.js";
 
 // ---------------------------------------------------------------------------------------
 // Players: rounded, in real proportions (dev, 2026-11-26, mockup "A · arredondado"): a capsule
@@ -236,10 +237,16 @@ const VERMELHO_BAHIA = "#D0101A";
 
 /** Shirt patterns, drawn in a w×h box; x runs left to right as you look at that panel. */
 const ESTAMPAS = {
-  // horizontal hoops, `cores` repeating from the collar down
-  aros: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect(0, (h * i) / n, w, h / n + 1))),
-  // vertical stripes
-  listras: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h))),
+  // horizontal hoops, `cores` repeating from the collar down; `fio`, a thread between them
+  aros: (g, { cores, n, fio }, w, h) => {
+    for (let i = 0; i < n; i++) (g.fillStyle = cores[i % cores.length]), g.fillRect(0, (h * i) / n, w, h / n + 1);
+    if (fio) for (let i = 1; i < n; i++) (g.fillStyle = fio), g.fillRect(0, h * (i / n - 0.007), w, h * 0.014);
+  },
+  // vertical stripes, the same
+  listras: (g, { cores, n, fio }, w, h) => {
+    for (let i = 0; i < n; i++) (g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h);
+    if (fio) for (let i = 1; i < n; i++) (g.fillStyle = fio), g.fillRect(w * (i / n - 0.009), 0, w * 0.018, h);
+  },
   // a sash from the wearer's right shoulder to his left hip: on the chest it runs from your
   // top-left to your bottom-right, on the back (`costas`) from your top-right to bottom-left
   faixa: (g, { base, cor, costas = false }, w, h) => {
@@ -264,6 +271,7 @@ const ESTAMPAS = {
     g.fillRect(0, 0, w, h);
     cores.forEach((c, i) => ((g.fillStyle = c), g.fillRect(0, h * (0.28 + i * 0.07), w, h * 0.07 + 1)));
   },
+  ...ESTAMPAS_HISTORICAS,
 };
 
 // `camisa`: the chest's pattern (the back mirrors a sash); `lado`: sides and sleeves, a colour
@@ -344,16 +352,22 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
     // the band across the chest only: the back is plain under the 1
     return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base, escudo: time };
   }
-  const kit = UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
+  const { meias, ...historico } = (lado.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
+  const kit = historico.camisa ? historico : UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
   const [estampa, params] = kit.camisa;
-  // The back: a sash mirrored, a chest band left out (plain under the number), else the same.
+  // The back: a sash (or halves) mirrored, what is only on the chest left out (plain under the
+  // number), else the same.
   const costas =
-    estampa === "faixa"
+    estampa === "faixa" || estampa === "metades"
       ? [estampa, { ...params, costas: true }]
-      : estampa === "peito" || params.peito
+      : ["peito", "chevron", "lanca"].includes(estampa) || params.peito
         ? ["liso", { base: params.base }]
         : kit.camisa;
   const aros = kit.lado === "estampa";
+  if (historico.camisa) {
+    const meia = meias ? textura(`${lado}:meia`, meias) : kit.meia;
+    return { numero: null, escudo: time, costas, ...kit, lado: aros ? textura(lado, kit.camisa) : kit.lado, aros, meia };
+  }
   return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia, numero: kit.numero ?? null, escudo: time };
 }
 

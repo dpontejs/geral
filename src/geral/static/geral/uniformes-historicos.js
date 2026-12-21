@@ -1,0 +1,235 @@
+// The historical kits (approved by the dev, 2026-12-21; research and sources: ~/geral-uniformes),
+// as data for boneco-3d.js `uniforme()`: no sponsor, no maker's mark. Pure: no Three.js here.
+//
+// Each kit is like the club's own (boneco-3d.js UNIFORMES): `camisa` [pattern, params], `lado`
+// the sleeves ("estampa": the chest's pattern), `calcao`, `meia`, `numero`; and what only the
+// modelled body shows (corpo-novo.js): `gola` and `punho` colours, `mangas` each sleeve's
+// pattern, `meias` [pattern of the socks], `detalhes` painted over the chest.
+
+const W = "#F6F6F2";
+const K = "#141414";
+const R = "#C4161C";
+const cheio = (g, cor, w, h) => ((g.fillStyle = cor), g.fillRect(0, 0, w, h));
+const traco = (g, cor, pontos) => {
+  g.fillStyle = cor;
+  g.beginPath();
+  for (const p of pontos) g.lineTo(...p);
+  g.closePath();
+  g.fill();
+};
+const elipse = (g, x, y, rx, ry) => (g.beginPath(), g.ellipse(x, y, rx, ry, 0, 0, 7), g.fill());
+
+const CONTINENTES = [
+  [[3, 9], [14, 5], [28, 6], [31, 12], [25, 17], [22, 21], [17, 22], [20, 27], [24, 29], [17, 27], [12, 20], [11, 14], [4, 13]],
+  [[33, 2], [42, 3], [39, 9], [35, 10]],
+  [[25, 29], [31, 30], [38, 35], [35, 42], [30, 52], [28, 50], [27, 40], [23, 34]],
+  [[46, 21], [55, 20], [60, 24], [65, 29], [61, 33], [59, 42], [54, 45], [51, 36], [50, 31], [44, 29], [43, 25]],
+  [[45, 18], [44, 13], [50, 8], [56, 5], [70, 3], [85, 5], [97, 8], [92, 13], [86, 19], [82, 25], [79, 31], [76, 25], [71, 30], [68, 24], [62, 23], [58, 19], [52, 18]],
+  [[82, 38], [90, 35], [95, 41], [90, 46], [82, 44]],
+];
+
+/** Patterns only these kits use, drawn in a w×h box like the club's own (ESTAMPAS). */
+export const ESTAMPAS_HISTORICAS = {
+  // four big quarters
+  quadros: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    g.fillStyle = cor;
+    g.fillRect(0, 0, w / 2, h / 2);
+    g.fillRect(w / 2, h / 2, w / 2, h / 2);
+  },
+  // `n` thin stripes over a base, each `larg` of its slot
+  finas: (g, { base, cor, n, larg }, w, h) => {
+    cheio(g, base, w, h);
+    g.fillStyle = cor;
+    for (let i = 0; i < n; i++) g.fillRect((w * (i + 0.5 - larg / 2)) / n, 0, (w * larg) / n, h);
+  },
+  // bands across: [top, height, colour], as fractions of the box
+  faixas: (g, { base, faixas }, w, h) => {
+    cheio(g, base, w, h);
+    for (const [y, alto, cor] of faixas) (g.fillStyle = cor), g.fillRect(0, y * h, w, alto * h);
+  },
+  metades: (g, { cores, costas = false }, w, h) => {
+    cheio(g, cores[costas ? 1 : 0], w, h);
+    g.fillStyle = cores[costas ? 0 : 1];
+    g.fillRect(w / 2, 0, w / 2, h);
+  },
+  // tone on tone: small diamonds
+  tom: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    const l = w / 22;
+    for (let y = 0, j = 0; y < h + l; y += l * 1.5, j++)
+      for (let x = j % 2 ? l * 1.5 : 0; x < w + l; x += l * 3) traco(g, cor, [[x, y - l * 0.7], [x + l * 0.7, y], [x, y + l * 0.7], [x - l * 0.7, y]]);
+  },
+  ondas: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    g.strokeStyle = cor;
+    g.lineWidth = w / 90;
+    for (let y = 0; y < h + 20; y += h / 22) {
+      g.beginPath();
+      for (let x = 0; x <= w; x += w / 40) g.lineTo(x, y + Math.sin((x / w) * 9 + y / 90) * (h / 45));
+      g.stroke();
+    }
+  },
+  // oil stains running down
+  oleo: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    g.fillStyle = cor;
+    for (const [x, y, r] of [[0.16, 0.42, 0.07], [0.8, 0.5, 0.06], [0.45, 0.58, 0.09], [0.22, 0.78, 0.07], [0.76, 0.82, 0.09], [0.55, 0.27, 0.05]]) {
+      elipse(g, x * w, y * h, r * w, r * w * 0.75);
+      elipse(g, (x + r * 0.7) * w, y * h - r * w * 0.35, r * w * 0.6, r * w * 0.5);
+      // the runs: [across the stain, how long, how wide]
+      for (const [dx, desce, larg] of [[-0.6, 1.5, 0.3], [0.05, 2.4, 0.36], [0.65, 1.2, 0.26]]) {
+        const [cx, l, fim] = [(x + dx * r) * w, larg * r * w, y * h + desce * r * w];
+        g.fillRect(cx - l / 2, y * h, l, fim - y * h);
+        elipse(g, cx, fim, l * 0.62, l * 0.8);
+      }
+    }
+  },
+  // a world map across the chest
+  mapa: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    for (const terra of CONTINENTES) traco(g, cor, terra.map(([x, y]) => [(x / 100) * w, h * (0.32 + y / 110)]));
+  },
+  // two bands in a V, the inner over the outer
+  chevron: (g, { base, cor, borda }, w, h) => {
+    cheio(g, base, w, h);
+    const v = (a, b, c) => traco(g, c, [[0, a * h], [w / 2, (a + 0.14) * h], [w, a * h], [w, b * h], [w / 2, (b + 0.14) * h], [0, b * h]]);
+    v(0.3, 0.52, borda);
+    v(0.325, 0.495, cor);
+  },
+  // a spear up the middle
+  lanca: (g, { base, cor }, w, h) => {
+    cheio(g, base, w, h);
+    g.fillStyle = cor;
+    g.fillRect(w * 0.485, h * 0.4, w * 0.03, h * 0.6);
+    traco(g, cor, [[w / 2, h * 0.24], [w * 0.56, h * 0.36], [w / 2, h * 0.43], [w * 0.44, h * 0.36]]);
+  },
+};
+
+/** What is painted over the chest, in the same box, under the collar. */
+export const DETALHES = {
+  // the side panels
+  lados: (g, { cor }, w, h) => {
+    for (const s of [0, 1]) traco(g, cor, [[0, 0.3], [0.2, 0.42], [0.23, 0.6], [0.2, 0.8], [0.26, 1], [0, 1]].map(([x, y]) => [(s ? 1 - x : x) * w, y * h]));
+  },
+  ombros: (g, { cor }, w, h) => {
+    for (const s of [0, 1]) traco(g, cor, [[0, 0], [0.3, 0], [0.17, 0.16], [0, 0.36]].map(([x, y]) => [(s ? 1 - x : x) * w, y * h]));
+  },
+  barra: (g, { cor }, w, h) => ((g.fillStyle = cor), g.fillRect(0, h * 0.95, w, h * 0.05)),
+  // the collar's front: a filled V, or the two flaps of a polo
+  gola_v: (g, { cor }, w, h) => traco(g, cor, [[w * 0.39, h * 0.1], [w * 0.61, h * 0.1], [w / 2, h * 0.3]]),
+  polo: (g, { cor }, w, h) => {
+    for (const s of [-1, 1]) {
+      const p = [[0.01, 0.17], [0.1, 0.08], [0.19, 0.02], [0.235, 0.09], [0.13, 0.25]].map(([x, y]) => [w / 2 + s * x * w, y * h]);
+      traco(g, cor, p);
+      g.strokeStyle = "rgba(0,0,0,.45)";
+      g.lineWidth = w / 130;
+      g.stroke();
+    }
+  },
+  cruz: (g, { cor, x = 0.5, y = 0.5, lado }, w, h) => {
+    const a = (lado * w) / 2;
+    traco(g, cor, [[-0.2, -0.2], [-0.42, -1], [0.42, -1], [0.2, -0.2], [1, -0.42], [1, 0.42], [0.2, 0.2], [0.42, 1], [-0.42, 1], [-0.2, 0.2], [-1, 0.42], [-1, -0.42]].map(([i, j]) => [x * w + i * a, y * h + j * a * 0.95]));
+  },
+  // the wearer's right chest: 1983's golden ball
+  bola: (g, { cor }, w, h) => {
+    const [x, y, r] = [w * 0.33, h * 0.34, w * 0.055];
+    g.fillStyle = cor;
+    elipse(g, x, y, r, r);
+    g.fillStyle = g.strokeStyle = K;
+    g.lineWidth = r * 0.13;
+    g.stroke();
+    const quina = (raio, i) => [x + raio * Math.sin((i * 2 * Math.PI) / 5), y - raio * Math.cos((i * 2 * Math.PI) / 5)];
+    traco(g, K, [0, 1, 2, 3, 4].map((i) => quina(r * 0.4, i)));
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(...quina(r * 0.4, i));
+      g.lineTo(...quina(r, i));
+      g.stroke();
+    }
+  },
+  letras: (g, { texto, cor }, w, h) => {
+    g.fillStyle = cor;
+    g.font = `900 ${Math.round(h * 0.13)}px "Big Shoulders Display", Impact, sans-serif`;
+    g.textAlign = "center";
+    g.fillText(texto, w * 0.64, h * 0.42);
+  },
+};
+
+const duas = (manga) => [manga, manga];
+const liso = (base) => ["liso", { base }];
+/** One colour from collar to cuffs, unless told otherwise. */
+const lisa = (cor, resto) => ({ camisa: liso(cor), lado: cor, gola: cor, punho: cor, calcao: cor, meia: cor, ...resto });
+const faixas = (base, ...f) => ["faixas", { base, faixas: f }];
+const AROS_FLA = ["aros", { cores: [R, K], n: 6 }];
+const cruz = (cor, resto) => ["cruz", { cor, ...resto }];
+const NO_PEITO = { x: 0.64, y: 0.34, lado: 0.12 };
+
+/** id (club-year, or with a word when a year has two) → the kit. */
+export const HISTORICOS = {
+  "flamengo-1912": { camisa: ["quadros", { base: R, cor: K }], lado: R, gola: K, punho: K, calcao: W, meia: K, numero: W, contorno: K },
+  "flamengo-1913": { camisa: ["aros", { cores: [R, K], n: 10, fio: W }], lado: "estampa", gola: K, punho: K, calcao: W, meia: K },
+  "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0.45, 0.17, R], [0.7, 0.17, K])), meia: K, meias: AROS_FLA, numero: R }),
+  "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, detalhes: [["polo", { cor: R }], ["bola", { cor: "#F2B01E" }]] },
+  "flamengo-2002": lisa(R, { gola: K, numero: K }),
+  "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: "#F3CF73", contorno: K, detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]] },
+  "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W },
+  "flamengo-2017": lisa("#F2C200", { gola: "#1B3A8C", punho: "#1B3A8C", numero: "#1B3A8C" }),
+  "flamengo-2019": lisa("#8C8F94", { gola: "#D6F000", punho: "#D6F000", numero: "#D6F000", contorno: K }),
+  "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, detalhes: [["lados", { cor: K }]] },
+
+  "vasco-1923": lisa(K, { gola: W, punho: W, calcao: W, escudo: null, detalhes: [cruz("#C8102E", NO_PEITO)] }),
+  "vasco-1998": { camisa: ["faixa", { base: W, cor: K }], lado: W, gola: K, punho: K, calcao: W, meia: W, detalhes: [["polo", { cor: K }]] },
+  "vasco-2003": lisa(K, { numero: "#C9A227", contorno: K }),
+  "vasco-2010": lisa(W, { numero: K, escudo: null, detalhes: [cruz("#C8102E", { lado: 0.44, y: 0.5 })] }),
+  "vasco-2012": lisa("#1F4E9C", { gola: W, calcao: W, meia: W, escudo: null, detalhes: [cruz(W, { lado: 0.44, y: 0.5 })] }),
+  "vasco-2013": lisa("#FAEFD0", { gola: K, calcao: "#1C1C1C", meia: "#1C1C1C" }),
+  "vasco-2015": lisa(K, { gola: "#C9A227", punho: "#C9A227", numero: "#C9A227", contorno: K }),
+  "vasco-2019": lisa(W, { gola: K, punho: K, calcao: K, meia: K }),
+
+  "palmeiras-1915": lisa("#1E6B3A", { gola: W, punho: W, calcao: W, meias: faixas("#1E6B3A", [0, 0.2, W]), escudo: null, detalhes: [["letras", { texto: "PI", cor: W }]] }),
+  "palmeiras-1954": lisa("#2A5CAA", { gola: W, calcao: W }),
+  "palmeiras-1965": lisa("#F6D21B", { gola: "#1E8B4A", punho: "#1E8B4A", calcao: "#1B5FAA", meia: W, numero: "#1E8B4A", escudo: null }),
+  "palmeiras-1972": lisa("#006000", { gola: W, punho: W, calcao: W, detalhes: [["polo", { cor: W }]] }),
+  "palmeiras-1993": { camisa: ["finas", { base: "#2E8B4A", cor: W, n: 7, larg: 0.3 }], lado: "#2E8B4A", gola: W, punho: "#2E8B4A", calcao: W, meia: W, costas: liso("#2E8B4A") },
+  "palmeiras-1999": { camisa: ["finas", { base: "#1E6B3A", cor: "#2F8A50", n: 13, larg: 0.3 }], lado: "#1E6B3A", gola: W, punho: W, calcao: W, meia: "#1E6B3A" },
+  "palmeiras-2007": lisa("#A8D524", { gola: "#2E8B4A", punho: "#2E8B4A", calcao: "#2E8B4A", meia: "#003000", numero: "#003000" }),
+  "palmeiras-2017": lisa("#0F4D2A", { lado: "#C9A227", gola: "#C9A227", punho: "#C9A227", numero: "#C9A227", contorno: K }),
+
+  "bahia-1931": lisa(W, { punho: "#0B3C8C", calcao: "#0B3C8C", meia: "#D0202E", numero: "#0B3C8C" }),
+  "bahia-1934": lisa("#0B3C8C", { camisa: faixas("#0B3C8C", [0.42, 0.06, W], [0.48, 0.07, "#D0202E"], [0.55, 0.06, W]), gola: W, calcao: W }),
+  "bahia-1959": lisa(W, { gola: "#0B3C8C", calcao: "#0B3C8C", meia: "#8D9196", numero: "#0B3C8C", escudo: null }),
+  "bahia-1988": { camisa: ["listras", { cores: ["#0B3C8C", "#D0202E"], n: 9, fio: W }], lado: "#0B3C8C", gola: W, punho: W, calcao: W, meia: W },
+  "bahia-2019": lisa(W, { camisa: ["oleo", { base: W, cor: K }], gola: "#0B3C8C", punho: "#0B3C8C", calcao: "#0B3C8C" }),
+  "bahia-2022": lisa("#E85D9A", { gola: W, punho: W, calcao: W, numero: W, contorno: "#9C2459" }),
+  "bahia-2026": lisa("#12306B", { camisa: ["tom", { base: "#12306B", cor: "#1D4390" }], gola: "#C9A227", punho: "#C9A227", numero: "#C9A227", contorno: K }),
+
+  "nautico-1967": { camisa: ["listras", { cores: [R, W], n: 9 }], lado: R, gola: W, punho: W, calcao: W, meia: R },
+  "nautico-1972": { camisa: ["listras", { cores: [R, W], n: 15 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: R },
+  "nautico-1997": { camisa: ["listras", { cores: ["#F00000", W], n: 9 }], lado: "estampa", gola: W, punho: W, calcao: W, meia: "#F00000", detalhes: [["polo", { cor: W }]] },
+  "nautico-2005": lisa("#F00000", { gola: W, punho: W, calcao: W }),
+  "nautico-2012": lisa("#6CCDB8", { camisa: ["chevron", { base: "#6CCDB8", cor: W, borda: "#F00000" }], calcao: W, numero: W, contorno: "#1F6E60" }),
+  "nautico-2015": { camisa: ["listras", { cores: ["#C40000", "#F00000"], n: 7 }], lado: "#C40000", gola: "#C40000", punho: "#C40000", calcao: "#C40000", meia: "#C40000", numero: W, contorno: "#7A0000" },
+  "nautico-2019": lisa("#90001E"),
+  "nautico-2022": { camisa: ["listras", { cores: [W, "#F00000"], n: 7 }], lado: W, mangas: duas(faixas(W, [0.45, 0.2, "#F00000"])), gola: "#F00000", punho: W, calcao: W, meia: "#F00000" },
+  "nautico-2025": { camisa: ["metades", { cores: ["#FF0000", W] }], lado: W, mangas: [liso("#FF0000"), liso(W)], gola: "#FF0000", punho: W, calcao: W, meia: "#FF0000", numero: K },
+
+  "csa-1999": lisa("#0000E0", { gola: W, punho: "#1E90FF", detalhes: [["polo", { cor: W }]] }),
+  "csa-2019": lisa("#0E0E0E", { camisa: ["lanca", { base: "#0E0E0E", cor: "#1F3FE0" }], gola: "#1F3FE0", punho: "#1F3FE0", numero: "#1F3FE0" }),
+  "csa-2021": { camisa: ["finas", { base: "#E3BE2E", cor: "#C99A00", n: 6, larg: 0.5 }], lado: "#0000E0", gola: "#0000E0", punho: "#0000E0", calcao: "#0000E0", meia: "#0000E0", numero: "#0000E0" },
+  "csa-2022": { camisa: ["tom", { base: W, cor: "#DADAD6" }], lado: "#0000E0", gola: "#0000E0", punho: "#0000E0", calcao: W, meia: W, numero: "#0000E0" },
+  "csa-2024": { camisa: ["aros", { cores: ["#0000E0", W], n: 5 }], lado: W, gola: W, punho: "#0000E0", calcao: W, meia: "#0000E0", detalhes: [["polo", { cor: W }]] },
+  "csa-2025": { camisa: ["listras", { cores: ["#1230C8", W], n: 5 }], lado: "#1230C8", gola: "#1230C8", punho: "#1230C8", calcao: "#1230C8", meia: "#1230C8" },
+
+  "abc-1915": lisa(W, { camisa: faixas(W, [0.44, 0.13, K]), gola: K, calcao: K, meia: K }),
+  "abc-2004": lisa(W, { lado: K, gola: K, punho: "#F9C10A", calcao: K, detalhes: [["ombros", { cor: K }]] }),
+  "abc-2009": lisa(W, { camisa: ["finas", { base: W, cor: "#BDBDBD", n: 6, larg: 0.55 }], costas: liso(W), lado: K, punho: W, detalhes: [["lados", { cor: K }], ["ombros", { cor: K }]] }),
+  "abc-2010": lisa("#F9C10A", { camisa: faixas("#F9C10A", ...[2, 3, 4, 5, 6, 7].map((i) => [i / 8, 0.012, K])), costas: liso("#F9C10A"), gola: K, calcao: K, numero: K }),
+  "abc-2010-listrada": { camisa: ["listras", { cores: [K, W], n: 9 }], lado: K, gola: W, punho: W, calcao: K, meia: K },
+  "abc-2013": { camisa: ["listras", { cores: [K, "#1A1A66"], n: 7 }], lado: K, gola: K, punho: K, calcao: K, meia: K, numero: W, contorno: K },
+  "abc-2021": lisa(W, { camisa: ["finas", { base: W, cor: "#A8A8A8", n: 11, larg: 0.22 }], gola: K, calcao: K }),
+  "abc-2023": lisa("#4B1D9E", { camisa: ["ondas", { base: "#4B1D9E", cor: "#6233BC" }], gola: W, punho: W, calcao: K }),
+  "abc-2024-excursao": lisa(W, { camisa: ["mapa", { base: W, cor: "#C9C9C9" }], gola: K, calcao: K }),
+  "abc-2024-consciencia": lisa("#241A1E", { camisa: ["tom", { base: "#241A1E", cor: "#5A4A50" }], gola: "#9A9A9A", punho: K, calcao: K, meia: K }),
+  "abc-2025": lisa(W, { camisa: faixas(W, [0.44, 0.13, K]), calcao: K }),
+};
