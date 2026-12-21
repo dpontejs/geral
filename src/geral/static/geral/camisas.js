@@ -46,26 +46,61 @@ export const nomeDaCamisa = (u, peca) => HOJE[u] ?? (peca ? `${peca.nome}, ${pec
 
 const foto = (id) => `<img src="/static/geral/uniformes/${esc(id)}.webp${V}" alt="" width="300" height="280">`;
 
-/** The strip. `uso`: the shirt on; `bloqueada`: the one the other wears (same club); `parada`: no
+/** The strip. `bot`: it dresses the bot, with my shirts of its club. `uso`: the shirt on; `bloqueada`: the one the other wears (same club); `parada`: no
  * more changes. Each button carries data-sl="kit" and data-valor. */
-export function htmlCamisas({ time, uso, bloqueada = null, parada = false }) {
+export function htmlCamisas({ time, uso, bloqueada = null, parada = false, bot = false }) {
   const botao = (id, nome, nota, raridade = "") => {
     const presa = parada || id === bloqueada;
-    const porque = id === bloqueada ? "O outro já veste essa" : nota;
-    return `<li><button type="button" class="sl-camisa ${raridade}${id === uso ? " foco" : ""}" data-sl="kit" data-valor="${esc(id)}" aria-pressed="${id === uso}"${presa ? ' aria-disabled="true"' : ""}>${foto(id in HOJE ? `${time}-${id}` : id)}<b>${esc(nome)}</b><small>${esc(porque)}</small></button></li>`;
+    const porque = id === bloqueada ? (bot ? "Você já veste essa" : "O outro já veste essa") : nota;
+    return `<li><button type="button" class="sl-camisa ${raridade}${id === uso ? " foco" : ""}" data-sl="kit"${bot ? ' data-bot="1"' : ""} data-valor="${esc(id)}" aria-pressed="${id === uso}"${presa ? ' aria-disabled="true"' : ""}>${foto(id in HOJE ? `${time}-${id}` : id)}<b>${esc(nome)}</b><small>${esc(porque)}</small></button></li>`;
   };
   const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
-  const convite = dados && !minhas.length ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
-  return `<ul class="sl-camisas" aria-label="Camisas">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>`;
+  const convite = dados && !minhas.length && !bot ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
+  const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}">${sinal}</button>`;
+  return `<div class="sl-carrossel">${seta(-1, "Camisas anteriores", "◄")}<ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>${seta(1, "Mais camisas", "►")}</div>`;
 }
 
 /** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */
 export function rolarCamisas(ul, antes, mostrar) {
   if (!ul) return;
+  medir(ul);
   if (antes !== null) ul.scrollLeft = antes;
   const uso = mostrar && ul.querySelector(".foco");
-  if (!uso) return;
-  const [a, b] = [uso.offsetLeft - 16, uso.offsetLeft + uso.offsetWidth + 16];
-  if (a < ul.scrollLeft) ul.scrollLeft = a;
-  else if (b > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = b - ul.clientWidth;
+  if (uso) {
+    const [a, b] = [uso.offsetLeft - BORDA, uso.offsetLeft + uso.offsetWidth + BORDA];
+    if (a < ul.scrollLeft) ul.scrollLeft = a;
+    else if (b > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = b - ul.clientWidth;
+  }
+  setas(ul);
+}
+
+// ---- the carousel: only whole shirts in sight, and an arrow beside them for each side with more ----
+const [CARTAO, MENOR, VAO, BORDA] = [116, 88, 12, 10]; // px; the gap and the edge as in selecao.css
+/** Fits a whole number of shirts between the arrows (none, when all of them fit). */
+function medir(ul) {
+  const caixa = ul.parentElement;
+  const n = ul.children.length + (ul.querySelector(".convite") ? 1 : 0); // the card to the shop is two wide
+  caixa.classList.toggle("rola", n * (CARTAO + VAO) - VAO + 2 * BORDA > caixa.clientWidth);
+  const largura = ul.clientWidth - 2 * BORDA + VAO;
+  const cabem = Math.max(1, Math.floor(largura / (MENOR + VAO)));
+  const cartao = caixa.classList.contains("rola") ? largura / cabem - VAO : CARTAO;
+  caixa.style.setProperty("--cartao", `${cartao}px`);
+}
+function setas(ul) {
+  const [antes, depois] = ul.parentElement.querySelectorAll(".sl-seta");
+  antes.disabled = ul.scrollLeft < 8;
+  depois.disabled = ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (e) => {
+    const seta = e.target.closest?.("[data-rola]");
+    if (!seta) return;
+    const ul = seta.parentElement.querySelector(".sl-camisas");
+    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pagina = ul.clientWidth - 2 * BORDA + VAO; // the shirts in sight
+    ul.scrollBy({ left: Number(seta.dataset.rola) * pagina, behavior: calmo ? "auto" : "smooth" });
+  });
+  const olhar = (alvo) => alvo.matches?.(".sl-camisas") && setas(alvo);
+  document.addEventListener("scroll", (e) => olhar(e.target), true); // scroll does not bubble
+  globalThis.addEventListener?.("resize", () => document.querySelectorAll(".sl-camisas").forEach((ul) => (medir(ul), setas(ul))));
 }

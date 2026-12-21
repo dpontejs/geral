@@ -9,7 +9,7 @@ import { larguraFaixa } from "/static/geral/faixa-do-chute.js";
 import { FESTA_MS } from "/static/geral/festa-3d.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
-import { criarEscolha, htmlMeuTime, timeGuardado } from "/static/geral/escolha.js";
+import { criarEscolha, htmlCodigo, htmlQuadro, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
 
 // The 3D, in after the first screen (carga-3d.js); used only from the first `estado` on.
@@ -161,14 +161,6 @@ function escolherChip(grupo, aoEscolher = () => {}) {
 }
 const marcado = (grupo, attr) => grupo.querySelector('[aria-pressed="true"]')?.dataset[attr];
 
-function formCodigo() {
-  return `<form class="ticket codigo-form" method="get" action="/jogos/garrincha/entrar">
-      <h2>Tem um código?</h2>
-      <p>Te passaram o código da sala? Digite e entre.</p>
-      <div class="link"><input name="codigo" maxlength="9" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Código da sala"><button class="btn" type="submit">Entrar</button></div>
-    </form>`;
-}
-
 // Selection first, the form after, never both on screen: the club is picked alone (`telaEscolha`),
 // then the room's form shows it with the way back. Creating (every mode) and joining a tournament.
 let meuTime = null;
@@ -177,7 +169,7 @@ const TIME = Object.fromEntries(TIMES.map((t) => [t.slug, t]));
 function telaEscolha() {
   tela = "escolha";
   palcoCena.hidden = true;
-  palco.innerHTML = `<div id="mn-escolha"></div>${SALA ? "" : `<div class="espera so">${formCodigo()}</div>`}`;
+  palco.innerHTML = `<div id="mn-escolha"></div>${SALA ? "" : htmlCodigo("garrincha")}`;
   escolha.mostrar($("#mn-escolha"), meuTime || timeGuardado(TIMES));
 }
 function trocarTime(form) {
@@ -188,23 +180,25 @@ function telaCriar() {
   if (!meuTime) return telaEscolha();
   tela = "criar";
   palcoCena.hidden = true;
-  palco.innerHTML = `<div class="espera so">
-    <form class="ticket" id="mn-criar">
-      <h2>Nova sala</h2>
-      ${htmlMeuTime(TIME[meuTime])}
-      <p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
+  palco.innerHTML =
+    htmlQuadro({
+      form: "mn-criar",
+      titulo: "Nova sala",
+      modo: "Garrincha",
+      passo: 2,
+      placa: placaTime(TIME[meuTime]),
+      cabeca: "Como vai ser",
+      corpo: `<p>Do meio-campo ao gol, passando por dois zagueiros. Jogue contra o bot ou mande o link para um amigo.</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
       <fieldset class="campo-f"><legend>Jogar</legend><div class="chips" id="mn-contra">${chips("contra", { amigo: "Online", bot: "Contra o bot", ...(raiz.dataset.torneio ? { torneio: "Torneio" } : {}) }, "amigo")}</div></fieldset>
       <fieldset class="campo-f" id="mn-nivel-campo" hidden><legend>Dificuldade</legend><div class="chips" id="mn-nivel">${chips("nivel", NIVEIS, "medio")}</div></fieldset>
       <p class="fine" id="mn-torneio-nota" hidden>Torneio de 3 a 16 pessoas, mata-mata no Garrincha. Vagas que sobram viram bots.</p>
       <fieldset class="campo-f" id="mn-tipo-campo"><legend>Quem entra</legend><div class="chips" id="mn-tipo">${chips("tipo", TIPOS, "privada")}</div>
         <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
-      <p class="pr-erro" role="alert" hidden></p>
-      <button class="btn lamp-btn" type="submit">Criar sala</button>
       <p class="fine">Cinco posses para cada um, alternando quem ataca. Quem começa atacando é sorteado.</p>
-    </form>
-    ${formCodigo()}
-  </div>`;
+      <p class="pr-erro" role="alert" hidden></p>`,
+      rodape: `${TROCAR}<button class="sl-btn cheio" type="submit">Criar sala</button>`,
+    }) + htmlCodigo("garrincha");
   const contra = $("#mn-contra");
   const tipo = $("#mn-tipo");
   escolherChip($("#mn-nivel"));
@@ -253,16 +247,18 @@ function telaEntrar(erro = "") {
   if (TORNEIO && !meuTime) return telaEscolha();
   tela = "entrar";
   palcoCena.hidden = true;
-  palco.innerHTML = `<div class="espera so">
-    <form class="ticket" id="mn-entrar">
-      <h2>${TORNEIO ? "Entrar no torneio" : "Entrar na sala"}</h2>
-      ${TORNEIO ? htmlMeuTime(TIME[meuTime]) : ""}
-      <p>${TORNEIO ? (PUBLICA ? "Torneio público do Garrincha: escolha um apelido e entre." : "Te chamaram para um torneio do Garrincha. Escolha um apelido e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Garrincha. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
+  palco.innerHTML = htmlQuadro({
+    form: "mn-entrar",
+    titulo: TORNEIO ? "Entrar no torneio" : "Entrar na sala",
+    modo: "Garrincha",
+    passo: TORNEIO ? 2 : "",
+    placa: TORNEIO ? placaTime(TIME[meuTime]) : placaCodigo(SALA),
+    cabeca: "Quem é você",
+    corpo: `<p>${TORNEIO ? (PUBLICA ? "Torneio público do Garrincha: escolha um apelido e entre." : "Te chamaram para um torneio do Garrincha. Escolha um apelido e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Garrincha. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
       <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" id="mn-apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>
-      <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>
-      <button class="btn lamp-btn" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>
-    </form>
-  </div>`;
+      <p class="pr-erro" role="alert"${erro ? "" : " hidden"}>${esc(erro)}</p>`,
+    rodape: `${TORNEIO ? TROCAR : ""}<button class="sl-btn cheio" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>`,
+  });
   if (TORNEIO) trocarTime($("#mn-entrar"));
   $("#mn-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -297,7 +293,7 @@ function telaEntrar(erro = "") {
 function telaAssistir(nota = "") {
   tela = "assistir";
   palcoCena.hidden = true;
-  palco.innerHTML = palco.__html = htmlAssistir({ publica: PUBLICA, nota });
+  palco.innerHTML = palco.__html = htmlAssistir({ publica: PUBLICA, nota, modo: "Garrincha", sala: SALA });
   $("#mn-assistir").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!(await antesDeEnviar(e.target))) return;
@@ -341,8 +337,7 @@ function aviso(titulo, texto) {
   palcoCena.hidden = true;
   sairBox.hidden = true;
   torneio?.esconder();
-  palco.innerHTML = `<div class="espera so"><div class="ticket" role="alert"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>
-    <div class="acoes"><a class="btn lamp-btn" href="/jogos/garrincha">Nova sala</a></div></div></div>`;
+  palco.innerHTML = htmlQuadro({ papel: "alert", titulo: "Aviso", modo: "Garrincha", cabeca: titulo, corpo: `<p>${esc(texto)}</p>`, rodape: `<a class="sl-btn cheio" href="/jogos/garrincha">Nova sala</a>` });
 }
 
 function telaEspera() {
@@ -350,15 +345,17 @@ function telaEspera() {
   palcoCena.hidden = true;
   const link = linkDa(SALA);
   const zap = `https://wa.me/?text=${encodeURIComponent(`Bora um Garrincha na Geral? Do meio-campo ao gol, eu contra você: ${link}`)}`;
-  const html = `<div class="espera so"><div class="ticket mn-espera">
-    <h2>Esperando o adversário</h2>
-    <p>Mande o link, ou passe o código: quando a outra pessoa entrar, vocês escolhem os times e a partida começa.</p>
-    <p class="codigo-sala">Código <strong>${esc(SALA.toUpperCase())}</strong></p>
-    <div class="link"><code>${esc(link)}</code></div>
-    <div class="acoes"><button class="btn lamp-btn" type="button" id="mn-copiar">Copiar link</button><a class="btn secondary" href="${zap}" target="_blank" rel="noopener">Mandar no Zap</a></div>
-    ${caixaPedido()}
-    <p class="fine">${est.publica ? PUBLICA_TXT : "Só entra quem tem o link ou o código, e você aprova."} A sala fecha se ficar 10 minutos sem ninguém.</p>
-  </div></div>`;
+  const html = htmlQuadro({
+    titulo: "Esperando",
+    modo: `Garrincha · Sala ${SALA.toUpperCase()}`,
+    placa: placaCodigo(SALA),
+    cabeca: "Chame o adversário",
+    corpo: `<p>Mande o link, ou passe o código: quando a outra pessoa entrar, vocês escolhem os times e a partida começa.</p>
+      <div class="link"><code>${esc(link)}</code></div>
+      ${caixaPedido()}
+      <p class="fine">${est.publica ? PUBLICA_TXT : "Só entra quem tem o link ou o código, e você aprova."} A sala fecha se ficar 10 minutos sem ninguém.</p>`,
+    rodape: `<a class="sl-btn" href="${zap}" target="_blank" rel="noopener">Mandar no Zap</a><button class="sl-btn cheio" type="button" id="mn-copiar">Copiar link</button>`,
+  });
   if (palco.__html === html) return;
   palco.innerHTML = palco.__html = html;
   $("#mn-pedido")?.addEventListener("click", async (e) => {
@@ -391,12 +388,16 @@ function caixaPedido() {
 function telaPedido() {
   tela = "pedido";
   palcoCena.hidden = true;
-  const html = `<div class="espera so"><div class="ticket mn-espera" role="status">
-    <h2>Pedido enviado</h2>
-    <p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: ${TORNEIO ? "quando aceitar, você entra na lista do torneio." : "quando aceitar, vocês escolhem os times aqui."}</p>
+  const html = htmlQuadro({
+    papel: "status",
+    titulo: "Pedido enviado",
+    modo: "Garrincha",
+    placa: placaCodigo(SALA),
+    cabeca: "Esperando a resposta",
+    corpo: `<p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: ${TORNEIO ? "quando aceitar, você entra na lista do torneio." : "quando aceitar, vocês escolhem os times aqui."}</p>
     <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
-    <p class="fine">Deixe esta página aberta.</p>
-  </div></div>`;
+    <p class="fine">Deixe esta página aberta.</p>`,
+  });
   if (palco.__html !== html) palco.innerHTML = palco.__html = html;
 }
 
@@ -748,7 +749,7 @@ async function conectar() {
   chat.mostrar(true);
   if (!est) {
     escolha.esconder(); // the grid's arrow keys go with the form
-    palco.innerHTML = palco.__html = '<div class="espera so"><div class="ticket"><p>Conectando…</p></div></div>';
+    palco.innerHTML = palco.__html = htmlQuadro({ papel: "status", titulo: "Conectando", modo: "Garrincha", placa: placaCodigo(SALA), cabeca: "Só um instante", corpo: "<p>Entrando na sala.</p>" });
   }
   try {
     await carregar3d();

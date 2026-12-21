@@ -25,6 +25,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   let colecao = false; // the answer about my shirts is in
   let vestida = false; // `vestirGuardada` ran for this kit step
   let pedida = null; // the last shirt I asked for
+  let pedidaDoBot = null; // and for the bot
   let meuCursor = null; // my cursor, ahead of the server while I move it
   let enviando = false;
   let enviado = null; // the last cursor the server took
@@ -89,18 +90,22 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     pedida = lado;
     enviar("uniforme", { uniforme: lado }, () => pedida === lado); // a newer pick drops this one
   }
-  /** Each time the kit step opens, once: the shirt I last played in with this club. */
+  /** Each time the kit step opens, once: the shirt I last played in with this club, and the one
+   * I had put on the bot. */
   function vestirGuardada() {
     if (!ativo || !colecao || vestida) return;
     vestida = true;
     vestir(camisaGuardada(lados()[eu()].time));
+    const bot = lados()[1 - eu()];
+    if (bot.bot && minhasCamisas(bot.time).includes(pedidaDoBot)) vestirBot(pedidaDoBot);
   }
   // the bot's kit is picked by who plays against it, not on the same club's kit
   const bloqueadoDoBot = (bot) => (lados()[eu()].time === bot.time ? lados()[eu()].uniforme : null);
   function vestirBot(u) {
     const bot = lados()[1 - eu()];
     if (lados()[eu()].pronto || u === bloqueadoDoBot(bot) || u === bot.uniforme) return;
-    enviar("uniforme", { uniforme: u, do_bot: true });
+    pedidaDoBot = u;
+    enviar("uniforme", { uniforme: u, do_bot: true }, () => pedidaDoBot === u);
   }
 
   function tecla(e) {
@@ -119,8 +124,11 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      const livres = minhasCamisas(meu.time).filter((u) => u !== est.selecao.bloqueado);
-      vestir(passo(livres, meu.uniforme, e.key));
+      const bot = e.target.closest("[data-bot]") && lados()[1 - eu()]; // the focus is on its strip
+      const [quem, presa] = bot ? [bot, bloqueadoDoBot(bot)] : [meu, est.selecao.bloqueado];
+      const proxima = passo(minhasCamisas(quem.time).filter((u) => u !== presa), quem.uniforme, e.key);
+      if (bot) vestirBot(proxima);
+      else vestir(proxima);
     } else if (e.key === "Enter" && !e.target.closest("button, a")) {
       e.preventDefault();
       if (!meu.pronto) enviar("pronto");
@@ -198,13 +206,14 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       </footer>`;
   }
 
-  // the bot's kit, picked by who plays against it, on its own grass
-  function kitsDoBot(lado) {
-    if (!lado.bot || lados()[eu()].pronto) return "";
-    const presa = bloqueadoDoBot(lado);
-    return `<div class="sl-do-bot" role="group" aria-label="Uniforme do bot">${["casa", "fora"]
-      .map((u) => `<button type="button" data-sl="kit" data-bot="1" data-valor="${u}" aria-pressed="${u === lado.uniforme}"${u === presa ? ' aria-disabled="true" title="Você já veste essa"' : ""}>${nomeDaCamisa(u)}</button>`)
-      .join("")}</div>`;
+  /** My shirts and, against the bot, its own: the same collection dresses both. */
+  function armarios() {
+    const meu = lados()[eu()];
+    const bot = lados()[1 - eu()].bot ? lados()[1 - eu()] : null;
+    const minha = `<section class="sl-armario" aria-label="Sua camisa">${bot ? "<header>Sua camisa</header>" : ""}${htmlCamisas({ time: meu.time, uso: meu.uniforme, bloqueada: est.selecao.bloqueado, parada: meu.pronto })}</section>`;
+    if (!bot) return minha;
+    const dele = `<section class="sl-armario do-bot" aria-label="Camisa do bot"><header>Camisa do bot</header>${htmlCamisas({ time: bot.time, uso: bot.uniforme, bloqueada: bloqueadoDoBot(bot), parada: meu.pronto, bot: true })}</section>`;
+    return `<div class="sl-armarios">${eu() === 0 ? minha + dele : dele + minha}</div>`;
   }
 
   function telaUniforme() {
@@ -213,12 +222,12 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       const lado = lados()[i];
       const pronto = lado.pronto;
       return `<div class="sl-painel"><header>${tag(i)} ${esc(quem(i))} · ${esc(NOME[lado.time])}<span class="sl-estado${pronto ? " ok" : ""}">${pronto ? "Pronto" : "Escolhendo…"}</span></header>
-        <div class="sl-boneco" data-lado="${i}">${kitsDoBot(lado) || `<span class="sl-qual">${esc(nomeDaCamisa(lado.uniforme, lado.peca))}</span>`}</div>
+        <div class="sl-boneco" data-lado="${i}"><span class="sl-qual">${esc(nomeDaCamisa(lado.uniforme, lado.peca))}</span></div>
         <div class="sl-pronto${pronto ? " aceso" : ""}"><i class="sl-lampada${pronto ? " acesa" : ""}"></i> ${pronto ? "Pronto" : "Escolhendo"}</div></div>`;
     };
     return `${faixa("Uniforme")}${confronto(true)}
       <section class="sl-vestiario">${painel(0)}${painel(1)}</section>
-      <section class="sl-armario" aria-label="Sua camisa">${htmlCamisas({ time: meu.time, uso: meu.uniforme, bloqueada: est.selecao.bloqueado, parada: meu.pronto })}</section>
+      ${armarios()}
       <footer class="sl-rodape">
         <button type="button" class="sl-btn" data-sl="voltar">◄ Time</button>
         <div class="sl-teclas"><span><kbd>◄</kbd><kbd>►</kbd> camisa</span><span><kbd>Enter</kbd> pronto</span></div>
@@ -232,10 +241,11 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     antes = { ...antes, cursor: cursorDe(eu()), travado: lados()[eu()].time };
     if (el.__html === html) return;
     const foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
-    const rolagem = el.querySelector(".sl-camisas")?.scrollLeft ?? null;
+    const TIRAS = [".sl-armario:not(.do-bot) .sl-camisas", ".do-bot .sl-camisas"]; // mine, the bot's
+    const rolagem = TIRAS.map((s) => el.querySelector(s)?.scrollLeft ?? null);
     el.innerHTML = el.__html = html;
-    const uso = lados()[eu()].uniforme;
-    rolarCamisas(el.querySelector(".sl-camisas"), rolagem, rolagem === null || uso !== antes.uso);
+    const uso = [eu(), 1 - eu()].map((i) => lados()[i].uniforme);
+    TIRAS.forEach((s, i) => rolarCamisas(el.querySelector(s), rolagem[i], rolagem[i] === null || uso[i] !== antes.uso?.[i]));
     antes.uso = uso;
     if (foco?.sl) el.querySelector(`[data-sl="${foco.sl}"]${foco.bot ? "[data-bot]" : ":not([data-bot])"}${foco.valor ? `[data-valor="${foco.valor}"]` : ""}`)?.focus();
     if (uniformes) montarPrevias();

@@ -301,13 +301,21 @@ def test_so_joga_com_a_camisa_quem_a_tem(store, mailer, clock, monkeypatch, jogo
     if jogo == "mano":
         corpo["modo"] = "penaltis"
 
-    def vestir(client, sala, uniforme):
-        acao = {"token": sala["token"], "tipo": "uniforme", "uniforme": uniforme}
+    def vestir(client, sala, uniforme, **mais):
+        acao = {"token": sala["token"], "tipo": "uniforme", "uniforme": uniforme, **mais}
         return client.post(f"{api}/{sala['id']}/acao", json=acao)
 
     sala = ana.post(api, json=corpo).json()
     assert vestir(ana, sala, "bahia-1931").status_code == 422  # not out of a box yet
     assert vestir(ana, sala, "bahia-1988").status_code == 204
+    if jogo != "figurinha":  # the bot wears mine too, never one I do not have
+        hub = next(h for h in ana.app.state.hubs if getattr(h, "jogo", "") == jogo)
+        hub._salas[sala["id"]].sala._jogadores[1].time = "bahia"
+        clock.now += timedelta(seconds=1)
+        assert vestir(ana, sala, "bahia-1931", do_bot=True).status_code == 422
+        assert vestir(ana, sala, "fora").status_code == 204
+        clock.now += timedelta(seconds=1)
+        assert vestir(ana, sala, "bahia-1988", do_bot=True).status_code == 204
     visitante = outro_aparelho(ana)
     dele = visitante.post(api, json=corpo | {"apelido": "Visita"}).json()
     recusa = vestir(visitante, dele, "bahia-1988")

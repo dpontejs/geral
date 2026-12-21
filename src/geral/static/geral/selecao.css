@@ -26,7 +26,7 @@
 /* the crest on a paper plate: dark crests (Vasco, ABC) vanish on the black board */
 /* the 16-bit crests (48 px, scripts/escudos_pixel.py) only at whole multiples, unsmoothed; no
    plate behind them: the light outline baked into each PNG lifts dark crests off the black */
-.sl img, .sl-meu img { image-rendering: pixelated; }
+.sl img { image-rendering: pixelated; }
 .sl-escudo-g { width: 96px; height: 96px; display: grid; place-items: center; }
 .sl-escudo-g img { width: 100%; height: 100%; }
 .sl-lado { font: 800 14px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--on-board); }
@@ -99,16 +99,21 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
   background-color: var(--pitch); background-image: repeating-linear-gradient(90deg, var(--pitch) 0 46px, var(--pitch-2) 46px 92px); }
 .sl-boneco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sl-boneco .sl-qual { position: absolute; left: 12px; bottom: 12px; padding: 5px 8px 4px; font: 900 15px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; background: var(--paper); border: 2px solid var(--ink); }
-/* the bot's two kits, on its grass */
-.sl-do-bot { position: absolute; left: 12px; bottom: 12px; display: flex; border: 2px solid var(--ink); background: var(--paper); }
-.sl-do-bot button { min-height: 44px; padding: 0 12px; border: 0; background: none; font: 900 15px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
-.sl-do-bot button + button { border-left: 2px solid var(--ink); }
-.sl-do-bot button[aria-pressed=true] { background: var(--ink); color: var(--lamp); }
-.sl-do-bot button[aria-disabled=true] { opacity: .4; cursor: not-allowed; }
 /* my shirts (camisas.js): a strip that scrolls; the rarity is the card's ground, as in the shop */
 .sl-armario { margin: 0 18px; background: var(--paper-2); border: 3px solid var(--ink); }
-.sl-camisas { position: relative; list-style: none; margin: 0; padding: 14px 16px; display: flex; gap: 12px; overflow-x: auto; scrollbar-color: var(--ink) transparent; }
-.sl-camisas li { flex: none; width: 116px; }
+/* against the bot: my shirts and its own, each under its player */
+.sl-armarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0 18px; }
+.sl-armarios .sl-armario { margin: 0; min-width: 0; }
+.sl .sl-armario > header { padding: 9px 12px; background: none; color: var(--ink); border-bottom: 3px solid var(--ink); font: 800 17px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; }
+/* the arrows stand beside the shirts, on the same paper, and only when they do not all fit */
+.sl-carrossel { display: flex; min-width: 0; }
+.sl .sl-seta { display: none; flex: none; width: 36px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: 900 20px/1 var(--display); cursor: pointer; }
+.sl-carrossel.rola .sl-seta { display: block; }
+.sl .sl-seta:disabled { opacity: .22; cursor: default; }
+.sl .sl-seta:focus-visible { outline: 3px solid var(--ticket); outline-offset: -5px; }
+@media (hover: hover) { .sl .sl-seta:hover:not(:disabled) { color: var(--ink); background: var(--paper); } }
+.sl-camisas { position: relative; flex: 1; min-width: 0; list-style: none; margin: 0; padding: 14px 10px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 10px; scrollbar-width: none; }
+.sl-camisas li { flex: none; width: var(--cartao, 116px); scroll-snap-align: start; }
 .sl-camisa, .sl .sl-camisa { width: 100%; height: 100%; display: grid; grid-template-rows: auto auto 1fr; padding: 6px 8px 8px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
 .sl-camisa.rara { background: #9CC6E4; }
 .sl-camisa.lendaria { background: var(--ticket); }
@@ -118,7 +123,7 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 .sl-camisa.foco { outline: 4px solid var(--lamp); box-shadow: 0 0 0 7px var(--ink); }
 .sl-camisa[aria-disabled=true]:not(.foco) { opacity: .45; cursor: not-allowed; }
 .sl-camisa:focus-visible { outline: 3px solid var(--ticket); outline-offset: 3px; }
-.sl-camisas li:has(.convite) { width: 210px; }
+.sl-camisas li:has(.convite) { width: calc(2 * var(--cartao, 116px) + 12px); }
 .sl-camisa.convite { background: var(--turf); color: #fff; align-content: end; grid-template-rows: auto auto; padding: 12px; }
 .sl-camisa.convite b { font-size: 22px; }
 /* ready: one lamp on the board strip */
@@ -137,15 +142,22 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 .sl-passo { margin-left: auto; font: 800 14px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--on-board); }
 .sl-passo b { color: var(--lamp); }
 
-/* the chosen club inside the room's form (step 2): a paper row with a way back */
-.sl-meu { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; background: var(--paper-2); border: 3px solid var(--ink); }
-.sl-meu .sl-escudo-p { width: 48px; height: 48px; flex: none; }
-.sl-meu .sl-escudo-p img { width: 100%; height: 100%; display: block; }
-.sl-meu div { min-width: 0; }
-.sl-meu small { display: block; font: 700 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
-.sl-meu b { display: block; margin-top: 3px; font: 900 28px/1 var(--display); text-transform: uppercase; }
-.sl-meu .sl-btn { margin-left: auto; min-height: 44px; padding: 9px 14px; font-size: 17px; border: 3px solid var(--ink); background: transparent; color: var(--ink); font-family: var(--display); font-weight: 900; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
-@media (hover: hover) { .sl-meu .sl-btn:hover { background: var(--board); color: var(--lamp); border-color: var(--board); } }
+/* --- the other screens before the match (htmlQuadro): the same frame, with text and fields ------ */
+.sl-criar.so { grid-template-columns: minmax(0, 1fr); }
+.sl-quadro .sl-painel > header h3 { margin: 0; font: inherit; }
+.sl-codigo { display: grid; justify-items: center; gap: 14px; }
+.sl-codigo .sl-nome { margin: 0; font-size: 56px; letter-spacing: .1em; }
+.pr .sl .ticket.sl-corpo { border: 0; box-shadow: none; background: none; padding: 18px 20px 20px; font-size: 17px; }
+.pr .sl .sl-corpo .vagas { width: 100%; }
+.sl-quadro .sl-painel, .sl-quadro .sl-corpo { min-width: 0; }
+.pr .sl-corpo .link code:only-child { border-right: 3px solid var(--ink); }
+.sl-quadro .sl-confronto { min-height: 280px; }
+.sl-quadro .sl-criar.so .sl-corpo { min-height: 120px; }
+.sl-tem-codigo { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 16px 18px; }
+.sl-tem-codigo > div { flex: 1 1 260px; }
+.sl-tem-codigo h2 { font-size: 28px; }
+.sl-tem-codigo p { margin: 5px 0 0; }
+.sl-tem-codigo input { flex: 0 1 260px; min-width: 0; min-height: 50px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 700 22px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
 
 /* --- phone, standing ------------------------------------------------------------------------ */
 @media (max-width: 640px) {
@@ -185,18 +197,22 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
   .sl-boneco { min-height: 240px; }
   .sl-boneco .sl-qual { left: 6px; bottom: 6px; font-size: 12px; }
   .sl-armario { margin: 0 10px; }
-  .sl-camisas { padding: 12px 10px; }
-  .sl-do-bot { left: 6px; right: 6px; bottom: 6px; }
-  .sl-do-bot button { flex: 1; padding: 0 4px; font-size: 14px; }
+  .sl-armarios { grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 10px; }
+  .sl-armarios .do-bot { order: 1; }
   .sl-pronto { padding: 9px 8px; font-size: 14px; }
-  .sl-criar { grid-template-columns: 1fr; padding: 0 10px; gap: 12px; }
+  .sl-criar { grid-template-columns: minmax(0, 1fr); padding: 0 10px; gap: 12px; }
   .sl-criar .sl-confronto { padding: 12px; }
   .sl-criar .sl-escolhido { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; }
   .sl-criar .sl-escudo-g { width: 96px; height: 96px; }
   .sl-criar .sl-nome { font-size: 30px; }
   .sl-criar .sl-painel > header { display: none; }
-  .sl-meu b { font-size: 22px; }
-  .sl-meu .sl-btn { padding: 8px 10px; font-size: 15px; }
+  .sl-quadro .sl-confronto { min-height: 0; }
+  .sl-quadro .sl-codigo { gap: 8px; }
+  .sl-codigo .sl-nome { font-size: 40px; }
+  .pr .sl .ticket.sl-corpo { padding: 14px 12px 16px; }
+  .sl-tem-codigo > div { flex-basis: 100%; }
+  .sl-tem-codigo input { flex: 1; }
+  .sl-quadro .sl-criar .sl-painel > header { display: flex; }
 }
 
 /* === 16-bit layer (v2): pixel-stepped borders and shadows, a pixel cursor, 2-frame confirms === */
@@ -249,8 +265,6 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 .sl .sl-btn.cheio:hover .sl-start { animation: none; }
 .sl-dado { box-shadow: none; }
 .sl-teclas kbd { border: 0; box-shadow: var(--px-borda), 0 calc(2 * var(--px)) 0 0 var(--ink); margin: 0 6px 0 3px; }
-.sl-meu { border: 0; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); margin: 3px; }
-.sl-meu .sl-btn { border: 0; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .sl-time.salta, .sl-time.trava, .sl-cursor::before, .sl-cursor::after, .sl-start { animation: none; }
 }
@@ -262,4 +276,4 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 }
 /* the strip inside the Figurinha's form: a fieldset grows with its content unless told not to */
 .fg-camisa { min-width: 0; }
-.fg-camisa .sl-camisas { background: var(--paper-2); border: 3px solid var(--ink); padding: 12px; }
+.fg-camisa .sl-carrossel { background: var(--paper-2); border: 3px solid var(--ink); }
