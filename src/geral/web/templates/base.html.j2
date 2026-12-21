@@ -291,6 +291,7 @@ footer .wrap { padding-block: 22px 30px; display: flex; justify-content: space-b
 .score-inputs input, input.nick { font: 16px var(--body); padding: 10px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); width: 5em; }
 input.nick { width: min(100%, 320px); display: block; }
 .hidden-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 380px) { nav { font-size: 15px; letter-spacing: .03em; } nav a { padding-inline: 6px; } }
 @media (max-width: 350px) { .conta-link:not(.visitante) span { max-width: 3.4em; } }
 </style>
 {% if club %}{{ club.style() }}{% endif %}
@@ -301,11 +302,14 @@ input.nick { width: min(100%, 320px); display: block; }
   <div class="wrap">
     <a class="brand" href="/" aria-label="Geral, início"><img src="/static/geral/icon-512.png" alt=""><b>GERAL</b></a>
     {%- set here = request.url.path -%}
-    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "conta" if here.startswith("/conta") else "" -%}
+    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "loja" if here == "/loja" else "conta" if here.startswith("/conta") else "" -%}
     <nav aria-label="Seções">
       <a href="/"{% if lit == "inicio" %} aria-current="page"{% endif %}>Início</a>
       <a href="/central"{% if lit == "central" %} aria-current="page"{% endif %}>Central</a>
       <a href="/jogos"{% if lit == "jogos" %} aria-current="page"{% endif %}>Joguinhos</a>
+      {%- if contas %}
+      <a href="/loja"{% if lit == "loja" %} aria-current="page"{% endif %}>Loja</a>
+      {%- endif %}
       <a href="/pedir"{% if lit == "pedir" %} aria-current="page"{% endif %}>Peça seu time</a>
       {%- if contas %}
       <a class="conta-link{% if not conta %} visitante{% endif %}" href="/conta"{% if lit == "conta" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="5"/><path d="M2 23c0-6 4.5-9 10-9s10 3 10 9z"/></svg><span>{{ conta.apelido if conta else "Conta" }}</span>{% if saldo is not none and saldo is defined %}<b class="saldo" title="Seus ingressos"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M0 0h24v5a3 3 0 0 0 0 6v5H0v-5a3 3 0 0 0 0-6z"/></svg>{{ saldo }}<i class="so-leitor"> ingressos</i></b>{% endif %}</a>

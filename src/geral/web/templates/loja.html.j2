@@ -1,0 +1,50 @@
+{% extends "base.html.j2" %}
+{# The shop (docs/features/loja.md): `dados` is the catalogue and what the account has, or none for a
+   visitor, who sees it locked and is told nothing of what is inside. loja.js runs the page. #}
+{% macro bau(trancado=false) %}<svg viewBox="0 0 360 270" role="img" aria-label="Baú do roupeiro{{ ", trancado" if trancado }}">
+     <g class="dentro" stroke="#14231A" stroke-width="4" stroke-linejoin="round"><path d="M80 140l12-62 34-14 20 12 22-12 30 14 8 62z" fill="#B23A2A"/><path d="M186 140l10-52 30-14 18 11 18-11 30 14 10 52z" fill="#EFE4CC"/><path d="M226 74v66M244 85v55M262 74v66" fill="none" stroke-width="7"/></g>
+     <g stroke="#14231A" stroke-width="5" stroke-linejoin="round">
+      <path d="M40 128h280v116H40z" fill="var(--bau, #E3B23C)"/><path d="M40 212h280v32H40z" fill="var(--bau2, #C8982A)"/>
+      <path d="M78 128v116M282 128v116" stroke-width="16"/><path d="M78 128v116M282 128v116" stroke="#B9B5AC" stroke-width="8"/>
+      <path d="M40 216v28h30M320 216v28h-30" fill="none" stroke-width="14"/><path d="M42 218v24h26M318 218v24h-26" fill="none" stroke="#B9B5AC" stroke-width="7"/></g>
+     <g class="marca"><text x="180" y="204" text-anchor="middle" font-family="Big Shoulders Stencil Display" font-weight="800" font-size="54" letter-spacing="3" fill="#14231A">GERAL</text></g>
+     <g class="tampa" stroke="#14231A" stroke-width="5" stroke-linejoin="round"><path d="M34 128V92q0-18 18-18h256q18 0 18 18v36z" fill="var(--bau, #E3B23C)"/><path d="M78 74v54M282 74v54" stroke-width="16"/><path d="M78 76v50M282 76v50" stroke="#B9B5AC" stroke-width="8"/><path d="M160 116h40v30h-40z" fill="#B9B5AC"/>{% if trancado %}<path d="M166 118v-14q0-14 14-14t14 14v14" fill="none" stroke-width="9"/>{% endif %}<path d="M180 126v10" stroke-width="7"/></g></svg>{% endmacro %}
+{% block title %}Loja · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/loja.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="sala-trofeus wall minha-sala loja"><div class="wrap">
+{% if dados %}
+<div class="cabeca"><h1>Loja</h1><div class="saldo-loja"><b id="saldo">{{ dados.saldo }}</b><span>ingressos <a href="/conta">Como ganhar mais</a></span></div></div>
+<div class="balcao">
+ <section class="rouparia" data-passo="fechado" aria-label="Caixa de uniformes históricos">
+  <div class="qual board" role="group" aria-label="Qual caixa"><button type="button" data-caixa="geral">Caixa geral <small>{{ dados.clubes | length }} clubes por {{ dados.precos.geral }}</small></button><button type="button" data-caixa="clube">Caixa do clube <small>seu time por {{ dados.precos.clube }}</small></button><div class="times" role="group" aria-label="Clube da caixa" hidden></div></div>
+  <div class="cena">
+   <div class="bau">{{ bau() }}</div>
+   <div class="varal" aria-hidden="true"><div class="fila"></div><div class="mira"></div></div>
+<div class="modos"><button type="button" id="anima"></button><button type="button" id="som"></button></div>
+   <div class="saiu"></div><div class="pisca"></div>
+  </div>
+  <div class="caixa-pe board"><p class="lamp" role="status" id="placar">Caixa de uniformes</p><button class="btn leve" type="button" id="ver" hidden>Ver na coleção</button><button class="btn" type="button" id="abrir">Abrir por 10 ingressos</button></div>
+ </section>
+ <div class="regras">
+  <section class="folha"><h2>O que pode sair</h2><ul class="chances">
+   <li class="comum"><b>{{ chances.comum }}%</b><div><strong>Comum</strong><small><i data-qtd="comum"></i>. Repetida: voltam <i data-volta="comum">2</i></small></div></li>
+   <li class="rara"><b>{{ chances.rara }}%</b><div><strong>Rara</strong><small><i data-qtd="rara"></i>. Repetida: voltam <i data-volta="rara">4</i></small></div></li>
+   <li class="lendaria"><b>{{ chances.lendaria }}%</b><div><strong>Lendária</strong><small><i data-qtd="lendaria"></i>. Repetida: voltam <i data-volta="lendaria">10</i></small></div></li></ul></section>
+  <section class="garantia board"><h2 class="lamp">Lendária garantida</h2><div class="lampadas" aria-hidden="true"></div><p id="seca"></p></section>
+ </div>
+</div>
+<section class="colecao" id="colecao"><h2>Sua coleção <small id="total"></small></h2><div class="clubes" role="group" aria-label="Clube"></div>
+ <div class="armario"><div class="manequim" aria-live="polite"></div><ul class="pecas"></ul></div></section>
+{% else %}
+<h1>Loja</h1>
+ <section class="vitrine-loja"><div class="barra" aria-hidden="true"></div><div class="sombras" aria-hidden="true">{% for _ in range(7) %}<div><svg viewBox="0 0 104 62"><path d="M52 34V22q0-6 7-8 7-3 7-9 0-5-6-5-7 0-8 7M52 34L10 56h84z" fill="none" stroke="#c9cdc6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg><img src="/static/geral/loja-sombra.webp" alt="" width="300" height="280"></div>{% endfor %}</div>
+  <div class="bau">{{ bau(true) }}</div>
+  <div class="chamada"><h2>{{ total }} camisas históricas. Entre para ver quais.</h2><p>A conta é grátis e começa com 50 ingressos: dá para abrir cinco caixas. Depois, ingresso se ganha jogando.</p><div><a class="btn" href="/conta/criar">Criar conta</a><a class="btn secondary" href="/conta">Já tenho conta</a></div></div>
+ </section>
+{% endif %}
+</div></section>
+{% if dados %}<script type="application/json" id="loja">{{ dados | tojson }}</script>
+<script src="/static/geral/loja.js?v={{ asset_version }}" data-v="{{ asset_version }}" defer></script>{% endif %}
+{% endblock %}

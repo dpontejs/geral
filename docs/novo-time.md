@@ -52,8 +52,11 @@ Figurinha e Craque do dia mostram o time assim que o PR entra no main. Por isso 
 11. Remetente: o `sender` do `teams.toml` entra em `newsletter_mailboxes` (infra,
     `terraform/email.tf`) e `terraform apply` cria a regra de roteamento. A conta Google do
     endereço (foto no Gmail) é do dev, à mão: a foto é `static/<slug>/icon-512.png`.
-12. O que não couber: `[dispensa."<item>"] <slug> = "<motivo>"` em `src/geral/presenca.toml`.
-13. `/revisao/times` local: escudos, uniformes 3D, lendas, ídolos. O dev aprova; então
+12. Loja (opcional): sem uniformes históricos, o time não aparece nela. Para entrar, peças em
+    `uniformes-historicos.js` e `web/uniformes.json` (ao menos uma de cada raridade), a cor do baú em
+    `CORES` (`loja.js`) e `scripts/fotos_uniformes.py <slug>`.
+13. O que não couber: `[dispensa."<item>"] <slug> = "<motivo>"` em `src/geral/presenca.toml`.
+14. `/revisao/times` local: escudos, uniformes 3D, lendas, ídolos. O dev aprova; então
     `listed = true` e `publicado = true` no mesmo PR, e merge.
 
 ## Jogo novo
