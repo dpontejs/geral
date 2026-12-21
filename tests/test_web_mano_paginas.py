@@ -1,5 +1,8 @@
 """Mano a Mano pages: create a room, the live room, the súmula and the notice for a gone room."""
 
+import re
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
@@ -204,10 +207,48 @@ def test_vendor_com_cache_longo_e_gzip(store, mailer, clock):
     assert resposta.headers["cache-control"] == "public, max-age=31536000, immutable"
     assert resposta.headers["content-encoding"] == "gzip"
     assert "REVISION = '187'" in resposta.text  # the client unzipped it: the file itself
-    # the rest of /static keeps its own caching and is not zipped here
-    outro = app.get("/static/geral/mano.css", headers={"Accept-Encoding": "gzip"})
-    assert "immutable" not in outro.headers.get("cache-control", "")
-    assert "content-encoding" not in outro.headers
+
+
+def test_estaticos_da_geral_com_cache_pela_versao(store, mailer, clock):
+    from webkit import make_client
+
+    app = make_client(store, mailer, clock)
+    css = re.search(r"/static/geral/mano\.css\?v=\w+", app.get("/jogos/mano").text)[0]
+
+    def pedir(url):
+        resposta = app.get(url, headers={"Accept-Encoding": "gzip"})
+        assert resposta.status_code == 200
+        return resposta.headers["cache-control"], resposta.headers.get("content-encoding")
+
+    versao = css.partition("?")[2]
+    ano = "public, max-age=31536000, immutable"
+    assert pedir(css) == (ano, "gzip")
+    assert pedir(f"/static/geral/modelos/boneco.glb?{versao}") == (ano, "gzip")
+    # another deploy's link, or none: never kept, or the page would mix two versions
+    assert pedir("/static/geral/mano.css?v=velha") == ("no-cache", "gzip")
+    assert pedir("/static/geral/mano.css") == ("no-cache", "gzip")
+    escudo = "/static/geral/escudos-16bit/abc.png"
+    assert pedir(escudo) == ("public, max-age=86400", None)  # already compressed
+
+
+@pytest.mark.parametrize("jogo", ["mano", "garrincha", "figurinha"])
+def test_primeira_tela_pede_tudo_junto(store, mailer, clock, jogo):
+    """The script's own imports and the grid's crests come with the page, after the import map."""
+    from webkit import make_client
+
+    app = make_client(store, mailer, clock, FIGURINHA=True)
+    cabeca, _, _ = app.get(f"/jogos/{jogo}").text.partition("</head>")
+    _, _, depois = cabeca.partition('type="importmap"')
+    pedidos = set(re.findall(r'"modulepreload" href="/static/geral/([\w-]+)\.js\?v=\w+"', depois))
+    estatico = Path(__file__).resolve().parents[1] / "src/geral/static/geral"
+    precisa, fila = set(), [jogo]
+    while fila:
+        js = (estatico / f"{fila.pop()}.js").read_text(encoding="utf-8")
+        novos = set(re.findall(r'from "(?:\./|/static/geral/)([\w-]+)\.js"', js)) - precisa
+        precisa |= novos
+        fila += novos
+    assert pedidos == precisa
+    assert cabeca.count('rel="preload" as="image"') == 7
 
 
 def test_cena_importada_com_a_versao_dos_arquivos(store, mailer, clock):

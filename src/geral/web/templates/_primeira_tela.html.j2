@@ -1,0 +1,6 @@
+{# What the game's first screen needs besides its own script: asked for with the page instead of one
+   after the other. After the import map, or older browsers refuse it. `modulos`: the script's own
+   imports; `times`: the grid's crests. #}
+{% for m in modulos %}<link rel="modulepreload" href="/static/geral/{{ m }}.js?v={{ asset_version }}">
+{% endfor %}{% for t in times %}<link rel="preload" as="image" href="{{ t.escudo }}">
+{% endfor %}

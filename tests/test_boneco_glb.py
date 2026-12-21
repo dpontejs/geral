@@ -13,7 +13,9 @@ CORPO_BASE = ROOT / "scripts/boneco/corpo-base.obj"  # the fitted base mesh (enc
 MAO_BASE = ROOT / "scripts/boneco/mao-base.obj"  # the hand (encaixar_mao.py)
 MODELOS = ROOT / "src/geral/static/geral/modelos"
 GLB = MODELOS / "boneco.glb"
-AO = MODELOS / "boneco-ao.png"
+# boneco.py writes it as PNG; it ships as WebP, a tenth of the size:
+# `Image.open("boneco-ao.png").save("boneco-ao.webp", quality=90, method=6)` (Pillow)
+AO = MODELOS / "boneco-ao.webp"
 BONECO_JS = ROOT / "src/geral/static/geral/boneco-3d.js"
 
 
@@ -91,7 +93,7 @@ def test_orcamento_de_tamanho():
     # beauty first, optimize later (dev, 2026-12-12): the base mesh's body is ~19k triangles
     assert tris <= 20_000
     assert GLB.stat().st_size <= 800 * 1024
-    assert AO.stat().st_size <= 512 * 1024
+    assert AO.stat().st_size <= 64 * 1024
 
 
 def test_costas_sem_normal_torta():

@@ -33,6 +33,8 @@ function amostra(time, lado) {
 export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   const NOME = Object.fromEntries(times.map((t) => [t.slug, t.nome]));
   const ESCUDO = Object.fromEntries(times.map((t) => [t.slug, t.escudo]));
+  // with the 3D itself, before any screen here: against the bot the kit is the first one
+  if (corpoLigado()) adiantarCorpo();
   let est = null;
   let ativo = false;
   let meuCursor = null; // my cursor, ahead of the server while I move it
@@ -280,7 +282,11 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       if (p.chave === chave) continue;
       if (p.jogador) largarJogador(p.jogador);
       const j = montarJogador({ camisa: "#EFE4CC", calcao: "#0B0B0A", meia: "#EFE4CC" });
-      if (corpoLigado()) pedirCorpoNovo(j); // the match's body; the capsules stand in until it loads
+      if (corpoLigado()) {
+        pedirCorpoNovo(j); // the match's body: only its shadow until it loads
+        j.grupo.visible = false;
+        adiantarCorpo().then(() => (j.grupo.visible = true)); // the capsules, if it never does
+      }
       const v = visual(`${sala()}:${est.partida}:${i}`, 0);
       aplicarVisual(j, v);
       vestirJogador(j, uniforme({ time: lado.time, uniforme: lado.uniforme }), v.numero);
@@ -329,7 +335,6 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       est = novo;
       if (!ativo) {
         ativo = true;
-        if (corpoLigado()) adiantarCorpo(); // while they pick the team: it is needed at the kit
         meuCursor = enviado = null;
         document.addEventListener("keydown", tecla);
         relogio = setInterval(() => {

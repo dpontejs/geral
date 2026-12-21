@@ -105,9 +105,11 @@ def test_escolha_do_time_abre_sem_esperar_o_3d(jogo):
 def test_previa_do_uniforme_veste_o_corpo_novo():
     js = (ESTATICO / "selecao.js").read_text(encoding="utf-8")
     previa = js[js.index("function montarPrevias(") : js.index("function girar(")]
-    assert "if (corpoLigado()) pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
-    # the body's download starts with the team step, to be there for the kit's
-    assert "if (corpoLigado()) adiantarCorpo()" in js[js.index("mostrar(novo)") :]
+    assert "pedirCorpoNovo(j)" in previa and "largarJogador(" in previa
+    # never the capsules first: hidden until the body is in, or failed
+    assert previa.index("j.grupo.visible = false") < previa.index("adiantarCorpo().then(")
+    # the download starts with the 3D, not with the screen: against the bot the kit comes first
+    assert js.index("adiantarCorpo();") < js.index("let est = null")
 
 
 def _carga(corpo: str):
