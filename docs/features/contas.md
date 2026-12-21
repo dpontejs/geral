@@ -34,7 +34,7 @@ conta**; só moedas e skins vão exigir uma.
   `nickname belongs to an account`.
 - Banco: tabelas novas `contas`, `conta_codigos`, `conta_sessoes`, no mesmo SQLite.
 - Limites: 10 entradas por rede e e-mail a cada 15 min; 60 por rede somando
-  todos; 3 códigos por e-mail e 5 por rede por hora, 10 por rede por dia; 30 por dia no total, dos
+  todos; 3 códigos por e-mail e 15 por rede por hora, 20 por rede por dia; 30 por dia no total, dos
   quais 10 guardados para quem esqueceu a senha.
 
 ## Critérios de aceite (como testes)

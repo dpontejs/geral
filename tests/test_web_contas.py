@@ -242,7 +242,8 @@ def test_limite_de_codigos_por_email_e_por_rede(client, mailer) -> None:
     for i in range(3):
         assert pedir(client, ANA, f"Ana {i}").status_code == 200
     assert pedir(client, ANA, "Ana 4").status_code == 429
-    assert pedir(client, "bia@example.com", "Bia").status_code == 200  # the network's 5th
+    for i in range(11):  # the network's 5th to 15th
+        assert pedir(client, f"p{i}@example.com", f"Pessoa {i}").status_code == 200
     assert pedir(client, "carla@example.com", "Carla").status_code == 429
 
 
@@ -284,8 +285,9 @@ def test_rodape_avisa_do_cookie(client) -> None:
     assert "cookie" in client.get("/").text and "sem cookies" not in client.get("/").text
 
 
-def test_limite_de_codigos_da_rede_por_dia(client, clock) -> None:
-    for i in range(10):
+def test_limite_de_codigos_da_rede_por_dia(client, clock, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.contas_store.CADASTROS_POR_DIA", 99)
+    for i in range(20):
         assert pedir(client, f"p{i}@example.com", f"Pessoa {i}").status_code == 200
         clock.now += timedelta(hours=1)
     assert pedir(client, "outra@example.com", "Outra").status_code == 429

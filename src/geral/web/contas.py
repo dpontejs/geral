@@ -53,9 +53,10 @@ class Contas:
         self._entradas = limite(10, timedelta(minutes=15))  # per network and e-mail
         self._entradas_rede = limite(60, timedelta(minutes=15))
         self._codigos_email = limite(3, timedelta(hours=1))
-        self._codigos_rede = limite(5, timedelta(hours=1))
-        # nobody alone uses up the day's codes (contas_store.CODIGOS_POR_DIA)
-        self._codigos_rede_dia = limite(10, timedelta(days=1))
+        self._codigos_rede = limite(15, timedelta(hours=1))
+        # a group on one Wi-Fi signs up together; the last codes of the day
+        # (contas_store.CODIGOS_POR_DIA) stay out of one network's reach
+        self._codigos_rede_dia = limite(20, timedelta(days=1))
         store.limpar(now())
         self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
         self._rotas()
