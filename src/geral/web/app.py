@@ -76,7 +76,7 @@ from geral.send.resend_sender import UNSUBSCRIBE_PLACEHOLDER, personalize
 from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
-from geral.web.carreira_placar import PlacarStore
+from geral.web.carreira_placar import LENDA, PlacarStore
 from geral.web.contas import Contas
 from geral.web.contas_store import ContaStore
 from geral.web.figurinha import criar_figurinha
@@ -143,6 +143,9 @@ SCORE_RE = re.compile(r"^(\d)-(\d)$")
 NICKNAME_RE = re.compile(r"^[\w' -]+$")
 STATIC = Path(__file__).resolve().parents[1] / "static"
 # The scoreboard clock: Brasília time, no daylight saving since 2019 (no tzdata in the image).
+REMATCHES_PER_NETWORK = 40  # and rematches: a duel takes a couple of minutes
+SOLOS_POR_CONTA = 60  # solo games an account counts per hour: more than anyone plays by hand
+HORAS_DE_TOLERANCIA = 3  # a daily game started before midnight still counts until 3 h
 DUELS_PER_NETWORK = 20  # jogo da velha duels created per network per hour
 SALAS_POR_REDE = 20  # Prancheta rooms created per network per hour
 MANO_SALAS_POR_REDE = 20  # Mano a Mano rooms created per network per hour
@@ -411,6 +414,8 @@ def create_app(
     team_requests = team_requests or TeamRequestStore(store.path)
     duels = DuelStore(store.path)  # jogo da velha by link: its own table in the same SQLite
     duel_limiter = RateLimiter(DUELS_PER_NETWORK, timedelta(hours=1))
+    rematch_limiter = RateLimiter(REMATCHES_PER_NETWORK, timedelta(hours=1))
+    solo_limiter = RateLimiter(SOLOS_POR_CONTA, timedelta(hours=1))  # what an account counts
     banners = BannerStore(store.path)  # `geral especial`: a title on top of one team's edition
     notes = NoteStore(store.path)  # `geral novidade`: on top of each team's next edition
     metricas = MetricasStore(store.path, secret)  # the owner's numbers, same SQLite
@@ -1890,6 +1895,26 @@ def create_app(
         the page sends the guesses again)."""
         metricas.partida(game, f"{puzzle}|{quem(request.scope)}", now())
 
+    def contar_solo(
+        request: Request, jogo: str, partida: str, venceu: bool, dono: bool = False
+    ) -> None:
+        """A finished solo game in the numbers of who is signed in; never breaks the game."""
+        conta = contas.conta_da(request) if contas else None
+        if conta is None or not solo_limiter.allow(str(conta.id), now()):
+            return
+        try:
+            contas.partidas.solo(conta.id, jogo, partida, venceu, now(), dono)
+        except sqlite3.Error:
+            logger.exception("contas: could not count a %s", jogo)
+
+    def contar_do_dia(
+        request: Request, jogo: str, edition: str, number: int, hoje: int, venceu: bool
+    ) -> None:
+        # the old challenges are practice; yesterday's may end a little after midnight
+        madrugada = now().astimezone(BRASILIA).hour < HORAS_DE_TOLERANCIA
+        if number == hoje or (madrugada and number == hoje - 1):
+            contar_solo(request, jogo, f"{edition}/{number}", venceu)
+
     @app.post("/api/jogos/craque-do-dia/{edition}/{number}")
     def craque_guess(request: Request, edition: str, number: int, body: WordGuessesIn):
         games = craque_editions().get(edition)
@@ -1903,6 +1928,9 @@ def create_app(
         verdict = craque.judge(answer, body.guesses)
         if verdict.over:
             count_game(request, "craque-do-dia", f"{edition}/{number}")
+            contar_do_dia(
+                request, "craque-do-dia", edition, number, craque_number(), verdict.solved
+            )
         return verdict
 
     def carreira_edicoes() -> list[str]:
@@ -2036,6 +2064,9 @@ def create_app(
             resumo = carreira_codigo.resumir(entrada, carreira)
             codigo = carreira_codigo.codificar(dados.versao, edition, entrada, resumo, dados)
             contou = contar_carreira(request, dados, entrada, codigo, carreira.final.nota)
+            # by its draws: another name, shirt or answer on them is the same career
+            chave = f"{body.semente_draft}/{entrada.semente}"
+            contar_solo(request, "carreira", chave, carreira.final.nota >= LENDA, dono=True)
             if contou and contou["novo"]:  # kept once, with the count (same cap per network)
                 guardar(codigo, carreira)
         return {
@@ -2305,6 +2336,9 @@ def create_app(
         except Setea0Invalida as invalida:
             return JSONResponse({"detail": str(invalida)}, status_code=422)
         codigo = setea0_guardar(request, body, campanha) if campanha else None
+        if campanha:  # by its draw, link or not: other choices on it are the same campaign
+            chave = f"{edicao}/{body.semente}"
+            contar_solo(request, "7a0", chave, campanha.campeao, dono=True)
         return {
             "partida": jogado.model_dump(mode="json"),
             "adversario": adversario,
@@ -2427,6 +2461,7 @@ def create_app(
         verdict = onde_jogou.judge(data, jogador, clubs, body.desistiu, given_clubs(edition))
         if verdict.over:
             count_game(request, "onde-jogou", f"{edition}/{number}")
+            contar_do_dia(request, "onde-jogou", edition, number, career_number(), verdict.solved)
         return verdict
 
     def duel_judge(code: str, jogadas: list[dict]):
@@ -2435,11 +2470,37 @@ def create_app(
             base, velha_tabuleiro.parse_board(base, code), [velha_duelo.Move(**m) for m in jogadas]
         )
 
+    duelos_contados: set[str] = set()  # the tabs keep asking about a finished duel
+
+    def contar_duelo(row, state) -> None:
+        """A finished duel in the numbers of the accounts that played it (`PartidaStore`)."""
+        lados = {i: c for i, c in enumerate((row.x_conta, row.o_conta)) if c is not None}
+        if not contas or not lados or row.id in duelos_contados:
+            return
+        if row.x_conta == row.o_conta or not state.casas:  # against oneself, or nobody played
+            return
+        sumula = {
+            "id": row.id,
+            "jogadores": [{"apelido": "X"}, {"apelido": "O"}],
+            "vencedor": {"X": 0, "O": 1}.get(state.vencedor or ""),
+        }
+        try:
+            contas.partidas.registrar("velha", sumula, lados, row.acabou_em or now())
+            duelos_contados.add(row.id)
+        except sqlite3.Error:
+            logger.exception("contas: could not count duel %s", row.id)
+
+    def id_da_conta(request: Request) -> int | None:
+        conta = contas.conta_da(request) if contas else None
+        return conta.id if conta else None
+
     def duel_view(row) -> dict:
         """What both players and the watchers see (never the tokens)."""
         base = velha()
         board = velha_tabuleiro.parse_board(base, row.tabuleiro)
         state = duel_judge(row.tabuleiro, row.jogadas)
+        if state.over:
+            contar_duelo(row, state)
         hidden = not row.complete  # nobody sees the board before the clock runs
         return {
             "id": row.id,
@@ -2467,13 +2528,13 @@ def create_app(
             return JSONResponse({"detail": "too many duels, try later"}, status_code=429)
         board = velha_tabuleiro.make_board(velha(), random.Random())
         side = random.choice("XO")  # who creates is not always X (X starts)
-        duel_id, token, side = duels.create(board.code, now(), side)
+        duel_id, token, side = duels.create(board.code, now(), side, id_da_conta(request))
         return {"id": duel_id, "token": token, "lado": side}
 
     @app.post("/api/jogos/velha/partidas/{duel_id}/entrar")
-    def velha_duel_join(duel_id: str):
+    def velha_duel_join(request: Request, duel_id: str):
         try:
-            joined = duels.join(duel_id, now())
+            joined = duels.join(duel_id, now(), id_da_conta(request))
         except DuelNotFound as error:
             return duel_error(error)
         if joined is None:
@@ -2483,10 +2544,14 @@ def create_app(
         return {"token": joined[0], "lado": joined[1]}
 
     @app.post("/api/jogos/velha/partidas/{duel_id}/revanche")
-    def velha_duel_rematch(duel_id: str, body: DuelTokenIn):
+    def velha_duel_rematch(request: Request, duel_id: str, body: DuelTokenIn):
+        if not rematch_limiter.allow(network(request.client.host if request.client else ""), now()):
+            return JSONResponse({"detail": "too many duels, try later"}, status_code=429)
         board = velha_tabuleiro.make_board(velha(), random.Random())
         try:
-            new_id, token, side = duels.rematch(duel_id, body.token, now(), duel_judge, board.code)
+            new_id, token, side = duels.rematch(
+                duel_id, body.token, now(), duel_judge, board.code, id_da_conta(request)
+            )
             started = duels.get(new_id, now(), duel_judge).complete
         except (DuelNotFound, NotYourTurn, DuelConflict) as error:
             return duel_error(error)
@@ -2536,8 +2601,8 @@ def create_app(
             return duel_error(error)
 
         async def load() -> dict:
-            row = await asyncio.to_thread(duels.get, duel_id, now(), duel_judge)
-            return duel_view(row)
+            # in a thread, the view too: it writes when the duel ends
+            return await asyncio.to_thread(lambda: duel_view(duels.get(duel_id, now(), duel_judge)))
 
         return StreamingResponse(
             duel_events(load, asyncio.sleep),
@@ -2655,6 +2720,8 @@ def create_app(
             return JSONResponse({"detail": str(error)}, status_code=422)
         if verdict.over:
             count_game(request, "velha", f"{edition}/{number}")
+            cheio = len(verdict.casas) == 9
+            contar_do_dia(request, "velha-do-dia", edition, number, velha_number(), cheio)
         shown = set(verdict.casas.values())
         for cell in verdict.revelacao or []:
             shown |= {a.id for a in cell.top}
@@ -2717,6 +2784,7 @@ def create_app(
         verdict = quem_e.judge(data, jogador, body.palpites, body.desistiu)
         if verdict.over:
             count_game(request, "quem-e", f"{edition}/{number}")
+            contar_do_dia(request, "quem-e", edition, number, who_number(), verdict.solved)
         return verdict
 
     @app.get("/pedir", response_class=HTMLResponse)

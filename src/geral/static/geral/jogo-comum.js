@@ -74,5 +74,15 @@
     return false;
   }
 
-  globalThis.geral = { compartilhar, mostrarResultado, confirmado, titulo };
+  /** The day's game kept in this browser, if it is the reader's: another account's is not (it
+   *  would count for this one too). Who played before signing in keeps theirs. */
+  function meu(dia) {
+    const { conta } = document.body.dataset;
+    if (!dia || !conta) return dia;
+    if (dia.conta && dia.conta !== conta) return null;
+    dia.conta = conta;
+    return dia;
+  }
+
+  globalThis.geral = { compartilhar, mostrarResultado, confirmado, titulo, meu };
 })();

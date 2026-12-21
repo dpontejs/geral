@@ -85,6 +85,13 @@
       <p style="margin-top: 14px">Partidas e vitórias são só as online. Título é ganhar um torneio ou uma sala do Figurinha com outras pessoas.</p>
     </div>
     {% endif %}
+    {% if solos %}
+    <div class="parte">
+      <h2>Jogos solo</h2>
+      {% include "_solos.html.j2" %}
+      <p style="margin-top: 14px">Dos jogos do dia, vale o desafio de hoje, e o primeiro resultado.</p>
+    </div>
+    {% endif %}
     <div class="parte">
       <h2>Apelido</h2>
       {% if secao == "apelido" %}{{ aviso() }}{% endif %}

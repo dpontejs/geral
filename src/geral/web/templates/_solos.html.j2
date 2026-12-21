@@ -1,0 +1,5 @@
+{# The solo games' numbers (PartidaStore.solos), on /conta and /jogador. #}
+<table class="numeros solo">
+  <thead><tr><th scope="col">Jogo</th><th scope="col">Jogados</th><th scope="col">Resultado</th></tr></thead>
+  <tbody>{% for s in solos %}<tr><th scope="row">{{ s.nome }}</th><td>{{ s.jogados }}</td><td>{{ s.feitos }}</td></tr>{% endfor %}</tbody>
+</table>
