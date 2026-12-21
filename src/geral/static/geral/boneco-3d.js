@@ -2,6 +2,7 @@
 // kits and the number on the back, and the contact shadows that keep everyone on the grass.
 import * as THREE from "../vendor/three/three.module.js";
 import { COR, claro } from "./campo-3d.js";
+import { ESTAMPAS_HISTORICAS, HISTORICOS } from "./uniformes-historicos.js";
 
 // ---------------------------------------------------------------------------------------
 // Players: rounded, in real proportions (dev, 2026-11-26, mockup "A · arredondado"): a capsule
@@ -236,20 +237,31 @@ const VERMELHO_BAHIA = "#D0101A";
 
 /** Shirt patterns, drawn in a w×h box; x runs left to right as you look at that panel. */
 const ESTAMPAS = {
-  // horizontal hoops, `cores` repeating from the collar down
-  aros: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect(0, (h * i) / n, w, h / n + 1))),
-  // vertical stripes
-  listras: (g, { cores, n }, w, h) => [...Array(n)].forEach((_, i) => ((g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h))),
-  // a sash from the wearer's right shoulder to his left hip: on the chest it runs from your
-  // top-left to your bottom-right, on the back (`costas`) from your top-right to bottom-left
-  faixa: (g, { base, cor, costas = false }, w, h) => {
+  // horizontal hoops, `cores` repeating from the collar down; `fio`, a thread between them
+  aros: (g, { cores, n, fio }, w, h) => {
+    for (let i = 0; i < n; i++) (g.fillStyle = cores[i % cores.length]), g.fillRect(0, (h * i) / n, w, h / n + 1);
+    if (fio) for (let i = 1; i < n; i++) (g.fillStyle = fio), g.fillRect(0, h * (i / n - 0.007), w, h * 0.014);
+  },
+  // vertical stripes, the same
+  listras: (g, { cores, n, fio }, w, h) => {
+    for (let i = 0; i < n; i++) (g.fillStyle = cores[i % cores.length]), g.fillRect((w * i) / n, 0, w / n + 1, h);
+    if (fio) for (let i = 1; i < n; i++) (g.fillStyle = fio), g.fillRect(w * (i / n - 0.009), 0, w * 0.018, h);
+  },
+  // a sash from the wearer's left shoulder to his right hip, under the crest as on the real shirt:
+  // on the chest from your top right to your bottom left, on the back (`costas`) from your top left;
+  // `borda`, a thread along it
+  faixa: (g, { base, cor, borda, costas = false }, w, h) => {
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = cor;
-    g.beginPath();
-    for (const [x, y] of [[0, 0.1], [0.3, 0.1], [1, 0.9], [0.7, 0.9]]) g.lineTo((costas ? 1 - x : x) * w, y * h);
-    g.closePath();
-    g.fill();
+    const banda = (tinta, folga) => {
+      g.fillStyle = tinta;
+      g.beginPath();
+      for (const [x, y] of [[-folga, 0.1], [0.3 + folga, 0.1], [1 + folga, 0.9], [0.7 - folga, 0.9]]) g.lineTo((costas ? x : 1 - x) * w, y * h);
+      g.closePath();
+      g.fill();
+    };
+    if (borda) banda(borda, 0.02);
+    banda(cor, 0);
   },
   // plain, with an optional band of a detail colour across the chest
   liso: (g, { base, cor = base, peito = false }, w, h) => {
@@ -264,6 +276,7 @@ const ESTAMPAS = {
     g.fillRect(0, 0, w, h);
     cores.forEach((c, i) => ((g.fillStyle = c), g.fillRect(0, h * (0.28 + i * 0.07), w, h * 0.07 + 1)));
   },
+  ...ESTAMPAS_HISTORICAS,
 };
 
 // `camisa`: the chest's pattern (the back mirrors a sash); `lado`: sides and sleeves, a colour
@@ -344,16 +357,23 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
     // the band across the chest only: the back is plain under the 1
     return { camisa: ["liso", { base, cor, peito: true }], costas: ["liso", { base }], lado: base, calcao, meia: base, escudo: time };
   }
-  const kit = UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
+  const { meias, calcoes, ...historico } = (lado?.startsWith(`${time}-`) && HISTORICOS[lado]) || {};
+  const kit = historico.camisa ? historico : UNIFORMES[time][lado === "fora" ? "fora" : "casa"];
   const [estampa, params] = kit.camisa;
-  // The back: a sash mirrored, a chest band left out (plain under the number), else the same.
+  // The back: a sash (or halves) mirrored, what is only on the chest left out (plain under the
+  // number), else the same.
   const costas =
-    estampa === "faixa"
+    estampa === "faixa" || estampa === "metades"
       ? [estampa, { ...params, costas: true }]
-      : estampa === "peito" || params.peito
+      : ["peito", "chevron", "lanca", "cruzada"].includes(estampa) || params.peito
         ? ["liso", { base: params.base }]
         : kit.camisa;
   const aros = kit.lado === "estampa";
+  if (historico.camisa) {
+    const meia = meias ? textura(`${lado}:meia`, meias) : kit.meia;
+    const calcao = calcoes ? textura(`${lado}:calcao`, calcoes) : kit.calcao;
+    return { numero: null, escudo: time, costas, ...kit, lado: aros ? textura(lado, kit.camisa) : kit.lado, aros, meia, calcao };
+  }
   return { camisa: kit.camisa, costas, lado: aros ? textura(`${time}:${lado}`, kit.camisa) : kit.lado, aros, calcao: kit.calcao, meia: kit.meia, numero: kit.numero ?? null, escudo: time };
 }
 
@@ -388,7 +408,9 @@ function pintarCamisa(tela, kit, numero) {
     const alto = H * 0.15;
     g.save();
     g.imageSmoothingEnabled = false;
-    g.drawImage(escudo, 0.25 * W + largura * 0.15 - (alto * 0.62) / 2, H * 0.2, alto * 0.62, alto);
+    const [lw, lh] = medidas(kit.escudo, escudo).map((m, i) => m * alto * (i ? 1 : 0.62));
+    const [ex, ey] = kit.escudoEm ? [kit.escudoEm[0] - 0.5, kit.escudoEm[1] * H + lh / 2] : [0.15, H * 0.35];
+    g.drawImage(escudo, 0.25 * W + largura * ex - lw / 2, ey - lh, lw, lh);
     g.restore();
   }
   if (!numero) return;
@@ -405,7 +427,7 @@ function pintarCamisa(tela, kit, numero) {
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.lineWidth = H * 0.035;
-  g.strokeStyle = kit.numero ? BRANCO : escuro ? BRANCO : PRETO;
+  g.strokeStyle = kit.contorno ?? (kit.numero || escuro ? BRANCO : PRETO);
   g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
   g.strokeText(String(numero), 0, 0, (largura * 0.9) / 0.62);
   g.fillText(String(numero), 0, 0, (largura * 0.9) / 0.62);
@@ -424,6 +446,9 @@ function vestir(mat, tinta) {
 // The 16-bit crests (static/geral/escudos-16bit/), loaded once each; a shirt painted before its
 // crest came is painted again when it does.
 const escudos = new Map();
+/** A crest's [width, height] over a club crest's: those are 48 px squares, the old shirts' emblems
+ * (historicos/) are cut to the drawing, any size, at 38 px a crest. */
+const medidas = (nome, img) => [img.naturalWidth, img.naturalHeight].map((l) => l / (nome.startsWith("historicos/") ? 38 : 48));
 function escudoCarregado(time) {
   const e = escudos.get(time);
   return e?.complete && e.naturalWidth ? e : null;
@@ -435,7 +460,7 @@ function carregarEscudo(time) {
     escudos.set(time, img);
   }
   const img = escudos.get(time);
-  return img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true }));
+  return img.complete ? Promise.resolve() : new Promise((r) => ["load", "error"].forEach((e) => img.addEventListener(e, r, { once: true }))); // a mark that fails does not hold the others
 }
 
 /** Let a player go: off the scene, his own textures and materials freed (geometries are shared). */
@@ -487,8 +512,9 @@ function vestirJogador(j, kit, numero = null) {
       if (j.vestido !== vestido) return;
       pintar(j, kit, numero);
     });
-  if (kit.escudo && !escudoCarregado(kit.escudo) && typeof Image !== "undefined")
-    carregarEscudo(kit.escudo).then(() => {
+  const marcas = [kit.escudo, ...(kit.patrocinios ?? []).map(([nome]) => nome)].filter((m) => m && !escudoCarregado(m));
+  if (marcas.length && typeof Image !== "undefined")
+    Promise.all(marcas.map(carregarEscudo)).then(() => {
       if (j.vestido !== vestido) return;
       pintar(j, kit, numero);
     });
@@ -623,4 +649,4 @@ function criarSombras(cena) {
   };
 }
 
-export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, largarJogador, podarBonecos, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
+export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, largarJogador, medidas, podarBonecos, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
