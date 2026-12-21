@@ -56,29 +56,40 @@ export function htmlCamisas({ time, uso, bloqueada = null, parada = false, bot =
   };
   const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
   const convite = dados && !minhas.length && !bot ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
-  const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}" hidden>${sinal}</button>`;
-  return `<div class="sl-carrossel"><ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>${seta(-1, "Camisas anteriores", "◄")}${seta(1, "Mais camisas", "►")}</div>`;
+  const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}">${sinal}</button>`;
+  return `<div class="sl-carrossel">${seta(-1, "Camisas anteriores", "◄")}<ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>${seta(1, "Mais camisas", "►")}</div>`;
 }
 
 /** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */
 export function rolarCamisas(ul, antes, mostrar) {
   if (!ul) return;
+  medir(ul);
   if (antes !== null) ul.scrollLeft = antes;
   const uso = mostrar && ul.querySelector(".foco");
   if (uso) {
-    const [a, b] = [uso.offsetLeft - FOLGA, uso.offsetLeft + uso.offsetWidth + FOLGA];
+    const [a, b] = [uso.offsetLeft - BORDA, uso.offsetLeft + uso.offsetWidth + BORDA];
     if (a < ul.scrollLeft) ul.scrollLeft = a;
     else if (b > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = b - ul.clientWidth;
   }
   setas(ul);
 }
 
-// ---- the carousel's arrows: each one only while there are shirts hidden on its side ----
-const FOLGA = 56; // an arrow's width and a breath: the shirt on is never under it
+// ---- the carousel: only whole shirts in sight, and an arrow beside them for each side with more ----
+const [CARTAO, MENOR, VAO, BORDA] = [116, 88, 12, 10]; // px; the gap and the edge as in selecao.css
+/** Fits a whole number of shirts between the arrows (none, when all of them fit). */
+function medir(ul) {
+  const caixa = ul.parentElement;
+  const n = ul.children.length + (ul.querySelector(".convite") ? 1 : 0); // the card to the shop is two wide
+  caixa.classList.toggle("rola", n * (CARTAO + VAO) - VAO + 2 * BORDA > caixa.clientWidth);
+  const largura = ul.clientWidth - 2 * BORDA + VAO;
+  const cabem = Math.max(1, Math.floor(largura / (MENOR + VAO)));
+  const cartao = caixa.classList.contains("rola") ? largura / cabem - VAO : CARTAO;
+  caixa.style.setProperty("--cartao", `${cartao}px`);
+}
 function setas(ul) {
   const [antes, depois] = ul.parentElement.querySelectorAll(".sl-seta");
-  antes.hidden = ul.scrollLeft < 8;
-  depois.hidden = ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8;
+  antes.disabled = ul.scrollLeft < 8;
+  depois.disabled = ul.scrollLeft + ul.clientWidth > ul.scrollWidth - 8;
 }
 if (typeof document !== "undefined") {
   document.addEventListener("click", (e) => {
@@ -86,9 +97,10 @@ if (typeof document !== "undefined") {
     if (!seta) return;
     const ul = seta.parentElement.querySelector(".sl-camisas");
     const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    ul.scrollBy({ left: Number(seta.dataset.rola) * Math.max(128, ul.clientWidth - 2 * FOLGA), behavior: calmo ? "auto" : "smooth" });
+    const pagina = ul.clientWidth - 2 * BORDA + VAO; // the shirts in sight
+    ul.scrollBy({ left: Number(seta.dataset.rola) * pagina, behavior: calmo ? "auto" : "smooth" });
   });
   const olhar = (alvo) => alvo.matches?.(".sl-camisas") && setas(alvo);
   document.addEventListener("scroll", (e) => olhar(e.target), true); // scroll does not bubble
-  globalThis.addEventListener?.("resize", () => document.querySelectorAll(".sl-camisas").forEach(setas));
+  globalThis.addEventListener?.("resize", () => document.querySelectorAll(".sl-camisas").forEach((ul) => (medir(ul), setas(ul))));
 }
