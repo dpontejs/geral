@@ -30,6 +30,12 @@ SOLO = {  # alone: the name and what a win is called (one, many)
     "7a0": ("7a0", "taça", "taças"),
 }
 
+DO_DIA = {  # the daily games -> their pages
+    "craque-do-dia": "craque-do-dia",
+    "onde-jogou": "onde-jogou",
+    "quem-e": "quem-e",
+    "velha-do-dia": "velha",
+}
 DAO_TITULO = ("figurinha", "garrincha", "mano")  # the trophy room's shelves, in order
 
 SCHEMA = """
@@ -143,7 +149,31 @@ class PartidaStore:
         with closing(self._connect()) as db:
             return ingressos.saldo(db, conta_id)
 
-    def extrato(self, conta_id: int, limite: int = 10) -> list[dict]:
+    def hoje(self, conta_id: int, now: datetime) -> dict:
+        """What was won today of the day's limit, and the daily games still to play."""
+        dia = ingressos.dia(now)
+        with closing(self._connect()) as db:
+            ganho = ingressos.ganho_no_dia(db, conta_id, now)
+            jogados = {
+                linha["jogo"]
+                for linha in db.execute(
+                    "SELECT jogo, quando FROM conta_partidas WHERE conta_id = ?"
+                    " ORDER BY quando DESC LIMIT 200",
+                    (conta_id,),
+                )
+                if ingressos.dia(datetime.fromisoformat(linha["quando"])) == dia
+            }
+        return {
+            "ganho": ganho,
+            "teto": ingressos.TETO_DO_DIA,
+            "vale": ingressos.DO_DIA,
+            "jogos": [
+                {"nome": SOLO[j][0], "feito": j in jogados, "link": f"/jogos/{pagina}"}
+                for j, pagina in DO_DIA.items()
+            ],
+        }
+
+    def extrato(self, conta_id: int, limite: int = 5) -> list[dict]:
         """The last gains and expenses, the latest first, in words."""
         with closing(self._connect()) as db:
             linhas = db.execute(

@@ -9,6 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
+CAIXA = 10  # a box, in the shop to come
 BOAS_VINDAS = 50  # five boxes
 DO_DIA = 2  # a daily game, once per challenge whatever the edition
 LONGO = 3  # a career, a 7a0 campaign
@@ -37,7 +38,7 @@ def boas_vindas(db: sqlite3.Connection, now: datetime) -> None:
     db.execute(
         "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
         " SELECT id, 'boas-vindas', '', ?, ?, ? FROM contas",
-        (BOAS_VINDAS, _dia(now), now.isoformat()),
+        (BOAS_VINDAS, dia(now), now.isoformat()),
     )
 
 
@@ -70,7 +71,7 @@ def pagar_partida(
         pagos = db.execute(
             "SELECT count(*) FROM conta_ingressos WHERE conta_id = ? AND motivo = 'titulo'"
             " AND dia = ?",
-            (conta_id, _dia(quando)),
+            (conta_id, dia(quando)),
         ).fetchone()[0]
         if pagos < TITULOS_POR_DIA:
             _lancar(db, conta_id, "titulo", ref, TITULO, quando)
@@ -79,12 +80,7 @@ def pagar_partida(
 def _pagar_partida(
     db: sqlite3.Connection, conta_id: int, ref: str, valor: int, quando: datetime
 ) -> None:
-    ganho = db.execute(
-        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
-        " AND motivo = 'partida' AND dia = ?",
-        (conta_id, _dia(quando)),
-    ).fetchone()[0]
-    if (valor := min(valor, TETO_DO_DIA - ganho)) > 0:
+    if (valor := min(valor, TETO_DO_DIA - ganho_no_dia(db, conta_id, quando))) > 0:
         _lancar(db, conta_id, "partida", ref, valor, quando)
 
 
@@ -94,8 +90,17 @@ def _lancar(
     db.execute(
         "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
         " VALUES (?, ?, ?, ?, ?, ?)",
-        (conta_id, motivo, ref, valor, _dia(quando), quando.isoformat()),
+        (conta_id, motivo, ref, valor, dia(quando), quando.isoformat()),
     )
+
+
+def ganho_no_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
+    """What the matches of that day paid: the part under `TETO_DO_DIA`."""
+    return db.execute(
+        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
+        " AND motivo = 'partida' AND dia = ?",
+        (conta_id, dia(quando)),
+    ).fetchone()[0]
 
 
 def saldo(db: sqlite3.Connection, conta_id: int) -> int:
@@ -104,5 +109,5 @@ def saldo(db: sqlite3.Connection, conta_id: int) -> int:
     ).fetchone()[0]
 
 
-def _dia(quando: datetime) -> str:
+def dia(quando: datetime) -> str:
     return quando.astimezone(BRASILIA).date().isoformat()

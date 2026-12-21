@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
+from geral.web.ingressos import CAIXA
 from geral.web.mailer import Mailer, MailError, Motivo
 from geral.web.partidas import JOGOS, PartidaStore
 from geral.web.store import normalize
@@ -156,15 +157,36 @@ class Contas:
     def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
         if tela == "perfil" and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
-            contexto["extrato"] = [
-                {**e, "quando": e["quando"].astimezone(BRASILIA)}
-                for e in self.partidas.extrato(conta.id)
-            ]
-            contexto["solos"] = self.partidas.solos(conta.id)
-            contexto["numeros"] = [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]]
-        resposta = self._render(request, "conta.html.j2", status, tela=tela, **contexto)
+            saldo = self.saldo(request)
+            contexto |= {
+                "prateleiras": self._prateleiras(conta),
+                "numeros": [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]],
+                "solos": self.partidas.solos(conta.id),
+                "caixas": (saldo or 0) // CAIXA,
+                "hoje": self.partidas.hoje(conta.id, self._now()),
+                "extrato": [
+                    {**e, "quando": e["quando"].astimezone(BRASILIA)}
+                    for e in self.partidas.extrato(conta.id)
+                ],
+            }
+        pagina = "minha_sala.html.j2" if tela == "perfil" else "conta.html.j2"
+        resposta = self._render(request, pagina, status, tela=tela, **contexto)
         resposta.headers["Cache-Control"] = "no-store"
         return resposta
+
+    def _prateleiras(self, conta: Conta) -> list[dict]:
+        """The trophy room's shelves: the latest titles of each game, and how many in all."""
+        return [
+            {
+                "jogo": jogo,
+                "nome": JOGOS[jogo],
+                "total": len(ganhos),
+                "pecas": [
+                    {**t, "quando": t["quando"].astimezone(BRASILIA)} for t in ganhos[:PECAS_MAX]
+                ],
+            }
+            for jogo, ganhos in self.partidas.titulos(conta.id).items()
+        ]
 
     def _pode_entrar(self, request: Request, email: str) -> bool:
         rede = _rede(request)
@@ -200,6 +222,10 @@ class Contas:
         @router.get("/conta", response_class=HTMLResponse)
         def conta(request: Request):
             return self._tela(request, "perfil" if self.conta_da(request) else "entrar")
+
+        @router.get("/conta/ajustes", response_class=HTMLResponse)
+        def ajustes(request: Request):
+            return self._tela(request, "ajustes") if self.conta_da(request) else _ir("/conta")
 
         @router.get("/conta/criar", response_class=HTMLResponse)
         def criar_tela(request: Request):
@@ -330,23 +356,11 @@ class Contas:
                 )
             if conta.apelido != apelido:
                 return _ir(f"/jogador/{quote(conta.apelido, safe='')}")
-            titulos = self.partidas.titulos(conta.id)
             return self._render(
                 request,
                 "jogador.html.j2",
                 apelido=conta.apelido,
-                prateleiras=[
-                    {
-                        "jogo": jogo,
-                        "nome": JOGOS[jogo],
-                        "total": len(ganhos),
-                        "pecas": [
-                            {**t, "quando": t["quando"].astimezone(BRASILIA)}
-                            for t in ganhos[:PECAS_MAX]
-                        ],
-                    }
-                    for jogo, ganhos in titulos.items()
-                ],
+                prateleiras=self._prateleiras(conta),
                 numeros=[n for n in self.partidas.numeros(conta.id) if n["partidas"]],
                 solos=self.partidas.solos(conta.id),
             )
@@ -363,7 +377,7 @@ class Contas:
             except ErroConta as erro:
                 return self._tela(
                     request,
-                    "perfil",
+                    "ajustes",
                     400,
                     erro=erro.texto,
                     campo="apelido",
@@ -378,17 +392,17 @@ class Contas:
             if conta is None:
                 return _ir("/conta")
             if not self._pode_entrar(request, conta.email):
-                return self._tela(request, "perfil", 429, erro=MUITAS, secao="senha")
+                return self._tela(request, "ajustes", 429, erro=MUITAS, secao="senha")
             try:
                 trocou = self.store.trocar_senha(conta.id, atual, nova)
             except ErroConta as erro:
                 return self._tela(
-                    request, "perfil", 400, erro=erro.texto, campo="nova", secao="senha"
+                    request, "ajustes", 400, erro=erro.texto, campo="nova", secao="senha"
                 )
             if not trocou:
                 return self._tela(
                     request,
-                    "perfil",
+                    "ajustes",
                     400,
                     erro="A senha atual está errada.",
                     campo="atual",
@@ -402,11 +416,11 @@ class Contas:
             if conta is None:
                 return _ir("/conta")
             if not self._pode_entrar(request, conta.email):
-                return self._tela(request, "perfil", 429, erro=MUITAS, secao="apagar")
+                return self._tela(request, "ajustes", 429, erro=MUITAS, secao="apagar")
             if not self.store.apagar(conta.id, senha):
                 return self._tela(
                     request,
-                    "perfil",
+                    "ajustes",
                     400,
                     erro="A senha está errada.",
                     campo="senha",

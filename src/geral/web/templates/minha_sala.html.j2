@@ -1,0 +1,74 @@
+{% extends "base.html.j2" %}
+{# The account's own page: the trophies first, the ingressos and what is left to win today. #}
+{% macro contar(n, um, varios) %}{{ n }} {{ um if n == 1 else varios }}{% endmacro %}
+{% set titulos = prateleiras | sum(attribute="total") %}
+{% set partidas = numeros | sum(attribute="partidas") %}
+{% set vitorias = numeros | sum(attribute="vitorias") %}
+{% block title %}Minha sala · Geral{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<section class="sala-trofeus wall minha-sala">
+  <div class="wrap">
+    {% include "_conta_abas.html.j2" %}
+    <div class="nome">
+      <h1>{{ conta.apelido }}</h1>
+      <button class="btn convite" type="button" data-sala="{{ public_url }}/jogador/{{ conta.apelido | urlencode }}">Mostrar para a turma</button>
+      <span class="copiou" role="status"></span>
+    </div>
+    <p class="resumo">{% if partidas %}{{ contar(titulos, "título", "títulos") }} e {{ contar(vitorias, "vitória", "vitórias") }} em {{ contar(partidas, "partida", "partidas") }} online{% else %}{{ contar(titulos, "título", "títulos") if titulos else "A vitrine está esperando o primeiro título" }}{% endif %}</p>
+    <div class="palco-sala">
+      {% include "_vitrine.html.j2" %}
+      <div class="lado">
+        <section class="bilhete" aria-labelledby="bilhete">
+          <div class="canhoto"><b>{{ saldo if saldo is not none else "?" }}</b><h2 id="bilhete">{{ "ingresso" if saldo == 1 else "ingressos" }}</h2></div>
+          <div class="corpo">
+            <p><strong>{% if caixas %}Dá para {{ contar(caixas, "caixa", "caixas") }}{% else %}Jogue para abrir a primeira caixa{% endif %}</strong></p>
+            <p>A loja abre em breve, com caixas de uniformes históricos. Vá guardando.</p>
+            <span class="serie">Nº {{ "%06d" | format(conta.id) }}</span>
+          </div>
+        </section>
+        <section class="hoje board" aria-labelledby="hoje">
+          <div class="topo-hoje"><h2 class="lamp" id="hoje">Hoje</h2><span class="lamp">{{ hoje.ganho }} de {{ hoje.teto }}</span></div>
+          <div class="lampadas" aria-hidden="true">{% for i in range(hoje.teto) %}<i{% if i < hoje.ganho %} class="acesa" style="--i:{{ i }}"{% endif %}></i>{% endfor %}</div>
+          <ul>
+            {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}>{% if j.feito %}<span>{{ j.nome }}</span><b>Jogado</b>{% else %}<a href="{{ j.link }}">{{ j.nome }}</a><b>{% if hoje.ganho < hoje.teto %}+{{ hoje.vale }}{% endif %}</b>{% endif %}</li>
+            {% endfor %}
+          </ul>
+          <p>{% if hoje.ganho < hoje.teto %}Partida online paga 3, e 5 se vencer. Título paga mais 10.{% else %}Você ganhou tudo o que dava hoje. Título ainda paga, até três.{% endif %}</p>
+        </section>
+        {% if extrato %}
+        <div class="folha">
+          <h2>Últimos ingressos</h2>
+          <ul class="extrato">{% for e in extrato %}<li><span>{{ e.texto }} <small>{{ e.quando.strftime("%d/%m") }}</small></span><b>{{ "%+d" | format(e.valor) }}</b></li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="folhas">
+      {% if numeros %}
+      <div class="folha">
+        <h2>Partidas</h2>
+        <table class="numeros">
+          <thead><tr><th scope="col">Jogo</th><th scope="col">Partidas</th><th scope="col">Vitórias</th><th scope="col">Títulos</th><th scope="col">Contra bot</th></tr></thead>
+          <tbody>{% for n in numeros %}<tr><th scope="row">{{ n.nome }}</th><td>{{ n.partidas }}</td><td>{{ n.vitorias }}</td><td>{{ n.titulos }}</td><td>{{ n.bots }}</td></tr>{% endfor %}</tbody>
+        </table>
+        <p class="nota">Partidas e vitórias são só as online.</p>
+      </div>
+      {% endif %}
+      {% if solos %}
+      <div class="folha">
+        <h2>Jogos solo</h2>
+        {% include "_solos.html.j2" %}
+        <p class="nota">Dos jogos do dia, vale o desafio de hoje, e o primeiro resultado.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script>
+  document.querySelector("[data-sala]").addEventListener("click", (e) =>
+    geral.compartilhar(document.querySelector(".copiou"), "Minha sala de troféus na Geral:", e.currentTarget.dataset.sala));
+</script>
+{% endblock %}

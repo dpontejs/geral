@@ -352,3 +352,40 @@ def test_saldo_que_nao_da_para_ler_some_da_pagina(ana, monkeypatch) -> None:
     monkeypatch.setattr(PartidaStore, "saldo", quebrar)
     assert ana.get("/jogos").status_code == 200 and saldo(ana) is None
     assert "0 ingressos" not in ana.get("/conta").text
+
+
+# --- minha sala ---
+
+
+def test_minha_sala_abre_com_a_vitrine_e_os_ajustes_ficam_na_outra_aba(ana) -> None:
+    chutar(ana)
+    sala = ana.get("/conta").text.partition("<main")[2]
+    assert sala.index('class="vitrine"') < sala.index('class="bilhete"') < sala.index("<table")
+    assert "52" in sala and "Dá para 5 caixas" in sala
+    assert "Senha" not in sala and "Apagar" not in sala and ANA not in sala
+    ajustes = ana.get("/conta/ajustes")
+    assert ajustes.url.path == "/conta/ajustes" and ajustes.headers["cache-control"] == "no-store"
+    for acao in ("apelido", "senha", "apagar", "sair"):
+        assert f'action="/conta/{acao}"' in ajustes.text
+    assert ANA in ajustes.text
+
+
+def test_ajustes_de_visitante_levam_a_entrada(ana) -> None:
+    assert outro_aparelho(ana).get("/conta/ajustes").url.path == "/conta"
+
+
+def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
+    tela = ana.post("/conta/senha", data={"atual": "chute", "nova": "senha novinha"})
+    assert tela.status_code == 400 and 'action="/conta/senha"' in tela.text
+    assert 'class="vitrine"' not in tela.text
+
+
+def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
+    sala = ana.get("/conta").text
+    assert "0 de 30" in sala and sala.count("+2") == 4  # the four daily games
+    chutar(ana)
+    sala = ana.get("/conta").text
+    assert "2 de 30" in sala and sala.count('class="feito"') == 1
+    clock.now += timedelta(days=1)
+    sala = ana.get("/conta").text
+    assert "0 de 30" in sala and 'class="feito"' not in sala
