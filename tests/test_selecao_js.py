@@ -68,7 +68,9 @@ def test_formulario_no_quadro_da_escolha_com_o_caminho_de_volta():
 def test_telas_antes_da_partida_no_mesmo_quadro(jogo):
     """Every screen before the match is `htmlQuadro`: no loose paper of its own."""
     js = (ESTATICO / jogo).read_text(encoding="utf-8")
-    assert js.count("htmlQuadro({") >= 4 and "espera so" not in js
+    assert js.count("htmlQuadro({") >= 4
+    for solto in ("espera so", "Entrando…</p>", "Conectando…</p>"):
+        assert solto not in js, solto
 
 
 @pytest.mark.parametrize("jogo", ["mano.js", "garrincha.js"])

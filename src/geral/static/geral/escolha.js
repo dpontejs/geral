@@ -78,7 +78,7 @@ export function htmlQuadro({ titulo, modo, passo = "", placa = "", cabeca, corpo
   const tag = form ? "form" : "div";
   return `<${tag} class="sl sl-quadro"${form ? ` id="${form}"` : ""}${papel ? ` role="${papel}"` : ""}>
     <header class="sl-faixa"><h2>${esc(titulo)}</h2><div class="sl-modo">${esc(modo)}</div>${passo ? `<div class="sl-passo">Passo <b>${passo}</b> de 2</div>` : ""}</header>
-    <section class="sl-criar${placa ? "" : " so"}">${placa}<div class="sl-painel"><header>${esc(cabeca)}</header><div class="ticket sl-corpo">${corpo}</div></div></section>
+    <section class="sl-criar${placa ? "" : " so"}">${placa}<div class="sl-painel"><header><h3>${esc(cabeca)}</h3></header><div class="ticket sl-corpo">${corpo}</div></div></section>
     ${rodape ? `<footer class="sl-rodape">${rodape}</footer>` : ""}</${tag}>`;
 }
 /** "Tem um código?": the way into a friend's room, under the frame. */

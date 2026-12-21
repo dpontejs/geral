@@ -273,6 +273,7 @@ function telaEntrar(erro = "") {
     form: "mn-entrar",
     titulo: TORNEIO ? "Entrar no torneio" : "Entrar na sala",
     modo: "Mano a Mano",
+    passo: TORNEIO ? 2 : "",
     placa: TORNEIO ? placaTime(TIME[meuTime]) : placaCodigo(SALA),
     cabeca: "Quem é você",
     corpo: `<p>${TORNEIO ? (PUBLICA ? "Torneio público do Mano a Mano: escolha um apelido e entre." : "Te chamaram para um torneio do Mano a Mano. Escolha um apelido e peça para entrar: o dono aceita.") : PUBLICA ? "Sala pública: escolha um apelido e entre. Os times vocês escolhem juntos, já na sala." : "Te chamaram para um Mano a Mano. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>

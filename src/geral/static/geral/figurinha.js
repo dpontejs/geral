@@ -343,10 +343,10 @@ function telaEntrar(motivo = "") {
   palco.innerHTML = htmlQuadro({
     form: "fg-entrar",
     titulo: "Entrar na sala",
-    modo: `Figurinha · Sala ${SALA.toUpperCase()}`,
+    modo: "Figurinha",
     passo: 2,
     placa: placaTime(TIME[meuTime]),
-    cabeca: "Quem é você",
+    cabeca: `Sala ${SALA.toUpperCase()}`,
     corpo: `${CAMPO_CAMISA}${motivo ? `<p>${esc(motivo)}</p>` : ""}
     <label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false"></label>
     <p class="pr-erro" role="alert" hidden></p>`,
@@ -364,9 +364,11 @@ function telaEntrar(motivo = "") {
     gravar(SALA, eu);
     vestir();
     conectar();
-    palco.innerHTML = '<p class="fg-carregando">Entrando…</p>';
+    palco.innerHTML = quadroEntrando();
   });
 }
+
+const quadroEntrando = () => htmlQuadro({ papel: "status", titulo: "Conectando", modo: "Figurinha", placa: placaCodigo(SALA), cabeca: "Só um instante", corpo: "<p>Entrando na sala.</p>" });
 
 function telaEspera() {
   const link = `${PUBLICO}/jogos/figurinha/s/${SALA}`;
@@ -375,9 +377,9 @@ function telaEspera() {
   const comecar = `<button class="sl-btn cheio" type="button" data-acao="comecar"${presentes < 2 ? " disabled" : ""}>Começar</button>`;
   palco.innerHTML = htmlQuadro({
     titulo: "Na sala",
-    modo: `Figurinha · ${presentes} de ${MAX_JOGADORES}`,
+    modo: "Figurinha",
     placa: placaCodigo(SALA),
-    cabeca: "Chame a turma",
+    cabeca: `Chame a turma · ${presentes} de ${MAX_JOGADORES}`,
     corpo: `<p>Mande o link no grupo, ou passe o código da sala: cabem até ${MAX_JOGADORES}, e quem chega entra direto.</p>
       <div class="link"><code>${esc(link)}</code><button class="btn" type="button" data-copiar="${esc(link)}">Copiar</button></div>
       <ul class="vagas">${est.jogadores.map((j, i) => (j.saiu ? "" : `<li class="jog${i === est.voce ? " voce" : ""}"><span class="nome">${esc(j.apelido)}${i === est.voce ? " <i>você</i>" : ""}</span><span class="st">${i === est.anfitriao ? '<span class="selo">anfitrião</span>' : esc(TIME[j.camisa]?.nome ?? "na sala")}</span></li>`)).join("")}${"<li class='vazia'>vaga</li>".repeat(Math.max(0, MAX_JOGADORES - presentes))}</ul>
@@ -822,7 +824,7 @@ function desenharTela() {
   if (!SALA) return telaCriar();
   if (!eu) return telaEntrar();
   if (!est) {
-    palco.innerHTML = '<p class="fg-carregando">Conectando…</p>';
+    palco.innerHTML = quadroEntrando();
     return;
   }
   ({ espera: telaEspera, loja: telaLoja, partida: telaPartida, fim: telaFim })[est.fase]?.();

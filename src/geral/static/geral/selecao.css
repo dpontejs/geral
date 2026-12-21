@@ -137,6 +137,7 @@ button.sl-time:focus-visible { outline: 3px solid var(--ticket); outline-offset:
 
 /* --- the other screens before the match (htmlQuadro): the same frame, with text and fields ------ */
 .sl-criar.so { grid-template-columns: minmax(0, 1fr); }
+.sl-quadro .sl-painel > header h3 { margin: 0; font: inherit; }
 .sl-codigo { display: grid; justify-items: center; gap: 14px; }
 .sl-codigo .sl-nome { margin: 0; font-size: 56px; letter-spacing: .1em; }
 .pr .sl .ticket.sl-corpo { border: 0; box-shadow: none; background: none; padding: 18px 20px 20px; font-size: 17px; }

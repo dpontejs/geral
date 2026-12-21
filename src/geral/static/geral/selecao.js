@@ -90,11 +90,14 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     pedida = lado;
     enviar("uniforme", { uniforme: lado }, () => pedida === lado); // a newer pick drops this one
   }
-  /** Each time the kit step opens, once: the shirt I last played in with this club. */
+  /** Each time the kit step opens, once: the shirt I last played in with this club, and the one
+   * I had put on the bot. */
   function vestirGuardada() {
     if (!ativo || !colecao || vestida) return;
     vestida = true;
     vestir(camisaGuardada(lados()[eu()].time));
+    const bot = lados()[1 - eu()];
+    if (bot.bot && minhasCamisas(bot.time).includes(pedidaDoBot)) vestirBot(pedidaDoBot);
   }
   // the bot's kit is picked by who plays against it, not on the same club's kit
   const bloqueadoDoBot = (bot) => (lados()[eu()].time === bot.time ? lados()[eu()].uniforme : null);
@@ -121,8 +124,11 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      const livres = minhasCamisas(meu.time).filter((u) => u !== est.selecao.bloqueado);
-      vestir(passo(livres, meu.uniforme, e.key));
+      const bot = e.target.closest("[data-bot]") && lados()[1 - eu()]; // the focus is on its strip
+      const [quem, presa] = bot ? [bot, bloqueadoDoBot(bot)] : [meu, est.selecao.bloqueado];
+      const proxima = passo(minhasCamisas(quem.time).filter((u) => u !== presa), quem.uniforme, e.key);
+      if (bot) vestirBot(proxima);
+      else vestir(proxima);
     } else if (e.key === "Enter" && !e.target.closest("button, a")) {
       e.preventDefault();
       if (!meu.pronto) enviar("pronto");
