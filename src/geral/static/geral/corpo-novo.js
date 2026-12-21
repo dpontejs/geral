@@ -3,7 +3,7 @@
 // Loaded in the background: a match opens on the capsules and swaps each player when the model
 // arrives; if it fails, the capsules stay (CORPO_NOVO, docs: card #125).
 import * as THREE from "../vendor/three/three.module.js";
-import { BRANCO, ESTAMPAS, FONTE_NUMERO, PRETO, QUADRIL, descansar, escudoCarregado, montarJogador } from "./boneco-3d.js";
+import { BRANCO, ESTAMPAS, FONTE_NUMERO, PRETO, QUADRIL, descansar, escudoCarregado, medidas, montarJogador } from "./boneco-3d.js";
 import { claro } from "./campo-3d.js";
 import { DETALHES } from "./uniformes-historicos.js";
 
@@ -433,7 +433,10 @@ function pintarMolde(tela, kit, numero, ao) {
     const alto = 640 * 0.13;
     g.save();
     g.imageSmoothingEnabled = false;
-    g.drawImage(escudo, 256 + 44, 640 * 0.25, alto * 0.75, alto); // the wearer's left chest (+x), off the moving shoulder
+    const [lw, lh] = medidas(kit.escudo, escudo).map((m, i) => m * alto * (i ? 1 : 0.75));
+    // the wearer's left chest (+x), off the moving shoulder; stars go up from there
+    const [cx, pe] = kit.escudoEm ? [kit.escudoEm[0] * 512, kit.escudoEm[1] * 640 + lh / 2] : [300 + alto * 0.375, 160 + alto];
+    g.drawImage(escudo, cx - lw / 2, pe - lh, lw, lh);
     g.restore();
   }
   if (numero) pintarNumero(g, kit, numero);

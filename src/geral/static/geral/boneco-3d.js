@@ -249,14 +249,19 @@ const ESTAMPAS = {
   },
   // a sash from the wearer's right shoulder to his left hip: on the chest it runs from your
   // top-left to your bottom-right, on the back (`costas`) from your top-right to bottom-left
-  faixa: (g, { base, cor, costas = false }, w, h) => {
+  // (`espelho`: from the other shoulder; `borda`: a thread along it)
+  faixa: (g, { base, cor, borda, espelho = false, costas = false }, w, h) => {
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = cor;
-    g.beginPath();
-    for (const [x, y] of [[0, 0.1], [0.3, 0.1], [1, 0.9], [0.7, 0.9]]) g.lineTo((costas ? 1 - x : x) * w, y * h);
-    g.closePath();
-    g.fill();
+    const banda = (tinta, folga) => {
+      g.fillStyle = tinta;
+      g.beginPath();
+      for (const [x, y] of [[-folga, 0.1], [0.3 + folga, 0.1], [1 + folga, 0.9], [0.7 - folga, 0.9]]) g.lineTo((costas !== espelho ? 1 - x : x) * w, y * h);
+      g.closePath();
+      g.fill();
+    };
+    if (borda) banda(borda, 0.02);
+    banda(cor, 0);
   },
   // plain, with an optional band of a detail colour across the chest
   liso: (g, { base, cor = base, peito = false }, w, h) => {
@@ -360,7 +365,7 @@ function uniforme({ time, uniforme: lado = "casa" } = {}, papel = "batedor") {
   const costas =
     estampa === "faixa" || estampa === "metades"
       ? [estampa, { ...params, costas: true }]
-      : ["peito", "chevron", "lanca"].includes(estampa) || params.peito
+      : ["peito", "chevron", "lanca", "cruzada"].includes(estampa) || params.peito
         ? ["liso", { base: params.base }]
         : kit.camisa;
   const aros = kit.lado === "estampa";
@@ -403,7 +408,9 @@ function pintarCamisa(tela, kit, numero) {
     const alto = H * 0.15;
     g.save();
     g.imageSmoothingEnabled = false;
-    g.drawImage(escudo, 0.25 * W + largura * 0.15 - (alto * 0.62) / 2, H * 0.2, alto * 0.62, alto);
+    const [lw, lh] = medidas(kit.escudo, escudo).map((m, i) => m * alto * (i ? 1 : 0.62));
+    const [ex, ey] = kit.escudoEm ? [kit.escudoEm[0] - 0.5, kit.escudoEm[1] * H + lh / 2] : [0.15, H * 0.35];
+    g.drawImage(escudo, 0.25 * W + largura * ex - lw / 2, ey - lh, lw, lh);
     g.restore();
   }
   if (!numero) return;
@@ -439,6 +446,9 @@ function vestir(mat, tinta) {
 // The 16-bit crests (static/geral/escudos-16bit/), loaded once each; a shirt painted before its
 // crest came is painted again when it does.
 const escudos = new Map();
+/** A crest's [width, height] over a club crest's: those are 48 px squares, the old shirts' emblems
+ * (historicos/) are cut to the drawing, any size, at 38 px a crest. */
+const medidas = (nome, img) => [img.naturalWidth, img.naturalHeight].map((l) => l / (nome.startsWith("historicos/") ? 38 : 48));
 function escudoCarregado(time) {
   const e = escudos.get(time);
   return e?.complete && e.naturalWidth ? e : null;
@@ -638,4 +648,4 @@ function criarSombras(cena) {
   };
 }
 
-export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, largarJogador, podarBonecos, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };
+export { BRANCO, EIXO_Z, ESTAMPAS, FONTE_NUMERO, GOLEIRO_QUADRIL, PRETO, QUADRIL, alturaDoChao, escudoCarregado, largarJogador, medidas, podarBonecos, aplicarVisual, criarSombras, descansar, montarJogador, uniforme, vestirJogador };

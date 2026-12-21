@@ -95,6 +95,27 @@ export const ESTAMPAS_HISTORICAS = {
     cheio(g, base, w, h);
     for (const terra of CONTINENTES) traco(g, cor, terra.map(([x, y]) => [(x / 100) * w, h * (0.32 + y / 110)]));
   },
+  // a cross over the whole front; `filete`, a thin one inside it
+  cruzada: (g, { base, cor, filete }, w, h) => {
+    cheio(g, base, w, h);
+    g.fillStyle = cor;
+    g.fillRect(w * 0.39, 0, w * 0.22, h);
+    g.fillRect(0, h * 0.36, w, h * 0.17);
+    if (!filete) return;
+    g.fillStyle = filete;
+    g.fillRect(w * 0.475, h * 0.17, w * 0.05, h * 0.55);
+    g.fillRect(w * 0.27, h * 0.425, w * 0.46, h * 0.04);
+  },
+  // little squares scattered from the top down
+  mosaico: (g, { base, cores }, w, h) => {
+    cheio(g, base, w, h);
+    const l = w / 16;
+    for (let j = 0; j * l < h; j++)
+      for (let i = 0; i < 16; i++) {
+        const k = (i * 7 + j * 11 + i * j * 3) % 13; // scattered, but the same for everyone
+        if (k < 7) (g.fillStyle = cores[k % cores.length]), g.fillRect(i * l, j * l, l + 1, l + 1);
+      }
+  },
   // two bands in a V, the inner over the outer
   chevron: (g, { base, cor, borda }, w, h) => {
     cheio(g, base, w, h);
@@ -124,25 +145,6 @@ export const DETALHES = {
   jugo: (g, { cor }, w, h) => {
     for (const s of [0, 1]) traco(g, cor, [[0, 0], [0.42, 0], [0.4, 0.12], [0.33, 0.17], [0, 0.21]].map(([x, y]) => [(s ? 1 - x : x) * w, y * h]));
   },
-  // Flamengo's monogram of the eighties, the three stars beside it
-  crf: (g, { cor }, w, h) => {
-    const [x, y, r] = [w * 0.625, h * 0.35, w * 0.068];
-    const linha = (...pontos) => (g.beginPath(), pontos.forEach(([a, b]) => g.lineTo(x + a * r, y + b * r)), g.stroke());
-    g.strokeStyle = cor;
-    g.lineWidth = r * 0.24;
-    g.lineCap = g.lineJoin = "round";
-    g.beginPath();
-    g.arc(x - r * 0.15, y, r, 0.75, 5.5); // the C, round the other two
-    g.stroke();
-    linha([-0.45, 0.75], [-0.45, -0.6], [0.1, -0.6], [0.25, -0.3], [0.1, 0], [-0.4, 0]); // R
-    linha([-0.1, 0], [0.4, 0.8]);
-    linha([0.6, 0.45], [0.6, -0.6], [1.15, -0.6]); // F
-    linha([0.6, -0.05], [1, -0.05]);
-    for (const dy of [-0.85, 0, 0.85]) {
-      const ponta = (i) => [x + r * 1.75 + r * (i % 2 ? 0.13 : 0.3) * Math.sin((i * Math.PI) / 5), y + dy * r - r * (i % 2 ? 0.13 : 0.3) * Math.cos((i * Math.PI) / 5)];
-      traco(g, cor, [...Array(10)].map((_, i) => ponta(i)));
-    }
-  },
   barra: (g, { cor }, w, h) => ((g.fillStyle = cor), g.fillRect(0, h * 0.95, w, h * 0.05)),
   // the collar's front: a filled V, or the two flaps of a polo
   gola_v: (g, { cor }, w, h) => traco(g, cor, [[w * 0.39, h * 0.1], [w * 0.61, h * 0.1], [w / 2, h * 0.3]]),
@@ -154,10 +156,6 @@ export const DETALHES = {
       g.lineWidth = w / 130;
       g.stroke();
     }
-  },
-  cruz: (g, { cor, x = 0.5, y = 0.5, lado }, w, h) => {
-    const a = (lado * w) / 2;
-    traco(g, cor, [[-0.2, -0.2], [-0.42, -1], [0.42, -1], [0.2, -0.2], [1, -0.42], [1, 0.42], [0.2, 0.2], [0.42, 1], [-0.42, 1], [-0.2, 0.2], [-1, 0.42], [-1, -0.42]].map(([i, j]) => [x * w + i * a, y * h + j * a * 0.95]));
   },
   // the wearer's right chest: 1983's golden ball
   bola: (g, { cor }, w, h) => {
@@ -176,12 +174,6 @@ export const DETALHES = {
       g.stroke();
     }
   },
-  letras: (g, { texto, cor }, w, h) => {
-    g.fillStyle = cor;
-    g.font = `900 ${Math.round(h * 0.13)}px "Big Shoulders Display", Impact, sans-serif`;
-    g.textAlign = "center";
-    g.fillText(texto, w * 0.64, h * 0.42);
-  },
 };
 
 const duas = (manga) => [manga, manga];
@@ -192,41 +184,41 @@ const faixas = (base, ...f) => ["faixas", { base, faixas: f }];
 const AROS_FLA = ["aros", { cores: [R, K], n: 6 }];
 // shorts seen from the front: black and red down each side
 const LATERAIS_FLA = ["colunas", { base: W, colunas: [[0, 0.09, K], [0.12, 0.05, R], [0.83, 0.05, R], [0.91, 0.09, K]] }];
-const cruz = (cor, resto) => ["cruz", { cor, ...resto }];
-const NO_PEITO = { x: 0.64, y: 0.34, lado: 0.12 };
+
+const NA_CRUZ = [0.5, 0.445]; // the crest where the big cross meets
 
 /** id (club-year, or with a word when a year has two) → the kit. */
 export const HISTORICOS = {
-  "flamengo-1912": { camisa: ["quadros", { base: R, cor: K }], lado: R, gola: K, punho: K, calcao: W, meia: K, numero: W, contorno: K },
-  "flamengo-1913": { camisa: ["aros", { cores: [R, K], n: 10, fio: W }], lado: "estampa", gola: K, punho: K, calcao: W, meia: K },
+  "flamengo-1912": { camisa: ["quadros", { base: R, cor: K }], lado: R, gola: K, punho: K, calcao: W, meia: K, numero: W, contorno: K, escudo: null },
+  "flamengo-1913": { camisa: ["aros", { cores: [R, K], n: 10, fio: W }], lado: "estampa", gola: K, punho: K, calcao: W, meia: K, escudo: null },
   // the white of the world title: red shoulders, black and red sleeves (dev, 2026-12-21; the replica
   // Zico wears in the 45-year launch)
-  "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0, 0.36, K], [0.36, 0.38, R])), calcoes: LATERAIS_FLA, meia: K, meias: AROS_FLA, numero: R, escudo: null, detalhes: [["jugo", { cor: R }], ["crf", { cor: R }]], detalhesCostas: [["jugo", { cor: R }]] }),
-  "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, escudo: null, detalhes: [["polo", { cor: R }], ["crf", { cor: W }], ["bola", { cor: "#F2B01E" }]] },
-  "flamengo-2002": lisa(R, { gola: K, numero: K }),
-  "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: "#F3CF73", contorno: K, detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]], detalhesCostas: [["barra", { cor: "#F3CF73" }]] },
-  "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W },
-  "flamengo-2017": lisa("#F2C200", { gola: "#1B3A8C", punho: "#1B3A8C", numero: "#1B3A8C" }),
-  "flamengo-2019": lisa("#8C8F94", { gola: "#D6F000", punho: "#D6F000", numero: "#D6F000", contorno: K }),
-  "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] },
+  "flamengo-1981": lisa(W, { mangas: duas(faixas(W, [0, 0.36, K], [0.36, 0.38, R])), calcoes: LATERAIS_FLA, meia: K, meias: AROS_FLA, numero: R, escudo: "historicos/flamengo-1981", detalhes: [["jugo", { cor: R }]], detalhesCostas: [["jugo", { cor: R }]] }),
+  "flamengo-1983": { camisa: ["aros", { cores: [K, R], n: 5 }], lado: "estampa", gola: R, punho: R, calcao: W, meia: K, meias: AROS_FLA, escudo: "historicos/flamengo-1983", detalhes: [["polo", { cor: R }], ["bola", { cor: "#F2B01E" }]] },
+  "flamengo-2002": lisa(R, { gola: K, numero: K, escudo: "historicos/flamengo-2002", detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] }),
+  "flamengo-2008": { camisa: ["aros", { cores: [K, R], n: 12 }], lado: "estampa", gola: K, punho: "#F3CF73", calcao: W, meia: K, meias: AROS_FLA, numero: W, contorno: K, escudo: "historicos/flamengo-2008", detalhes: [["gola_v", { cor: "#F3CF73" }], ["barra", { cor: "#F3CF73" }]], detalhesCostas: [["barra", { cor: "#F3CF73" }]] },
+  "flamengo-2010": { camisa: ["aros", { cores: ["#1F3E8F", "#E9B824"], n: 8 }], lado: "estampa", gola: "#1F3E8F", punho: "#1F3E8F", calcao: "#1F3E8F", meia: W, escudo: "historicos/flamengo-2010" },
+  "flamengo-2017": lisa("#F2C200", { mangas: duas(["mosaico", { base: "#F2C200", cores: ["#1B3A8C", "#4F86D9", W] }]), gola: "#1B3A8C", punho: "#1B3A8C", numero: "#1B3A8C", escudo: "historicos/flamengo-2017" }),
+  "flamengo-2019": lisa("#33353D", { numero: "#D6F000", contorno: K, escudo: "historicos/flamengo-2019" }),
+  "flamengo-2025": { camisa: liso(W), lado: K, mangas: duas(["finas", { base: K, cor: R, n: 7, larg: 0.4 }]), gola: R, punho: K, calcao: K, meia: W, meias: faixas(W, [0, 0.2, R]), numero: K, escudo: "historicos/flamengo-2025", detalhes: [["lados", { cor: K }]], detalhesCostas: [["lados", { cor: K }]] },
 
-  "vasco-1923": lisa(K, { gola: W, punho: W, calcao: W, escudo: null, detalhes: [cruz("#C8102E", NO_PEITO)] }),
-  "vasco-1998": { camisa: ["faixa", { base: W, cor: K }], lado: W, gola: K, punho: K, calcao: W, meia: W, detalhes: [["polo", { cor: K }]] },
-  "vasco-2003": lisa(K, { numero: "#C9A227", contorno: K }),
-  "vasco-2010": lisa(W, { numero: K, escudo: null, detalhes: [cruz("#C8102E", { lado: 0.44, y: 0.5 })] }),
-  "vasco-2012": lisa("#1F4E9C", { gola: W, calcao: W, meia: W, escudo: null, detalhes: [cruz(W, { lado: 0.44, y: 0.5 })] }),
-  "vasco-2013": lisa("#FAEFD0", { gola: K, calcao: "#1C1C1C", meia: "#1C1C1C" }),
-  "vasco-2015": lisa(K, { gola: "#C9A227", punho: "#C9A227", numero: "#C9A227", contorno: K }),
-  "vasco-2019": lisa(W, { gola: K, punho: K, calcao: K, meia: K }),
+  "vasco-1923": lisa(K, { gola: W, punho: W, calcao: W, escudo: "historicos/vasco-1923", detalhes: [["polo", { cor: W }]] }),
+  "vasco-1998": { camisa: ["faixa", { base: W, cor: K, borda: R, espelho: true }], costas: liso(W), lado: W, gola: K, punho: K, calcao: W, meia: W, escudo: "historicos/vasco-1998" },
+  "vasco-2003": lisa(K, { numero: "#C9A227", contorno: K, escudo: "historicos/vasco-2003" }),
+  "vasco-2010": lisa(W, { camisa: ["cruzada", { base: W, cor: "#C8102E", filete: W }], gola: "#C8102E", punho: "#C8102E", numero: "#C8102E", escudo: "historicos/vasco-2010", escudoEm: NA_CRUZ }),
+  "vasco-2012": lisa("#1F4E9C", { camisa: ["cruzada", { base: "#1F4E9C", cor: W }], gola: W, calcao: W, meia: W, escudo: "historicos/vasco-2010", escudoEm: NA_CRUZ }),
+  "vasco-2013": lisa("#FAEFD0", { camisa: ["mapa", { base: "#FAEFD0", cor: "#EFD3A2" }], costas: liso("#FAEFD0"), gola: K, calcao: "#1C1C1C", meia: "#1C1C1C", escudo: "historicos/vasco-2013", detalhes: [["polo", { cor: K }]] }),
+  "vasco-2015": lisa(K, { camisa: ["faixa", { base: K, cor: "#26262A", borda: "#C9A227", espelho: true }], costas: liso(K), gola: "#D9C08A", punho: "#D9C08A", numero: "#D9C08A", contorno: K, escudo: "historicos/vasco-2015" }),
+  "vasco-2019": lisa(W, { gola: K, punho: K, calcao: K, meia: K, escudo: "historicos/vasco-2019", detalhes: [["polo", { cor: K }]] }),
 
-  "palmeiras-1915": lisa("#1E6B3A", { gola: W, punho: W, calcao: W, meias: faixas("#1E6B3A", [0, 0.2, W]), escudo: null, detalhes: [["letras", { texto: "PI", cor: W }]] }),
-  "palmeiras-1954": lisa("#2A5CAA", { gola: W, calcao: W }),
-  "palmeiras-1965": lisa("#F6D21B", { gola: "#1E8B4A", punho: "#1E8B4A", calcao: "#1B5FAA", meia: W, numero: "#1E8B4A", escudo: null }),
+  "palmeiras-1915": lisa("#1E6B3A", { gola: W, punho: W, calcao: W, meias: faixas("#1E6B3A", [0, 0.2, W]), escudo: "historicos/palmeiras-1915" }),
+  "palmeiras-1954": lisa("#2A5CAA", { gola: W, calcao: W, escudo: "historicos/palmeiras-1954" }),
+  "palmeiras-1965": lisa("#F6D21B", { gola: "#1E8B4A", punho: "#1E8B4A", calcao: "#1B5FAA", meia: W, numero: "#1E8B4A", escudo: "historicos/palmeiras-1965" }),
   "palmeiras-1972": lisa("#006000", { gola: W, punho: W, calcao: W, detalhes: [["polo", { cor: W }]] }),
-  "palmeiras-1993": { camisa: ["finas", { base: "#2E8B4A", cor: W, n: 7, larg: 0.3 }], lado: "#2E8B4A", gola: W, punho: "#2E8B4A", calcao: W, meia: W, costas: liso("#2E8B4A") },
-  "palmeiras-1999": { camisa: ["finas", { base: "#1E6B3A", cor: "#2F8A50", n: 13, larg: 0.3 }], lado: "#1E6B3A", gola: W, punho: W, calcao: W, meia: "#1E6B3A" },
+  "palmeiras-1993": { camisa: ["finas", { base: "#1F5C3A", cor: W, n: 9, larg: 0.22 }], lado: "estampa", gola: W, punho: "#1F5C3A", calcao: W, meia: W, costas: liso("#1F5C3A"), detalhes: [["polo", { cor: W }]] },
+  "palmeiras-1999": { camisa: ["finas", { base: "#1E6B3A", cor: "#2F8A50", n: 13, larg: 0.3 }], lado: "#1E6B3A", gola: W, punho: W, calcao: W, meia: "#1E6B3A", escudoEm: [0.5, 0.42] },
   "palmeiras-2007": lisa("#A8D524", { gola: "#2E8B4A", punho: "#2E8B4A", calcao: "#2E8B4A", meia: "#003000", numero: "#003000" }),
-  "palmeiras-2017": lisa("#0F4D2A", { lado: "#C9A227", gola: "#C9A227", punho: "#C9A227", numero: "#C9A227", contorno: K }),
+  "palmeiras-2017": lisa("#0F3D26", { gola: "#D9B56A", punho: "#D9B56A", numero: "#D9B56A", contorno: K, escudo: "historicos/palmeiras-2017" }),
 
   "bahia-1931": lisa(W, { punho: "#0B3C8C", calcao: "#0B3C8C", meia: "#D0202E", numero: "#0B3C8C" }),
   "bahia-1934": lisa("#0B3C8C", { camisa: faixas("#0B3C8C", [0.42, 0.06, W], [0.48, 0.07, "#D0202E"], [0.55, 0.06, W]), gola: W, calcao: W }),
