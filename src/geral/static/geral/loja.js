@@ -16,6 +16,7 @@ const guarda = (k, v) => { try { return v === undefined ? localStorage.getItem(k
 let caixa = "geral", dono = guarda("loja-clube"), anima = (guarda("loja-anima") ?? (calmo ? "nao" : "sim")) === "sim", som = guarda("loja-som") !== "nao", ctx = null;
 if (!TIME[dono]) dono = D.clubes[0].slug;
 let saldo = D.saldo, seca = D.seca, clube = dono, vista = null;
+let revelou = -1e9; // when the last piece showed: the button under the finger changes meaning there
 let abrindo = false, achado = null, relogio = null, pedido = null; // the box being opened and the server's answer
 const preco = () => D.precos[caixa], volta = (r) => D.volta[r] * (caixa === "geral" ? 1 : 2);
 const pote = () => (caixa === "geral" ? C : C.filter((p) => p.clube === dono));
@@ -40,7 +41,8 @@ const pintaConta = () => {
   if (topo) topo.data = saldo;
   $(".garantia .lampadas").innerHTML = Array.from({ length: D.garantia }, (_, i) => `<i${i < seca ? ' class="acesa"' : ""}></i>`).join("");
   $("#seca").textContent = seca >= D.garantia ? "A próxima caixa traz uma lendária." : seca === 0 ? `Depois de ${D.garantia} caixas sem lendária, a próxima traz uma.` : `${seca} ${seca === 1 ? "caixa" : "caixas"} sem lendária. Com ${D.garantia}, a próxima traz uma.`;
-  b.disabled = abrindo ? !achado : falta > 0 || cheia();
+  b.disabled = !abrindo && (falta > 0 || cheia());
+  b.setAttribute("aria-disabled", abrindo && !achado); // waiting for the answer, it keeps the focus
   b.textContent = abrindo ? "Pular" : cheia() ? "Você já tem todas" : falta > 0 ? `Faltam ${falta} ingressos` : `${passo === "saiu" ? "Abrir outra" : "Abrir"} por ${preco()}`;
   for (const q of document.querySelectorAll("[data-caixa]")) { q.setAttribute("aria-pressed", q.dataset.caixa === caixa); q.disabled = abrindo; }
   const t = $(".times"); t.hidden = caixa !== "clube";
@@ -64,7 +66,9 @@ const revela = () => {
   clearTimeout(relogio);
   const { peca, repetida, volta: voltou } = achado, p = por[peca];
   ({ saldo, seca } = achado); abrindo = false; achado = null;
-  if (!repetida) minhas.add(p.id), novas.add(p.id);
+  revelou = performance.now();
+  minhas.add(p.id); // a repeated one too: it may have come in another tab
+  if (!repetida) novas.add(p.id);
   const s = $(".saiu"); s.className = `saiu ${p.raridade}`;
   s.innerHTML = `${giro(p)}<div><span class="etiqueta">${NOME[p.raridade]}</span><h2>${p.nome}</h2><p class="de">${TIME[p.clube]}, ${p.ano}</p><p>${p.historia}</p>${repetida ? `<p class="volta">Você já tinha: voltaram ${voltou} ingressos.</p>` : ""}</div>`;
   $(".rouparia").dataset.passo = "saiu"; $("#ver").hidden = false;
@@ -74,7 +78,7 @@ const revela = () => {
 const roda = () => {
   const saiu = por[achado.peca], cena = $(".rouparia"), larg = parseFloat(getComputedStyle(cena).getPropertyValue("--larg")), alvo = 52, meio = $(".cena").clientWidth / 2;
   const fila = $(".fila"), L = []; // a legendary runs as a gold "?" card: only the end tells which one
-  while (L.length < 58) { const p = L.length === alvo ? saiu : figurante(); if (L.length === alvo || (p !== L.at(-1) && !(p === saiu && Math.abs(L.length - alvo) === 1))) L.push(p); }
+  while (L.length < 58) { const p = L.length === alvo ? saiu : figurante(); if (L.length === alvo || (p !== L[L.length - 1] && !(p === saiu && Math.abs(L.length - alvo) === 1))) L.push(p); }
   fila.innerHTML = L.map((p, i) => `<div class="carta ${p.raridade}${i === alvo ? " ganhou" : ""}"><div>${p.raridade === "lendaria" ? "<i>?</i>" : `<img src="${foto(p)}" alt=""><b>${p.ano}</b>`}</div></div>`).join("");
   $(".varal").classList.remove("parou"); cena.dataset.passo = "rodando";
   const de = meio - 3.5 * larg, para = -(alvo * larg + larg / 2 - meio) + (Math.random() - 0.5) * larg * 0.84;
@@ -92,29 +96,31 @@ const roda = () => {
 const recusa = (texto) => { abrindo = false; $(".rouparia").dataset.passo = "fechado"; pintaConta(); $("#placar").textContent = texto; };
 $("#abrir").onclick = async () => {
   if (abrindo) return achado && revela();
-  if (saldo < preco() || cheia()) return;
+  if (performance.now() - revelou < 700 || saldo < preco() || cheia()) return; // a double click opens one box
   abrindo = true; $("#ver").hidden = true; $("#placar").textContent = "Abrindo";
   if (anima) $(".rouparia").dataset.passo = "abrindo";
   pintaConta(); if (som && anima) ctx ??= new AudioContext(); // sound needs the click itself
   const desde = performance.now();
-  // kept until an answer comes: trying again after a lost one gives the same piece, charged once
-  pedido ??= crypto.randomUUID();
+  const limite = new AbortController(), corta = setTimeout(() => limite.abort(), 15000);
   let r;
   try {
-    r = await fetch("/loja/abrir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caixa: caixa === "geral" ? "geral" : dono, pedido }) });
+    // kept until an answer comes: trying again after a lost one gives the same piece, charged once
+    pedido ??= [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, "0")).join("");
+    r = await fetch("/loja/abrir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caixa: caixa === "geral" ? "geral" : dono, pedido }), signal: limite.signal });
     if (r.status === 401) return location.assign("/conta");
-    if (r.status === 409) { pedido = null; return recusa((await r.json()).detail); }
+    if (r.status === 409) { const n = await r.json(); pedido = null; saldo = n.saldo; return recusa(n.detail); }
     if (!r.ok) throw new Error(r.status);
     achado = await r.json();
-  } catch { return recusa("Não deu para abrir. Tente de novo."); }
+  } catch { return recusa("Não deu para abrir. Tente de novo."); } finally { clearTimeout(corta); }
   pedido = null; saldo = achado.saldo - achado.volta;
   new Image().src = folha(por[achado.peca]);
   if (!anima) return revela();
   pintaConta(); relogio = setTimeout(roda, Math.max(0, 1050 - (performance.now() - desde)));
 };
-const troca = () => { $(".rouparia").dataset.passo = "fechado"; $("#ver").hidden = true; $("#placar").textContent = caixa === "geral" ? "Caixa geral" : `Caixa do ${TIME[dono]}`; pintaConta(); };
+const troca = () => { revelou = -1e9; $(".rouparia").dataset.passo = "fechado"; $("#ver").hidden = true; $("#placar").textContent = caixa === "geral" ? "Caixa geral" : `Caixa do ${TIME[dono]}`; pintaConta(); };
 $(".qual").onclick = (e) => {
   const b = e.target.closest("button"); if (!b || abrindo) return;
+  if (pedido) return location.reload(); // the lost answer was another box's: see what came of it
   if (b.dataset.caixa) caixa = b.dataset.caixa; else guarda("loja-clube", (dono = b.dataset.dono));
   troca(); if (b.dataset.dono) $(`[data-dono=${dono}]`).focus();
 };

@@ -27,7 +27,9 @@
 <script>
   (() => {
     const aviso = document.getElementById("boas-vindas");
-    aviso.addEventListener("close", () => fetch("/conta/boas-vindas", { method: "POST", keepalive: true }).catch(() => {}));
+    const visto = () => fetch("/conta/boas-vindas", { method: "POST", keepalive: true }).catch(() => {});
+    aviso.addEventListener("close", visto);
+    aviso.querySelector("a").addEventListener("click", visto); // leaving for the shop closes nothing
     aviso.showModal();
   })();
 </script>

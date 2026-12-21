@@ -69,14 +69,15 @@ def test_catalogo_e_o_mesmo_do_boneco_e_tem_foto() -> None:
     assert all(p["nome"] and p["historia"] for p in CATALOGO)
 
 
-def test_caixa_cobra_e_guarda_a_peca(banco, ana, balcao, partidas) -> None:
+def test_caixa_cobra_e_guarda_a_peca(banco, ana, balcao, partidas, monkeypatch) -> None:
     dar(banco, ana, 35)
+    monkeypatch.setattr(loja, "sortear", lambda pote, garantida: pote[0])  # the first of the box
     achado = balcao.abrir(ana.id, "geral", "a", NOW)
     assert not achado["repetida"] and achado["volta"] == 0 and achado["saldo"] == 25
     assert balcao.colecao(ana.id) == {achado["peca"]} and partidas.saldo(ana.id) == 25
     do_clube = balcao.abrir(ana.id, "bahia", "b", NOW)
     assert POR_ID[do_clube["peca"]]["clube"] == "bahia"
-    assert do_clube["saldo"] == 5 + do_clube["volta"]
+    assert do_clube["saldo"] == 5 and not do_clube["repetida"]
     with pytest.raises(Fechada, match="ingressos"):
         balcao.abrir(ana.id, "flamengo", "c", NOW)
     assert partidas.saldo(ana.id) == do_clube["saldo"]
@@ -246,19 +247,19 @@ def test_abrir_pela_pagina(cliente) -> None:
     assert "Caixa geral" in cliente.get("/conta").text
 
 
-def test_pedidos_recusados(cliente) -> None:
+def test_pedidos_recusados(cliente, monkeypatch) -> None:
     def abrir(**corpo):
         return cliente.post("/loja/abrir", json={"caixa": "geral", "pedido": "pedido-9"} | corpo)
 
     assert abrir(caixa="santos").status_code == 422
     assert abrir(pedido="").status_code == 422
     assert abrir(pedido="x" * 200).status_code == 422
-    for i in range(2):
-        assert abrir(caixa="vasco", pedido=f"pedido-{i}").status_code == 200
-    while dados(cliente)["saldo"] >= 20:
-        abrir(caixa="vasco", pedido=f"mais-{random.random()}")  # noqa: S311
+    sempre(monkeypatch, "vasco-2003")
+    saldos = [abrir(caixa="vasco", pedido=f"pedido-{i}").json()["saldo"] for i in range(2)]
+    assert saldos == [30, 14]  # the second one repeated: 4 back
     recusa = abrir(caixa="vasco")
-    assert recusa.status_code == 409 and "ingressos" in recusa.json()["detail"]
+    assert recusa.status_code == 409
+    assert recusa.json() == {"detail": "Faltam 6 ingressos para abrir essa caixa.", "saldo": 14}
 
 
 def test_outro_site_nao_abre_caixa(cliente) -> None:

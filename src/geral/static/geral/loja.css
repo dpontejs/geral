@@ -52,7 +52,7 @@
 .caixa-pe .btn[hidden] { display: none; }
 .caixa-pe .btn { background: var(--ticket); color: var(--ink); }
 .caixa-pe .btn:hover { background: var(--paper); color: var(--ink); }
-.caixa-pe .btn[disabled] { background: #33302a; color: var(--on-board); cursor: default; }
+.caixa-pe .btn:is([disabled], [aria-disabled=true]) { background: #33302a; color: var(--on-board); cursor: default; }
 .caixa-pe .btn.leve { background: none; color: var(--on-board); box-shadow: inset 0 0 0 3px var(--on-board); }
 .caixa-pe .btn.leve:hover { color: var(--lamp); box-shadow: inset 0 0 0 3px var(--lamp); }
 

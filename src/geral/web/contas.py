@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from geral.games.mano.times import GRADE
@@ -434,7 +434,8 @@ class Contas:
             try:
                 return self._loja.abrir(conta.id, abertura.caixa, abertura.pedido, self._now())
             except Fechada as motivo:
-                raise HTTPException(409, str(motivo)) from motivo
+                saldo = self.partidas.saldo(conta.id)  # the page may be an old one
+                return JSONResponse({"detail": str(motivo), "saldo": saldo}, 409)
 
         # --- perfil ---
 
