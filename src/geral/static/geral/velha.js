@@ -47,7 +47,7 @@
   // A new day, or the board changed (a data update): start over.
   if (!day || day.number !== number || day.board !== board) day = { number, board, chutes: [] };
   if (geral.meu(day).conta) save(); // signed in: from now on it is this account's
-  let verdict = { casas: {}, acertos: [], over: false, revelacao: null, nomes: {} };
+  let verdict = { casas: {}, acertos: [], over: false, linha: null, revelacao: null, nomes: {} };
   let busy = false;
   let chosen = null; // the cell being filled
   let pending = null; // the search in flight
@@ -72,6 +72,7 @@
       cell.className = "vcell";
       if (id) {
         cell.classList.add("filled");
+        if (verdict.linha && verdict.linha.includes(casa)) cell.classList.add("line");
         name.textContent = verdict.nomes[id] || "";
         note.textContent = reveal ? `${reveal.total} valiam` : "";
       } else if (reveal) {
@@ -89,15 +90,14 @@
   };
 
   const finish = () => {
-    const filled = Object.keys(verdict.casas).length;
     const wrong = verdict.acertos.filter((a) => !a).length;
     $("jv-title").textContent =
-      filled === 9 ? (wrong ? `Velha completa com ${wrong} ${wrong === 1 ? "erro" : "erros"}!` : "Velha completa, sem erro!") : `${filled} de 9 casas`;
+      verdict.linha ? (wrong ? `Três em linha, com ${wrong} ${wrong === 1 ? "erro" : "erros"}!` : "Três em linha, sem erro!") : "Não fechou a linha";
     if (archive) return; // past boards don't count in the streak
     const stats = read(`${KEY}:stats`, { streak: 0, wins: 0, played: 0, last: 0, counted: 0 });
     if (stats.counted !== number) {
       stats.played += 1;
-      if (filled === 9) {
+      if (verdict.linha) {
         stats.wins += 1;
         stats.streak = stats.last === number - 1 ? stats.streak + 1 : 1;
         stats.last = number;
@@ -141,7 +141,7 @@
   // Saved picks the server no longer accepts (the base changed): start today over.
   const restart = () => {
     day = { number, board, chutes: [] };
-    verdict = { casas: {}, acertos: [], over: false, revelacao: null, nomes: {} };
+    verdict = { casas: {}, acertos: [], over: false, linha: null, revelacao: null, nomes: {} };
     save();
     error("Os dados mudaram e o jogo de hoje recomeçou.");
   };
@@ -232,11 +232,10 @@
   });
 
   $("jv-share").addEventListener("click", () => {
-    const filled = Object.keys(verdict.casas).length;
     const grid = [0, 3, 6]
       .map((r) => [0, 1, 2].map((c) => (verdict.casas[r + c] ? "🟩" : "⬜")).join(""))
       .join("\n");
-    const text = `Jogo da velha #${number} · ${filled}/9 em ${day.chutes.length} chutes\n${grid}\n${location.href}`;
+    const text = `Jogo da velha #${number} · ${verdict.linha ? "três em linha" : "não fechei a linha"} em ${day.chutes.length} chutes\n${grid}\n${location.href}`;
     geral.compartilhar($("jv-copied"), text);
   });
 

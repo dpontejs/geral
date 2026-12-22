@@ -55,6 +55,27 @@ def test_solo_judge_fills_cells_counts_misses_and_reveals_only_at_the_end() -> N
     assert cell4.total == 4
 
 
+@pytest.mark.parametrize("linha", [(3, 4, 5), (1, 4, 7), (0, 4, 8), (2, 4, 6)])
+def test_solo_three_in_a_row_wins_and_ends(linha) -> None:
+    """Dono, 22/12: the solo follows the normal game, a row, a column or a diagonal."""
+    chutes = [g(casa, f"Q{casa}0") for casa in linha]
+    assert not judge_solo(B, BOARD, chutes[:2]).over
+    verdict = judge_solo(B, BOARD, chutes)
+    assert verdict.over and verdict.linha == list(linha)
+    assert verdict.revelacao is not None
+
+
+def test_solo_three_cells_out_of_line_go_on() -> None:
+    verdict = judge_solo(B, BOARD, [g(casa, f"Q{casa}0") for casa in (0, 1, 5)])
+    assert not verdict.over and verdict.linha is None
+
+
+def test_solo_a_game_saved_before_the_line_rule_still_loads() -> None:
+    """The browser sends its whole history: the cells taken after the line are kept."""
+    verdict = judge_solo(B, BOARD, [g(casa, f"Q{casa}0") for casa in range(9)])
+    assert verdict.over and verdict.linha == [0, 1, 2] and len(verdict.casas) == 9
+
+
 def test_solo_reusing_a_player_is_a_miss() -> None:
     reused = player("Q99", clubes=tuple(ROWS), selecao=True, copa=True)
     b = base(*B.players.values(), reused)
@@ -67,7 +88,7 @@ def test_solo_twelve_guesses_end_the_game() -> None:
     misses = [g(0, "Q10")] * (MAX_GUESSES - 1)
     assert not judge_solo(B, BOARD, misses).over
     verdict = judge_solo(B, BOARD, [*misses, g(0, "Q00")])
-    assert verdict.over
+    assert verdict.over and verdict.linha is None
     assert verdict.acertos[-1] is True
     assert verdict.revelacao is not None
 

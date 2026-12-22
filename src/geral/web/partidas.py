@@ -26,7 +26,7 @@ SOLO = {  # alone: the name and what a win is called (one, many)
     "craque-do-dia": ("Craque do dia", "acerto", "acertos"),
     "onde-jogou": ("Onde jogou?", "acerto", "acertos"),
     "quem-e": ("Quem é?", "acerto", "acertos"),
-    "velha-do-dia": ("Velha do dia", "completa", "completas"),
+    "velha-do-dia": ("Velha do dia", "vitória", "vitórias"),
     "carreira": ("Carreira", "lenda", "lendas"),
     "7a0": ("7a0", "taça", "taças"),
 }

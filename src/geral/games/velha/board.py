@@ -10,6 +10,7 @@ MAX_SOFT = 2  # positions and countries together: a board of only those is dull
 MIN_POOL = 10  # players a country or position needs to be drawn
 KIND_WEIGHTS = {"clube": 6, "selecao": 1, "copa": 1, "pais": 1, "posicao": 1}
 TRIES = 2000
+LINES = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6))
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,10 @@ class Board:
         if not 0 <= casa <= 8:
             raise ValueError(f"no cell {casa}")
         return self.rows[casa // 3], self.cols[casa % 3]
+
+
+def three_in_a_row(taken: set[int]) -> list[int] | None:
+    return next((list(line) for line in LINES if taken.issuperset(line)), None)
 
 
 def parse_board(base: Base, code: str) -> Board:

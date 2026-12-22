@@ -40,7 +40,8 @@ PC ou por link, ao mesmo tempo, com relógio. Sem edição por time.
   strings `"clube:Q8806|selecao:BRA|…"`, 3 linhas e 3 colunas), pelo `congelar_calendario.py` até
   amanhã. `LAUNCH` = dia do merge do PR 2. `POST /api/jogos/velha/{n}` com o histórico inteiro
   `{"chutes": [{"casa": 0-8, "jogador": QID}]}` (sem estado no servidor, como os outros) → casas
-  preenchidas, acerto por chute, `over` (9 casas ou 12 chutes, certos e errados) e, no fim, as 3
+  preenchidas, acerto por chute, `over` (três em linha, reta ou diagonal, vence
+  e encerra: dono, 22/12; ou 12 chutes, certos e errados) e, no fim, as 3
   respostas mais famosas e o total por casa. Casa já preenchida não aceita chute (422); jogador já
   usado no tabuleiro = erro. Compartilhar: grade 🟩⬜.
 - **Duelo no mesmo PC:** `GET /jogos/velha/duelo`; `GET /api/jogos/velha/tabuleiro` sorteia;
@@ -69,6 +70,8 @@ PC ou por link, ao mesmo tempo, com relógio. Sem edição por time.
 - [ ] `test_make_board_gives_every_cell_three_answers`: para 200 sementes, toda casa tem ≥ 3 respostas e nenhuma categoria se repete.
 - [ ] `test_daily_board_follows_the_frozen_calendar`: dado um tabuleiro congelado para o nº 3, quando a base muda, então o nº 3 continua o mesmo.
 - [ ] `test_solo_judge_fills_cells_counts_misses_and_reveals_only_at_the_end`.
+- [x] `test_solo_three_in_a_row_wins_and_ends`, `test_solo_three_cells_out_of_line_go_on`,
+  `test_solo_a_game_saved_before_the_line_rule_still_loads`.
 - [ ] `test_solo_reusing_a_player_is_a_miss`.
 - [ ] `test_player_search_finds_by_name_without_accents_and_hides_where_it_fits`.
 - [ ] `test_duel_creator_is_x_and_the_first_to_join_is_o_then_others_only_watch`.

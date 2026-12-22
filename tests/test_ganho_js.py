@@ -44,7 +44,7 @@ def test_cada_recibo_vira_a_etiqueta_certa() -> None:
     assert "Não contou" in _texto(_recibo(valor=0, partida=0, motivo="treino"), "quem-e")
     errou = _recibo(valor=0, partida=0, motivo="errou")
     assert "Só quem acerta" in _texto(errou, "quem-e") and 'canhoto">0<' in _texto(errou, "quem-e")
-    assert "Só quem completa" in _texto(errou, "velha-do-dia")
+    assert "Só quem fecha três em linha" in _texto(errou, "velha-do-dia")
 
 
 def test_abandono_nao_mostra_nada_e_visitante_ve_o_convite() -> None:

@@ -2742,8 +2742,8 @@ def create_app(
             return JSONResponse({"detail": str(error)}, status_code=422)
         if verdict.over:
             count_game(request, "velha", f"{edition}/{number}")
-            cheio = len(verdict.casas) == 9
-            contar_do_dia(request, "velha-do-dia", edition, number, velha_number(), cheio)
+            venceu = verdict.linha is not None
+            contar_do_dia(request, "velha-do-dia", edition, number, velha_number(), venceu)
         shown = set(verdict.casas.values())
         for cell in verdict.revelacao or []:
             shown |= {a.id for a in cell.top}
