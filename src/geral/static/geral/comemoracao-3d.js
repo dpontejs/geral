@@ -7,6 +7,7 @@
 import { alturaDoChao, descansar } from "./boneco-3d.js";
 
 export const FESTAS_GOL = ["aviao", "soco", "joelhada", "orelha", "costas"];
+// (the idols' own, DOS_IDOLOS below, are only theirs: idolos.js `festa`)
 export const FESTAS_DEFESA = ["levanta", "grita", "aqui"];
 export const FESTAS_ALIVIO = ["alivio", "ufa"];
 
@@ -19,8 +20,8 @@ const onda = (ms, periodo, fase = 0) => Math.sin((ms / periodo) * 2 * Math.PI + 
 export const quemComemora = (resultado) => (resultado === "gol" ? "batedor" : "goleiro");
 
 // A pose: the trunk (corpo: pelvis, peito: chest), the head, each leg (thigh x forward -, z
-// out, knee), each arm (x forward/up -, z out, elbow). Unset keys stay at rest.
-const REPOUSO = { vira: 0, cx: 0, cz: 0, px: 0, py: 0, pz: 0, cab: 0, caby: 0, cabz: 0, pEx: 0, pEz: -0.06, pDx: 0, pDz: 0.06, jE: 0, jD: 0, bEx: 0, bEz: -0.12, bDx: 0, bDz: 0.12, kE: -0.25, kD: -0.25 };
+// out, knee), each arm (x forward/up -, y twist, z out, elbow). Unset keys stay at rest.
+const REPOUSO = { vira: 0, cx: 0, cz: 0, px: 0, py: 0, pz: 0, cab: 0, caby: 0, cabz: 0, pEx: 0, pEz: -0.06, pDx: 0, pDz: 0.06, jE: 0, jD: 0, bEx: 0, bEy: 0, bEz: -0.12, bDx: 0, bDy: 0, bDz: 0.12, kE: -0.25, kD: -0.25 };
 const mistura = (a, b, w) => {
   const r = { ...a };
   for (const k in b) r[k] = lerp(a[k] ?? REPOUSO[k], b[k], w);
@@ -73,7 +74,89 @@ const vivo = (ms, calmo, amp = 0.03, periodo = 450) => agacha(calmo ? 0.01 : amp
 // Each celebration: key poses and the cycles on top, how far it carries him (`anda`, m towards
 // the camera) and how high he leaves the grass (`ar`, m: a leap; the feet are put on the grass
 // by the scene otherwise, comemoracao-3d.js festejar).
+// The idols' own (docs/features/idolos.md): each one from a text or a photo of his, only after a goal.
+const DOS_IDOLOS = {
+  // both arms up in a V, running at the crowd: Zico, as in his statue
+  alto: (ms, calmo) => {
+    const fim = suave(entre(ms, 1900, 2300));
+    const v = calmo ? 0 : 0.14 * onda(ms, 520);
+    const pose = mistura({ ...REPOUSO, ...correndo(ms, 300, 1 - fim) }, vivo(ms, calmo), fim);
+    const sobe = suave(entre(ms, 0, 450));
+    Object.assign(pose, mistura(pose, { bEx: -0.3, bDx: -0.3, bEz: -2.62 - v, bDz: 2.62 + v, kE: -0.2, kD: -0.2, cab: -0.25, cx: 0.05 }, sobe));
+    return { pose, anda: 3.0 * suave(entre(ms, 150, 2300)), ar: 0 };
+  },
+  // running and jumping like a boy: a leap every other stride, the arms thrown up with it
+  garoto: (ms, calmo) => {
+    const c = Math.max(0, ms - 250) % 620;
+    const pulo = ms < 250 || ms > 2730 ? 0 : Math.sin(Math.PI * entre(c, 120, 520));
+    const pose = mistura({ ...REPOUSO, ...correndo(ms, 310, 0.8) }, { pEx: -0.9, pDx: 0.35, jE: 1.3, jD: 0.9, bEx: -2.7, bDx: -2.7, bEz: -0.5, bDz: 0.5, kE: -0.4, kD: -0.4, cab: -0.25, cx: 0 }, calmo ? 0.5 : pulo);
+    return { pose, anda: 2.8 * suave(entre(ms, 0, 2600)), ar: calmo ? 0 : 0.26 * pulo };
+  },
+  // two strides and he stops: both arms out and bent, the fists over the elbows, squeezing
+  muque: (ms, calmo) => {
+    const para = suave(entre(ms, 450, 800));
+    const aperta = calmo ? 0 : 0.5 + 0.5 * onda(ms - 800, 620);
+    const forte = { ...agacha(0.05), pEz: -0.2, pDz: 0.2, bEx: -1.55, bEz: -1.4, kE: -2.05 - 0.3 * aperta, bDx: -1.55, bDz: 1.4, kD: -2.05 - 0.3 * aperta, px: -0.08 - 0.05 * aperta, cab: 0.1 };
+    return { pose: mistura({ ...REPOUSO, ...correndo(ms, 300) }, forte, para), anda: 1.1 * suave(entre(ms, 0, 750)), ar: 0 };
+  },
+  // the "dança da vassoura": off he goes swaying the hips, the arms shaking in front of him
+  vassoura: (ms, calmo) => {
+    const s = calmo ? 0.4 * onda(ms, 900) : onda(ms, 560);
+    const entra = suave(entre(ms, 0, 300));
+    const danca = { cz: 0.34 * s, pz: -0.5 * s, py: 0.32 * s, cabz: 0.12 * s, pEx: -0.3 - 0.25 * s, jE: 0.6 + 0.4 * s, pDx: -0.3 + 0.25 * s, jD: 0.6 - 0.4 * s, bEx: -0.95 + 0.5 * s, bDx: -0.95 - 0.5 * s, bEz: -0.3, bDz: 0.3, kE: -1.35, kD: -1.35 };
+    return { pose: mistura(REPOUSO, danca, entra), anda: 1.3 * suave(entre(ms, 100, 2600)), ar: 0 };
+  },
+  // a jog, then kisses to the crowd: a hand to the mouth and thrown open, one side then the other
+  beijinhos: (ms, calmo) => {
+    const para = suave(entre(ms, 350, 650));
+    const c = Math.max(0, ms - 550);
+    const f = c % 800;
+    const boca = suave(entre(f, 0, 220)) * (1 - suave(entre(f, 330, 520)));
+    const joga = suave(entre(f, 330, 520)) * (1 - suave(entre(f, 660, 800)));
+    const lado = Math.floor(c / 800) % 2 ? "D" : "E";
+    const s = lado === "D" ? -1 : 1;
+    const pose = mistura({ ...REPOUSO, ...correndo(ms, 320, 0.8) }, vivo(ms, calmo, 0.025, 800), para);
+    const beija = { [`b${lado}x`]: -1.62, [`b${lado}y`]: 0.9 * s, [`b${lado}z`]: -0.2 * s, [`k${lado}`]: -1.86, cab: 0.08 };
+    const abre = { [`b${lado}x`]: -1.35, [`b${lado}y`]: 0, [`b${lado}z`]: -0.85 * s, [`k${lado}`]: -0.15, caby: -0.25 * s, cab: -0.12, py: -0.12 * s };
+    return { pose: mistura(mistura(pose, beija, boca), abre, joga), anda: 0.9 * suave(entre(ms, 0, 650)), ar: 0 };
+  },
+  // he stops, opens his arms and looks at the sky, swaying as he breathes
+  ceu: (ms, calmo) => {
+    const para = suave(entre(ms, 500, 1000));
+    const s = calmo ? 0 : onda(ms, 1500);
+    const abre = { ...vivo(ms, calmo, 0.02, 1500), cx: -0.12, px: -0.16 - 0.03 * s, cab: -0.6, bEx: -0.35, bEz: -1.5 - 0.06 * s, bDx: -0.35, bDz: 1.5 + 0.06 * s, kE: -0.15, kD: -0.15 };
+    return { pose: mistura({ ...REPOUSO, ...correndo(ms, 320, 0.9) }, abre, para), anda: 1.4 * suave(entre(ms, 0, 950)), ar: 0 };
+  },
+  // both fists up, elbows a little bent, shaking them as he jogs to the crowd
+  punhos: (ms, calmo) => {
+    const fim = suave(entre(ms, 1500, 1900));
+    const bate = calmo ? 0 : Math.max(0, onda(ms, 440));
+    const pose = mistura({ ...REPOUSO, ...correndo(ms, 330, 0.8 * (1 - fim)) }, vivo(ms, calmo, 0.04, 440), fim);
+    const alto = { bEx: -2.65 + 0.3 * bate, bEz: -0.45, kE: -0.7 - 0.4 * bate, bDx: -2.65 + 0.3 * bate, bDz: 0.45, kD: -0.7 - 0.4 * bate, cab: -0.2, cx: 0.05 };
+    return { pose: mistura(pose, alto, suave(entre(ms, 0, 400))), anda: 1.9 * suave(entre(ms, 100, 1900)), ar: 0 };
+  },
+  // the gull: leaning forward, the arms beating wide and slow, the elbows a beat late
+  gaivota: (ms, calmo) => {
+    const s = onda(ms, calmo ? 1600 : 880);
+    const depois = onda(ms - 130, calmo ? 1600 : 880);
+    const forca = calmo ? 0.5 : 1;
+    const asas = { cx: 0.24, cab: -0.3, bEx: 0.05, bEz: -1.5 - 0.5 * s * forca, bDx: 0.05, bDz: 1.5 + 0.5 * s * forca, kE: -0.35 + 0.25 * depois * forca, kD: -0.35 + 0.25 * depois * forca };
+    const fim = suave(entre(ms, 2100, 2500));
+    const pose = mistura(mistura({ ...REPOUSO, ...correndo(ms, 340, 0.8 * (1 - fim)) }, vivo(ms, calmo), fim), asas, suave(entre(ms, 0, 350)));
+    if (!calmo) pose.cz = 0.12 * onda(ms, 1760);
+    return { pose, anda: 2.8 * suave(entre(ms, 150, 2500)), ar: 0 };
+  },
+  // a heart made with both hands under his chin, held out to the stands
+  coracao: (ms, calmo) => {
+    const para = suave(entre(ms, 500, 900));
+    const s = calmo ? 0 : onda(ms, 900);
+    const maos = { ...vivo(ms, calmo, 0.02, 900), bEx: -1.21 - 0.05 * s, bEy: 0.83, bEz: -0.21, kE: -1.54, bDx: -1.21 - 0.05 * s, bDy: -0.83, bDz: 0.21, kD: -1.54, cabz: 0.1 * s, pz: 0.05 * s };
+    return { pose: mistura({ ...REPOUSO, ...correndo(ms, 320, 0.9) }, maos, para), anda: 1.3 * suave(entre(ms, 0, 850)), ar: 0 };
+  },
+};
+
 const FESTAS = {
+  ...DOS_IDOLOS,
   // the aeroplane: arms out like wings (swept back, elbows soft, tilting against the bank),
   // running at the camera; slowing, both arms go up for the finish, still swaying
   aviao: (ms, calmo) => {
@@ -255,8 +338,8 @@ export function comemorar(j, tipo, ms, { calmo = false } = {}) {
   p.pernaD.rotation.set(pose.pDx, 0, pose.pDz);
   p.joelhoE.rotation.x = pose.jE;
   p.joelhoD.rotation.x = pose.jD;
-  p.bracoE.rotation.set(atras.bEx, 0, atras.bEz);
-  p.bracoD.rotation.set(atras.bDx, 0, atras.bDz);
+  p.bracoE.rotation.set(atras.bEx, atras.bEy, atras.bEz);
+  p.bracoD.rotation.set(atras.bDx, atras.bDy, atras.bDz);
   p.cotoveloE.rotation.x = atras.kE;
   p.cotoveloD.rotation.x = atras.kD;
   return { anda, lado, ar: calmo ? 0 : Math.max(0, ar), vira };
@@ -291,9 +374,10 @@ function noChao(j, ar = 0) {
   j.grupo.position.y += ar - alturaDoChao(j);
 }
 
-/** Which celebration a result and a jeito's `festa` number give. */
+/** Which celebration a result and a jeito's `festa` give: a number, or an idol's own by its name. */
 export function festaDe(resultado, festa = 0) {
-  const n = Math.abs(Math.floor(festa));
+  if (resultado === "gol" && Object.hasOwn(FESTAS, festa)) return festa;
+  const n = Math.abs(Math.floor(festa)) || 0;
   if (resultado === "gol") return FESTAS_GOL[n % FESTAS_GOL.length];
   return resultado === "defesa" ? FESTAS_DEFESA[n % FESTAS_DEFESA.length] : FESTAS_ALIVIO[n % FESTAS_ALIVIO.length];
 }

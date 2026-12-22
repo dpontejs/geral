@@ -99,3 +99,57 @@ def test_comemoracao_poe_os_pes_no_chao():
     )
     for tipo, ms, h in r:
         assert -0.005 < h < (0.4 if tipo == "soco" else 0.005), (tipo, ms, h)
+
+
+def test_a_festa_do_idolo_e_a_dele_so_no_gol():
+    r = _rodar(
+        "return [cm.festaDe('gol', 'muque'), cm.festaDe('gol', 'nenhuma'),"
+        " cm.festaDe('defesa', 'muque'), cm.festaDe('fora', 'muque'), cm.festaDe('gol', 2)];"
+    )
+    muque, desconhecida, defesa, fora, sorteada = r
+    assert muque == "muque" and sorteada == "joelhada"
+    assert desconhecida == "aviao" and defesa == "levanta" and fora == "alivio"
+
+
+def test_os_gestos_dos_idolos_se_leem():
+    """Where the hands are is what tells one gesture from another."""
+    three = json.dumps((ESTATICO.parent / "vendor/three/three.module.js").as_uri())
+    r = _rodar(
+        f"const {{ Vector3 }} = await import({three});"
+        """
+    const j = b3.montarJogador({ camisa: 0xffffff, calcao: 0, meia: 0xffffff });
+    const onde = (p, x, y, z) => p.localToWorld(new Vector3(x, y, z));
+    const em = (tipo, ms) => {
+      cm.comemorar(j, tipo, ms);
+      j.grupo.updateMatrixWorld(true);
+      const [E, D] = [j.partes.cotoveloE, j.partes.cotoveloD];
+      return { maos: [onde(E, 0, -0.3, 0), onde(D, 0, -0.3, 0)], cotos: [onde(E, 0, 0, 0),
+        onde(D, 0, 0, 0)], boca: onde(j.partes.cabeca, 0, -0.07, 0.13), olha:
+        j.partes.cabeca.rotation.x };
+    };
+    const tempos = Array.from({ length: 27 }, (_, i) => i * 100);
+    const alto = (o) => Math.min(...o.maos.map((m) => m.y));
+    const m = em("muque", 1500);
+    const c = em("coracao", 1700);
+    const asas = tempos.slice(5).map((t) => alto(em("gaivota", t)));
+    return {
+      muque: m.maos.map((mao, i) => [mao.y - m.cotos[i].y, Math.abs(m.cotos[i].x)]),
+      coracao: [c.maos[0].distanceTo(c.maos[1]), c.maos[0].z],
+      beijo: Math.min(...tempos.map((t) => { const o = em("beijinhos", t);
+        return Math.min(...o.maos.map((h) => h.distanceTo(o.boca))); })),
+      asas: Math.max(...asas) - Math.min(...asas),
+      alto: alto(em("alto", 1000)) - em("alto", 1000).boca.y,
+      punhos: alto(em("punhos", 1000)) - em("punhos", 1000).boca.y,
+      ceu: em("ceu", 1700).olha,
+      pulos: Math.max(...tempos.map((t) => cm.comemorar(j, "garoto", t).ar)),
+    };
+    """
+    )
+    for sobe, fora in r["muque"]:
+        assert sobe > 0.2 and fora > 0.4  # elbows out, fists over them
+    juntas, na_frente = r["coracao"]
+    assert juntas < 0.14 and na_frente > 0.2
+    assert r["beijo"] < 0.1
+    assert r["asas"] > 0.5
+    assert r["alto"] > 0.2 and r["punhos"] > 0.1
+    assert r["ceu"] < -0.4 and r["pulos"] > 0.15
