@@ -438,3 +438,20 @@ def test_sem_o_presente_nao_ha_aviso(ana, store) -> None:
     with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("DELETE FROM conta_ingressos")
     assert 'id="boas-vindas"' not in ana.get("/conta").text
+
+
+def test_recibo_da_partida_para_o_aviso_do_fim(ana, store, mailer, clock) -> None:
+    """docs/features/ingressos.md: o fim da partida pergunta quanto ela pagou, pela chave."""
+    chutar(ana)
+    recibo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/9"}).json()
+    assert recibo["conta"] and recibo["valor"] == 2 and recibo["motivo"] == "ganhou"
+    assert recibo["do_dia"] == 2 and recibo["hoje"] == 2 and recibo["teto"] == TETO_DO_DIA
+    antigo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/8"}).json()
+    assert antigo["valor"] == 0 and antigo["motivo"] == "treino"
+    visitante = make_client(store, mailer, clock, CONTAS=True)
+    assert visitante.get("/api/conta/ganho", params={"ref": "quem-e/geral/9"}).json() == {
+        "conta": False,
+        "vale": 2,
+    }
+    assert visitante.get("/api/conta/ganho", params={"ref": "figurinha/abc-1"}).json()["vale"] == 12
+    assert visitante.get("/api/conta/ganho", params={"ref": "xadrez/1"}).status_code == 404

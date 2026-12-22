@@ -224,3 +224,23 @@ def test_hoje_fecha_os_jogos_do_dia_so_com_os_12(ana, partidas) -> None:
         partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
     assert not partidas.hoje(ana.id, NOW)["do_dia_aberto"]
     assert partidas.hoje(ana.id, NOW + DIA)["do_dia_aberto"]
+
+
+def test_recibo_explica_o_zero(ana, partidas) -> None:
+    for e in ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "sport"]:
+        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
+    assert partidas.ganho(ana.id, "quem-e/sport/9", NOW)["motivo"] == "do_dia"
+    partidas.registrar("mano", {**duelo("a", "Ana", "Bia", 1), "wo": True}, {0: ana.id}, NOW)
+    abandono = partidas.ganho(ana.id, "mano/a", NOW)
+    assert abandono["valor"] == 0 and abandono["motivo"] == "nada"
+    partidas.registrar(
+        "figurinha", figurinha("f", 0, ("Ana", False), ("Bia", False)), {0: ana.id}, NOW
+    )
+    titulo = partidas.ganho(ana.id, "figurinha/f", NOW)
+    assert (titulo["valor"], titulo["partida"], titulo["titulo"]) == (26, 16, 10)
+    assert titulo["venceu"] and titulo["online"] and titulo["paga"] == [12, 4]
+    for i in range(20):
+        partidas.registrar(
+            "figurinha", figurinha(f"g{i}", 1, ("Ana", False), ("Bia", False)), {0: ana.id}, NOW
+        )
+    assert partidas.ganho(ana.id, "figurinha/g19", NOW)["motivo"] == "teto"

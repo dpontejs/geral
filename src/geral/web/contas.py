@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Annotated
 from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from geral.games.mano.times import GRADE
 from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
-from geral.web.ingressos import CAIXA
+from geral.web.ingressos import CAIXA, vale_do_jogo
 from geral.web.loja import (
     CAIXAS,
     CATALOGO,
@@ -462,6 +462,17 @@ class Contas:
             )
             resposta.headers["Cache-Control"] = "no-store"
             return resposta
+
+        @router.get("/api/conta/ganho")
+        def ganho(request: Request, ref: str = Query(max_length=120)):
+            """What a finished match paid (docs/features/ingressos.md): the end screen asks."""
+            vale = vale_do_jogo(ref.partition("/")[0])
+            if vale is None:
+                return JSONResponse({"detail": "jogo desconhecido"}, status_code=404)
+            conta = self.conta_da(request)
+            if conta is None:
+                return {"conta": False, "vale": vale}
+            return self.partidas.ganho(conta.id, ref, self._now())
 
         @router.get("/api/colecao")
         def colecao(request: Request):

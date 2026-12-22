@@ -119,6 +119,7 @@
     if (chosen === null && dialog.open) dialog.close();
     $("jv-result").hidden = !verdict.over;
     if (!verdict.over) return;
+    import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("jv-result").firstElementChild, `velha-do-dia/geral/${number}`));
     finish();
     geral.mostrarResultado($("jv-result"));
   };

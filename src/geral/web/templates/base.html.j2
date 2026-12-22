@@ -79,6 +79,24 @@ header { background: var(--turf); color: var(--paper); }
 .conta-link svg { width: 20px; height: 20px; margin-block: -2px; flex: none; fill: currentColor; }
 .conta-link .saldo { display: inline-flex; align-items: center; gap: 5px; color: var(--ticket); font-weight: 800; }
 .conta-link .saldo svg { width: 20px; height: 14px; margin: 0; }
+/* the ingressos a match paid (ganho.js): a small paper ticket, its stub in the ticket yellow */
+.ganho { display: flex; align-items: stretch; width: 100%; box-sizing: border-box; max-width: 780px; margin: 0 auto 16px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 rgba(0,0,0,.35); font: 16px/1.35 var(--body); text-align: left; }
+.ganho .canhoto { flex: none; display: grid; place-content: center; min-width: 96px; padding: 10px 14px; background: var(--ticket); border-right: 3px dashed var(--ink); font: 900 40px/1 var(--display); text-align: center; }
+.ganho .canhoto small { display: block; font: 800 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; }
+.ganho .corpo { padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+.ganho .corpo b { font: 900 20px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.ganho .corpo span { font-size: 14px; color: var(--ink-soft); }
+.ganho .corpo a { font-weight: 700; color: var(--ink); }
+.ganho.zero .canhoto { background: var(--paper-2); color: var(--ink-soft); }
+.ganho.convite .canhoto { background: var(--turf); color: #fff; }
+.conta-link .saldo { position: relative; }
+.saldo-mais { position: absolute; right: 0; top: -14px; font: 900 15px/1 var(--display); color: var(--ticket); animation: saldo-mais 1.6s steps(8) both; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ganho.chega { animation: ganho-chega .5s steps(4) both; }
+  @keyframes ganho-chega { from { transform: translateY(12px) rotate(-2deg); opacity: 0; } }
+}
+@keyframes saldo-mais { 0% { transform: translateY(8px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .saldo-mais { animation: none; opacity: 0; } }
 .retrato { display: block; flex: none; overflow: hidden; border: 3px solid var(--ink); }
 .retrato img { display: block; width: 150%; height: auto; max-width: none; margin: -2% 0 0 -25%; } /* the head and the shoulders */
 .conta-link .retrato { width: 32px; height: 32px; border-width: 2px; margin-block: -8px; }

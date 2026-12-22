@@ -652,6 +652,7 @@ async function telaFim() {
   if (sumulaCarregada !== est.sumula) {
     sumulaCarregada = est.sumula;
     palco.innerHTML = palco.__html = `<div class="mn-revanche" id="mn-revanche"></div><div class="mn-sumula-viva"><p class="fine">Carregando a súmula…</p></div>`;
+    if (!assistindo()) import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("#mn-revanche"), `mano/${est.sumula}`));
     try {
       const r = await fetch(`/jogos/mano/s/${est.sumula}`, { cache: "no-store" });
       const doc = new DOMParser().parseFromString(await r.text(), "text/html");

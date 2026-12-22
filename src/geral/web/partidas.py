@@ -209,6 +209,53 @@ class PartidaStore:
             ],
         }
 
+    def ganho(self, conta_id: int, ref: str, now: datetime) -> dict:
+        """What a match (`jogo/partida`, the ledger's ref) paid, for the end screen's notice,
+        and why when nothing: `treino` (it never counted), `teto`, `do_dia` or `nada`."""
+        jogo, _, partida = ref.partition("/")
+        with closing(self._connect()) as db:
+            pagos = dict(
+                db.execute(
+                    "SELECT motivo, sum(valor) FROM conta_ingressos WHERE conta_id = ? AND ref = ?"
+                    " GROUP BY motivo",
+                    (conta_id, ref),
+                ).fetchall()
+            )
+            linha = db.execute(
+                "SELECT max(venceu) AS venceu, max(online) AS online FROM conta_partidas"
+                " WHERE conta_id = ? AND jogo = ? AND partida = ?",
+                (conta_id, jogo, partida),
+            ).fetchone()
+            hoje = ingressos.ganho_no_dia(db, conta_id, now)
+            do_dia = ingressos.ganho_jogos_do_dia(db, conta_id, now)
+            saldo = ingressos.saldo(db, conta_id)
+        valor = pagos.get("partida", 0) + pagos.get("titulo", 0)
+        if valor:
+            motivo = "ganhou"
+        elif linha["venceu"] is None:
+            motivo = "treino"
+        elif hoje >= ingressos.TETO_DO_DIA:
+            motivo = "teto"
+        elif jogo in ingressos.JOGOS_DO_DIA and do_dia >= ingressos.TETO_JOGOS_DO_DIA:
+            motivo = "do_dia"
+        else:
+            motivo = "nada"  # an abandoned match: the notice shows nothing
+        return {
+            "conta": True,
+            "valor": valor,
+            "partida": pagos.get("partida", 0),
+            "titulo": pagos.get("titulo", 0),
+            "motivo": motivo,
+            "venceu": bool(linha["venceu"]),
+            "online": bool(linha["online"]),
+            "paga": list(ingressos.PAGA.get(jogo, ())),
+            "hoje": hoje,
+            "teto": ingressos.TETO_DO_DIA,
+            "do_dia": do_dia,
+            "teto_do_dia": ingressos.TETO_JOGOS_DO_DIA,
+            "saldo": saldo,
+        }
+
     def extrato(self, conta_id: int, limite: int = 5) -> list[dict]:
         """The last gains and expenses, the latest first, in words."""
         with closing(self._connect()) as db:

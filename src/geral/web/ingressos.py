@@ -124,6 +124,15 @@ def ganho_no_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int
     ).fetchone()[0]
 
 
+def vale_do_jogo(jogo: str) -> int | None:
+    """What a game pays for taking part (online), for a visitor's notice; None if unknown."""
+    if jogo in JOGOS_DO_DIA:
+        return DO_DIA
+    if jogo in PAGA:
+        return PAGA[jogo][0]
+    return LONGO if jogo in ("carreira", "7a0") else None
+
+
 def ganho_jogos_do_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
     """What the daily games paid that day, of their TETO_JOGOS_DO_DIA."""
     return db.execute(

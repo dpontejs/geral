@@ -776,7 +776,7 @@ function telaFim() {
   const medalha = ["1º", "2º", "3º"];
   palco.innerHTML = `<div class="fg-fim-tela">
     ${festa ? '<div class="fg-palco3d fg-festa"><div id="fg-cena-slot"></div></div>' : ""}
-    <div class="ticket fg-fim">
+    <div class="ticket fg-fim" data-ganho="figurinha/${esc(est.sumula ?? "")}">
       <h2>${campeao ? `${esc(campeao.apelido)} levou a sala` : "Fim de jogo"}</h2>
       <p class="fg-lugar">${est.campeao === est.voce ? "Você é o campeão!" : `Você ficou em ${lugar}º lugar.`}</p>
       ${time.length ? `<div class="fg-album"><span class="rot">O time campeão</span><div class="fg-album-cartas">${time.map((e) => `<span class="fg-mini">${carta(est.cartas[e.carta])}</span>`).join("")}</div></div>` : ""}
@@ -786,6 +786,7 @@ function telaFim() {
       ${revanche()}
       <div class="acoes">
         ${est.sumula ? `<a class="btn secondary" href="/jogos/figurinha/s/${esc(est.sumula)}">Súmula</a>` : ""}<button class="btn secondary" type="button" data-acao="sair">Nova sala</button>${document.fullscreenElement ? botaoTela("secondary") : ""}</div></div></div>`;
+  if (est.sumula && est.voce != null) import("/static/geral/ganho.js").then((g) => g.mostrarGanho(palco.querySelector(".fg-fim"), `figurinha/${est.sumula}`));
   if (festa) montarFesta($("#fg-cena-slot"), campeao);
   else largarCena(); // the last round's scene stops (no champion: the room was closed)
 }
