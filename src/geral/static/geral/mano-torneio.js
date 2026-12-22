@@ -117,6 +117,17 @@ export function resumo(chave, eu) {
   return { titulo: `Você caiu: ${placar} para ${outro.apelido}${j.situacao === "wo" ? " (W.O.)" : ""}`, texto: "Fique de olho na chave até a final.", sumula: j.sumula };
 }
 
+/** What the ingressos notice asks for (ganho.js), by the ledger's keys: my last match, once over;
+ * at the end, the final's for who played it and the title for the champion. */
+export function recibos(chave, eu, sala, jogo = "mano") {
+  const meus = chave.jogos.filter((j) => j.a?.jogador === eu || j.b?.jogador === eu);
+  const j = meus[meus.length - 1];
+  const fim = chave.fase === "fim";
+  const refs = j?.sumula && (!fim || j.fase === "final") ? [`${jogo}/${j.sumula}`] : [];
+  if (fim && chave.campeao?.jogador === eu) refs.push(`${jogo}/${sala}-t`);
+  return refs;
+}
+
 /** The champion's board: the crest big, "<TEAM> CAMPEÃO" and how the final went. */
 export function htmlCampeao(chave, { escudos = {}, acoes = "", jogo = "mano" } = {}) {
   const c = chave.campeao;
@@ -272,6 +283,8 @@ export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo, jogo = "
         topo = `<div class="ticket tn-sua"><div><b>${esc(r.titulo)}</b><p class="fine">${esc(r.texto)}</p></div>${r.sumula ? `<a class="btn secondary" href="/jogos/${jogo}/s/${esc(r.sumula)}">Ver súmula</a>` : ""}</div>`;
       topo = htmlCabecalho(chave, { jogo }) + topo;
     }
+    const pagos = modo === "dobra" ? [] : recibos(chave, eu(), sala, jogo);
+    topo += pagos.map((ref) => `<div data-ganho="${esc(ref)}"></div>`).join("");
     // not playing a match now (mine is over, or I am out): the matches on can be watched
     const assistir = { pode: Boolean(est.espectador) || est.fase === "torneio" || est.fase === "fim", atual: est.assistindo ?? null };
     const corpo = htmlChave(chave, { eu: eu(), escudos, jogo, assistir }) + `<p class="fine">Bolinhas: ${JOGOS[jogo].lances} de cada um (acesa, gol). "Alternadas" depois das cinco. Toque no rótulo de um jogo que acabou para ver a súmula.</p>`;
@@ -282,6 +295,7 @@ export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo, jogo = "
       : "";
     const html = arquibancada + (modo === "dobra" && chave.fase !== "fim" ? `<details class="tn-dobra"${aberto ? " open" : ""}><summary>Chave do torneio</summary>${topo}${corpo}</details>` : topo + corpo);
     if (el.__html !== html) el.innerHTML = el.__html = html;
+    if (pagos.length) import("./ganho.js").then((g) => pagos.forEach((ref) => g.mostrarGanho(el.querySelector(`[data-ganho="${CSS.escape(ref)}"]`), ref)));
   }
   return {
     mostrar,

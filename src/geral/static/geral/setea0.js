@@ -654,6 +654,8 @@
     }
     tela("s7-fim");
     rolar($("s7-fim"), true);
+    const ref = `7a0/${jogo.edicao}/${estado.semente}`;
+    import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("s7-fim").querySelector(".s7-acoes"), ref));
   }
 
   // --- start ---------------------------------------------------------------------------------

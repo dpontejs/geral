@@ -90,6 +90,7 @@
         $("jp-watch").hidden = false;
       }
       $("jp-again").hidden = false;
+      if (me) import("/static/geral/ganho.js").then((g) => g.mostrarGanho(box.querySelector(".actions"), `velha/${id}`));
       box.hidden = false;
     } else if (!view.completo) {
       if (me) {

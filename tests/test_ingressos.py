@@ -232,3 +232,9 @@ def test_recibo_explica_o_zero(ana, partidas) -> None:
     titulo = partidas.ganho(ana.id, "figurinha/f", NOW)
     assert (titulo["valor"], titulo["partida"], titulo["titulo"]) == (26, 16, 10)
     assert titulo["venceu"] and titulo["online"] and titulo["paga"] == [12, 4]
+
+
+def test_recibo_do_titulo_de_torneio(ana, partidas) -> None:
+    partidas.registrar("mano", torneio("k-t", "Ana"), {0: ana.id}, NOW)
+    recibo = partidas.ganho(ana.id, "mano/k-t", NOW)
+    assert (recibo["valor"], recibo["partida"], recibo["titulo"]) == (10, 0, 10)

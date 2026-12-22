@@ -546,6 +546,11 @@
     };
     $("cr-end").hidden = false;
     rolar($("cr-end"), "start");
+    if (estado) { // mine, not a shared one
+      $("cr-end").querySelector(".ganho")?.remove(); // the last career's
+      const ref = `carreira/${estado.oferta.semente_draft}/${estado.semente}`;
+      import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("cr-end-stats"), ref));
+    }
   }
 
   const CLASSE = { Traidor: "traidor", "Ídolo": "idolo", "Campeão": "campeao", "Passou em branco": "branco", Respeitado: "respeitado" };

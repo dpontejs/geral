@@ -21,8 +21,7 @@ e a mesma partida nunca paga duas vezes.
 
 ## Fora de escopo
 
-- Carreira, 7a0, duelo do Jogo da velha e partidas de torneio ainda sem o aviso de fim (a chave da
-  partida só existe no servidor). As caixas e a coleção estão em `loja.md`.
+- As caixas e a coleção estão em `loja.md`.
 
 ## Contratos
 
@@ -53,8 +52,9 @@ e a mesma partida nunca paga duas vezes.
 - Aviso no fim da partida (dono, 21/12, opção C: consultar o recibo): `GET /api/conta/ganho?ref=<jogo>/<partida>`
   → o que a partida pagou (`valor`, `partida`, `titulo`), por quê quando foi zero (`motivo`:
   `do_dia`, `treino`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
-  `ganho.js` desenha um ingresso de papel antes da revanche (Mano, Garrincha, Figurinha, Prancheta) e
-  no resultado dos jogos do dia, e sobe o saldo do topo só quando o ganho é novo.
+  `ganho.js` desenha um ingresso de papel no fim de todo jogo que paga (dono, 22/12): antes da revanche,
+  no resultado dos jogos do dia, na Carreira, no 7a0, no duelo da velha e nos torneios (cada partida e,
+  para o campeão, o título), e sobe o saldo do topo só quando o ganho é novo.
 - Mensagem de boas-vindas no início, em `/jogos` e em `/conta`, até a pessoa fechar: uma vez por
   conta (`conta_avisos`), em qualquer aparelho. Não aparece na sala pública.
 
@@ -64,6 +64,7 @@ e a mesma partida nunca paga duas vezes.
 - [x] `test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles`
 - [x] `test_cada_jogo_paga_pelo_tempo_que_leva`
 - [x] `test_recibo_explica_o_zero`, `test_recibo_da_partida_para_o_aviso_do_fim`, `test_ganho_js.py`
+  (com `test_todo_jogo_que_paga_mostra_o_aviso`), `test_recibos_do_torneio_de_cada_um`
 - [x] `test_mesma_partida_paga_uma_vez`
 - [x] `test_partidas_e_titulos_sem_limite_por_dia`
 - [x] `test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria`
