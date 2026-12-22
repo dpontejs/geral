@@ -27,13 +27,13 @@ e a mesma partida nunca paga duas vezes.
 
 - Banco: `conta_ingressos(conta_id, motivo, ref, valor, dia, quando)`, única por
   `(conta_id, motivo, ref)`. Apagar a conta apaga as linhas.
-- Valores: jogo do dia 2 por desafio e edição (cada edição sorteia o seu jogador), até 12 por dia
-  somando os quatro jogos do dia (dono, 21/12); desafio antigo é treino e não paga; Carreira e 7a0 3;
+- Valores: jogo do dia 2 por desafio e edição (cada edição sorteia o seu jogador), só
+  para quem acerta (na Velha do dia, completa as nove casas), sem limite por dia (dono, 22/12). Errar
+  ou desistir conta nos números e não paga; só vale o primeiro resultado. Desafio antigo é treino e não paga; Carreira e 7a0 3;
   partida online por jogo, participação + vitória (dono, 21/12, ~1,6 ingresso por minuto da duração
   mediana em produção): Mano a Mano e Jogo da velha 3 + 2, Garrincha 4 + 2, Prancheta 8 + 4,
   Figurinha 12 + 4; contra bot, um terço da participação (mínimo 1); título 10.
-- Sem limite por dia para partidas e títulos (dono, 22/12: quem quiser jogar muito, pode). Só os jogos
-  do dia têm o deles, de 12.
+- Sem limite por dia em nenhum jogo (dono, 22/12: quem quiser jogar muito, pode).
 - Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as
   novas; quem ficou sem recebe ao entrar.
 - O histórico herdado (`herdar-partidas`) não paga. Partida de sala que não pôde ser gravada (banco
@@ -46,12 +46,13 @@ e a mesma partida nunca paga duas vezes.
   (`interrompida`) não paga ninguém. O campeão de torneio leva o título mesmo com fase por W.O.
   Ingressos pagos antes da regra ficam. A Prancheta segue a regra antiga (sala encerrada no meio
   paga), por decidir.
-- Acerto, lenda e taça não pagam a mais: dá para forjar. Jogo solo conta até 60 por hora.
+- Lenda e taça não pagam a mais: dá para forjar. O acerto do jogo do dia também dá (ver a resposta
+  sem conta e responder com ela), mas é o que paga (dono, 22/12). Jogo solo conta até 60 por hora.
 - Saldo no topo do site. `/conta` abre em **Minha sala**: vitrine, ingressos, o que ganhou hoje, os jogos do dia que faltam, números e últimos ganhos. `/conta/ajustes` fica com sair,
   apelido, senha e apagar. As duas abas vêm na mesma página, e trocar não recarrega.
 - Aviso no fim da partida (dono, 21/12, opção C: consultar o recibo): `GET /api/conta/ganho?ref=<jogo>/<partida>`
   → o que a partida pagou (`valor`, `partida`, `titulo`), por quê quando foi zero (`motivo`:
-  `do_dia`, `treino`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
+  `errou`, `treino`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
   `ganho.js` desenha um ingresso de papel no fim de todo jogo que paga (dono, 22/12): antes da revanche,
   no resultado dos jogos do dia, na Carreira, no 7a0, no duelo da velha e nos torneios (cada partida e,
   para o campeão, o título), e sobe o saldo do topo só quando o ganho é novo.
@@ -61,7 +62,8 @@ e a mesma partida nunca paga duas vezes.
 ## Critérios de aceite (como testes)
 
 - [x] `test_valores_de_cada_jogo`
-- [x] `test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles`
+- [x] `test_jogos_do_dia_pagam_cada_edicao_sem_limite`, `test_desistir_conta_mas_nao_paga`,
+  `test_so_o_primeiro_resultado_paga`, `test_velha_do_dia_incompleta_nao_paga`
 - [x] `test_cada_jogo_paga_pelo_tempo_que_leva`
 - [x] `test_recibo_explica_o_zero`, `test_recibo_da_partida_para_o_aviso_do_fim`, `test_ganho_js.py`
   (com `test_todo_jogo_que_paga_mostra_o_aviso`), `test_recibos_do_torneio_de_cada_um`

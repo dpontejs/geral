@@ -41,7 +41,8 @@ dia não têm súmula.
   (`x_conta`, `o_conta`); conta quando alguém vê o duelo terminado, com a hora em que
   acabou. Sem nenhuma casa tomada, ou com a mesma conta dos dois lados, não conta.
 - **Para os ingressos:** acerto de jogo do dia não prova nada (a resposta aparece para quem desistir
-  em outra aba), nem lenda ou taça (a semente vem do navegador). Pagar pela participação, com teto.
+  em outra aba), nem lenda ou taça (a semente vem do navegador). Desde 22/12 o jogo do dia paga só o acerto, sem
+  teto, por decisão do dono (`ingressos.md`).
 - Histórico: `geral herdar-partidas <conta> <apelido antigo>... [--gravar]`. Sem `--gravar`, só
   mostra. Apelido de outro nome vale até a conta ser criada; o da própria conta, sempre
   (rodar antes de a pessoa trocar de apelido). Todos os apelidos antigos vão num comando só.
