@@ -13,9 +13,8 @@ BRASILIA = ZoneInfo("America/Sao_Paulo")
 # gets a club's kits in 3 to 5 days
 CAIXA = 3
 BOAS_VINDAS = 50
-DO_DIA = 2  # a daily game, once per challenge and edition (each edition draws its own)
+DO_DIA = 2  # a daily game solved, once per challenge and edition (each edition draws its own)
 JOGOS_DO_DIA = ("craque-do-dia", "onde-jogou", "quem-e", "velha-do-dia")
-TETO_JOGOS_DO_DIA = 12  # a day, over every edition; the matches have no limit (dono, 22/12)
 LONGO = 3  # a career, a 7a0 campaign
 # an online match: (taking part, winning more), ~1.6 a minute of its median length in production
 # (dono, 21/12: Mano 1.9 min, Garrincha 2.5, Prancheta 7.4, Figurinha 7.7); against bots, a third
@@ -61,14 +60,8 @@ def boas_vindas(db: sqlite3.Connection, now: datetime) -> None:
 def pagar_solo(
     db: sqlite3.Connection, conta_id: int, jogo: str, partida: str, longo: bool, quando: datetime
 ) -> None:
-    """A solo game: a career or campaign, or a daily challenge in one edition (`edição/número`),
-    these up to TETO_JOGOS_DO_DIA a day all together."""
-    valor = (
-        LONGO
-        if longo
-        else min(DO_DIA, TETO_JOGOS_DO_DIA - ganho_jogos_do_dia(db, conta_id, quando))
-    )
-    _pagar_partida(db, conta_id, f"{jogo}/{partida}", valor, quando)
+    """A solo game: a career or campaign, or a daily challenge in one edition (`edição/número`)."""
+    _pagar_partida(db, conta_id, f"{jogo}/{partida}", LONGO if longo else DO_DIA, quando)
 
 
 def pagar_partida(
@@ -125,16 +118,6 @@ def vale_do_jogo(jogo: str) -> int | None:
     if jogo in PAGA:
         return PAGA[jogo][0]
     return LONGO if jogo in ("carreira", "7a0") else None
-
-
-def ganho_jogos_do_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
-    """What the daily games paid that day, of their TETO_JOGOS_DO_DIA."""
-    return db.execute(
-        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
-        " AND motivo = 'partida' AND dia = ? AND substr(ref, 1, instr(ref, '/') - 1) IN"
-        f" ({', '.join('?' * len(JOGOS_DO_DIA))})",  # noqa: S608 (placeholders only)
-        (conta_id, dia(quando), *JOGOS_DO_DIA),
-    ).fetchone()[0]
 
 
 def saldo(db: sqlite3.Connection, conta_id: int) -> int:

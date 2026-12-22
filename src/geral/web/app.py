@@ -1918,35 +1918,24 @@ def create_app(
         metricas.partida(game, f"{puzzle}|{quem(request.scope)}", now())
 
     def contar_solo(
-        request: Request,
-        jogo: str,
-        partida: str,
-        venceu: bool,
-        dono: bool = False,
-        desistiu: bool = False,
+        request: Request, jogo: str, partida: str, venceu: bool, dono: bool = False
     ) -> None:
         """A finished solo game in the numbers of who is signed in; never breaks the game."""
         conta = contas.conta_da(request) if contas else None
         if conta is None or not solo_limiter.allow(str(conta.id), now()):
             return
         try:
-            contas.partidas.solo(conta.id, jogo, partida, venceu, now(), dono, desistiu)
+            contas.partidas.solo(conta.id, jogo, partida, venceu, now(), dono)
         except sqlite3.Error:
             logger.exception("contas: could not count a %s", jogo)
 
     def contar_do_dia(
-        request: Request,
-        jogo: str,
-        edition: str,
-        number: int,
-        hoje: int,
-        venceu: bool,
-        desistiu: bool = False,
+        request: Request, jogo: str, edition: str, number: int, hoje: int, venceu: bool
     ) -> None:
         # the old challenges are practice; yesterday's may end a little after midnight
         madrugada = now().astimezone(BRASILIA).hour < HORAS_DE_TOLERANCIA
         if number == hoje or (madrugada and number == hoje - 1):
-            contar_solo(request, jogo, f"{edition}/{number}", venceu, desistiu=desistiu)
+            contar_solo(request, jogo, f"{edition}/{number}", venceu)
 
     @app.post("/api/jogos/craque-do-dia/{edition}/{number}")
     def craque_guess(request: Request, edition: str, number: int, body: WordGuessesIn):
@@ -2494,10 +2483,7 @@ def create_app(
         verdict = onde_jogou.judge(data, jogador, clubs, body.desistiu, given_clubs(edition))
         if verdict.over:
             count_game(request, "onde-jogou", f"{edition}/{number}")
-            desistiu = body.desistiu and not verdict.solved
-            contar_do_dia(
-                request, "onde-jogou", edition, number, career_number(), verdict.solved, desistiu
-            )
+            contar_do_dia(request, "onde-jogou", edition, number, career_number(), verdict.solved)
         return verdict
 
     def duel_judge(code: str, jogadas: list[dict]):
@@ -2820,10 +2806,7 @@ def create_app(
         verdict = quem_e.judge(data, jogador, body.palpites, body.desistiu)
         if verdict.over:
             count_game(request, "quem-e", f"{edition}/{number}")
-            desistiu = body.desistiu and not verdict.solved
-            contar_do_dia(
-                request, "quem-e", edition, number, who_number(), verdict.solved, desistiu
-            )
+            contar_do_dia(request, "quem-e", edition, number, who_number(), verdict.solved)
         return verdict
 
     @app.get("/pedir", response_class=HTMLResponse)

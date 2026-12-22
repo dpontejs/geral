@@ -14,7 +14,6 @@ from webkit import NOW
 from geral.web.ingressos import (
     JOGOS_DO_DIA,
     PAGA,
-    TETO_JOGOS_DO_DIA,
     TITULO,
 )
 from geral.web.partidas import DO_DIA, JOGOS
@@ -32,7 +31,9 @@ def test_valores_de_cada_jogo(ana, partidas) -> None:
         (lambda q: partidas.solo(ana.id, "craque-do-dia", "geral/9", True, q, dono=False), 2),
         # each edition is its own challenge (dono, 21/12): it pays too
         (lambda q: partidas.solo(ana.id, "craque-do-dia", "vasco/9", True, q, dono=False), 2),
-        (lambda q: partidas.solo(ana.id, "quem-e", "geral/9", False, q, dono=False), 2),
+        (lambda q: partidas.solo(ana.id, "quem-e", "geral/9", True, q, dono=False), 2),
+        # only the right answer pays (dono, 22/12)
+        (lambda q: partidas.solo(ana.id, "onde-jogou", "geral/9", False, q, dono=False), 0),
         (lambda q: partidas.solo(ana.id, "carreira", "a/b", True, q, dono=True), 3),
         (lambda q: partidas.solo(ana.id, "7a0", "abc/s", False, q, dono=True), 3),
         (lambda q: partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, q), 5),
@@ -144,7 +145,7 @@ def test_extrato_e_apagar_a_conta(ana, contas, partidas) -> None:
     partidas.boas_vindas(NOW)
     sala = figurinha("f", 0, ("Ana", False), ("Bia", False))
     partidas.registrar("figurinha", sala, {0: ana.id}, NOW + DIA)
-    partidas.solo(ana.id, "quem-e", "geral/9", False, NOW + 2 * DIA, dono=False)
+    partidas.solo(ana.id, "quem-e", "geral/9", True, NOW + 2 * DIA, dono=False)
     assert [(e["texto"], e["valor"]) for e in partidas.extrato(ana.id)] == [
         ("Quem é?", 2),
         ("Título no Figurinha", 10),
@@ -185,21 +186,15 @@ def test_quem_sai_do_figurinha_nao_ganha_nem_o_titulo(ana, partidas) -> None:
     assert partidas.saldo(ana.id) == 26
 
 
-def test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles(ana, partidas) -> None:
-    """Dono, 21/12: cada edição paga 2, até 12 por dia somando os jogos do dia; o resto do teto
-    geral fica para as partidas."""
+def test_jogos_do_dia_pagam_cada_edicao_sem_limite(ana, partidas) -> None:
+    """Dono, 22/12: every challenge solved pays 2, with no limit a day."""
     edicoes = ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "nautico"]
-    for e in edicoes:
-        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
-    assert partidas.saldo(ana.id) == TETO_JOGOS_DO_DIA == 12
-    partidas.solo(ana.id, "onde-jogou", "geral/9", True, NOW, dono=False)
-    assert partidas.saldo(ana.id) == 12  # the four daily games share it
-    partidas.solo(ana.id, "carreira", "a/b", True, NOW, dono=True)
-    assert partidas.saldo(ana.id) == 15  # a career is not a daily game
+    for jogo in ("quem-e", "onde-jogou"):
+        for e in edicoes:
+            partidas.solo(ana.id, jogo, f"{e}/9", True, NOW, dono=False)
+    assert partidas.saldo(ana.id) == 28
     partidas.solo(ana.id, "quem-e", "geral/9", True, NOW, dono=False)
-    assert partidas.saldo(ana.id) == 15  # the same edition again: once
-    partidas.solo(ana.id, "quem-e", "sport/9", True, NOW + DIA, dono=False)
-    assert partidas.saldo(ana.id) == 17  # a new day
+    assert partidas.saldo(ana.id) == 28  # the same challenge again: once
 
 
 def test_lista_dos_jogos_do_dia_e_a_mesma() -> None:
@@ -211,20 +206,9 @@ def test_todo_jogo_com_partidas_tem_valor() -> None:
     assert set(PAGA) == set(JOGOS)
 
 
-def test_hoje_fecha_os_jogos_do_dia_so_com_os_12(ana, partidas) -> None:
-    for n, e in enumerate(["geral", "vasco", "abc", "flamengo", "bahia", "csa"]):
-        assert partidas.hoje(ana.id, NOW)["do_dia_aberto"], n  # one played: others still pay
-        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
-    assert not partidas.hoje(ana.id, NOW)["do_dia_aberto"]
-    assert partidas.hoje(ana.id, NOW + DIA)["do_dia_aberto"]
-
-
 def test_recibo_explica_o_zero(ana, partidas) -> None:
-    for e in ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "sport"]:
-        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
-    assert partidas.ganho(ana.id, "quem-e/sport/9", NOW)["motivo"] == "do_dia"
-    # reopened the next day: that day was full, nobody gave up
-    assert partidas.ganho(ana.id, "quem-e/sport/9", NOW + DIA)["motivo"] == "nada"
+    partidas.solo(ana.id, "quem-e", "geral/9", False, NOW, dono=False)
+    assert partidas.ganho(ana.id, "quem-e/geral/9", NOW)["motivo"] == "errou"
     partidas.registrar("mano", {**duelo("a", "Ana", "Bia", 1), "wo": True}, {0: ana.id}, NOW)
     abandono = partidas.ganho(ana.id, "mano/a", NOW)
     assert abandono["valor"] == 0 and abandono["motivo"] == "nada"

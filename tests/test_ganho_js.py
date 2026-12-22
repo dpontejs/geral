@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 MODULO = Path(__file__).resolve().parents[1] / "src/geral/static/geral/ganho.js"
-BASE = {"conta": True, "hoje": 20, "do_dia": 4, "teto_do_dia": 12, "saldo": 70}
+BASE = {"conta": True, "hoje": 20, "saldo": 70}
 
 
 def _texto(recibo: dict, jogo: str) -> str:
@@ -40,10 +40,11 @@ def test_cada_recibo_vira_a_etiqueta_certa() -> None:
     cortada = _texto(_recibo(valor=4, partida=4, venceu=True, motivo="ganhou"), "mano")
     assert "+4" in cortada and "da vitória" not in cortada  # a W.O.: no bonus
     do_dia = _texto(_recibo(valor=2, partida=2, online=False, paga=[], motivo="ganhou"), "quem-e")
-    assert "Quem é?" in do_dia and "4 de 12" in do_dia
+    assert "Quem é?" in do_dia and "Hoje: 20 ingressos." in do_dia
     assert "Não contou" in _texto(_recibo(valor=0, partida=0, motivo="treino"), "quem-e")
-    desistiu = _texto(_recibo(valor=0, partida=0, motivo="desistiu"), "quem-e")
-    assert "Você desistiu" in desistiu and 'canhoto">0<' in desistiu
+    errou = _recibo(valor=0, partida=0, motivo="errou")
+    assert "Só quem acerta" in _texto(errou, "quem-e") and 'canhoto">0<' in _texto(errou, "quem-e")
+    assert "Só quem completa" in _texto(errou, "velha-do-dia")
 
 
 def test_abandono_nao_mostra_nada_e_visitante_ve_o_convite() -> None:
@@ -51,7 +52,7 @@ def test_abandono_nao_mostra_nada_e_visitante_ve_o_convite() -> None:
     assert _texto(_recibo(valor=0, partida=0, motivo="treino"), "mano") == ""  # a room: too soon
     convite = _texto({"conta": False, "vale": 12}, "figurinha")
     assert "Partida online vale 12" in convite and "/conta/criar" in convite
-    assert "desafio de hoje vale 2" in _texto({"conta": False, "vale": 2}, "quem-e")
+    assert "Acertar o desafio de hoje vale 2" in _texto({"conta": False, "vale": 2}, "quem-e")
 
 
 def test_jogo_solo_e_titulo_de_torneio() -> None:

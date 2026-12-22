@@ -46,10 +46,10 @@
         <section class="hoje board" aria-labelledby="hoje">
           <div class="topo-hoje"><h2 class="lamp" id="hoje">Hoje</h2><span class="lamp">+{{ hoje.ganho }}</span></div>
           <ul>
-            {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}>{% if hoje.do_dia_aberto %}<a href="{{ j.link }}">{{ j.nome }}</a><b>{% if j.feito %}+{{ hoje.vale }} em outro time{% else %}+{{ hoje.vale }}{% endif %}</b>{% else %}<span>{{ j.nome }}</span><b>Feito hoje</b>{% endif %}</li>
+            {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}><a href="{{ j.link }}">{{ j.nome }}</a><b>{% if not j.feito %}+{{ hoje.vale }}{% elif j.link == "/jogos/velha" %}Feito hoje{% else %}+{{ hoje.vale }} em outro time{% endif %}</b></li>
             {% endfor %}
           </ul>
-          <p>Partida online paga por jogo: {{ hoje.valores }}. Título paga mais 10. Sem limite por dia.</p>
+          <p>Jogo do dia só paga a quem acerta. Partida online paga por jogo: {{ hoje.valores }}. Título paga mais 10. Sem limite por dia.</p>
         </section>
         {% if extrato %}
         <div class="folha">

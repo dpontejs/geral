@@ -137,18 +137,11 @@ class PartidaStore:
             self._somar(db, jogo, sumula, contas, quando.isoformat(), pagar=quando)
 
     def solo(
-        self,
-        conta_id: int,
-        jogo: str,
-        partida: str,
-        venceu: bool,
-        quando: datetime,
-        dono: bool,
-        desistiu: bool = False,
+        self, conta_id: int, jogo: str, partida: str, venceu: bool, quando: datetime, dono: bool
     ) -> None:
         """A game of `SOLO` just ended; the first result stays. `dono`: the match is one person's
-        (a career, a campaign: its first account keeps it), not a challenge everyone plays.
-        `desistiu`: it counts, but pays nothing."""
+        (a career, a campaign: its first account keeps it), not a challenge everyone plays; the
+        challenge pays only who solves it (dono, 22/12)."""
         lugar = 0 if dono else conta_id  # everyone has their own place in the day's challenge
         with closing(self._connect()) as db, db:
             nova = db.execute(
@@ -156,7 +149,7 @@ class PartidaStore:
                 " SELECT id, ?, ?, ?, ?, ?, 0, 0, 0 FROM contas WHERE id = ?",
                 (jogo, partida, lugar, quando.isoformat(), venceu, conta_id),
             ).rowcount
-            if nova and not desistiu:
+            if nova and (dono or venceu):
                 ingressos.pagar_solo(db, conta_id, jogo, partida, dono, quando)
 
     # --- ingressos ---
@@ -192,7 +185,6 @@ class PartidaStore:
         dia = ingressos.dia(now)
         with closing(self._connect()) as db:
             ganho = ingressos.ganho_no_dia(db, conta_id, now)
-            do_dia = ingressos.ganho_jogos_do_dia(db, conta_id, now)
             jogados = {
                 linha["jogo"]
                 for linha in db.execute(
@@ -205,7 +197,6 @@ class PartidaStore:
         return {
             "ganho": ganho,
             "vale": ingressos.DO_DIA,
-            "do_dia_aberto": do_dia < ingressos.TETO_JOGOS_DO_DIA,
             "valores": ", ".join(  # the online matches' table, the best first
                 f"{JOGOS[j]} {p} (+{v} se vencer)"
                 for j, (p, v) in sorted(ingressos.PAGA.items(), key=lambda x: -x[1][0])
@@ -218,7 +209,8 @@ class PartidaStore:
 
     def ganho(self, conta_id: int, ref: str, now: datetime) -> dict:
         """What a match (`jogo/partida`, the ledger's ref) paid, for the end screen's notice,
-        and why when nothing: `treino` (it never counted), `do_dia`, `desistiu` or `nada`."""
+        and why when nothing: `treino` (it never counted), `errou` (a daily game
+        lost or given up) or `nada`."""
         jogo, _, partida = ref.partition("/")
         with closing(self._connect()) as db:
             pagos = dict(
@@ -229,31 +221,19 @@ class PartidaStore:
                 ).fetchall()
             )
             linha = db.execute(
-                "SELECT max(venceu) AS venceu, max(online) AS online, quando FROM conta_partidas"
+                "SELECT max(venceu) AS venceu, max(online) AS online FROM conta_partidas"
                 " WHERE conta_id = ? AND jogo = ? AND partida = ?",
                 (conta_id, jogo, partida),
             ).fetchone()
             hoje = ingressos.ganho_no_dia(db, conta_id, now)
-            do_dia = ingressos.ganho_jogos_do_dia(db, conta_id, now)
             saldo = ingressos.saldo(db, conta_id)
-            # a daily game is unpaid for two reasons: that day was full, or the player gave up
-            desistiu = (
-                jogo in ingressos.JOGOS_DO_DIA
-                and linha["quando"] is not None
-                and ingressos.ganho_jogos_do_dia(
-                    db, conta_id, datetime.fromisoformat(linha["quando"])
-                )
-                < ingressos.TETO_JOGOS_DO_DIA
-            )
         valor = pagos.get("partida", 0) + pagos.get("titulo", 0)
         if valor:
             motivo = "ganhou"
         elif linha["venceu"] is None:
             motivo = "treino"
-        elif jogo in ingressos.JOGOS_DO_DIA and do_dia >= ingressos.TETO_JOGOS_DO_DIA:
-            motivo = "do_dia"
-        elif desistiu:
-            motivo = "desistiu"
+        elif jogo in ingressos.JOGOS_DO_DIA and not linha["venceu"]:
+            motivo = "errou"
         else:
             motivo = "nada"  # an abandoned match: the notice shows nothing
         return {
@@ -266,8 +246,6 @@ class PartidaStore:
             "online": bool(linha["online"]),
             "paga": list(ingressos.PAGA.get(jogo, ())),
             "hoje": hoje,
-            "do_dia": do_dia,
-            "teto_do_dia": ingressos.TETO_JOGOS_DO_DIA,
             "saldo": saldo,
         }
 

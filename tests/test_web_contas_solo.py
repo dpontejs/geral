@@ -450,7 +450,7 @@ def test_recibo_da_partida_para_o_aviso_do_fim(ana, store, mailer, clock) -> Non
     chutar(ana)
     recibo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/9"}).json()
     assert recibo["conta"] and recibo["valor"] == 2 and recibo["motivo"] == "ganhou"
-    assert recibo["do_dia"] == 2 and recibo["hoje"] == 2
+    assert recibo["hoje"] == 2
     antigo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/8"}).json()
     assert antigo["valor"] == 0 and antigo["motivo"] == "treino"
     visitante = make_client(store, mailer, clock, CONTAS=True)
@@ -469,20 +469,27 @@ def test_desistir_conta_mas_nao_paga(ana, jogo) -> None:
     saldo = ana.get(ref).json()["saldo"]
     assert ana.post(url, json={"palpites": [], "desistiu": True}).json()["over"]
     recibo = ana.get(ref).json()
-    assert (recibo["valor"], recibo["motivo"], recibo["saldo"]) == (0, "desistiu", saldo)
+    assert (recibo["valor"], recibo["motivo"], recibo["saldo"]) == (0, "errou", saldo)
     assert " 1 0 acertos" in solo(ana)
-    # the answer was shown: sending it now pays nothing either
-    dados = onde_jogou.load()
-    if jogo == "quem-e":
-        certo = [quem_e.by_number(quem_e.pool(dados, "geral", {}), 9).wikidata]
-        assert ana.post(url, json={"palpites": certo}).json()["solved"]
-        assert ana.get(ref).json()["valor"] == 0
 
 
-def test_errar_tudo_ainda_paga(ana) -> None:
-    dados = onde_jogou.load()
-    certo = quem_e.by_number(quem_e.pool(dados, "geral", {}), 9).wikidata
-    errados = [j.wikidata for j in dados.jogadores if j.wikidata != certo][: quem_e.MAX_GUESSES]
-    fim = ana.post("/api/jogos/quem-e/geral/9", json={"palpites": errados}).json()
-    assert fim["over"] and not fim["solved"]
-    assert ana.get("/api/conta/ganho?ref=quem-e/geral/9").json()["valor"] == 2
+def test_so_o_primeiro_resultado_paga(ana) -> None:
+    ref = "/api/conta/ganho?ref=craque-do-dia/"
+    chutar(ana, certo=False)
+    chutar(ana)  # the answer was shown: sending it now pays nothing
+    assert ana.get(ref + "geral/9").json()["valor"] == 0
+    chutar(ana, edicao="vasco")
+    assert ana.get(ref + "vasco/9").json()["valor"] == 2
+
+
+def test_velha_do_dia_incompleta_nao_paga(ana, clock) -> None:
+    clock.now = velha.DAY
+    base, tabuleiro = velha.board()
+    certo = next(p.id for p in answers(base, *tabuleiro.cell(0)))
+    errado = next(
+        q for q in base.players if q not in {p.id for p in answers(base, *tabuleiro.cell(1))}
+    )
+    chutes = [{"casa": 0, "jogador": certo}] + [{"casa": 1, "jogador": errado}] * 11
+    fim = ana.post(f"{velha.API}/geral/8", json={"chutes": chutes})
+    assert fim.json()["over"], fim.text
+    assert ana.get("/api/conta/ganho?ref=velha-do-dia/geral/8").json()["motivo"] == "errou"
