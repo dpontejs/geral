@@ -28,7 +28,7 @@ export function htmlGanho(r, jogo) {
     if (r.venceu && cheia) return etiqueta("", canhoto, "Vitória online", `${participar} da partida e ${vencer} da vitória. ${hoje}`);
     return etiqueta("", canhoto, r.venceu ? "Vitória online" : "Partida online", hoje);
   }
-  if (r.motivo === "errou") return etiqueta(" zero", "0", "Não foi dessa vez", `Só quem ${jogo === "velha-do-dia" ? "completa a velha" : "acerta o desafio"} do dia ganha ingresso.`);
+  if (r.motivo === "errou") return etiqueta(" zero", "0", "Não foi dessa vez", `Só quem ${jogo === "velha-do-dia" ? "fecha três em linha" : "acerta o desafio do dia"} ganha ingresso.`);
   if (r.motivo === "treino" && NOMES[jogo]) return etiqueta(" zero", "0", "Não contou", "Só o desafio de hoje, jogado com a conta aberta, vale ingresso.");
   return "";
 }

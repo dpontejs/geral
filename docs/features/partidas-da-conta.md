@@ -33,7 +33,7 @@ dia não têm súmula.
 - Prancheta: vence quem fez mais pontos sozinho no topo; empate não é vitória. Se os outros foram expulsos,
   conta como partida, sem vitória.
 - **Solo** (`online = 0`, fora de vitórias, títulos e ranking): jogos do dia, Carreira e 7a0, com o
-  próprio nome do feito: acerto, velha completa, lenda (nota 85 ou mais), taça.
+  próprio nome do feito: acerto, vitória na velha (três em linha), lenda (nota 85 ou mais), taça.
 - Jogo do dia: só o desafio de hoje, um resultado por conta e desafio, o primeiro. Os antigos são
   treino; o de ontem vale até as 3 h. Carreira e campanha do 7a0: uma por sorteio (as sementes), da
   primeira conta que terminar; trocar nome, camisa ou respostas não faz outra.

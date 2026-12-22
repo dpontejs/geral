@@ -91,13 +91,14 @@ def test_velha_do_dia(ana, clock) -> None:
     clock.now = velha.DAY
     base, tabuleiro = velha.board()
     chutes, usados = [], set()
-    for casa in range(9):
+    for casa in (0, 4, 8):  # a diagonal
         jogador = next(p.id for p in answers(base, *tabuleiro.cell(casa)) if p.id not in usados)
         usados.add(jogador)
         chutes.append({"casa": casa, "jogador": jogador})
     resposta = ana.post(f"{velha.API}/geral/8", json={"chutes": chutes})
     assert resposta.json()["over"], resposta.text
-    assert "Velha do dia 1 1 completa" in solo(ana)
+    assert "Velha do dia 1 1 vitória" in solo(ana)
+    assert ana.get("/api/conta/ganho?ref=velha-do-dia/geral/8").json()["valor"] == 2
 
 
 def test_carreira_terminada_conta_uma_vez(ana) -> None:
@@ -482,7 +483,7 @@ def test_so_o_primeiro_resultado_paga(ana) -> None:
     assert ana.get(ref + "vasco/9").json()["valor"] == 2
 
 
-def test_velha_do_dia_incompleta_nao_paga(ana, clock) -> None:
+def test_velha_do_dia_sem_linha_nao_paga(ana, clock) -> None:
     clock.now = velha.DAY
     base, tabuleiro = velha.board()
     certo = next(p.id for p in answers(base, *tabuleiro.cell(0)))

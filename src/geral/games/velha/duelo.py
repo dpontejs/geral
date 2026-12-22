@@ -11,12 +11,11 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from geral.games.velha.base import Base, fits
-from geral.games.velha.board import Board
+from geral.games.velha.board import Board, three_in_a_row
 from geral.games.velha.judge import GuessError
 
 MAX_DRY_TURNS = 6
 SECONDS = 30  # per turn; the clock runs in the browser here, on the server in the duel by link
-LINES = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6))
 
 type Side = Literal["X", "O"]
 
@@ -38,10 +37,6 @@ class DuelState(BaseModel):
     vencedor: Literal["X", "O", "empate"] | None
     linha: list[int] | None  # the winning three in a row
     acordo: bool = False  # ended because both players agreed
-
-
-def _line(casas: dict[int, Side], side: Side) -> list[int] | None:
-    return next((list(line) for line in LINES if all(casas.get(c) == side for c in line)), None)
 
 
 def judge_duel(base: Base, board: Board, jogadas: list[Move]) -> DuelState:
@@ -77,7 +72,7 @@ def judge_duel(base: Base, board: Board, jogadas: list[Move]) -> DuelState:
             casas[move.casa] = vez
             jogadores[move.casa] = move.jogador
             sem_casa = 0
-            if line := _line(casas, vez):
+            if line := three_in_a_row({c for c, side in casas.items() if side == vez}):
                 vencedor, linha = vez, line
         else:
             sem_casa += 1

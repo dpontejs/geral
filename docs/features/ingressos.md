@@ -28,7 +28,7 @@ e a mesma partida nunca paga duas vezes.
 - Banco: `conta_ingressos(conta_id, motivo, ref, valor, dia, quando)`, única por
   `(conta_id, motivo, ref)`. Apagar a conta apaga as linhas.
 - Valores: jogo do dia 2 por desafio e edição (cada edição sorteia o seu jogador), só
-  para quem acerta (na Velha do dia, completa as nove casas), sem limite por dia (dono, 22/12). Errar
+  para quem acerta (na Velha do dia, fecha três em linha), sem limite por dia (dono, 22/12). Errar
   ou desistir conta nos números e não paga; só vale o primeiro resultado. Desafio antigo é treino e não paga; Carreira e 7a0 3;
   partida online por jogo, participação + vitória (dono, 21/12, ~1,6 ingresso por minuto da duração
   mediana em produção): Mano a Mano e Jogo da velha 3 + 2, Garrincha 4 + 2, Prancheta 8 + 4,
@@ -63,7 +63,7 @@ e a mesma partida nunca paga duas vezes.
 
 - [x] `test_valores_de_cada_jogo`
 - [x] `test_jogos_do_dia_pagam_cada_edicao_sem_limite`, `test_desistir_conta_mas_nao_paga`,
-  `test_so_o_primeiro_resultado_paga`, `test_velha_do_dia_incompleta_nao_paga`
+  `test_so_o_primeiro_resultado_paga`, `test_velha_do_dia_sem_linha_nao_paga`
 - [x] `test_cada_jogo_paga_pelo_tempo_que_leva`
 - [x] `test_recibo_explica_o_zero`, `test_recibo_da_partida_para_o_aviso_do_fim`, `test_ganho_js.py`
   (com `test_todo_jogo_que_paga_mostra_o_aviso`), `test_recibos_do_torneio_de_cada_um`
