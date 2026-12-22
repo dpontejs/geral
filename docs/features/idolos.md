@@ -23,6 +23,9 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
   contada à parte. Repetido devolve 4, 8 ou 20; na do clube, o dobro.
 - Até 5 por clube, na ordem das cobranças (Mano a Mano) e das posses (Garrincha); depois da 5ª, a
   ordem recomeça. Vale contra pessoa, bot e em torneio; o adversário e a arquibancada veem.
+- Na sala, a aba Ídolos ao lado da Camisa: um toque põe o ídolo na 1ª cobrança, outro o manda para o
+  banco. Quem nunca escolheu entra com todos os que tem. A ordem de cada clube volta na próxima sala
+  (neste navegador). No torneio, a escolha fica na inscrição. O bot não tem ídolos.
 - O nome fica acima do número, na camisa que a pessoa escolheu.
 - Aparência só a partir de foto; sem foto, o ídolo não é desenhado.
 - Cada ídolo tem como sair do ar (`"fora": true` na ficha): some da loja e das coleções, e quem o tem
@@ -33,8 +36,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 ## Fatias
 
 1. **Boneco:** `idolos.js` (as fichas) e `idolos-3d.js` (cabelo, barba e boca), nome na camisa.
-2. **Loja:** a caixa e a coleção, em `/loja/idolos`. Até a fatia 3, a página avisa que eles ainda não
-   entram em campo.
+2. **Loja:** a caixa e a coleção, em `/loja/idolos`.
 3. **Sala e partida:** a ordem dos batedores.
 4. **Comemorações:** as que têm fonte.
 5. **Perfil:** o retrato.
@@ -50,6 +52,12 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - `POST /loja/abrir` ganha as caixas `idolos` e `idolos-<clube>`; o resto é o contrato de
   `loja.md`. Elas ficam na mesma `conta_caixas`, e a coluna `caixa` separa as duas coleções e as duas
   garantias. No livro-razão, `idolo-fora` é a devolução de quem saiu do ar, feita quando o app sobe.
+- Ação `idolos` `{ordem: [ids]}` nas salas (etapa de uniforme, antes do pronto) e nos torneios: até 5,
+  sem repetir, do clube de quem manda. 422 se não for do clube ou da coleção (`Hub.colecao`).
+  Trocar de time e revanche desfazem a ordem; o navegador manda de novo a última usada.
+- `estado.jogadores[i].idolos` leva a ordem a todos. A cobrança `n` de cada lado é de
+  `batedor(ordem, n % 5)`; lugar vazio é um batedor comum. Os da ordem também levantam a taça.
+- `GET /api/colecao` ganha `idolos`, as fichas de quem está na conta.
 - O nome sai só no corpo novo; nas cápsulas (reserva), fica só o número.
 
 ## Critérios de aceite (como testes)
@@ -63,5 +71,9 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - [x] `test_caixa_de_idolos_cobra_e_devolve`
 - [x] `test_idolos_e_camisas_nao_se_misturam`
 - [x] `test_idolo_fora_do_ar_nao_sai_e_devolve_a_caixa`
+- [x] `test_a_ordem_vale_para_os_dois_e_para_a_arquibancada`
+- [x] `test_so_escala_quem_tem_o_idolo`
+- [x] `test_cada_cobranca_e_do_proximo_e_depois_da_quinta_recomeca`
+- [x] `test_ordem_no_torneio_vai_para_os_jogos`
 
 Pesquisa, fontes e maquete: `~/geral-uniformes/idolos/` (fora do repositório).

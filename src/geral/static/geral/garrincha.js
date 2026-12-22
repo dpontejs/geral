@@ -8,6 +8,7 @@ import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas 
 import { larguraFaixa } from "/static/geral/faixa-do-chute.js";
 import { FESTA_MS } from "/static/geral/festa-3d.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
+import { batedor } from "/static/geral/idolos.js";
 import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarEscolha, htmlCodigo, htmlQuadro, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
@@ -433,7 +434,7 @@ function estadio(partida) {
 }
 
 /**
- * The attacker's team for the attacker (a different look each possession), the defender's for
+ * The attacker's team for the attacker (the idol whose turn it is, or a different look each possession), the defender's for
  * his two men (numbers 3 and 4) and his keeper (the 1): derived from the room and the
  * possession, so both browsers show the same men.
  */
@@ -444,7 +445,7 @@ function vestir() {
   const vaga = 1 - est.atacante;
   cena.estadio(estadio(est.partida));
   cena.vestir({
-    atacante: { time: a.time, uniforme: a.uniforme, visual: visual(`${SALA}:${est.partida}`, est.posse) },
+    atacante: { time: a.time, uniforme: a.uniforme, visual: batedor(a.idolos, Math.floor((est.posse - 1) / 2), visual(`${SALA}:${est.partida}`, est.posse)) },
     zagueiros: [0, 1].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: 3 + i })),
     bloqueio: [2, 3].map((i) => ({ time: d.time, uniforme: d.uniforme, visual: visual(`${SALA}:zagueiro:${vaga}:${d.time}`, i), numero: [2, 6][i - 2] })),
     goleiro: { time: d.time, uniforme: d.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${d.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${est.partida}`, est.posse, "goleiro") } },
@@ -574,6 +575,7 @@ async function telaFim() {
         uniforme: campeao.uniforme,
         nome: campeao.time_nome || campeao.apelido,
         semente: `${SALA}:${est.partida}`,
+        idolos: campeao.idolos,
         goleiro: `${SALA}:goleiro:${venceu}:${campeao.time}`,
       });
     else cena.letreiro("FIM DE JOGO");

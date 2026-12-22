@@ -20,6 +20,7 @@ from geral.web.salas import (
     AcaoAceitarEspectador,
     AcaoChat,
     AcaoCursor,
+    AcaoIdolos,
     AcaoPronto,
     AcaoRecusar,
     AcaoRecusarEspectador,
@@ -83,6 +84,7 @@ Acao = Annotated[
     | AcaoCursor
     | AcaoTime
     | AcaoUniforme
+    | AcaoIdolos
     | AcaoPronto
     | AcaoChat
     | AcaoAceitarEspectador

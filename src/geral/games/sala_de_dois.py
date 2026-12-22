@@ -14,9 +14,10 @@ A game subclasses it and fills in its turn: `_comecar_jogada`, `_acoes`, `_prazo
 import random
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from geral.games.idolos import ordem_do_clube
 from geral.games.mano.disputa import Disputa
 from geral.games.mano.times import TIMES
 from geral.games.mano.tipos import Nivel
@@ -82,6 +83,8 @@ class _Jogador:
     escolheu: bool = True  # the selection: the team is locked
     pronto: bool = True  # the selection: the kit too, ready to play
     trouxe_time: bool = False  # the creator picked it before the room: locked in match 1
+    # who takes the turns, in order (games/idolos.py); only the look: a place left is anyone's
+    idolos: list[str] = field(default_factory=list)
 
     @property
     def bot(self) -> bool:
@@ -113,6 +116,13 @@ class _Espectador:
     desde: datetime  # last time it had no events connection (or asked)
     conexoes: int = 0
     ultimo_chat: datetime | None = None
+
+
+def escalar(j: _Jogador, ordem: object) -> None:
+    if not ordem_do_clube(j.time, ordem):  # whose they are, the hub knows (`colecao`)
+        raise ErroSala(422, "unknown idols")
+    assert isinstance(ordem, list)
+    j.idolos = list(ordem)
 
 
 def chat(
@@ -360,6 +370,7 @@ class SalaDeDois:
             "cursor": self._cursor,
             "time": self._time,
             "uniforme": self._uniforme,
+            "idolos": self._idolos,
             "pronto": self._pronto,
         }
         tratar = acoes.get(acao.get("tipo"))
@@ -531,6 +542,7 @@ class SalaDeDois:
         self._prazo = agora + PRAZO_SELECAO
         for j in self._jogadores:
             j.uniforme = None
+            j.idolos = []
             j.escolheu = j.pronto = j.bot
             j.escolheu |= j.trouxe_time and self._partida == 1
         if self._etapa() == "uniforme":
@@ -578,6 +590,7 @@ class SalaDeDois:
         j = self._jogadores[jogador]
         if dados.get("time") is None:
             j.escolheu = False
+            j.idolos = []
             for k in self._jogadores:
                 k.uniforme = None
                 k.pronto = k.bot
@@ -609,6 +622,18 @@ class SalaDeDois:
             return []
         j.uniforme = uniforme
         return self._estados(agora)
+
+    def _idolos(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        """The idols who take this player's turns, in order."""
+        self._na_selecao("uniforme")
+        if self._jogadores[jogador].pronto:
+            raise ErroSala(409, "already ready")
+        self.escalar(jogador, dados.get("ordem"))
+        return self._estados(agora)
+
+    def escalar(self, jogador: int, ordem: object) -> None:
+        """Also the tournament's way in, whose rooms have no selection."""
+        escalar(self._jogadores[jogador], ordem)
 
     def _pronto(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
         self._na_selecao("uniforme")
@@ -768,6 +793,7 @@ class SalaDeDois:
                     "time": j.time,
                     "time_nome": TIMES[j.time],
                     "uniforme": j.uniforme,
+                    "idolos": j.idolos,
                     "presente": j.bot or j.conexoes > 0,
                     "saiu": not j.bot and j.token not in self._tokens,
                 }

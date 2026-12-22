@@ -279,10 +279,11 @@ def test_colecao_para_os_jogos(cliente, visitante) -> None:
     assert outro_aparelho(cliente).get("/api/colecao").json() == {
         "conta": False,
         "pecas": [],
+        "idolos": [],
     }
     peca = cliente.post("/loja/abrir", json={"caixa": "geral", "pedido": "pedido-1"}).json()["peca"]
     minha = cliente.get("/api/colecao")
-    assert minha.json() == {"conta": True, "pecas": [POR_ID[peca]]}
+    assert minha.json() == {"conta": True, "pecas": [POR_ID[peca]], "idolos": []}
     assert minha.headers["cache-control"] == "no-store"
 
 

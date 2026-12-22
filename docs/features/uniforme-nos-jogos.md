@@ -24,7 +24,7 @@ Jogar com os uniformes históricos ganhos na loja. O adversário e a arquibancad
 
 ## Contratos
 
-- `GET /api/colecao` → `{conta, pecas}`: as peças de quem está na conta; visitante, nenhuma.
+- `GET /api/colecao` → `{conta, pecas, idolos}` (os ídolos: `idolos.md`): as peças de quem está na conta; visitante, nenhuma.
 - Ação `uniforme` das salas: `casa`, `fora` ou o id de uma peça. 422 se não for do clube ou da
   coleção (`Hub.colecao`, lida do banco pela sessão); 409 se o outro já veste.
 - `estado.selecao.lados[i].peca` = `{nome, ano}` da histórica, para quem não tem o catálogo.

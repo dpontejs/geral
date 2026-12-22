@@ -24,6 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from geral.games.idolos import VAGAS
 from geral.games.salas import ErroSala, Evento, espectador
 from geral.games.uniformes import DE_HOJE
 from geral.web.partidas import lugares
@@ -120,6 +121,14 @@ class AcaoUniforme(BaseModel):
     tipo: Literal["uniforme"]
     uniforme: str = Field(max_length=40)  # a historical one only by who has it (`Hub.colecao`)
     do_bot: bool = False  # the bot's kit, picked by who plays against it
+
+
+class AcaoIdolos(BaseModel):
+    """Who takes the player's turns, in order (only the look), by who has them (`Hub.colecao`)."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["idolos"]
+    ordem: list[Annotated[str, Field(max_length=40)]] = Field(max_length=VAGAS)
 
 
 class AcaoPronto(BaseModel):
@@ -258,7 +267,7 @@ class Hub:
         self._rng = rng
         self._salas: dict[str, _SalaViva] = {}
         self.partidas: PartidaStore | None = None  # the accounts' matches, set by the app
-        # the historical kits of who asks, set by the app too; without accounts, nobody has any
+        # the historical kits and idols of who asks, set by the app too; without accounts, none
         self.colecao: Callable[[Request], set[str]] = lambda _request: set()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:
@@ -539,6 +548,12 @@ class Hub:
                 and corpo.uniforme not in await run_in_threadpool(self.colecao, request)
             ):
                 return _erro(422, "not your kit")
+            if (
+                isinstance(corpo, AcaoIdolos)
+                and corpo.ordem
+                and not set(corpo.ordem) <= await run_in_threadpool(self.colecao, request)
+            ):
+                return _erro(422, "not your idol")
             try:
                 jogador = viva.sala.jogador(corpo.token)
                 eventos = viva.sala.agir(jogador, corpo.model_dump(exclude={"token"}), self._now())

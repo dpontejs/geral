@@ -3,12 +3,13 @@
 // photos (uniformes/<id>.webp), free of Three.js: the Mano a Mano and the Garrincha show it in the
 // room's selection (selecao.js), the Figurinha in its form. The server checks whose each one is.
 import { esc } from "./escolha.js";
+import { VAGAS } from "./idolos.js";
 
 const V = new URL(import.meta.url).search; // the deploy's version, from the import map
 const HOJE = { casa: "Titular", fora: "Reserva" };
 const GUARDADA = "geral:camisa:"; // + club: the last shirt played in
 
-let dados = null; // {conta, pecas: mine}; null too when the site has no accounts
+let dados = null; // {conta, pecas, idolos: mine}; null too when the site has no accounts
 let pedido = null;
 /** Asks for the collection once per page; `aoChegar` is called when it is in, or failed. */
 export function pedirColecao(aoChegar) {
@@ -56,9 +57,54 @@ export function htmlCamisas({ time, uso, bloqueada = null, parada = false, bot =
   };
   const minhas = pecasDe(time).map((p) => botao(p.id, p.nome, p.ano, p.raridade));
   const convite = dados && !minhas.length && !bot ? `<li><a class="sl-camisa convite" href="/loja" target="_blank"><b>Camisas históricas</b><small>${dados.conta ? "As que você ganhar na loja aparecem aqui." : "Com uma conta grátis, as que você ganhar na loja aparecem aqui."}</small></a></li>` : "";
-  const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}">${sinal}</button>`;
-  return `<div class="sl-carrossel">${seta(-1, "Camisas anteriores", "◄")}<ul class="sl-camisas" aria-label="${bot ? "Camisas do bot" : "Camisas"}">${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}</ul>${seta(1, "Mais camisas", "►")}</div>`;
+  return carrossel(`${botao("casa", HOJE.casa, "Atual")}${botao("fora", HOJE.fora, "Atual")}${minhas.join("")}${convite}`, bot ? "Camisas do bot" : "Camisas");
 }
+
+// ---- the idols who take my kicks (docs/features/idolos.md) -----------------------------------
+const ORDEM = "geral:idolos:"; // + club: the last order played in, as JSON
+
+const idolosDe = (time) => (dados?.idolos ?? []).filter((i) => i.clube === time);
+/** The site has accounts, and so the shop. */
+export const temLoja = () => dados !== null;
+export const temIdolos = (time) => idolosDe(time).length > 0;
+
+/** The last order with this club, of the ones still mine; who never chose has all of them in. */
+export function ordemGuardada(time) {
+  const meus = idolosDe(time).map((i) => i.id);
+  try {
+    const ordem = JSON.parse(localStorage.getItem(ORDEM + time));
+    return Array.isArray(ordem) ? ordem.filter((id) => meus.includes(id)) : meus;
+  } catch {
+    return meus;
+  }
+}
+export function guardarOrdem(time, ordem) {
+  try {
+    localStorage.setItem(ORDEM + time, JSON.stringify(ordem));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** A tap on an idol: he kicks first; if he already did, he goes to the bench. */
+export const mudarOrdem = (ordem, id) => (ordem[0] === id ? ordem.slice(1) : [id, ...ordem.filter((o) => o !== id)]);
+
+/** The strip of my idols of this club: who kicks, in order, then the bench, then the places left
+ * to anyone. `vez`: what the game calls a turn. Buttons carry data-sl="idolo" and data-valor. */
+export function htmlIdolos({ time, ordem, vez, parada = false }) {
+  const meus = Object.fromEntries(idolosDe(time).map((i) => [i.id, i]));
+  const fila = [...ordem.filter((id) => meus[id]), ...Object.keys(meus).filter((id) => !ordem.includes(id))];
+  const cartoes = fila.map((id) => {
+    const n = ordem.indexOf(id);
+    return `<li><button type="button" class="sl-camisa ${meus[id].raridade}${n < 0 ? " banco" : ""}" data-sl="idolo" data-valor="${esc(id)}" aria-pressed="${n >= 0}"${parada ? ' aria-disabled="true"' : ""}><img src="/static/geral/idolos/${esc(id)}.webp${V}" alt="" width="300" height="280"><b>${esc(meus[id].nome)}</b><small>${n < 0 ? "No banco" : `${n + 1}ª ${vez}`}</small></button></li>`;
+  });
+  for (let n = fila.length; fila.length && n < VAGAS; n++) cartoes.push(`<li><div class="sl-camisa vago"><i aria-hidden="true">${n + 1}</i><b>Comum</b><small>${n + 1}ª ${vez}</small></div></li>`);
+  if (!fila.length) cartoes.push(`<li><a class="sl-camisa convite" href="/loja/idolos" target="_blank"><b>Ídolos</b><small>${dados?.conta ? "Os que você ganhar na loja" : "Com uma conta grátis, os que você ganhar na loja"} batem as suas ${vez}s.</small></a></li>`);
+  return carrossel(cartoes.join(""), "Ídolos");
+}
+
+const seta = (d, rotulo, sinal) => `<button type="button" class="sl-seta" data-rola="${d}" aria-label="${rotulo}">${sinal}</button>`;
+const carrossel = (itens, nome) => `<div class="sl-carrossel">${seta(-1, "Anteriores", "◄")}<ul class="sl-camisas" aria-label="${nome}">${itens}</ul>${seta(1, "Mais", "►")}</div>`;
 
 /** Puts back the strip's scroll after a redraw; with `mostrar`, the shirt on comes in sight. */
 export function rolarCamisas(ul, antes, mostrar) {

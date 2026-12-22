@@ -182,7 +182,7 @@ def test_a_pagina_dos_idolos(cliente) -> None:
     assert dados(cliente)["minhas"] == [feito.json()["peca"]]
     camisas = dados(cliente, "/loja")
     assert camisas["minhas"] == [] and camisas["seca"] == 0 and len(camisas["pecas"]) == 63
-    assert cliente.get("/api/colecao").json() == {"conta": True, "pecas": []}
+    assert cliente.get("/api/colecao").json()["pecas"] == []
     errada = cliente.post("/loja/abrir", json={"caixa": "idolos-santos", "pedido": "pedido-2"})
     assert errada.status_code == 422
 

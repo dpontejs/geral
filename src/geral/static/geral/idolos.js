@@ -74,3 +74,9 @@ export function visualDoIdolo(id, base) {
   const { nome, numero, escala, pele, cor, sobrancelha = cor } = IDOLOS[id];
   return { ...base, idolo: id, nome, numero, escala, pele, corCabelo: sobrancelha, cabelo: "careca", faixa: null };
 }
+
+export const VAGAS = 5; // a club's kickers, in order (games/idolos.py)
+
+/** The look of turn number `n` (0 is the first one of that side): the idol whose place it is in
+ * `ordem` (ids), starting over after the fifth; in a place left empty, `base`, the usual one. */
+export const batedor = (ordem, n, base) => visualDoIdolo(ordem?.[n % VAGAS], base) ?? base;
