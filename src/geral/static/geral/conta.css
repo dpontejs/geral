@@ -75,7 +75,7 @@
 .topo-hoje { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .hoje h2.lamp { font-size: 26px; }
 .topo-hoje span { font-size: 20px; letter-spacing: .04em; }
-.lampadas { display: grid; grid-template-columns: repeat(15, 1fr); gap: 5px; margin: 14px 0 8px; }
+.lampadas { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 14px 0 8px; }
 .lampadas i { aspect-ratio: 1; border-radius: 50%; background: #33302a; }
 .lampadas .acesa { background: var(--lamp); box-shadow: 0 0 6px rgba(255, 194, 26, .55); }
 .hoje ul { list-style: none; margin: 0; padding: 0; }
