@@ -56,6 +56,8 @@ def test_catalogo_de_idolos_e_o_do_boneco_e_tem_foto() -> None:
     for p in IDOLOS:
         assert p["clube"] == p["id"].split("-")[0] and p["nome"] and p["ano"] and p["historia"]
         assert e_do_clube(p["clube"], p["camisa"]), p["id"]
+    com_festa = re.findall(r'^  "([a-z-]+)": .*festa: ', js, re.M)
+    assert {p["id"] for p in IDOLOS if p.get("gesto")} == set(com_festa) and len(com_festa) == 12
 
 
 @pytest.mark.parametrize(

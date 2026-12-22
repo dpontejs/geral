@@ -28,6 +28,8 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
   (neste navegador). No torneio, a escolha fica na inscrição. O bot não tem ídolos.
 - O nome fica acima do número, na camisa que a pessoa escolheu.
 - Aparência só a partir de foto; sem foto, o ídolo não é desenhado.
+- Comemoração própria só com fonte, em texto ou foto (12 dos 35); os outros seguem com a sorteada da
+  cobrança. Só depois do gol. A gaivota do Catanha nasceu no Málaga, não no CSA.
 - Cada ídolo tem como sair do ar (`"fora": true` na ficha): some da loja e das coleções, e quem o tem
   recebe, uma vez, o preço da caixa em que ele veio (20 ou 40). Clube que ficar sem uma raridade
   sorteia entre as outras.
@@ -47,7 +49,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
   `visual-jogador.js` com a aparência do ídolo e o jeito de bater de `base`; `null` se não existe.
 - `aplicarVisual(j, v)` desenha o ídolo (`v.idolo`) e o desfaz quando o boneco vira outro jogador.
 - Catálogo da loja em `games/idolos.json`: `id`, `clube`, `nome`, `ano`, `raridade`, `camisa` (a da
-  foto) e `historia`. Fotos em `static/geral/idolos/`, por `scripts/fotos_uniformes.py idolos/`:
+  foto), `historia` e, de quem tem, `gesto` (a comemoração em palavras). Fotos em `static/geral/idolos/`, por `scripts/fotos_uniformes.py idolos/`:
   `<id>.webp` (busto) e `<id>-giro.webp`. Ficha ou desenho mudou: refazer a foto.
 - `POST /loja/abrir` ganha as caixas `idolos` e `idolos-<clube>`; o resto é o contrato de
   `loja.md`. Elas ficam na mesma `conta_caixas`, e a coluna `caixa` separa as duas coleções e as duas
@@ -57,6 +59,8 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
   Trocar de time e revanche desfazem a ordem; o navegador manda de novo a última usada.
 - `estado.jogadores[i].idolos` leva a ordem a todos. A cobrança `n` de cada lado é de
   `batedor(ordem, n % 5)`; lugar vazio é um batedor comum. Os da ordem também levantam a taça.
+- `festa` na ficha de `idolos.js` é o nome de uma comemoração de `comemoracao-3d.js`; vai no
+  `jeito.festa`, que nos outros é o número sorteado.
 - `GET /api/colecao` ganha `idolos`, as fichas de quem está na conta.
 - O nome sai só no corpo novo; nas cápsulas (reserva), fica só o número.
 
@@ -75,5 +79,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - [x] `test_so_escala_quem_tem_o_idolo`
 - [x] `test_cada_cobranca_e_do_proximo_e_depois_da_quinta_recomeca`
 - [x] `test_ordem_no_torneio_vai_para_os_jogos`
+- [x] `test_a_festa_do_idolo_e_a_dele_so_no_gol`
+- [x] `test_os_gestos_dos_idolos_se_leem`
 
 Pesquisa, fontes e maquete: `~/geral-uniformes/idolos/` (fora do repositório).

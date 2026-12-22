@@ -9,6 +9,20 @@ from test_mano_batidas_js import CHAPA, _rodar
 
 from geral.games.mano.times import GRADE
 
+FESTAS = {
+    "flamengo-zico": "alto",
+    "flamengo-junior": "garoto",
+    "flamengo-gabigol": "muque",
+    "flamengo-petkovic": "aviao",
+    "vasco-dinamite": "aviao",
+    "vasco-edmundo": "vassoura",
+    "palmeiras-evair": "aviao",
+    "bahia-beijoca": "beijinhos",
+    "bahia-raudinei": "ceu",
+    "csa-dida": "punhos",
+    "csa-catanha": "gaivota",
+    "csa-didira": "coracao",
+}
 IDOLOS = (ESTATICO / "geral/idolos.js").as_uri()
 PREPARO = f"""
 const {{ IDOLOS, visualDoIdolo }} = await import("{IDOLOS}");
@@ -31,7 +45,8 @@ def test_cinco_idolos_por_clube_e_cada_um_se_desenha():
 const fichas = {};
 for (const id of Object.keys(IDOLOS)) {
   const j = novo();
-  const base = { jeito: { festa: 3 }, numero: 99, cabelo: "topo", faixa: "#FFFFFF" };
+  const jeito = { corrida: "reta", festa: 3 };
+  const base = { jeito, numero: 99, cabelo: "topo", faixa: "#FFFFFF" };
   const v = visualDoIdolo(id, base);
   aplicarVisual(j, v);
   let pontos = 0;
@@ -57,7 +72,8 @@ console.log(JSON.stringify(fichas));
         assert 0.9 <= f["escala"] <= 1.05, id_
         assert re.fullmatch(r"#[0-9A-F]{6}", f["pele"]), id_
         assert f["pontos"] > 0 and not f["calota"] and not f["faixaNoBoneco"], id_
-        assert f["jeito"] == {"festa": 3}, id_  # how he kicks is the kick's, not the idol's
+        # how he kicks is the kick's; how he celebrates, his own when there is a source for it
+        assert f["jeito"] == {"corrida": "reta", "festa": FESTAS.get(id_, 3)}, id_
 
 
 def test_idolo_desconhecido_nao_e_ninguem():
@@ -147,3 +163,11 @@ def test_a_bota_chega_na_bola_no_mais_baixo_e_no_mais_alto(escala):
         "passo(2100); return bota().distanceTo(bola);"
     )
     assert longe < 0.2
+
+
+def test_toda_festa_de_idolo_existe():
+    modulo = (ESTATICO / "geral/comemoracao-3d.js").as_uri()
+    feitas = rodar(
+        f'const cm = await import("{modulo}"); console.log(JSON.stringify(cm.COMEMORACOES));'
+    )
+    assert set(FESTAS.values()) <= set(feitas)

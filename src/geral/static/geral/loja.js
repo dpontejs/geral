@@ -15,6 +15,7 @@ const MARCA = $(".rouparia .marca").innerHTML;
 const um = (a) => a[Math.floor(Math.random() * a.length)];
 const foto = (p) => `${PASTA}/${p.id}.webp?v=${V}`, folha = (p) => `${PASTA}/${p.id}-giro.webp?v=${V}`;
 const escudo = (k) => D.clubes.find((t) => t.slug === k).escudo;
+const gesto = (p) => (p.gesto ? `<p class="gesto"><b>Comemoração:</b> ${p.gesto}</p>` : ""); // the idols' only
 const giro = (p) => `<div class="giro" role="img" aria-label="${T.giro(p)}" style="background-image:url(${folha(p)})"></div>`;
 
 const CORES = { geral: ["#E3B23C", "#C8982A"], flamengo: ["#C4161C", "#8f1015"], vasco: ["#f1f1ec", "#c9c9c2"], palmeiras: ["#1E8B4A", "#14683a"], bahia: ["#2f6fd0", "#2354a3"], nautico: ["#e23b3b", "#ad2525"], csa: ["#3f7fe0", "#2c5fb0"], abc: ["#e4e4de", "#b9b9b2"] };
@@ -65,7 +66,7 @@ const pintaColecao = () => {
   $(".clubes").innerHTML = D.clubes.map(({ slug: k }) => { const d = C.filter((p) => p.clube === k); return `<button type="button" data-clube="${k}" aria-pressed="${k === clube}"><img src="${escudo(k)}" alt="">${TIME[k]} <small>${d.filter((p) => minhas.has(p.id)).length}/${d.length}</small></button>`; }).join("");
   $(".pecas").innerHTML = C.filter((p) => p.clube === clube).map((p) => { const t = minhas.has(p.id); return `<li><button type="button" class="${p.raridade}${t ? "" : " falta"}" data-peca="${p.id}" aria-pressed="${p.id === vista}"><img src="${foto(p)}" alt="" loading="lazy"><span>${p.nome}<small>${p.ano} · ${t ? NOME[p.raridade] : `${NOME[p.raridade]}, falta`}</small></span>${t ? "" : '<i class="ponta"></i>'}${novas.has(p.id) ? `<b class="nova">${T.nova}</b>` : ""}</button></li>`; }).join("");
   const p = por[vista];
-  $(".manequim").innerHTML = `<div class="fundo ${p.raridade}">${giro(p)}</div><div class="corpo ${p.raridade}"><span class="etiqueta">${NOME[p.raridade]}</span><h3>${p.nome}</h3><p class="de">${TIME[p.clube]}, ${p.ano}</p><p>${p.historia}</p>${minhas.has(p.id) ? "" : "<p><b>Ainda não saiu para você.</b></p>"}</div>`;
+  $(".manequim").innerHTML = `<div class="fundo ${p.raridade}">${giro(p)}</div><div class="corpo ${p.raridade}"><span class="etiqueta">${NOME[p.raridade]}</span><h3>${p.nome}</h3><p class="de">${TIME[p.clube]}, ${p.ano}</p><p>${p.historia}</p>${gesto(p)}${minhas.has(p.id) ? "" : "<p><b>Ainda não saiu para você.</b></p>"}</div>`;
 };
 
 const revela = () => {
@@ -76,7 +77,7 @@ const revela = () => {
   minhas.add(p.id); // a repeated one too: it may have come in another tab
   if (!repetida) novas.add(p.id);
   const s = $(".saiu"); s.className = `saiu ${p.raridade}`;
-  s.innerHTML = `${giro(p)}<div><span class="etiqueta">${NOME[p.raridade]}</span><h2>${p.nome}</h2><p class="de">${TIME[p.clube]}, ${p.ano}</p><p>${p.historia}</p>${repetida ? `<p class="volta">Você já tinha: voltaram ${voltou} ingressos.</p>` : ""}</div>`;
+  s.innerHTML = `${giro(p)}<div><span class="etiqueta">${NOME[p.raridade]}</span><h2>${p.nome}</h2><p class="de">${TIME[p.clube]}, ${p.ano}</p><p>${p.historia}</p>${gesto(p)}${repetida ? `<p class="volta">Você já tinha: voltaram ${voltou} ingressos.</p>` : ""}</div>`;
   $(".rouparia").dataset.passo = "saiu"; $("#ver").hidden = false;
   $("#placar").textContent = repetida ? `${T.repetida} +${voltou}` : p.raridade === "lendaria" ? T.lendaria : T.saiu;
   clube = p.clube; vista = p.id; pintaConta(); pintaColecao();

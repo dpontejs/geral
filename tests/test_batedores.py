@@ -178,7 +178,7 @@ def test_cada_cobranca_e_do_proximo_e_depois_da_quinta_recomeca():
         " quem([], 0), quem(undefined, 3), I.batedor(ordem, 0, base).jeito]))"
     )
     zico, junior = FLA
-    assert feito == [[zico, junior, None, None, zico, junior], None, None, {"festa": 1}]
+    assert feito == [[zico, junior, None, None, zico, junior], None, None, {"festa": "alto"}]
 
 
 def _camisas(corpo: str):
