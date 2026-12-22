@@ -178,13 +178,13 @@ function vestirCorpo(j, m, lado = MOLDE) {
     mapa,
     pintar(kit, numero) {
       if (!tela) return;
-      pintarMolde(tela, kit, numero, m.ao);
+      pintarMolde(tela, kit, numero, m.ao, j.nome);
       mapa.needsUpdate = true;
     },
   };
   // the hair stays the capsule rig's, with strands in relief; the head (with a face) and the
   // keeper's gloves come with the model
-  const ficam = new Set([j.cabelo.calota, j.cabelo.extra, j.cabelo.faixa]);
+  const ficam = new Set([j.cabelo.calota, j.cabelo.extra, j.cabelo.faixa, ...(j.tracos ?? [])]);
   j.grupo.traverse((o) => o.isMesh && !ficam.has(o) && o.layers.set(1));
   if (tela) {
     mats.cabelo.normalMap = fios();
@@ -383,7 +383,7 @@ function cinturaEscapular(a, P) {
 // sleeves below (E left, D right), the trims' band at the foot. Front and back are flat
 // projections: a metre is 800 px across and 914 down, so crest and number come 0.875× narrower.
 
-function pintarMolde(tela, kit, numero, ao) {
+function pintarMolde(tela, kit, numero, ao, nome = null) {
   const g = tela.getContext("2d");
   const s = tela.width / MOLDE; // painted in the atlas' 1024 px, at the canvas' size
   g.setTransform(s, 0, 0, s, 0, 0);
@@ -450,7 +450,11 @@ function pintarMolde(tela, kit, numero, ao) {
     g.drawImage(img, x * 512 - w / 2, y * 640 - h / 2, w, h);
     g.restore();
   }
-  if (numero) pintarNumero(g, kit, numero);
+  if (nome) {
+    // the number goes down a little to make room
+    escreverNasCostas(g, kit, nome, { y: 0.255, corpo: 0.1, traco: 0.02, aperta: 0.8, cabe: 290 });
+    if (numero) escreverNasCostas(g, kit, numero, { ...NUMERO, y: 0.47 });
+  } else if (numero) escreverNasCostas(g, kit, numero, NUMERO);
   if (ao) {
     // the contact shade baked in Blender; its image comes upside down (Blender's origin is the bottom)
     g.save();
@@ -470,22 +474,26 @@ function pintarMolde(tela, kit, numero, ao) {
   g.fillRect(0, 944, 1024, 46);
 }
 
-function pintarNumero(g, kit, numero) {
+// The number: its middle's height and its size and outline as parts of the shirt's height, how
+// much narrower it is drawn, the width it may take (atlas px).
+const NUMERO = { y: 0.42, corpo: 0.34, traco: 0.03, aperta: 0.7, cabe: 420 };
+/** The number, or an idol's name, on the back, in the ink that reads on that kit. */
+function escreverNasCostas(g, kit, texto, { y, corpo, traco, aperta, cabe }) {
   const [estampa, params] = kit.costas;
   const fundo = params.base ?? (estampa === "aros" ? params.cores[0] : params.cores[1]);
   const escuro = claro(fundo);
   g.save();
-  g.translate(768, 640 * 0.42);
-  g.scale(0.7, 1);
-  g.font = `900 ${Math.round(640 * 0.34)}px ${FONTE_NUMERO}`;
+  g.translate(768, 640 * y);
+  g.scale(aperta, 1);
+  g.font = `900 ${Math.round(640 * corpo)}px ${FONTE_NUMERO}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineJoin = "round";
-  g.lineWidth = 640 * 0.03;
+  g.lineWidth = 640 * traco;
   g.strokeStyle = kit.contorno ?? (kit.numero || escuro ? BRANCO : PRETO);
   g.fillStyle = kit.numero ?? (escuro ? PRETO : BRANCO);
-  g.strokeText(String(numero), 0, 0, 420 / 0.7);
-  g.fillText(String(numero), 0, 0, 420 / 0.7);
+  g.strokeText(String(texto), 0, 0, cabe / aperta);
+  g.fillText(String(texto), 0, 0, cabe / aperta);
   g.restore();
 }
 

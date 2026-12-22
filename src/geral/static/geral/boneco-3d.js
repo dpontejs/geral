@@ -2,6 +2,7 @@
 // kits and the number on the back, and the contact shadows that keep everyone on the grass.
 import * as THREE from "../vendor/three/three.module.js";
 import { COR, claro } from "./campo-3d.js";
+import { caracterizar } from "./idolos-3d.js";
 import { ESTAMPAS_HISTORICAS, HISTORICOS } from "./uniformes-historicos.js";
 
 // ---------------------------------------------------------------------------------------
@@ -191,9 +192,12 @@ function descansar(j) {
   p.cotoveloD.rotation.x = -0.25;
 }
 
-/** A player's look ({pele, cabelo, corCabelo, faixa, escala}, visual-jogador.js). */
+/** A player's look ({pele, cabelo, corCabelo, faixa, escala}, visual-jogador.js; an idol's, with `idolo`
+ * and the `nome` for his shirt, idolos.js). */
 function aplicarVisual(j, v) {
   j.jeito = v?.jeito ?? null; // how he moves (visual-jogador.js jeito): animacao-3d.js reads it
+  j.nome = v?.nome ?? null; // on his back, over the number (corpo-novo.js)
+  caracterizar(j, v?.idolo);
   if (!v) return;
   j.mats.pele.color.set(v.pele);
   j.mats.cabelo.color.set(v.corCabelo);
