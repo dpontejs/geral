@@ -42,6 +42,8 @@ def test_cada_recibo_vira_a_etiqueta_certa() -> None:
     do_dia = _texto(_recibo(valor=2, partida=2, online=False, paga=[], motivo="ganhou"), "quem-e")
     assert "Quem é?" in do_dia and "4 de 12" in do_dia
     assert "Não contou" in _texto(_recibo(valor=0, partida=0, motivo="treino"), "quem-e")
+    desistiu = _texto(_recibo(valor=0, partida=0, motivo="desistiu"), "quem-e")
+    assert "Você desistiu" in desistiu and 'canhoto">0<' in desistiu
 
 
 def test_abandono_nao_mostra_nada_e_visitante_ve_o_convite() -> None:

@@ -460,3 +460,29 @@ def test_recibo_da_partida_para_o_aviso_do_fim(ana, store, mailer, clock) -> Non
     }
     assert visitante.get("/api/conta/ganho", params={"ref": "figurinha/abc-1"}).json()["vale"] == 12
     assert visitante.get("/api/conta/ganho", params={"ref": "xadrez/1"}).status_code == 404
+
+
+@pytest.mark.parametrize("jogo", ["onde-jogou", "quem-e"])
+def test_desistir_conta_mas_nao_paga(ana, jogo) -> None:
+    """Dono, 22/12: giving up paid the day's 2 ingressos, even without a guess."""
+    url, ref = f"/api/jogos/{jogo}/geral/9", f"/api/conta/ganho?ref={jogo}/geral/9"
+    saldo = ana.get(ref).json()["saldo"]
+    assert ana.post(url, json={"palpites": [], "desistiu": True}).json()["over"]
+    recibo = ana.get(ref).json()
+    assert (recibo["valor"], recibo["motivo"], recibo["saldo"]) == (0, "desistiu", saldo)
+    assert " 1 0 acertos" in solo(ana)
+    # the answer was shown: sending it now pays nothing either
+    dados = onde_jogou.load()
+    if jogo == "quem-e":
+        certo = [quem_e.by_number(quem_e.pool(dados, "geral", {}), 9).wikidata]
+        assert ana.post(url, json={"palpites": certo}).json()["solved"]
+        assert ana.get(ref).json()["valor"] == 0
+
+
+def test_errar_tudo_ainda_paga(ana) -> None:
+    dados = onde_jogou.load()
+    certo = quem_e.by_number(quem_e.pool(dados, "geral", {}), 9).wikidata
+    errados = [j.wikidata for j in dados.jogadores if j.wikidata != certo][: quem_e.MAX_GUESSES]
+    fim = ana.post("/api/jogos/quem-e/geral/9", json={"palpites": errados}).json()
+    assert fim["over"] and not fim["solved"]
+    assert ana.get("/api/conta/ganho?ref=quem-e/geral/9").json()["valor"] == 2

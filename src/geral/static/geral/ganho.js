@@ -29,6 +29,7 @@ export function htmlGanho(r, jogo) {
     return etiqueta("", canhoto, r.venceu ? "Vitória online" : "Partida online", hoje);
   }
   if (r.motivo === "do_dia") return etiqueta(" zero", "0", "Jogos do dia completos", `Eles já deram os ${r.teto_do_dia} de hoje. Partidas online ainda valem.`);
+  if (r.motivo === "desistiu") return etiqueta(" zero", "0", "Você desistiu", "Acertando ou errando, só ganha ingresso quem vai até o fim.");
   if (r.motivo === "treino" && NOMES[jogo]) return etiqueta(" zero", "0", "Não contou", "Só o desafio de hoje, jogado com a conta aberta, vale ingresso.");
   return "";
 }

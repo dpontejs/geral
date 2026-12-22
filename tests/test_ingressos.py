@@ -223,6 +223,8 @@ def test_recibo_explica_o_zero(ana, partidas) -> None:
     for e in ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "sport"]:
         partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
     assert partidas.ganho(ana.id, "quem-e/sport/9", NOW)["motivo"] == "do_dia"
+    # reopened the next day: that day was full, nobody gave up
+    assert partidas.ganho(ana.id, "quem-e/sport/9", NOW + DIA)["motivo"] == "nada"
     partidas.registrar("mano", {**duelo("a", "Ana", "Bia", 1), "wo": True}, {0: ana.id}, NOW)
     abandono = partidas.ganho(ana.id, "mano/a", NOW)
     assert abandono["valor"] == 0 and abandono["motivo"] == "nada"

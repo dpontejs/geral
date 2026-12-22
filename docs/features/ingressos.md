@@ -28,7 +28,9 @@ e a mesma partida nunca paga duas vezes.
 - Banco: `conta_ingressos(conta_id, motivo, ref, valor, dia, quando)`, única por
   `(conta_id, motivo, ref)`. Apagar a conta apaga as linhas.
 - Valores: jogo do dia 2 por desafio e edição (cada edição sorteia o seu jogador), até 12 por dia
-  somando os quatro jogos do dia (dono, 21/12); desafio antigo é treino e não paga; Carreira e 7a0 3;
+  somando os quatro jogos do dia (dono, 21/12); desafio antigo é treino e não paga;
+  desistir (Onde jogou? e Quem é?) conta nos números, mas não paga, e errar todos os palpites paga
+  (dono, 22/12); Carreira e 7a0 3;
   partida online por jogo, participação + vitória (dono, 21/12, ~1,6 ingresso por minuto da duração
   mediana em produção): Mano a Mano e Jogo da velha 3 + 2, Garrincha 4 + 2, Prancheta 8 + 4,
   Figurinha 12 + 4; contra bot, um terço da participação (mínimo 1); título 10.
@@ -51,7 +53,7 @@ e a mesma partida nunca paga duas vezes.
   apelido, senha e apagar. As duas abas vêm na mesma página, e trocar não recarrega.
 - Aviso no fim da partida (dono, 21/12, opção C: consultar o recibo): `GET /api/conta/ganho?ref=<jogo>/<partida>`
   → o que a partida pagou (`valor`, `partida`, `titulo`), por quê quando foi zero (`motivo`:
-  `do_dia`, `treino`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
+  `do_dia`, `treino`, `desistiu`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
   `ganho.js` desenha um ingresso de papel no fim de todo jogo que paga (dono, 22/12): antes da revanche,
   no resultado dos jogos do dia, na Carreira, no 7a0, no duelo da velha e nos torneios (cada partida e,
   para o campeão, o título), e sobe o saldo do topo só quando o ganho é novo.
