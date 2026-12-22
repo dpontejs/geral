@@ -22,7 +22,7 @@ from geral.web.contas_store import ESPERA_DB
 CLUBES = tuple(dict.fromkeys(p["clube"] for p in CATALOGO))
 GERAL = "geral"
 CHANCES = {"comum": 65, "rara": 27, "lendaria": 8}  # per cent
-GARANTIA = 15  # boxes in a row without a legendary: the next one brings it
+GARANTIA = 10  # boxes in a row without a legendary: the next one brings it
 
 
 @dataclass(frozen=True)
@@ -44,14 +44,14 @@ LINHAS = {
     "camisas": Linha(
         CATALOGO,
         {"geral": ingressos.CAIXA, "clube": 2 * ingressos.CAIXA},
-        {"comum": 2, "rara": 4, "lendaria": 10},
+        {"comum": 1, "rara": 2, "lendaria": 3},
         "Você já tem todas as camisas dessa caixa.",
         "Camisa repetida",
     ),
     "idolos": Linha(
         IDOLOS,
-        {"geral": 20, "clube": 40},
-        {"comum": 4, "rara": 8, "lendaria": 20},
+        {"geral": 5, "clube": 10},
+        {"comum": 1, "rara": 2, "lendaria": 5},
         "Você já tem todos os ídolos dessa caixa.",
         "Ídolo repetido",
     ),
@@ -145,16 +145,17 @@ class LojaStore:
         return True
 
     def devolver_fora(self, now: datetime) -> None:
-        """Pays back, once, the box each idol now off the air came in."""
+        """Pays back, once, what was paid for the box each idol now off the air came in."""
         with closing(self._connect()) as db, db:
             for id_ in [p["id"] for p in IDOLOS if p.get("fora")]:
                 donos = db.execute(
-                    "SELECT conta_id, caixa FROM conta_caixas WHERE peca = ? AND NOT repetida",
+                    "SELECT c.conta_id, -i.valor AS pago FROM conta_caixas c JOIN conta_ingressos i"
+                    " ON i.conta_id = c.conta_id AND i.motivo = 'caixa'"
+                    " AND i.ref = c.caixa || '/' || c.pedido WHERE c.peca = ? AND NOT c.repetida",
                     (id_,),
                 ).fetchall()
                 for dono in donos:
-                    preco = _preco(dono["caixa"])
-                    ingressos.lancar(db, dono["conta_id"], "idolo-fora", id_, preco, now)
+                    ingressos.lancar(db, dono["conta_id"], "idolo-fora", id_, dono["pago"], now)
 
     def abrir(self, conta_id: int, caixa: str, pedido: str, now: datetime) -> dict:
         """Opens a box (`ler_caixa`). The same `pedido` again gives the same piece and
@@ -170,8 +171,12 @@ class LojaStore:
             if aberta is None:
                 minhas = _colecao(db, conta_id, linha)
                 pote = [p for p in LINHAS[linha].pecas if clube in (None, p["clube"])]
-                if all(p["id"] in minhas for p in pote):
+                novas = [p for p in pote if p["id"] not in minhas]
+                if not novas:
                     raise Fechada(LINHAS[linha].completa)
+                # a rarity repeats only once complete (duplicate protection, dono, 22/12)
+                faltam = {p["raridade"] for p in novas}
+                pote = novas + [p for p in pote if p["raridade"] not in faltam]
                 if (falta := preco - ingressos.saldo(db, conta_id)) > 0:
                     raise Fechada(f"Faltam {falta} ingressos para abrir essa caixa.")
                 peca = sortear(pote, _seca(db, conta_id, linha) >= GARANTIA)["id"]

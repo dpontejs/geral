@@ -17,7 +17,6 @@ from webkit import ANA, make_client
 
 from geral.games import onde_jogou, quem_e
 from geral.games.velha.base import answers
-from geral.web.ingressos import TETO_DO_DIA
 
 
 @pytest.fixture
@@ -363,7 +362,7 @@ def test_minha_sala_abre_com_a_vitrine_e_os_ajustes_ficam_na_outra_aba(ana) -> N
     chutar(ana)
     sala = ana.get("/conta").text.partition("<main")[2]
     assert sala.index('class="vitrine"') < sala.index('class="bilhete"') < sala.index("<table")
-    assert "52" in sala and "Dá para 5 caixas" in sala
+    assert "52" in sala and "Dá para 17 caixas de camisas" in sala
     assert re.search(r'id="painel-ajustes"[^>]* hidden', sala)
     ajustes = ana.get("/conta/ajustes")
     assert ajustes.url.path == "/conta/ajustes" and ajustes.headers["cache-control"] == "no-store"
@@ -384,17 +383,18 @@ def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
 
 def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
     sala = ana.get("/conta").text
-    assert f"0 de {TETO_DO_DIA}" in sala and sala.count("<b>+2") == 4  # the four daily games
+    assert (
+        '<span class="lamp">+0</span>' in sala and sala.count("<b>+2") == 4
+    )  # the four daily games
     chutar(ana)
     sala = ana.get("/conta").text
-    assert f"2 de {TETO_DO_DIA}" in sala and sala.count('class="feito"') == 1
+    assert '<span class="lamp">+2</span>' in sala and sala.count('class="feito"') == 1
     hoje = sala[sala.index('id="hoje"') : sala.index("</section>", sala.index('id="hoje"'))]
     assert hoje.count("<b>+2") == 4 and "em outro time" in hoje  # other editions still pay (21/12)
-    assert sala.count("<i") - sala.count('<i class="so-leitor') >= TETO_DO_DIA // 10
     assert "Figurinha 12 (+4 se vencer)" in sala  # each game's value, from the table
     clock.now += timedelta(days=1)
     sala = ana.get("/conta").text
-    assert f"0 de {TETO_DO_DIA}" in sala and 'class="feito"' not in sala
+    assert '<span class="lamp">+0</span>' in sala and 'class="feito"' not in sala
 
 
 def test_as_duas_abas_vem_na_mesma_moldura(ana) -> None:
@@ -445,7 +445,7 @@ def test_recibo_da_partida_para_o_aviso_do_fim(ana, store, mailer, clock) -> Non
     chutar(ana)
     recibo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/9"}).json()
     assert recibo["conta"] and recibo["valor"] == 2 and recibo["motivo"] == "ganhou"
-    assert recibo["do_dia"] == 2 and recibo["hoje"] == 2 and recibo["teto"] == TETO_DO_DIA
+    assert recibo["do_dia"] == 2 and recibo["hoje"] == 2
     antigo = ana.get("/api/conta/ganho", params={"ref": "craque-do-dia/geral/8"}).json()
     assert antigo["valor"] == 0 and antigo["motivo"] == "treino"
     visitante = make_client(store, mailer, clock, CONTAS=True)

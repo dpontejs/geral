@@ -33,7 +33,8 @@ e a mesma partida nunca paga duas vezes.
   partida online por jogo, participação + vitória (dono, 21/12, ~1,6 ingresso por minuto da duração
   mediana em produção): Mano a Mano e Jogo da velha 3 + 2, Garrincha 4 + 2, Prancheta 8 + 4,
   Figurinha 12 + 4; contra bot, um terço da participação (mínimo 1); título 10.
-- Teto de 200 por dia (Brasília; dono, 21/12: 20 caixas). Título fica fora do teto, até 3 pagos por dia.
+- Sem limite por dia para partidas e títulos (dono, 22/12: quem quiser jogar muito, pode). Só os jogos
+  do dia têm o deles, de 12.
 - Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as
   novas; quem ficou sem recebe ao entrar.
 - O histórico herdado (`herdar-partidas`) não paga. Partida de sala que não pôde ser gravada (banco
@@ -46,12 +47,11 @@ e a mesma partida nunca paga duas vezes.
   (`interrompida`) não paga ninguém. O campeão de torneio leva o título mesmo com fase por W.O.
   Ingressos pagos antes da regra ficam. A Prancheta segue a regra antiga (sala encerrada no meio
   paga), por decidir.
-- Acerto, lenda e taça não pagam a mais: dá para forjar. O teto limita o resto.
-- Saldo no topo do site. `/conta` abre em **Minha sala**: vitrine, ingressos, o que ganhou hoje do
-  teto, os jogos do dia que faltam, números e últimos ganhos. `/conta/ajustes` fica com sair,
+- Acerto, lenda e taça não pagam a mais: dá para forjar. Jogo solo conta até 60 por hora.
+- Saldo no topo do site. `/conta` abre em **Minha sala**: vitrine, ingressos, o que ganhou hoje, os jogos do dia que faltam, números e últimos ganhos. `/conta/ajustes` fica com sair,
   apelido, senha e apagar. As duas abas vêm na mesma página, e trocar não recarrega.
 - Aviso no fim da partida (dono, 21/12, opção C: consultar o recibo): `GET /api/conta/ganho?ref=<jogo>/<partida>`
-  → o que a partida pagou (`valor`, `partida`, `titulo`), por quê quando foi zero (`motivo`: `teto`,
+  → o que a partida pagou (`valor`, `partida`, `titulo`), por quê quando foi zero (`motivo`:
   `do_dia`, `treino`, `nada` = abandono), e os números do dia; visitante recebe `{conta: false, vale}`.
   `ganho.js` desenha um ingresso de papel antes da revanche (Mano, Garrincha, Figurinha, Prancheta) e
   no resultado dos jogos do dia, e sobe o saldo do topo só quando o ganho é novo.
@@ -65,7 +65,7 @@ e a mesma partida nunca paga duas vezes.
 - [x] `test_cada_jogo_paga_pelo_tempo_que_leva`
 - [x] `test_recibo_explica_o_zero`, `test_recibo_da_partida_para_o_aviso_do_fim`, `test_ganho_js.py`
 - [x] `test_mesma_partida_paga_uma_vez`
-- [x] `test_teto_do_dia_e_titulos_fora_dele`
+- [x] `test_partidas_e_titulos_sem_limite_por_dia`
 - [x] `test_boas_vindas_uma_vez_para_quem_ja_tem_e_para_quem_cria`
 - [x] `test_historico_herdado_nao_paga`
 - [x] `test_saldo_so_aparece_para_a_dona`

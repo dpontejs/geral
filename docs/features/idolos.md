@@ -19,8 +19,8 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 
 - 35 na primeira leva, 5 por clube: 1 lendário, 2 raros, 2 comuns. Vale jogador em atividade. O dev
   assume o risco do uso de nome e imagem.
-- **Caixa de ídolos**, separada da de camisas: 20 a geral, 40 a do clube; 65/27/8, com garantia de 15
-  contada à parte. Repetido devolve 4, 8 ou 20; na do clube, o dobro.
+- **Caixa de ídolos**, separada da de camisas: 5 a geral, 10 a do clube; 65/27/8, com garantia de 10
+  contada à parte. Repetido só com a raridade completa, e devolve 1, 2 ou 5; na do clube, o dobro.
 - Até 5 por clube, na ordem das cobranças (Mano a Mano) e das posses (Garrincha); depois da 5ª, a
   ordem recomeça. Vale contra pessoa, bot e em torneio; o adversário e a arquibancada veem.
 - Na sala, a aba Ídolos ao lado da Camisa: um toque põe o ídolo na 1ª cobrança, outro o manda para o
@@ -31,7 +31,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - Comemoração própria só com fonte, em texto ou foto (12 dos 35); os outros seguem com a sorteada da
   cobrança. Só depois do gol. A gaivota do Catanha nasceu no Málaga, não no CSA.
 - Cada ídolo tem como sair do ar (`"fora": true` na ficha): some da loja e das coleções, e quem o tem
-  recebe, uma vez, o preço da caixa em que ele veio (20 ou 40). Clube que ficar sem uma raridade
+  recebe, uma vez, o que pagou pela caixa em que ele veio. Clube que ficar sem uma raridade
   sorteia entre as outras.
 - Quem tem os cinco de um clube não abre mais a caixa dele.
 

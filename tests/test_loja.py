@@ -72,14 +72,14 @@ def test_catalogo_e_o_mesmo_do_boneco_e_tem_foto() -> None:
 
 
 def test_caixa_cobra_e_guarda_a_peca(banco, ana, balcao, partidas, monkeypatch) -> None:
-    dar(banco, ana, 35)
+    dar(banco, ana, 13)
     monkeypatch.setattr(loja, "sortear", lambda pote, garantida: pote[0])  # the first of the box
     achado = balcao.abrir(ana.id, "geral", "a", NOW)
-    assert not achado["repetida"] and achado["volta"] == 0 and achado["saldo"] == 25
-    assert balcao.colecao(ana.id) == {achado["peca"]} and partidas.saldo(ana.id) == 25
+    assert not achado["repetida"] and achado["volta"] == 0 and achado["saldo"] == 10
+    assert balcao.colecao(ana.id) == {achado["peca"]} and partidas.saldo(ana.id) == 10
     do_clube = balcao.abrir(ana.id, "bahia", "b", NOW)
     assert POR_ID[do_clube["peca"]]["clube"] == "bahia"
-    assert do_clube["saldo"] == 5 and not do_clube["repetida"]
+    assert do_clube["saldo"] == 4 and not do_clube["repetida"]
     with pytest.raises(Fechada, match="ingressos"):
         balcao.abrir(ana.id, "flamengo", "c", NOW)
     assert partidas.saldo(ana.id) == do_clube["saldo"]
@@ -88,12 +88,12 @@ def test_caixa_cobra_e_guarda_a_peca(banco, ana, balcao, partidas, monkeypatch) 
 @pytest.mark.parametrize(
     ("caixa", "peca", "volta"),
     [
-        ("geral", "bahia-1931", 2),
-        ("geral", "bahia-1934", 4),
-        ("geral", "bahia-1988", 10),
-        ("bahia", "bahia-1931", 4),
-        ("bahia", "bahia-1934", 8),
-        ("bahia", "bahia-1988", 20),
+        ("geral", "bahia-1931", 1),
+        ("geral", "bahia-1934", 2),
+        ("geral", "bahia-1988", 3),
+        ("bahia", "bahia-1931", 2),
+        ("bahia", "bahia-1934", 4),
+        ("bahia", "bahia-1988", 6),
     ],
 )
 def test_repetida_devolve_pela_raridade_e_em_dobro_na_do_clube(
@@ -104,7 +104,7 @@ def test_repetida_devolve_pela_raridade_e_em_dobro_na_do_clube(
     sempre(monkeypatch, peca)
     achado = balcao.abrir(ana.id, caixa, "a", NOW)
     assert achado["repetida"] and achado["volta"] == volta
-    assert achado["saldo"] == 20 - (10 if caixa == "geral" else 20) + volta
+    assert achado["saldo"] == 20 - (3 if caixa == "geral" else 6) + volta
     assert partidas.saldo(ana.id) == achado["saldo"]
     assert [e["texto"] for e in partidas.extrato(ana.id)][:2] == [
         "Camisa repetida",
@@ -113,8 +113,56 @@ def test_repetida_devolve_pela_raridade_e_em_dobro_na_do_clube(
     assert partidas.hoje(ana.id, NOW)["ganho"] == 0  # what comes back is no gain of the day
 
 
+@pytest.mark.parametrize("caixa", ["bahia", "geral", "idolos-bahia", "idolos"])
+def test_repetida_so_com_a_raridade_completa(banco, ana, balcao, caixa) -> None:
+    """Dono, 22/12: the rarity is drawn as ever; within it, what the account still has not."""
+    linha = loja.LINHAS["idolos" if caixa.startswith("idolos") else "camisas"]
+    pote = [p for p in linha.pecas if not caixa.endswith("bahia") or p["clube"] == "bahia"]
+    falta = Counter(p["raridade"] for p in pote)
+    dar(banco, ana, 10_000)
+    abertas = 0
+    while sum(falta.values()):
+        achado = balcao.abrir(ana.id, caixa, f"p{abertas}", NOW)
+        raridade = next(p["raridade"] for p in pote if p["id"] == achado["peca"])
+        assert achado["repetida"] == (falta[raridade] == 0)
+        falta[raridade] -= not achado["repetida"]
+        abertas += 1
+    with pytest.raises(Fechada, match="todas|todos"):
+        balcao.abrir(ana.id, caixa, "mais", NOW)
+
+
+@pytest.mark.parametrize("linha", ["camisas", "idolos"])
+def test_um_clube_cabe_na_semana_de_quem_joga_pouco(linha) -> None:
+    """Dono, 22/12: about 20 ingressos a day, a club in 3 to 5 days, on average over the clubs."""
+    sorte = random.Random(1)  # noqa: S311
+    da = loja.LINHAS[linha]
+    gastos = []
+    for clube in {p["clube"] for p in da.pecas}:
+        for _ in range(300):
+            falta = Counter(p["raridade"] for p in da.pecas if p["clube"] == clube)
+            gasto = seca = 0
+            while sum(falta.values()):
+                raridade = "lendaria"
+                if seca < loja.GARANTIA:
+                    raridade = sorte.choices(list(loja.CHANCES), loja.CHANCES.values())[0]
+                gasto += da.precos["clube"] - (0 if falta[raridade] else 2 * da.volta[raridade])
+                falta[raridade] -= falta[raridade] > 0
+                seca = 0 if raridade == "lendaria" else seca + 1
+            gastos.append(gasto)
+    assert 3 <= sum(gastos) / len(gastos) / 20 <= 5
+
+
+@pytest.mark.parametrize("linha", ["camisas", "idolos"])
+def test_repetida_nunca_da_lucro(linha) -> None:
+    da = loja.LINHAS[linha]
+    assert (
+        max(da.volta.values()) <= da.precos["geral"]
+        and da.precos["clube"] == 2 * da.precos["geral"]
+    )
+
+
 def test_mesmo_pedido_nao_cobra_de_novo(banco, ana, balcao, partidas) -> None:
-    dar(banco, ana, 10)  # not enough for a second one
+    dar(banco, ana, 3)  # not enough for a second one
     primeiro = balcao.abrir(ana.id, "geral", "a", NOW)
     assert balcao.abrir(ana.id, "geral", "a", NOW) == primeiro
     assert partidas.saldo(ana.id) == 0 and len(balcao.colecao(ana.id)) == 1
@@ -132,7 +180,7 @@ def test_o_pedido_e_de_cada_conta(banco, contas, ana, balcao, partidas) -> None:
 def test_abrir_ao_mesmo_tempo_nao_gasta_o_que_nao_tem(
     banco, ana, balcao, partidas, monkeypatch
 ) -> None:
-    dar(banco, ana, 30)
+    dar(banco, ana, 9)
     livres = iter(["abc-1915", "abc-2001", "abc-2004", "abc-2009"])
     monkeypatch.setattr(loja, "sortear", lambda pote, garantida: POR_ID[next(livres)])
 
@@ -148,7 +196,7 @@ def test_abrir_ao_mesmo_tempo_nao_gasta_o_que_nao_tem(
     assert partidas.saldo(ana.id) == 0 and len(balcao.colecao(ana.id)) == 3
 
 
-def test_lendaria_garantida_depois_de_quinze(banco, ana, balcao, monkeypatch) -> None:
+def test_lendaria_garantida_depois_de_dez(banco, ana, balcao, monkeypatch) -> None:
     dar(banco, ana, 1000)
     pedidas = []
 
@@ -157,10 +205,10 @@ def test_lendaria_garantida_depois_de_quinze(banco, ana, balcao, monkeypatch) ->
         return POR_ID["abc-1915" if garantida else "abc-2004"]
 
     monkeypatch.setattr(loja, "sortear", azar)
-    for i in range(17):  # the two boxes count together
+    for i in range(12):  # the two boxes count together
         achado = balcao.abrir(ana.id, "abc" if i % 2 else "geral", f"p{i}", NOW)
-        assert achado["seca"] == [*range(1, 16), 0, 1][i]
-    assert pedidas == [False] * 15 + [True, False]
+        assert achado["seca"] == [*range(1, 11), 0, 1][i]
+    assert pedidas == [False] * 10 + [True, False]
     assert balcao.seca(ana.id) == 1
 
 
@@ -241,11 +289,11 @@ def test_a_loja_esta_no_menu_so_com_as_contas_ligadas(visitante, store, mailer, 
 def test_abrir_pela_pagina(cliente) -> None:
     antes = dados(cliente)
     assert antes["minhas"] == [] and antes["saldo"] == 50 and antes["seca"] == 0
-    assert len(antes["pecas"]) == 63 and antes["precos"] == {"geral": 10, "clube": 20}
+    assert len(antes["pecas"]) == 63 and antes["precos"] == {"geral": 3, "clube": 6}
     feito = cliente.post("/loja/abrir", json={"caixa": "geral", "pedido": "pedido-1"})
-    assert feito.status_code == 200 and feito.json()["saldo"] == 40
+    assert feito.status_code == 200 and feito.json()["saldo"] == 47
     depois = dados(cliente)
-    assert depois["minhas"] == [feito.json()["peca"]] and depois["saldo"] == 40
+    assert depois["minhas"] == [feito.json()["peca"]] and depois["saldo"] == 47
     assert "Caixa geral" in cliente.get("/conta").text
 
 
@@ -258,10 +306,11 @@ def test_pedidos_recusados(cliente, monkeypatch) -> None:
     assert abrir(pedido="x" * 200).status_code == 422
     sempre(monkeypatch, "vasco-2003")
     saldos = [abrir(caixa="vasco", pedido=f"pedido-{i}").json()["saldo"] for i in range(2)]
-    assert saldos == [30, 14]  # the second one repeated: 4 back
+    assert saldos == [44, 40]  # the second one repeated: 2 back
+    monkeypatch.setitem(loja.LINHAS["camisas"].precos, "clube", 50)
     recusa = abrir(caixa="vasco")
     assert recusa.status_code == 409
-    assert recusa.json() == {"detail": "Faltam 6 ingressos para abrir essa caixa.", "saldo": 14}
+    assert recusa.json() == {"detail": "Faltam 10 ingressos para abrir essa caixa.", "saldo": 40}
 
 
 def test_outro_site_nao_abre_caixa(cliente) -> None:

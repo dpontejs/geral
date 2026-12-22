@@ -84,6 +84,7 @@ from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
+from geral.web.ingressos import CAIXA
 from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
 from geral.web.instagram_publicar import Publicador
 from geral.web.loja import LojaStore
@@ -510,6 +511,7 @@ def create_app(
         context["conta"] = contas.conta_da(request) if contas else None
         context["saldo"] = contas.saldo(request) if contas else None
         context["retrato"] = contas.retrato(request) if contas else None
+        context["caixa_custa"] = CAIXA
         context["presente"] = contas.presente(request) if contas else None
         response = templates.TemplateResponse(request, name, context, status_code=status)
         if contas:

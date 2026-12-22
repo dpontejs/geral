@@ -3,7 +3,7 @@
   <div class="bv-leque" aria-hidden="true">{% for i in range(5) %}<i style="--i:{{ i - 2 }}"><b>10</b></i>{% endfor %}</div>
   <div class="bv-corpo">
     <h2 id="bv-tit">Chegou o seu pacote de boas-vindas</h2>
-    <p><strong>{{ presente }} ingressos</strong>, por conta da Geral. Dá para {{ presente // 10 }} caixas na <a href="/loja">loja</a>, com uniformes históricos dos times.</p>
+    <p><strong>{{ presente }} ingressos</strong>, por conta da Geral. Dá para {{ presente // caixa_custa }} caixas de camisas na <a href="/loja">loja</a>, que também tem ídolos dos times.</p>
     <p>Quer mais? É só jogar: qualquer jogo paga.</p>
     <form method="dialog"><button class="btn" autofocus>Guardar os ingressos</button></form>
   </div>

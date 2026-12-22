@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 MODULO = Path(__file__).resolve().parents[1] / "src/geral/static/geral/ganho.js"
-BASE = {"conta": True, "hoje": 20, "teto": 200, "do_dia": 4, "teto_do_dia": 12, "saldo": 70}
+BASE = {"conta": True, "hoje": 20, "do_dia": 4, "teto_do_dia": 12, "saldo": 70}
 
 
 def _texto(recibo: dict, jogo: str) -> str:
@@ -34,14 +34,13 @@ def test_cada_recibo_vira_a_etiqueta_certa() -> None:
         "+5" in vitoria and "Vitória online" in vitoria and "3 da partida e 2 da vitória" in vitoria
     )
     bot = _texto(_recibo(valor=1, partida=1, online=False, motivo="ganhou"), "mano")
-    assert "Contra o bot" in bot and "ingresso<" in bot  # singular
+    assert "Hoje: 20." in bot and "Contra o bot" in bot and "ingresso<" in bot  # singular
     campeao = _recibo(valor=26, partida=16, titulo=10, venceu=True, paga=[12, 4], motivo="ganhou")
     assert "16 da partida e 10 do título" in _texto(campeao, "figurinha")
     cortada = _texto(_recibo(valor=4, partida=4, venceu=True, motivo="ganhou"), "mano")
-    assert "+4" in cortada and "da vitória" not in cortada  # the day's limit cut it
+    assert "+4" in cortada and "da vitória" not in cortada  # a W.O.: no bonus
     do_dia = _texto(_recibo(valor=2, partida=2, online=False, paga=[], motivo="ganhou"), "quem-e")
     assert "Quem é?" in do_dia and "4 de 12" in do_dia
-    assert "Teto do dia" in _texto(_recibo(valor=0, partida=0, motivo="teto"), "mano")
     assert "Não contou" in _texto(_recibo(valor=0, partida=0, motivo="treino"), "quem-e")
 
 

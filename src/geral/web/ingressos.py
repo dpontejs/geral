@@ -9,11 +9,13 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
-CAIXA = 10  # a box in the shop (loja.py)
-BOAS_VINDAS = 50  # five boxes
+# a box in the shop (loja.py). The measure (dono, 22/12): who plays little, ~20 ingressos a day,
+# gets a club's kits in 3 to 5 days
+CAIXA = 3
+BOAS_VINDAS = 50
 DO_DIA = 2  # a daily game, once per challenge and edition (each edition draws its own)
 JOGOS_DO_DIA = ("craque-do-dia", "onde-jogou", "quem-e", "velha-do-dia")
-TETO_JOGOS_DO_DIA = 12  # their part of TETO_DO_DIA, the rest is the matches' (dono, 21/12)
+TETO_JOGOS_DO_DIA = 12  # a day, over every edition; the matches have no limit (dono, 22/12)
 LONGO = 3  # a career, a 7a0 campaign
 # an online match: (taking part, winning more), ~1.6 a minute of its median length in production
 # (dono, 21/12: Mano 1.9 min, Garrincha 2.5, Prancheta 7.4, Figurinha 7.7); against bots, a third
@@ -25,8 +27,6 @@ PAGA = {
     "figurinha": (12, 4),
 }
 TITULO = 10
-TETO_DO_DIA = 200  # what the matches pay in a day, 20 boxes; the titles are apart (dono, 21/12)
-TITULOS_POR_DIA = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_ingressos (
@@ -89,19 +89,13 @@ def pagar_partida(
         valor = (participar + vencer * venceu) if online else max(1, participar // 3)
         _pagar_partida(db, conta_id, ref, valor, quando)
     if titulo:
-        pagos = db.execute(
-            "SELECT count(*) FROM conta_ingressos WHERE conta_id = ? AND motivo = 'titulo'"
-            " AND dia = ?",
-            (conta_id, dia(quando)),
-        ).fetchone()[0]
-        if pagos < TITULOS_POR_DIA:
-            lancar(db, conta_id, "titulo", ref, TITULO, quando)
+        lancar(db, conta_id, "titulo", ref, TITULO, quando)
 
 
 def _pagar_partida(
     db: sqlite3.Connection, conta_id: int, ref: str, valor: int, quando: datetime
 ) -> None:
-    if (valor := min(valor, TETO_DO_DIA - ganho_no_dia(db, conta_id, quando))) > 0:
+    if valor > 0:
         lancar(db, conta_id, "partida", ref, valor, quando)
 
 
@@ -116,7 +110,7 @@ def lancar(
 
 
 def ganho_no_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
-    """What the matches of that day paid: the part under `TETO_DO_DIA`."""
+    """What the matches of that day paid, without the titles."""
     return db.execute(
         "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
         " AND motivo = 'partida' AND dia = ?",
