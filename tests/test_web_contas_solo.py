@@ -112,6 +112,9 @@ def test_carreira_terminada_conta_uma_vez(ana) -> None:
     outro_nome = pedido | {"craque": pedido["craque"] | {"nome": "Tião", "camisa": 7}}
     assert ana.post(f"{carreira.API}/geral/simular", json=outro_nome).json()["carreira"]["final"]
     lendas = int(corpo["carreira"]["final"]["nota"] >= 85)
+    ref = f"carreira/{pedido['semente_draft']}/{corpo['semente']}"  # as carreira.js asks
+    recibo = ana.get("/api/conta/ganho", params={"ref": ref}).json()
+    assert recibo["valor"] == 3 and recibo["motivo"] == "ganhou"
     assert f"Carreira 1 {lendas} lenda" in solo(ana)
 
 
@@ -121,6 +124,8 @@ def test_campanha_do_7a0(ana, publicado) -> None:  # noqa: F811
     ana.post(f"{setea0.API}/jogo", json=pedido)
     trocado = pedido | {"escolhas": pedido["escolhas"][::-1]}  # the same lineup, sent backwards
     assert ana.post(f"{setea0.API}/jogo", json=trocado).status_code == 200
+    ref = f"7a0/{setea0.API.rsplit('/', 1)[1]}/{pedido['semente']}"  # as setea0.js asks
+    assert ana.get("/api/conta/ganho", params={"ref": ref}).json()["valor"] == 3
     taca = "1 taça" if corpo["campanha"]["campeao"] else "0 taças"
     assert f"7a0 1 {taca}" in solo(ana)
 

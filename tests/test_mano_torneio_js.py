@@ -154,3 +154,18 @@ def test_garrincha_com_seus_nomes_e_links():
     assert "Ana levou o Torneio do Garrincha" in campeao
     assert "Torneio do Garrincha" in cab
     assert "Torneio do Garrincha" in insc and "Mano" not in insc
+
+
+def test_recibos_do_torneio_de_cada_um():
+    """The ingressos notice: my last match while the cup goes on; at the end, the final's two and
+    the champion's title, under the keys the ledger has."""
+    final = _jogo("k-f1", "final", ANA, BIA, [5, 4], vencedor=0, situacao="fim")
+    fim = QUARTAS | {"fase": "fim", "jogos": [*QUARTAS["jogos"], final], "campeao": ANA}
+    ana, bia = ANA["jogador"], BIA["jogador"]
+    andando, campea, vice, caiu = _rodar(
+        f"const q = {json.dumps(QUARTAS)}, f = {json.dumps(fim)};"
+        "console.log(JSON.stringify([T.recibos(q, 0, 'k'),"
+        f" T.recibos(f, {ana}, 'k'), T.recibos(f, {bia}, 'k'), T.recibos(f, 3, 'k')]))"
+    )
+    assert andando == ["mano/k-s1-1"]
+    assert campea == ["mano/k-f1-1", "mano/k-t"] and vice == ["mano/k-f1-1"] and caiu == []
