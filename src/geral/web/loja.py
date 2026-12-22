@@ -70,6 +70,11 @@ CREATE TABLE IF NOT EXISTS conta_caixas (
     quando TEXT NOT NULL,
     UNIQUE (conta_id, pedido)
 );
+-- The idol who is the account's portrait; no row, none.
+CREATE TABLE IF NOT EXISTS conta_retratos (
+    conta_id INTEGER PRIMARY KEY REFERENCES contas (id) ON DELETE CASCADE,
+    idolo TEXT NOT NULL
+);
 """
 
 _sorte = random.SystemRandom()
@@ -119,6 +124,25 @@ class LojaStore:
         """Boxes of that line in a row without a legendary."""
         with closing(self._connect()) as db:
             return _seca(db, conta_id, linha)
+
+    def retrato(self, conta_id: int) -> dict | None:
+        """The idol of the account's portrait, if he is still on the air."""
+        with closing(self._connect()) as db:
+            linha = db.execute(
+                "SELECT idolo FROM conta_retratos WHERE conta_id = ?", (conta_id,)
+            ).fetchone()
+        return next((p for p in LINHAS["idolos"].pecas if linha and p["id"] == linha[0]), None)
+
+    def escolher_retrato(self, conta_id: int, idolo: str) -> bool:
+        """`idolo`, one of the account's (else False), or empty for none."""
+        with closing(self._connect()) as db, db:
+            if not idolo:
+                db.execute("DELETE FROM conta_retratos WHERE conta_id = ?", (conta_id,))
+            elif idolo in _colecao(db, conta_id, "idolos"):
+                db.execute("REPLACE INTO conta_retratos VALUES (?, ?)", (conta_id, idolo))
+            else:
+                return False
+        return True
 
     def devolver_fora(self, now: datetime) -> None:
         """Pays back, once, the box each idol now off the air came in."""

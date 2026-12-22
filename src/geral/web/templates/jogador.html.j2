@@ -4,6 +4,7 @@
 {% set titulos = prateleiras | sum(attribute="total") %}
 {% set partidas = numeros | sum(attribute="partidas") %}
 {% set vitorias = numeros | sum(attribute="vitorias") %}
+{% from "_retrato.html.j2" import foto %}
 {% block title %}Sala de troféus de {{ apelido }} · Geral{% endblock %}
 {% block og_title %}Sala de troféus de {{ apelido }}{% endblock %}
 {% block og_description %}{{ contar(titulos, "título", "títulos") }} nos joguinhos da Geral.{% endblock %}
@@ -12,7 +13,7 @@
 {% block content %}
 <section class="sala-trofeus wall">
   <div class="wrap">
-    <h1>{{ apelido }}</h1>
+    <div class="quem-e">{% if retrato_dele %}{{ foto(retrato_dele, asset_version, "Retrato: " ~ retrato_dele.nome) }}{% endif %}<h1>{{ apelido }}</h1></div>
     <p class="resumo">{% if partidas %}{{ contar(titulos, "título", "títulos") }} e {{ contar(vitorias, "vitória", "vitórias") }} em {{ contar(partidas, "partida", "partidas") }} online{% else %}{{ contar(titulos, "título", "títulos") if titulos else "A vitrine está esperando o primeiro título" }}{% endif %}</p>
     {% include "_vitrine.html.j2" %}
     <div class="folha">

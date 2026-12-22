@@ -1,0 +1,3 @@
+{# An idol's portrait (docs/features/idolos.md): his bust on his club's colour, lighter, so that
+   dark hair stands out on it. #}
+{% macro foto(idolo, versao, alt="") %}<i class="retrato" style="background: {{ idolo.cor }}; background: color-mix(in srgb, {{ idolo.cor }} 62%, #fff)"><img src="/static/geral/idolos/{{ idolo.id }}.webp?v={{ versao }}" alt="{{ alt }}" width="300" height="280"></i>{% endmacro %}

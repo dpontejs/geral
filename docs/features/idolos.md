@@ -1,7 +1,7 @@
 # Ídolos: quem bate a sua cobrança
 
 - **Data:** 2026-12-21
-- **Status:** lista, tela e plano aprovados pelo dev (21/12); em fatias
+- **Status:** as cinco fatias prontas (22/12)
 - **ADRs:** —
 
 ## Objetivo
@@ -41,7 +41,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 2. **Loja:** a caixa e a coleção, em `/loja/idolos`.
 3. **Sala e partida:** a ordem dos batedores.
 4. **Comemorações:** as que têm fonte.
-5. **Perfil:** o retrato.
+5. **Perfil:** o retrato, na minha sala, na sala pública e no topo do site.
 
 ## Contratos
 
@@ -62,6 +62,9 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - `festa` na ficha de `idolos.js` é o nome de uma comemoração de `comemoracao-3d.js`; vai no
   `jeito.festa`, que nos outros é o número sorteado.
 - `GET /api/colecao` ganha `idolos`, as fichas de quem está na conta.
+- `POST /conta/retrato` `{idolo}` (formulário): um dos da conta, ou vazio para tirar; 400 se não for
+  dela. Tabela `conta_retratos`, uma linha por conta, apagada com ela. O retrato é o busto da loja
+  sobre a cor do clube (`accent` do `teams.toml`); ídolo fora do ar deixa de aparecer.
 - O nome sai só no corpo novo; nas cápsulas (reserva), fica só o número.
 
 ## Critérios de aceite (como testes)
@@ -81,5 +84,7 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - [x] `test_ordem_no_torneio_vai_para_os_jogos`
 - [x] `test_a_festa_do_idolo_e_a_dele_so_no_gol`
 - [x] `test_os_gestos_dos_idolos_se_leem`
+- [x] `test_o_idolo_vira_o_retrato_no_perfil_na_sala_publica_e_no_topo`
+- [x] `test_so_o_idolo_que_a_conta_tem`
 
 Pesquisa, fontes e maquete: `~/geral-uniformes/idolos/` (fora do repositório).

@@ -112,6 +112,15 @@ class Contas:
             logger.exception("contas: could not read a balance")
             return None
 
+    def retrato(self, request: Request) -> dict | None:
+        """The portrait of who is signed in, for the top of every page."""
+        conta = self.conta_da(request)
+        try:
+            return self._loja.retrato(conta.id) if conta else None
+        except sqlite3.OperationalError:
+            logger.exception("contas: could not read a portrait")
+            return None
+
     def colecao(self, request: Request) -> set[str]:
         """The historical kits and the idols of who is signed in."""
         conta = self.conta_da(request)
@@ -198,7 +207,10 @@ class Contas:
         if minha_sala and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
             saldo = self.saldo(request)
+            meus = self._loja.colecao(conta.id, "idolos")
             contexto |= {
+                "idolos": [p for p in LINHAS["idolos"].pecas if p["id"] in meus],
+                "idolos_total": len(LINHAS["idolos"].pecas),
                 "prateleiras": self._prateleiras(conta),
                 "numeros": [n for n in jogos if n["partidas"] or n["titulos"] or n["bots"]],
                 "solos": self.partidas.solos(conta.id),
@@ -384,7 +396,7 @@ class Contas:
                 )
             return self._entrou(conta)
 
-        for so_formulario in ("entrar", "sair", "apelido", "senha", "apagar"):
+        for so_formulario in ("entrar", "sair", "apelido", "retrato", "senha", "apagar"):
             router.add_api_route(f"/conta/{so_formulario}", lambda: _ir("/conta"), methods=["GET"])
 
         @router.get("/jogador/{apelido:path}", response_class=HTMLResponse)
@@ -407,6 +419,7 @@ class Contas:
                 request,
                 "jogador.html.j2",
                 apelido=conta.apelido,
+                retrato_dele=self._loja.retrato(conta.id),
                 prateleiras=self._prateleiras(conta),
                 numeros=[n for n in self.partidas.numeros(conta.id) if n["partidas"]],
                 solos=self.partidas.solos(conta.id),
@@ -493,6 +506,13 @@ class Contas:
                     secao="apelido",
                     apelido=apelido,
                 )
+            return _ir("/conta")
+
+        @router.post("/conta/retrato", response_class=HTMLResponse)
+        def trocar_retrato(request: Request, idolo: Campo = ""):
+            conta = self.conta_da(request)
+            if conta is not None and not self._loja.escolher_retrato(conta.id, idolo):
+                raise HTTPException(400, "not your idol")
             return _ir("/conta")
 
         @router.post("/conta/senha", response_class=HTMLResponse)

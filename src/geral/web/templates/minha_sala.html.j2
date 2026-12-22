@@ -6,6 +6,7 @@
 {% set partidas = numeros | sum(attribute="partidas") %}
 {% set vitorias = numeros | sum(attribute="vitorias") %}
 {% from "_conta_campos.html.j2" import aviso, campo_apelido, senha with context %}
+{% from "_retrato.html.j2" import foto %}
 {% block title %}{{ "Ajustes" if tela == "ajustes" else "Minha sala" }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">{% endblock %}
@@ -14,14 +15,25 @@
   <div class="wrap">
     {% include "_conta_abas.html.j2" %}
     <div class="nome">
-      <h1>{{ conta.apelido }}</h1>
+      <div class="quem-e">{% if retrato %}{{ foto(retrato, asset_version, "Retrato: " ~ retrato.nome) }}{% endif %}<h1>{{ conta.apelido }}</h1></div>
       <button class="btn convite" type="button" data-sala="{{ public_url }}/jogador/{{ conta.apelido | urlencode }}">Mostrar para a turma</button>
       <span class="copiou" role="status"></span>
     </div>
     <p class="resumo">{% if partidas %}{{ contar(titulos, "título", "títulos") }} e {{ contar(vitorias, "vitória", "vitórias") }} em {{ contar(partidas, "partida", "partidas") }} online{% else %}{{ contar(titulos, "título", "títulos") if titulos else "A vitrine está esperando o primeiro título" }}{% endif %}</p>
     <div id="painel-sala"{% if tela == "ajustes" %} hidden{% endif %}>
     <div class="palco-sala">
+      <div>
       {% include "_vitrine.html.j2" %}
+      {% if idolos %}
+      <section class="vitrine idolos" id="idolos" aria-labelledby="p-idolos">
+        <div class="prateleira">
+          <ul>{% for i in idolos %}{% set meu = retrato and i.id == retrato.id %}<li><form method="post" action="/conta/retrato"><button name="idolo" value="{{ "" if meu else i.id }}" aria-pressed="{{ "true" if meu else "false" }}" aria-label="Usar {{ i.nome }} de retrato">{{ foto(i, asset_version) }}<span>{{ i.nome }}</span></button></form></li>{% endfor %}</ul>
+          <div class="tabua"><h2 id="p-idolos">Ídolos</h2><span>{{ idolos | length }} de {{ idolos_total }}</span></div>
+        </div>
+      </section>
+      <p class="dica-retrato">{% if retrato %}Toque em outro ídolo para trocar o retrato, ou no mesmo para tirar.{% else %}Toque num ídolo para ele virar o seu retrato no site.{% endif %}</p>
+      {% endif %}
+      </div>
       <div class="lado">
         <section class="bilhete" aria-labelledby="bilhete">
           <div class="canhoto"><b>{{ saldo if saldo is not none else "?" }}</b><h2 id="bilhete">{{ "ingresso" if saldo == 1 else "ingressos" }}</h2></div>
