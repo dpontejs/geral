@@ -8,10 +8,13 @@ photos. `"fora": true` takes him off the air: out of the shop and of the collect
 import json
 from pathlib import Path
 
+from geral.teams import get_team
+
 VAGAS = 5  # a club's kickers, in order; after the fifth, the first again
-CATALOGO: list[dict] = json.loads(
-    (Path(__file__).parent / "idolos.json").read_text(encoding="utf-8")
-)
+CATALOGO: list[dict] = [
+    p | {"cor": get_team(p["clube"]).accent}  # behind his portrait
+    for p in json.loads((Path(__file__).parent / "idolos.json").read_text(encoding="utf-8"))
+]
 CLUBE = {p["id"]: p["clube"] for p in CATALOGO}
 
 

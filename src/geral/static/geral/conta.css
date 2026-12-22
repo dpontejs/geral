@@ -116,3 +116,17 @@
 .minha-sala .conta .folha { margin-top: 28px; }
 #painel-ajustes[hidden] { display: none; }
 #painel-ajustes { margin-top: -28px; } /* its cards bring their own: they start where the cabinet does */
+
+/* the portrait: an idol beside the name, and the shelf where he is picked */
+.quem-e { display: flex; align-items: end; gap: 22px; min-width: 0; }
+.quem-e h1 { min-width: 0; }
+.quem-e .retrato { width: 132px; height: 132px; box-shadow: var(--cartaz); }
+.idolos { margin-top: 28px; }
+.idolos .prateleira ul { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); padding-bottom: 16px; }
+.idolos button { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--on-board); font: 600 15px/1.2 var(--body); text-align: center; cursor: pointer; }
+.idolos .retrato { width: 96px; height: 96px; border-color: transparent; }
+.idolos button[aria-pressed=true] { color: var(--lamp); }
+.idolos button[aria-pressed=true] .retrato { border-color: var(--lamp); outline: 3px solid var(--lamp); }
+.idolos button:hover, .idolos button:focus-visible { color: var(--lamp); }
+.dica-retrato { margin: 14px 0 0; color: #fff; font-weight: 600; text-shadow: var(--on-grass); }
+@media (max-width: 640px) { .quem-e { gap: 14px; } .quem-e .retrato { width: 84px; height: 84px; } .idolos .prateleira ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .idolos .retrato { width: 84px; height: 84px; } }
