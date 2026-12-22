@@ -184,6 +184,7 @@ class PartidaStore:
         dia = ingressos.dia(now)
         with closing(self._connect()) as db:
             ganho = ingressos.ganho_no_dia(db, conta_id, now)
+            do_dia = ingressos.ganho_jogos_do_dia(db, conta_id, now)
             jogados = {
                 linha["jogo"]
                 for linha in db.execute(
@@ -197,6 +198,11 @@ class PartidaStore:
             "ganho": ganho,
             "teto": ingressos.TETO_DO_DIA,
             "vale": ingressos.DO_DIA,
+            "do_dia_aberto": do_dia < ingressos.TETO_JOGOS_DO_DIA and ganho < ingressos.TETO_DO_DIA,
+            "valores": ", ".join(  # the online matches' table, the best first
+                f"{JOGOS[j]} {p} (+{v} se vencer)"
+                for j, (p, v) in sorted(ingressos.PAGA.items(), key=lambda x: -x[1][0])
+            ),
             "jogos": [
                 {"nome": SOLO[j][0], "feito": j in jogados, "link": f"/jogos/{pagina}"}
                 for j, pagina in DO_DIA.items()

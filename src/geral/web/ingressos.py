@@ -63,15 +63,11 @@ def pagar_solo(
 ) -> None:
     """A solo game: a career or campaign, or a daily challenge in one edition (`edição/número`),
     these up to TETO_JOGOS_DO_DIA a day all together."""
-    valor = LONGO
-    if not longo:
-        ganho = db.execute(
-            "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
-            " AND motivo = 'partida' AND dia = ? AND substr(ref, 1, instr(ref, '/') - 1) IN"
-            f" ({', '.join('?' * len(JOGOS_DO_DIA))})",
-            (conta_id, dia(quando), *JOGOS_DO_DIA),
-        ).fetchone()[0]
-        valor = min(DO_DIA, TETO_JOGOS_DO_DIA - ganho)
+    valor = (
+        LONGO
+        if longo
+        else min(DO_DIA, TETO_JOGOS_DO_DIA - ganho_jogos_do_dia(db, conta_id, quando))
+    )
     _pagar_partida(db, conta_id, f"{jogo}/{partida}", valor, quando)
 
 
@@ -125,6 +121,16 @@ def ganho_no_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int
         "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
         " AND motivo = 'partida' AND dia = ?",
         (conta_id, dia(quando)),
+    ).fetchone()[0]
+
+
+def ganho_jogos_do_dia(db: sqlite3.Connection, conta_id: int, quando: datetime) -> int:
+    """What the daily games paid that day, of their TETO_JOGOS_DO_DIA."""
+    return db.execute(
+        "SELECT coalesce(sum(valor), 0) FROM conta_ingressos WHERE conta_id = ?"
+        " AND motivo = 'partida' AND dia = ? AND substr(ref, 1, instr(ref, '/') - 1) IN"
+        f" ({', '.join('?' * len(JOGOS_DO_DIA))})",  # noqa: S608 (placeholders only)
+        (conta_id, dia(quando), *JOGOS_DO_DIA),
     ).fetchone()[0]
 
 

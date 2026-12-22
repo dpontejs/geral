@@ -33,12 +33,13 @@
         </section>
         <section class="hoje board" aria-labelledby="hoje">
           <div class="topo-hoje"><h2 class="lamp" id="hoje">Hoje</h2><span class="lamp">{{ hoje.ganho }} de {{ hoje.teto }}</span></div>
-          <div class="lampadas" aria-hidden="true">{% for i in range(hoje.teto) %}<i{% if i < hoje.ganho %} class="acesa" style="--i:{{ i }}"{% endif %}></i>{% endfor %}</div>
+          {# a lamp a box: 10 ingressos each #}
+          <div class="lampadas" aria-hidden="true">{% for i in range(hoje.teto // 10) %}<i{% if (i + 1) * 10 <= hoje.ganho %} class="acesa" style="--i:{{ i }}"{% endif %}></i>{% endfor %}</div>
           <ul>
-            {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}>{% if j.feito %}<span>{{ j.nome }}</span><b>Jogado</b>{% else %}<a href="{{ j.link }}">{{ j.nome }}</a><b>{% if hoje.ganho < hoje.teto %}+{{ hoje.vale }}{% endif %}</b>{% endif %}</li>
+            {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}>{% if hoje.do_dia_aberto %}<a href="{{ j.link }}">{{ j.nome }}</a><b>{% if j.feito %}+{{ hoje.vale }} em outro time{% else %}+{{ hoje.vale }}{% endif %}</b>{% else %}<span>{{ j.nome }}</span><b>Feito hoje</b>{% endif %}</li>
             {% endfor %}
           </ul>
-          <p>{% if hoje.ganho < hoje.teto %}Partida online paga 3, e 5 se vencer. Título paga mais 10.{% else %}Você ganhou tudo o que dava hoje. Título ainda paga, até três.{% endif %}</p>
+          <p>{% if hoje.ganho < hoje.teto %}Partida online paga por jogo: {{ hoje.valores }}. Título paga mais 10.{% else %}Você ganhou tudo o que dava hoje. Título ainda paga, até três.{% endif %}</p>
         </section>
         {% if extrato %}
         <div class="folha">

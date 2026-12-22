@@ -19,7 +19,7 @@ from geral.web.ingressos import (
     TITULO,
     TITULOS_POR_DIA,
 )
-from geral.web.partidas import DO_DIA
+from geral.web.partidas import DO_DIA, JOGOS
 
 DIA = timedelta(days=1)
 
@@ -194,7 +194,7 @@ def test_quem_sai_do_figurinha_nao_ganha_nem_o_titulo(ana, partidas) -> None:
 
 def test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles(ana, partidas) -> None:
     """Dono, 21/12: cada edição paga 2, até 12 por dia somando os jogos do dia; o resto do teto
-    geral (30) fica para as partidas."""
+    geral fica para as partidas."""
     edicoes = ["geral", "vasco", "abc", "flamengo", "bahia", "csa", "nautico"]
     for e in edicoes:
         partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
@@ -211,3 +211,16 @@ def test_jogos_do_dia_pagam_cada_edicao_ate_o_teto_deles(ana, partidas) -> None:
 
 def test_lista_dos_jogos_do_dia_e_a_mesma() -> None:
     assert set(JOGOS_DO_DIA) == set(DO_DIA)
+
+
+def test_todo_jogo_com_partidas_tem_valor() -> None:
+    """Sem valor, `pagar_partida` quebraria e `contar` perderia a partida inteira."""
+    assert set(PAGA) == set(JOGOS)
+
+
+def test_hoje_fecha_os_jogos_do_dia_so_com_os_12(ana, partidas) -> None:
+    for n, e in enumerate(["geral", "vasco", "abc", "flamengo", "bahia", "csa"]):
+        assert partidas.hoje(ana.id, NOW)["do_dia_aberto"], n  # one played: others still pay
+        partidas.solo(ana.id, "quem-e", f"{e}/9", True, NOW, dono=False)
+    assert not partidas.hoje(ana.id, NOW)["do_dia_aberto"]
+    assert partidas.hoje(ana.id, NOW + DIA)["do_dia_aberto"]

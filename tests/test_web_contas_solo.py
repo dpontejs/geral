@@ -384,10 +384,14 @@ def test_erro_nos_ajustes_fica_nos_ajustes(ana) -> None:
 
 def test_hoje_mostra_o_que_ja_ganhou_e_o_que_falta_jogar(ana, clock) -> None:
     sala = ana.get("/conta").text
-    assert f"0 de {TETO_DO_DIA}" in sala and sala.count("+2") == 4  # the four daily games
+    assert f"0 de {TETO_DO_DIA}" in sala and sala.count("<b>+2") == 4  # the four daily games
     chutar(ana)
     sala = ana.get("/conta").text
     assert f"2 de {TETO_DO_DIA}" in sala and sala.count('class="feito"') == 1
+    hoje = sala[sala.index('id="hoje"') : sala.index("</section>", sala.index('id="hoje"'))]
+    assert hoje.count("<b>+2") == 4 and "em outro time" in hoje  # other editions still pay (21/12)
+    assert sala.count("<i") - sala.count('<i class="so-leitor') >= TETO_DO_DIA // 10
+    assert "Figurinha 12 (+4 se vencer)" in sala  # each game's value, from the table
     clock.now += timedelta(days=1)
     sala = ana.get("/conta").text
     assert f"0 de {TETO_DO_DIA}" in sala and 'class="feito"' not in sala
