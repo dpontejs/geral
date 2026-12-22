@@ -25,12 +25,16 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
   ordem recomeça. Vale contra pessoa, bot e em torneio; o adversário e a arquibancada veem.
 - O nome fica acima do número, na camisa que a pessoa escolheu.
 - Aparência só a partir de foto; sem foto, o ídolo não é desenhado.
-- Cada ídolo tem como sair do ar; quem já o tem recebe os ingressos de volta.
+- Cada ídolo tem como sair do ar (`"fora": true` na ficha): some da loja e das coleções, e quem o tem
+  recebe, uma vez, o preço da caixa em que ele veio (20 ou 40). Clube que ficar sem uma raridade
+  sorteia entre as outras.
+- Quem tem os cinco de um clube não abre mais a caixa dele.
 
 ## Fatias
 
 1. **Boneco:** `idolos.js` (as fichas) e `idolos-3d.js` (cabelo, barba e boca), nome na camisa.
-2. **Loja:** a caixa e a coleção.
+2. **Loja:** a caixa e a coleção, em `/loja/idolos`. Até a fatia 3, a página avisa que eles ainda não
+   entram em campo.
 3. **Sala e partida:** a ordem dos batedores.
 4. **Comemorações:** as que têm fonte.
 5. **Perfil:** o retrato.
@@ -40,6 +44,12 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - `idolos.js`: `IDOLOS[id]`, `id` = `<clube>-<nome>`; `visualDoIdolo(id, base)` devolve o `visual` de
   `visual-jogador.js` com a aparência do ídolo e o jeito de bater de `base`; `null` se não existe.
 - `aplicarVisual(j, v)` desenha o ídolo (`v.idolo`) e o desfaz quando o boneco vira outro jogador.
+- Catálogo da loja em `games/idolos.json`: `id`, `clube`, `nome`, `ano`, `raridade`, `camisa` (a da
+  foto) e `historia`. Fotos em `static/geral/idolos/`, por `scripts/fotos_uniformes.py idolos/`:
+  `<id>.webp` (busto) e `<id>-giro.webp`. Ficha ou desenho mudou: refazer a foto.
+- `POST /loja/abrir` ganha as caixas `idolos` e `idolos-<clube>`; o resto é o contrato de
+  `loja.md`. Elas ficam na mesma `conta_caixas`, e a coluna `caixa` separa as duas coleções e as duas
+  garantias. No livro-razão, `idolo-fora` é a devolução de quem saiu do ar, feita quando o app sobe.
 - O nome sai só no corpo novo; nas cápsulas (reserva), fica só o número.
 
 ## Critérios de aceite (como testes)
@@ -49,5 +59,9 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 - [x] `test_cabelo_do_idolo_fica_quando_o_corpo_novo_chega_depois`
 - [x] `test_nome_do_idolo_na_camisa_e_so_na_dele`
 - [x] `test_a_bota_chega_na_bola_no_mais_baixo_e_no_mais_alto`
+- [x] `test_catalogo_de_idolos_e_o_do_boneco_e_tem_foto`
+- [x] `test_caixa_de_idolos_cobra_e_devolve`
+- [x] `test_idolos_e_camisas_nao_se_misturam`
+- [x] `test_idolo_fora_do_ar_nao_sai_e_devolve_a_caixa`
 
 Pesquisa, fontes e maquete: `~/geral-uniformes/idolos/` (fora do repositório).

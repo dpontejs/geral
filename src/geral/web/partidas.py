@@ -13,7 +13,7 @@ from pathlib import Path
 
 from geral.web import ingressos
 from geral.web.contas_store import ESPERA_DB, Conta, chave_apelido
-from geral.web.loja import nome_da_caixa
+from geral.web.loja import nome_da_caixa, nome_da_repetida
 
 JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
     "mano": "Mano a Mano",
@@ -225,7 +225,8 @@ class PartidaStore:
                 "boas-vindas": "Boas-vindas",
                 "titulo": f"Título no {nome}",
                 "caixa": nome_da_caixa(linha["ref"]),
-                "repetida": "Camisa repetida",
+                "repetida": nome_da_repetida(linha["ref"]),
+                "idolo-fora": "Ídolo que saiu da loja",
             }
             itens.append(
                 {

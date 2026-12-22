@@ -302,7 +302,7 @@ input.nick { width: min(100%, 320px); display: block; }
   <div class="wrap">
     <a class="brand" href="/" aria-label="Geral, início"><img src="/static/geral/icon-512.png" alt=""><b>GERAL</b></a>
     {%- set here = request.url.path -%}
-    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "loja" if here == "/loja" else "conta" if here.startswith("/conta") else "" -%}
+    {%- set lit = "inicio" if here == "/" else "central" if here.startswith("/central") else "jogos" if here.startswith("/jogos") else "pedir" if here.startswith("/pedi") else "loja" if here.startswith("/loja") else "conta" if here.startswith("/conta") else "" -%}
     <nav aria-label="Seções">
       <a href="/"{% if lit == "inicio" %} aria-current="page"{% endif %}>Início</a>
       <a href="/central"{% if lit == "central" %} aria-current="page"{% endif %}>Central</a>
