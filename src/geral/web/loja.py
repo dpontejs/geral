@@ -1,13 +1,16 @@
-"""The shop: boxes of historical kits, paid in ingressos (docs/features/loja.md).
+"""The shop: boxes of historical kits and of idols, paid in ingressos (docs/features/loja.md and
+idolos.md).
 
 The draw is the server's, in the transaction that charges for the box; the page only animates a
 result already written. `conta_caixas` is the record of every box opened: the collection and the
 count towards the guaranteed legendary come from it.
 """
 
+import json
 import random
 import sqlite3
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -16,13 +19,50 @@ from geral.games.uniformes import CATALOGO
 from geral.web import ingressos
 from geral.web.contas_store import ESPERA_DB
 
-RARIDADE = {p["id"]: p["raridade"] for p in CATALOGO}
+# `id` is the one of idolos.js; `camisa`, the kit of his photos; `"fora": true` takes him off the
+# air: out of the shop and of the collections, and `devolver_fora` pays back who had him.
+IDOLOS: list[dict] = json.loads(
+    (Path(__file__).parents[1] / "games/idolos.json").read_text(encoding="utf-8")
+)
 CLUBES = tuple(dict.fromkeys(p["clube"] for p in CATALOGO))
 GERAL = "geral"
-PRECOS = {"geral": ingressos.CAIXA, "clube": 2 * ingressos.CAIXA}
 CHANCES = {"comum": 65, "rara": 27, "lendaria": 8}  # per cent
-VOLTA = {"comum": 2, "rara": 4, "lendaria": 10}  # a repeated piece; twice that in a club's box
 GARANTIA = 15  # boxes in a row without a legendary: the next one brings it
+
+
+@dataclass(frozen=True)
+class Linha:
+    """What the shop sells: each line has its own boxes, prices, guarantee and collection."""
+
+    catalogo: list[dict]
+    precos: dict[str, int]
+    volta: dict[str, int]  # a repeated piece; twice that in a club's box
+    completa: str
+    repetida: str
+
+    @property
+    def pecas(self) -> list[dict]:
+        return [p for p in self.catalogo if not p.get("fora")]
+
+
+LINHAS = {
+    "camisas": Linha(
+        CATALOGO,
+        {"geral": ingressos.CAIXA, "clube": 2 * ingressos.CAIXA},
+        {"comum": 2, "rara": 4, "lendaria": 10},
+        "Você já tem todas as camisas dessa caixa.",
+        "Camisa repetida",
+    ),
+    "idolos": Linha(
+        IDOLOS,
+        {"geral": 20, "clube": 40},
+        {"comum": 4, "rara": 8, "lendaria": 20},
+        "Você já tem todos os ídolos dessa caixa.",
+        "Ídolo repetido",
+    ),
+}
+CAIXAS = {GERAL, *CLUBES, "idolos", *(f"idolos-{p['clube']}" for p in IDOLOS)}
+RARIDADE = {p["id"]: p["raridade"] for linha in LINHAS.values() for p in linha.catalogo}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_caixas (
@@ -45,8 +85,22 @@ class Fechada(Exception):
 
 
 def sortear(pote: list[dict[str, str]], garantida: bool) -> dict[str, str]:
-    raridade = "lendaria" if garantida else _sorte.choices(*zip(*CHANCES.items(), strict=True))[0]
+    """The rarity first, among those the box has (an idol off the air may leave a club without)."""
+    ha = {p["raridade"]: CHANCES[p["raridade"]] for p in pote}
+    if garantida and "lendaria" in ha:
+        raridade = "lendaria"
+    else:
+        raridade = _sorte.choices(list(ha), list(ha.values()))[0]
     return _sorte.choice([p for p in pote if p["raridade"] == raridade])
+
+
+def ler_caixa(caixa: str) -> tuple[str, str | None]:
+    """A box's line and club (None: the general one). `geral` and `<club>` are of kits, `idolos`
+    and `idolos-<club>` of idols."""
+    nome, _, clube = caixa.partition("-")
+    if nome == "idolos":
+        return nome, clube or None
+    return "camisas", None if caixa == GERAL else caixa
 
 
 class LojaStore:
@@ -62,20 +116,32 @@ class LojaStore:
         db.row_factory = sqlite3.Row
         return db
 
-    def colecao(self, conta_id: int) -> set[str]:
+    def colecao(self, conta_id: int, linha: str = "camisas") -> set[str]:
         with closing(self._connect()) as db:
-            return _colecao(db, conta_id)
+            return _colecao(db, conta_id, linha)
 
-    def seca(self, conta_id: int) -> int:
-        """Boxes in a row without a legendary."""
+    def seca(self, conta_id: int, linha: str = "camisas") -> int:
+        """Boxes of that line in a row without a legendary."""
         with closing(self._connect()) as db:
-            return _seca(db, conta_id)
+            return _seca(db, conta_id, linha)
+
+    def devolver_fora(self, now: datetime) -> None:
+        """Pays back, once, the box each idol now off the air came in."""
+        with closing(self._connect()) as db, db:
+            for id_ in [p["id"] for p in IDOLOS if p.get("fora")]:
+                donos = db.execute(
+                    "SELECT conta_id, caixa FROM conta_caixas WHERE peca = ? AND NOT repetida",
+                    (id_,),
+                ).fetchall()
+                for dono in donos:
+                    preco = _preco(dono["caixa"])
+                    ingressos.lancar(db, dono["conta_id"], "idolo-fora", id_, preco, now)
 
     def abrir(self, conta_id: int, caixa: str, pedido: str, now: datetime) -> dict:
-        """Opens a box (`geral` or a club). The same `pedido` again gives the same piece and
+        """Opens a box (`ler_caixa`). The same `pedido` again gives the same piece and
         charges nothing: the page repeats it when the answer got lost."""
-        dobro = 1 if caixa == GERAL else 2
-        preco = PRECOS["geral" if caixa == GERAL else "clube"]
+        linha, clube = ler_caixa(caixa)
+        preco = _preco(caixa)
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")  # one box at a time: the balance read is the one spent
             aberta = db.execute(
@@ -83,13 +149,13 @@ class LojaStore:
                 (conta_id, pedido),
             ).fetchone()
             if aberta is None:
-                minhas = _colecao(db, conta_id)
-                pote = [p for p in CATALOGO if caixa in (GERAL, p["clube"])]
+                minhas = _colecao(db, conta_id, linha)
+                pote = [p for p in LINHAS[linha].pecas if clube in (None, p["clube"])]
                 if all(p["id"] in minhas for p in pote):
-                    raise Fechada("Você já tem todas as camisas dessa caixa.")
+                    raise Fechada(LINHAS[linha].completa)
                 if (falta := preco - ingressos.saldo(db, conta_id)) > 0:
                     raise Fechada(f"Faltam {falta} ingressos para abrir essa caixa.")
-                peca = sortear(pote, _seca(db, conta_id) >= GARANTIA)["id"]
+                peca = sortear(pote, _seca(db, conta_id, linha) >= GARANTIA)["id"]
                 repetida = peca in minhas
                 db.execute(
                     "INSERT INTO conta_caixas (conta_id, pedido, caixa, peca, repetida, quando)"
@@ -99,37 +165,53 @@ class LojaStore:
                 ref = f"{caixa}/{pedido}"
                 ingressos.lancar(db, conta_id, "caixa", ref, -preco, now)
                 if repetida:
-                    volta = VOLTA[RARIDADE[peca]] * dobro
-                    ingressos.lancar(db, conta_id, "repetida", ref, volta, now)
+                    ingressos.lancar(db, conta_id, "repetida", ref, _volta(caixa, peca), now)
             else:
-                peca, repetida = aberta["peca"], bool(aberta["repetida"])
-                dobro = 1 if aberta["caixa"] == GERAL else 2
+                caixa, peca, repetida = aberta["caixa"], aberta["peca"], bool(aberta["repetida"])
+                linha, _ = ler_caixa(caixa)
             return {
                 "peca": peca,
                 "repetida": repetida,
-                "volta": VOLTA[RARIDADE[peca]] * dobro if repetida else 0,
+                "volta": _volta(caixa, peca) if repetida else 0,
                 "saldo": ingressos.saldo(db, conta_id),
-                "seca": _seca(db, conta_id),
+                "seca": _seca(db, conta_id, linha),
             }
 
 
 def nome_da_caixa(ref: str) -> str:
     """How the ledger's row of a box reads."""
-    caixa = ref.partition("/")[0]
-    return "Caixa geral" if caixa == GERAL else f"Caixa do {TIMES.get(caixa, 'clube')}"
+    linha, clube = ler_caixa(ref.partition("/")[0])
+    if linha == "idolos":
+        return f"Caixa de ídolos do {TIMES.get(clube, 'clube')}" if clube else "Caixa de ídolos"
+    return f"Caixa do {TIMES.get(clube, 'clube')}" if clube else "Caixa geral"
 
 
-def _colecao(db: sqlite3.Connection, conta_id: int) -> set[str]:
+def nome_da_repetida(ref: str) -> str:
+    return LINHAS[ler_caixa(ref.partition("/")[0])[0]].repetida
+
+
+def _preco(caixa: str) -> int:
+    linha, clube = ler_caixa(caixa)
+    return LINHAS[linha].precos["clube" if clube else "geral"]
+
+
+def _volta(caixa: str, peca: str) -> int:
+    linha, clube = ler_caixa(caixa)
+    return LINHAS[linha].volta[RARIDADE[peca]] * (2 if clube else 1)
+
+
+def _colecao(db: sqlite3.Connection, conta_id: int, linha: str) -> set[str]:
     linhas = db.execute("SELECT DISTINCT peca FROM conta_caixas WHERE conta_id = ?", (conta_id,))
-    return {linha["peca"] for linha in linhas}
+    return {p["id"] for p in LINHAS[linha].pecas} & {row["peca"] for row in linhas}
 
 
-def _seca(db: sqlite3.Connection, conta_id: int) -> int:
+def _seca(db: sqlite3.Connection, conta_id: int, linha: str) -> int:
     ultimas = db.execute(
-        "SELECT peca FROM conta_caixas WHERE conta_id = ? ORDER BY id DESC LIMIT ?",
-        (conta_id, GARANTIA),
+        "SELECT peca FROM conta_caixas WHERE conta_id = ? AND (caixa LIKE 'idolos%') = ?"
+        " ORDER BY id DESC LIMIT ?",
+        (conta_id, linha == "idolos", GARANTIA),
     ).fetchall()
-    for n, linha in enumerate(ultimas):
-        if RARIDADE.get(linha["peca"]) == "lendaria":
+    for n, row in enumerate(ultimas):
+        if RARIDADE.get(row["peca"]) == "lendaria":
             return n
     return len(ultimas)

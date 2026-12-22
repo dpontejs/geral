@@ -41,7 +41,7 @@ novo. A contagem da garantia não é uma coluna: sai das caixas gravadas.
 
 ## Fora de escopo
 
-- Vestir a peça nos jogos (card 174) e os craques (card 175).
+- Vestir a peça nos jogos (card 174). Os ídolos têm caixa própria: `idolos.md`.
 
 ## Critérios de aceite (como testes)
 

@@ -22,13 +22,11 @@ from geral.games.salas import ErroSala
 from geral.web.contas_store import SESSAO_VALE, Conta, ContaStore, ErroConta, TetoDoDia
 from geral.web.ingressos import CAIXA
 from geral.web.loja import (
+    CAIXAS,
     CATALOGO,
     CHANCES,
-    CLUBES,
     GARANTIA,
-    GERAL,
-    PRECOS,
-    VOLTA,
+    LINHAS,
     Fechada,
     LojaStore,
 )
@@ -87,6 +85,7 @@ class Contas:
         self._codigos_rede_dia = limite(20, timedelta(days=1))
         store.limpar(now())
         self._boas_vindas()  # who had an account before the ingressos
+        loja.devolver_fora(now())
         self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
         self._rotas()
 
@@ -415,20 +414,36 @@ class Contas:
 
         @router.get("/loja", response_class=HTMLResponse)
         def loja(request: Request):
+            return vitrine(request, "camisas")
+
+        @router.get("/loja/idolos", response_class=HTMLResponse)
+        def loja_idolos(request: Request):
+            return vitrine(request, "idolos")
+
+        def vitrine(request: Request, nome: str) -> Response:
             """The shop; a visitor sees it locked, without the catalogue in the page."""
             conta = self.conta_da(request)
+            linha = LINHAS[nome]
+            clubes = {p["clube"] for p in linha.pecas}
             dados = conta and {
-                "pecas": CATALOGO,
-                "minhas": sorted(self._loja.colecao(conta.id)),
+                "linha": nome,
+                "pecas": linha.pecas,
+                "minhas": sorted(self._loja.colecao(conta.id, nome)),
                 "saldo": self.partidas.saldo(conta.id),
-                "seca": self._loja.seca(conta.id),
+                "seca": self._loja.seca(conta.id, nome),
                 "garantia": GARANTIA,
-                "precos": PRECOS,
-                "volta": VOLTA,
-                "clubes": [t for t in GRADE if t["slug"] in CLUBES],
+                "precos": linha.precos,
+                "volta": linha.volta,
+                "clubes": [t for t in GRADE if t["slug"] in clubes],
             }
             resposta = self._render(
-                request, "loja.html.j2", dados=dados, chances=CHANCES, total=len(CATALOGO)
+                request,
+                "loja.html.j2",
+                dados=dados,
+                idolos=nome == "idolos",
+                chances=CHANCES,
+                camisas=len(CATALOGO),
+                craques=len(LINHAS["idolos"].pecas),
             )
             resposta.headers["Cache-Control"] = "no-store"
             return resposta
@@ -448,7 +463,7 @@ class Contas:
             conta = self.conta_da(request)
             if conta is None:
                 raise HTTPException(401, "Entre na sua conta para abrir caixas.")
-            if abertura.caixa not in (GERAL, *CLUBES):
+            if abertura.caixa not in CAIXAS:
                 raise HTTPException(422, "unknown box")
             try:
                 return self._loja.abrir(conta.id, abertura.caixa, abertura.pedido, self._now())

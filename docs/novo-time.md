@@ -54,7 +54,7 @@ Figurinha e Craque do dia mostram o time assim que o PR entra no main. Por isso 
     endereço (foto no Gmail) é do dev, à mão: a foto é `static/<slug>/icon-512.png`.
 12. Loja (opcional): sem uniformes históricos, o time não aparece nela. Para entrar, peças em
     `uniformes-historicos.js` e `web/uniformes.json` (ao menos uma de cada raridade), a cor do baú em
-    `CORES` (`loja.js`) e `scripts/fotos_uniformes.py <slug>`.
+    `CORES` (`loja.js`) e `scripts/fotos_uniformes.py <slug>`. Ídolos: `docs/features/idolos.md`.
 13. O que não couber: `[dispensa."<item>"] <slug> = "<motivo>"` em `src/geral/presenca.toml`.
 14. `/revisao/times` local: escudos, uniformes 3D, lendas, ídolos. O dev aprova; então
     `listed = true` e `publicado = true` no mesmo PR, e merge.
