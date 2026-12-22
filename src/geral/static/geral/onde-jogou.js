@@ -211,6 +211,7 @@
     $("oj-result").hidden = !verdict.over;
     drawResults();
     if (!verdict.over) return;
+    import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("oj-result").firstElementChild, `onde-jogou/${edition}/${number}`));
     $("oj-title").textContent = verdict.solved ? "Carreira completa! Conhece a bola" : "Faltou clube nessa carreira";
     $("oj-final").textContent = `${verdict.achados} de ${verdict.total} clubes`;
     finish();

@@ -135,6 +135,7 @@
     $("qe-result").hidden = !verdict.over;
     drawResults();
     if (!verdict.over) return;
+    import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("qe-result").firstElementChild, `quem-e/${edition}/${number}`));
     $("qe-name").textContent = verdict.reveal.nome;
     $("qe-name").classList.remove("blink");
     $("qe-title").textContent = geral.titulo(verdict.solved, verdict.rows.length, max);

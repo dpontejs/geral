@@ -119,6 +119,7 @@
     $("cd-fact").textContent = `${r.completo} · ${r.posicao} · ${r.epoca}. ${r.fato}`;
     finish();
     geral.mostrarResultado($("cd-result"));
+    import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("cd-result").firstElementChild, `craque-do-dia/${edition}/${number}`));
   };
 
   const judge = async () => {

@@ -892,8 +892,9 @@
     const ord = [...est.jogadores].sort((a, b) => b.pontos - a.pontos);
     palco.className = "palco";
     palco.innerHTML = `<div class="placar board campeao"><span class="lamp">Fim de jogo${ord.length ? ` · ${esc(ord[0].apelido)}` : ""}</span><span class="lamp n">${ord.length ? ord[0].pontos : 0} pts</span></div>
-      <div class="ticket pr-revanche" id="pr-revanche"></div>
+      <div class="ticket pr-revanche" id="pr-revanche" data-ganho="prancheta/${esc(id ?? "")}"></div>
       <div class="ticket pr-fechando"><h2>Súmula</h2><p>Fechando a súmula…</p></div>`;
+    if (id) import("/static/geral/ganho.js").then((g) => g.mostrarGanho($("#pr-revanche"), `prancheta/${id}`));
     caixaRevanche();
     // The súmula is written as the game ends: ask its link until it shows it.
     for (let tentativa = 0; tentativa < 8; tentativa++) {
