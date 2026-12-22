@@ -6,7 +6,6 @@ result already written. `conta_caixas` is the record of every box opened: the co
 count towards the guaranteed legendary come from it.
 """
 
-import json
 import random
 import sqlite3
 from contextlib import closing
@@ -14,16 +13,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from geral.games.idolos import CATALOGO as IDOLOS
 from geral.games.mano.times import TIMES
 from geral.games.uniformes import CATALOGO
 from geral.web import ingressos
 from geral.web.contas_store import ESPERA_DB
 
-# `id` is the one of idolos.js; `camisa`, the kit of his photos; `"fora": true` takes him off the
-# air: out of the shop and of the collections, and `devolver_fora` pays back who had him.
-IDOLOS: list[dict] = json.loads(
-    (Path(__file__).parents[1] / "games/idolos.json").read_text(encoding="utf-8")
-)
 CLUBES = tuple(dict.fromkeys(p["clube"] for p in CATALOGO))
 GERAL = "geral"
 CHANCES = {"comum": 65, "rara": 27, "lendaria": 8}  # per cent

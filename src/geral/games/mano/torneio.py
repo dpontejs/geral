@@ -30,6 +30,7 @@ from geral.games.sala_de_dois import (
     SalaDeDois,
     _Jogador,
     chat,
+    escalar,
     validar_apelido,
 )
 from geral.games.salas import ErroSala, Evento
@@ -234,6 +235,7 @@ class Torneio:
         proprias = {
             "comecar": self._comecar,
             "trocar_time": self._trocar_time,
+            "idolos": self._idolos,
             "novo": self._novo,
             "sair": self._sair,
             "aceitar": self._aceitar,
@@ -307,7 +309,14 @@ class Torneio:
             raise ErroSala(409, "the tournament has begun")
         if dados.get("time") not in TIMES:
             raise ErroSala(422, "unknown team")
-        self._jogadores[jogador].time = dados["time"]
+        j = self._jogadores[jogador]
+        if j.time != dados["time"]:
+            j.time, j.idolos = dados["time"], []
+        return []
+
+    def _idolos(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
+        """Who takes this one's turns, in order, from the next match on."""
+        escalar(self._jogadores[jogador], dados.get("ordem"))
         return []
 
     def _novo(self, jogador: int, dados: dict, agora: datetime) -> list[Evento]:
@@ -470,7 +479,9 @@ class Torneio:
         c.ids = [j.id for j in pessoas] + ([rival.id] if rival else [])
         eventos: list[Evento] = []
         for p in pessoas:
-            eventos += c.sala.entrar(p.apelido, agora, p.time)[2]
+            quem, _, entrou = c.sala.entrar(p.apelido, agora, p.time)
+            c.sala.escalar(quem, p.idolos)
+            eventos += entrou
         for i, p in enumerate(pessoas):  # the tabs already open, or away since when
             for _ in range(p.conexoes):
                 c.sala.conectou(i, agora)

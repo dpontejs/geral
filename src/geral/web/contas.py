@@ -113,10 +113,12 @@ class Contas:
             return None
 
     def colecao(self, request: Request) -> set[str]:
-        """The historical kits of who is signed in."""
+        """The historical kits and the idols of who is signed in."""
         conta = self.conta_da(request)
         try:
-            return self._loja.colecao(conta.id) if conta else set()
+            if conta is None:
+                return set()
+            return self._loja.colecao(conta.id) | self._loja.colecao(conta.id, "idolos")
         except sqlite3.OperationalError:
             logger.exception("contas: could not read a collection")
             return set()  # today's kits are everyone's: the match goes on
@@ -450,11 +452,12 @@ class Contas:
 
         @router.get("/api/colecao")
         def colecao(request: Request):
-            """The games' kit choice: the historical kits of who is signed in."""
+            """The games' choices: the historical kits and the idols of who is signed in."""
             minhas = self.colecao(request)
             corpo = {
                 "conta": self.conta_da(request) is not None,
                 "pecas": [p for p in CATALOGO if p["id"] in minhas],
+                "idolos": [p for p in LINHAS["idolos"].pecas if p["id"] in minhas],
             }
             return JSONResponse(corpo, headers={"Cache-Control": "no-store"})
 

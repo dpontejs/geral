@@ -3,6 +3,7 @@
 // everyone. mano.js (or garrincha.js) runs the matches (the scene); this draws around them. The
 // HTML builders are pure (node tests them); the crests are the real ones (Team.logo), passed in
 // from the template, never built here.
+import { guardarOrdem, htmlIdolos, mudarOrdem, ordemGuardada, pedirColecao, rolarCamisas, temIdolos } from "./camisas.js";
 import { tituloCampeao } from "./festa-3d.js";
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -141,7 +142,7 @@ export function htmlGrade(times, marcado) {
 }
 
 /** The sign-ups: who is in (the owner first), the bots to come, the owner's buttons, my team. */
-export function htmlInscricoes(est, { eu, sala, link, times, escudos = {}, jogo = "mano" }) {
+export function htmlInscricoes(est, { eu, sala, link, times, escudos = {}, jogo = "mano", idolos = "" }) {
   const J = JOGOS[jogo];
   const chave = est.torneio;
   const n = chave.inscritos.length;
@@ -177,6 +178,7 @@ export function htmlInscricoes(est, { eu, sala, link, times, escudos = {}, jogo 
     <section class="sl tn-time" aria-label="Seu time">
       <header class="sl-faixa"><h2>Seu time</h2><div class="sl-modo">Pode repetir</div></header>
       ${htmlGrade(times, meu?.time)}
+      ${idolos}
       <p class="tn-nota">Dá para trocar até o dono começar. Time repetido no mesmo jogo: quem entrou depois veste a reserva.</p>
     </section>
   </div>`;
@@ -191,8 +193,33 @@ export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo, jogo = "
   const escudos = Object.fromEntries(times.map((t) => [t.slug, t.escudo]));
   let novo = null; // the next tournament's id, once the owner made it
   let ultimo = null;
+  let escalados = ""; // `team:order` the server has
+  const meuTime = (chave) => chave.inscritos.find((l) => l.jogador === eu())?.time;
+  /** My idols of the club I signed up with go to the server, in the order I left them. */
+  async function escalar() {
+    const time = ultimo && meuTime(ultimo[0].torneio);
+    if (!time || !temIdolos(time) || ultimo[1] === "dobra") return;
+    const ordem = ordemGuardada(time);
+    const chave = `${time}:${ordem}`;
+    if (chave === escalados) return;
+    escalados = chave;
+    let status = await acao("idolos", { ordem });
+    for (let i = 0; status === 429 && i < 5 && escalados === chave; i++) {
+      await new Promise((r) => setTimeout(r, 350));
+      if (escalados === chave) status = await acao("idolos", { ordem });
+    }
+    if (status !== 204 && escalados === chave) escalados = ""; // the next photo tries again
+  }
+  pedirColecao(() => ultimo && mostrar(...ultimo));
   el.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.closest(".tn-esc") && e.target.remove(), true);
   el.addEventListener("click", async (e) => {
+    const idolo = e.target.closest('[data-sl="idolo"]');
+    if (idolo) {
+      const time = meuTime(ultimo[0].torneio);
+      guardarOrdem(time, mudarOrdem(ordemGuardada(time), idolo.dataset.valor));
+      mostrar(...ultimo);
+      return el.querySelector(`[data-sl="idolo"][data-valor="${idolo.dataset.valor}"]`)?.focus();
+    }
     const b = e.target.closest("[data-tn]");
     if (!b || b.disabled) return;
     const tipo = b.dataset.tn;
@@ -217,9 +244,18 @@ export function criarTorneio({ el, sala, eu, link, times, acao, aoNovo, jogo = "
     ultimo = [est, modo];
     const chave = est.torneio;
     el.hidden = false;
+    escalar();
     if (chave.fase === "inscricoes") {
-      const html = htmlInscricoes(est, { eu: eu(), sala, link, times, escudos, jogo });
-      if (el.__html !== html) el.innerHTML = el.__html = html;
+      const time = meuTime(chave);
+      const idolos = temIdolos(time)
+        ? `<section class="sl-armario" aria-label="Seus ídolos"><header>Seus ídolos</header>${htmlIdolos({ time, ordem: ordemGuardada(time), vez: jogo === "garrincha" ? "posse" : "cobrança" })}</section>`
+        : "";
+      const html = htmlInscricoes(est, { eu: eu(), sala, link, times, escudos, jogo, idolos });
+      if (el.__html !== html) {
+        const rolagem = el.querySelector(".sl-camisas")?.scrollLeft ?? null;
+        el.innerHTML = el.__html = html;
+        rolarCamisas(el.querySelector(".sl-camisas"), rolagem, false);
+      }
       return;
     }
     let topo = "";

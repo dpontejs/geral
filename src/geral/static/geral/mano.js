@@ -7,6 +7,7 @@
 import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
 import { faixaBoa, faixaCavadinha } from "/static/geral/faixa-do-chute.js";
 import { FESTA_MS } from "/static/geral/festa-3d.js";
+import { batedor } from "/static/geral/idolos.js";
 import { estadioDaPartida, jeito, NOMES_ESTADIO, visual } from "/static/geral/visual-jogador.js";
 import { criarTorneio } from "/static/geral/mano-torneio.js";
 import { criarEscolha, htmlCodigo, htmlQuadro, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
@@ -456,7 +457,7 @@ function estadio(partida) {
 
 /**
  * Each player in his team's kit for his role in the kick `k` (the scene skips an unchanged one).
- * The kicker looks like a different player each kick and the keeper is always the same one of
+ * The kicker is the idol whose turn it is, or looks like a different player each kick, and the keeper is always the same one of
  * his team: both derived from the room and the kick, so both browsers show the same men.
  */
 function vestir(k) {
@@ -467,7 +468,7 @@ function vestir(k) {
   const vaga = est.jogadores.indexOf(g);
   cena.estadio(estadio(partida));
   cena.vestir({
-    batedor: { time: b.time, uniforme: b.uniforme, visual: visual(`${SALA}:${partida}`, Number(n)) },
+    batedor: { time: b.time, uniforme: b.uniforme, visual: batedor(b.idolos, Math.floor(n / 2), visual(`${SALA}:${partida}`, Number(n))) },
     // the keeper's look is his for the match; how he waits changes with the kick
     goleiro: { time: g.time, uniforme: g.uniforme, visual: { ...visual(`${SALA}:goleiro:${vaga}:${g.time}`, 0, "goleiro"), jeito: jeito(`${SALA}:${partida}`, Number(n), "goleiro") } },
   });
@@ -635,6 +636,7 @@ async function telaFim() {
           uniforme: campeao.uniforme,
           nome: campeao.time_nome || campeao.apelido,
           semente: `${SALA}:${est.partida}`,
+          idolos: campeao.idolos,
           goleiro: `${SALA}:goleiro:${venceu}:${campeao.time}`,
         });
       else cena.letreiro("FIM DE JOGO");

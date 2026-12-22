@@ -189,4 +189,4 @@
 /* the idols' boxes run busts with the name under them */
 .de-idolos .carta b { font-size: 20px; text-align: center; padding-inline: 4px; }
 @media (max-width: 640px) { .de-idolos .carta b { font-size: 16px; } }
-.em-breve { margin: 0 0 18px; color: #fff; font-size: 18px; }
+.onde-jogam { margin: 0 0 18px; color: #fff; font-size: 18px; }

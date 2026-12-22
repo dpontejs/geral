@@ -7,8 +7,9 @@
 import * as THREE from "../vendor/three/three.module.js";
 import { aplicarVisual, descansar, largarJogador, montarJogador, uniforme, vestirJogador } from "./boneco-3d.js";
 import { adiantarCorpo, corpoLigado, pedirCorpoNovo } from "./corpo-novo.js";
-import { camisaGuardada, guardarCamisa, htmlCamisas, minhasCamisas, nomeDaCamisa, pedirColecao, rolarCamisas } from "./camisas.js";
+import { camisaGuardada, guardarCamisa, guardarOrdem, htmlCamisas, htmlIdolos, minhasCamisas, mudarOrdem, nomeDaCamisa, ordemGuardada, pedirColecao, rolarCamisas, temLoja } from "./camisas.js";
 import { cartao, esc, escudoGrande, guardar, passo, START, TECLAS } from "./escolha.js";
+import { batedor } from "./idolos.js";
 import { visual } from "./visual-jogador.js";
 
 /**
@@ -26,6 +27,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   let vestida = false; // `vestirGuardada` ran for this kit step
   let pedida = null; // the last shirt I asked for
   let pedidaDoBot = null; // and for the bot
+  let ordem = null; // my idols as I left them, ahead of the server (null: as the server has them)
+  let mandando = Promise.resolve(); // the order on its way: "pronto" waits for it
+  let aba = "camisa"; // my locker's open tab: the shirts or the idols
   let meuCursor = null; // my cursor, ahead of the server while I move it
   let enviando = false;
   let enviado = null; // the last cursor the server took
@@ -34,7 +38,9 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   let girando = 0;
   let antes = { cursor: null, travado: null }; // my cursor and lock on the last render
 
+  const vez = jogo === "Garrincha" ? "posse" : "cobrança";
   const eu = () => est.voce;
+  const minhaOrdem = () => ordem ?? est.jogadores[eu()].idolos ?? [];
   const lados = () => est.selecao.lados;
   const cursorDe = (i) => (i === eu() && meuCursor && !lados()[i].time ? meuCursor : lados()[i].cursor);
   const quem = (i) => est.jogadores[i]?.apelido ?? "";
@@ -96,9 +102,18 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     if (!ativo || !colecao || vestida) return;
     vestida = true;
     vestir(camisaGuardada(lados()[eu()].time));
+    escalar(ordemGuardada(lados()[eu()].time));
     const bot = lados()[1 - eu()];
     if (bot.bot && minhasCamisas(bot.time).includes(pedidaDoBot)) vestirBot(pedidaDoBot);
   }
+  function escalar(nova) {
+    if (lados()[eu()].pronto || String(nova) === String(minhaOrdem())) return;
+    ordem = nova;
+    mandando = enviar("idolos", { ordem: nova }, () => ordem === nova).then((status) => {
+      if (status !== 204 && ordem === nova) ordem = null; // refused: back to what the server has
+    });
+  }
+  const ficarPronto = () => mandando.then(() => enviar("pronto"));
   // the bot's kit is picked by who plays against it, not on the same club's kit
   const bloqueadoDoBot = (bot) => (lados()[eu()].time === bot.time ? lados()[eu()].uniforme : null);
   function vestirBot(u) {
@@ -131,7 +146,7 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       else vestir(proxima);
     } else if (e.key === "Enter" && !e.target.closest("button, a")) {
       e.preventDefault();
-      if (!meu.pronto) enviar("pronto");
+      if (!meu.pronto) ficarPronto();
     } else if (e.key === "Escape") destravar();
   }
 
@@ -147,7 +162,15 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
     else if (sl === "trocar" || sl === "voltar") destravar();
     else if (sl === "aleatorio") aleatorio();
     else if (sl === "kit") (b.dataset.bot ? vestirBot(valor) : vestir(valor));
-    else if (sl === "pronto") enviar("pronto");
+    else if (sl === "pronto") ficarPronto();
+    else if (sl === "aba") {
+      aba = valor;
+      desenhar();
+    } else if (sl === "idolo") {
+      escalar(mudarOrdem(minhaOrdem(), valor));
+      guardarOrdem(lados()[eu()].time, minhaOrdem());
+      desenhar();
+    }
   });
 
   // ---- drawing ------------------------------------------------------------------------------
@@ -210,19 +233,30 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   function armarios() {
     const meu = lados()[eu()];
     const bot = lados()[1 - eu()].bot ? lados()[1 - eu()] : null;
-    const minha = `<section class="sl-armario" aria-label="Sua camisa">${bot ? "<header>Sua camisa</header>" : ""}${htmlCamisas({ time: meu.time, uso: meu.uniforme, bloqueada: est.selecao.bloqueado, parada: meu.pronto })}</section>`;
+    const botao = (id, nome) => `<button type="button" data-sl="aba" data-valor="${id}" aria-pressed="${aba === id}">${nome}</button>`;
+    const faixa =
+      aba === "idolos"
+        ? htmlIdolos({ time: meu.time, ordem: minhaOrdem(), vez, parada: meu.pronto })
+        : htmlCamisas({ time: meu.time, uso: meu.uniforme, bloqueada: est.selecao.bloqueado, parada: meu.pronto });
+    const cabeca = temLoja() ? `<div class="sl-abas">${botao("camisa", "Camisa")}${botao("idolos", "Ídolos")}</div>` : bot ? "<header>Sua camisa</header>" : "";
+    const minha = `<section class="sl-armario" aria-label="Sua camisa e seus ídolos">${cabeca}${faixa}</section>`;
     if (!bot) return minha;
     const dele = `<section class="sl-armario do-bot" aria-label="Camisa do bot"><header>Camisa do bot</header>${htmlCamisas({ time: bot.time, uso: bot.uniforme, bloqueada: bloqueadoDoBot(bot), parada: meu.pronto, bot: true })}</section>`;
     return `<div class="sl-armarios">${eu() === 0 ? minha + dele : dele + minha}</div>`;
   }
+
+  /** The look of side `i`'s first kicker: his idol, or anyone. */
+  const primeiro = (i) => batedor(i === eu() ? minhaOrdem() : est.jogadores[i].idolos, 0, visual(`${sala()}:${est.partida}:${i}`, 0));
 
   function telaUniforme() {
     const meu = lados()[eu()];
     const painel = (i) => {
       const lado = lados()[i];
       const pronto = lado.pronto;
+      const { idolo, nome } = primeiro(i);
+      const qual = idolo ? `1ª ${vez}: ${nome}` : nomeDaCamisa(lado.uniforme, lado.peca);
       return `<div class="sl-painel"><header>${tag(i)} ${esc(quem(i))} · ${esc(NOME[lado.time])}<span class="sl-estado${pronto ? " ok" : ""}">${pronto ? "Pronto" : "Escolhendo…"}</span></header>
-        <div class="sl-boneco" data-lado="${i}"><span class="sl-qual">${esc(nomeDaCamisa(lado.uniforme, lado.peca))}</span></div>
+        <div class="sl-boneco" data-lado="${i}"><span class="sl-qual">${esc(qual)}</span></div>
         <div class="sl-pronto${pronto ? " aceso" : ""}"><i class="sl-lampada${pronto ? " acesa" : ""}"></i> ${pronto ? "Pronto" : "Escolhendo"}</div></div>`;
     };
     return `${faixa("Uniforme")}${confronto(true)}
@@ -238,11 +272,13 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
   function desenhar() {
     const uniformes = est.selecao.etapa === "uniforme";
     const html = `<div class="sl" role="region" aria-label="Seleção de times">${uniformes ? telaUniforme() : telaTime()}</div>`;
-    antes = { ...antes, cursor: cursorDe(eu()), travado: lados()[eu()].time };
+    const outraAba = antes.aba !== aba;
+    antes = { ...antes, aba, cursor: cursorDe(eu()), travado: lados()[eu()].time };
     if (el.__html === html) return;
     const foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null;
     const TIRAS = [".sl-armario:not(.do-bot) .sl-camisas", ".do-bot .sl-camisas"]; // mine, the bot's
     const rolagem = TIRAS.map((s) => el.querySelector(s)?.scrollLeft ?? null);
+    if (outraAba) rolagem[0] = null;
     el.innerHTML = el.__html = html;
     const uso = [eu(), 1 - eu()].map((i) => lados()[i].uniforme);
     TIRAS.forEach((s, i) => rolarCamisas(el.querySelector(s), rolagem[i], rolagem[i] === null || uso[i] !== antes.uso?.[i]));
@@ -254,7 +290,10 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
 
   function atualizar() {
     if (est.selecao.etapa === "uniforme") vestirGuardada();
-    else vestida = false;
+    else {
+      vestida = false;
+      ordem = null;
+    }
     desenhar();
   }
 
@@ -285,7 +324,8 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
       const lado = lados()[i];
       const p = previa(i);
       caixa.prepend(p.renderer.domElement);
-      const chave = `${lado.time}:${lado.uniforme}`;
+      const v = primeiro(i);
+      const chave = `${lado.time}:${lado.uniforme}:${v.idolo ?? ""}`;
       if (p.chave === chave) continue;
       if (p.jogador) largarJogador(p.jogador);
       const j = montarJogador({ camisa: "#EFE4CC", calcao: "#0B0B0A", meia: "#EFE4CC" });
@@ -294,7 +334,6 @@ export function criarSelecao({ el, jogo, sala, times, acao, restam }) {
         j.grupo.visible = false;
         adiantarCorpo().then(() => (j.grupo.visible = true)); // the capsules, if it never does
       }
-      const v = visual(`${sala()}:${est.partida}:${i}`, 0);
       aplicarVisual(j, v);
       vestirJogador(j, uniforme({ time: lado.time, uniforme: lado.uniforme }), v.numero);
       descansar(j);

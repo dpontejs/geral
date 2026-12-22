@@ -7,6 +7,7 @@
 // The timing and the placement are pure (node tests them); the meshes are built with the THREE
 // that mano-cena.js passes in, so this module imports nothing heavy.
 
+import { batedor } from "./idolos.js";
 import { visual } from "./visual-jogador.js";
 
 /** How long the celebration plays (ms); then it holds its last pose. */
@@ -31,10 +32,10 @@ const LUGARES = [
 /**
  * The squad: [{papel, visual, x, z, fase}] - the lifter first (the winner's kicker), then the
  * teammates, then the keeper (fixed look, number 1: the same `goleiro` seed as in the match).
- * `semente` is "room:match"; `goleiro` the keeper's seed.
+ * `semente` is "room:match"; `goleiro` the keeper's seed; `idolos` the winner's, in order.
  */
-export function elenco(semente, goleiro) {
-  const lista = [0, 1, 2, 3].map((i) => ({ papel: "batedor", visual: visual(`${semente}:festa`, i) }));
+export function elenco(semente, goleiro, idolos = []) {
+  const lista = [0, 1, 2, 3].map((i) => ({ papel: "batedor", visual: batedor(idolos, i, visual(`${semente}:festa`, i)) }));
   lista.splice(3, 0, { papel: "goleiro", visual: visual(goleiro, 0, "goleiro") });
   return lista.map((j, i) => ({ ...j, x: LUGARES[i][0], z: LUGARES[i][1], fase: (i * 0.37) % 1 }));
 }
@@ -125,10 +126,10 @@ export function criarFesta(THREE, { cena, camera, jogador, descansar, calmo = fa
   // board's line (at the bottom during the celebration) sits on the grass
   const centro = new THREE.Vector3(0, 1.4, 9.9);
 
-  function comecar({ time, uniforme, semente, goleiro, agora = performance.now() }) {
+  function comecar({ time, uniforme, semente, goleiro, idolos, agora = performance.now() }) {
     parar();
     const grupo = new THREE.Group();
-    const gente = elenco(semente, goleiro).map((e) => {
+    const gente = elenco(semente, goleiro, idolos).map((e) => {
       const j = jogador({ papel: e.papel, time, uniforme, visual: e.visual });
       j.grupo.position.set(e.x, j.quadril, e.z);
       // a little turned to the middle, as a group in a photo

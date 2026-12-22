@@ -26,7 +26,7 @@ from geral.web.mano_torneio import (
     AcaoTrocarTime,
     NovoTorneio,
 )
-from geral.web.salas import AcaoChat, Hub
+from geral.web.salas import AcaoChat, AcaoIdolos, Hub
 
 if TYPE_CHECKING:
     from geral.web.app import RateLimiter
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 Acao = Annotated[
     AcaoComecar
     | AcaoTrocarTime
+    | AcaoIdolos
     | AcaoNovo
     | AcaoAceitar
     | AcaoRecusar
