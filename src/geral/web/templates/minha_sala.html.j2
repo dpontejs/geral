@@ -38,20 +38,18 @@
         <section class="bilhete" aria-labelledby="bilhete">
           <div class="canhoto"><b>{{ saldo if saldo is not none else "?" }}</b><h2 id="bilhete">{{ "ingresso" if saldo == 1 else "ingressos" }}</h2></div>
           <div class="corpo">
-            <p><strong>{% if caixas %}Dá para {{ contar(caixas, "caixa", "caixas") }}{% else %}Jogue para abrir a primeira caixa{% endif %}</strong></p>
-            <p>{% if caixas %}<a href="/loja">Abrir na loja</a>: uniformes históricos dos sete clubes.{% else %}As caixas da <a href="/loja">loja</a> trazem uniformes históricos dos sete clubes.{% endif %}</p>
+            <p><strong>{% if caixas %}Dá para {{ contar(caixas, "caixa de camisa", "caixas de camisas") }}{% else %}Jogue para abrir a primeira caixa{% endif %}</strong></p>
+            <p>{% if caixas %}<a href="/loja">Abrir na loja</a>: uniformes históricos e ídolos dos sete clubes.{% else %}As caixas da <a href="/loja">loja</a> trazem uniformes históricos e ídolos dos sete clubes.{% endif %}</p>
             <span class="serie">Nº {{ "%06d" | format(conta.id) }}</span>
           </div>
         </section>
         <section class="hoje board" aria-labelledby="hoje">
-          <div class="topo-hoje"><h2 class="lamp" id="hoje">Hoje</h2><span class="lamp">{{ hoje.ganho }} de {{ hoje.teto }}</span></div>
-          {# a lamp a box: 10 ingressos each #}
-          <div class="lampadas" aria-hidden="true">{% for i in range(hoje.teto // 10) %}<i{% if (i + 1) * 10 <= hoje.ganho %} class="acesa" style="--i:{{ i }}"{% endif %}></i>{% endfor %}</div>
+          <div class="topo-hoje"><h2 class="lamp" id="hoje">Hoje</h2><span class="lamp">+{{ hoje.ganho }}</span></div>
           <ul>
             {% for j in hoje.jogos %}<li{% if j.feito %} class="feito"{% endif %}>{% if hoje.do_dia_aberto %}<a href="{{ j.link }}">{{ j.nome }}</a><b>{% if j.feito %}+{{ hoje.vale }} em outro time{% else %}+{{ hoje.vale }}{% endif %}</b>{% else %}<span>{{ j.nome }}</span><b>Feito hoje</b>{% endif %}</li>
             {% endfor %}
           </ul>
-          <p>{% if hoje.ganho < hoje.teto %}Partida online paga por jogo: {{ hoje.valores }}. Título paga mais 10.{% else %}Você ganhou tudo o que dava hoje. Título ainda paga, até três.{% endif %}</p>
+          <p>Partida online paga por jogo: {{ hoje.valores }}. Título paga mais 10. Sem limite por dia.</p>
         </section>
         {% if extrato %}
         <div class="folha">

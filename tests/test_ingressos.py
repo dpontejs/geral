@@ -14,10 +14,8 @@ from webkit import NOW
 from geral.web.ingressos import (
     JOGOS_DO_DIA,
     PAGA,
-    TETO_DO_DIA,
     TETO_JOGOS_DO_DIA,
     TITULO,
-    TITULOS_POR_DIA,
 )
 from geral.web.partidas import DO_DIA, JOGOS
 
@@ -60,42 +58,37 @@ def test_mesma_partida_paga_uma_vez(ana, partidas) -> None:
     assert partidas.saldo(ana.id) == 5
 
 
-def test_teto_do_dia_e_titulos_fora_dele(ana, partidas) -> None:
-    campea = PAGA["figurinha"][0] + PAGA["figurinha"][1]  # the match's part of a title
-    for i in range(TETO_DO_DIA // campea + 1):  # one over the day's limit
+def test_partidas_e_titulos_sem_limite_por_dia(ana, partidas) -> None:
+    """Dono, 22/12: who wants to play a lot, may."""
+    campea = sum(PAGA["figurinha"]) + TITULO
+    for i in range(20):
         sala = figurinha(f"f{i}", 0, ("Ana", False), ("Bia", False))
         partidas.registrar("figurinha", sala, {0: ana.id}, NOW)
-    assert partidas.saldo(ana.id) == TETO_DO_DIA + TITULOS_POR_DIA * TITULO
+    assert partidas.saldo(ana.id) == 20 * campea
     partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, NOW)
-    assert partidas.saldo(ana.id) == TETO_DO_DIA + TITULOS_POR_DIA * TITULO
-    amanha = figurinha("g", 0, ("Ana", False), ("Bia", False))
-    partidas.registrar("figurinha", amanha, {0: ana.id}, NOW + DIA)
-    assert partidas.saldo(ana.id) == TETO_DO_DIA + (TITULOS_POR_DIA + 1) * TITULO + campea
+    assert partidas.saldo(ana.id) == 20 * campea + 5
 
 
-def test_tetos_com_partidas_acabando_ao_mesmo_tempo(ana, partidas) -> None:
+def test_partidas_acabando_ao_mesmo_tempo_pagam_todas(ana, partidas) -> None:
     def acabar(i: int) -> None:
         sala = figurinha(f"f{i}", 0, ("Ana", False), ("Bia", False))
         partidas.registrar("figurinha", sala, {0: ana.id}, NOW)
 
     with ThreadPoolExecutor(8) as varios:
-        list(varios.map(acabar, range(TETO_DO_DIA // 16 + 8)))
-    assert partidas.saldo(ana.id) == TETO_DO_DIA + TITULOS_POR_DIA * TITULO
+        list(varios.map(acabar, range(20)))
+    assert partidas.saldo(ana.id) == 20 * (sum(PAGA["figurinha"]) + TITULO)
 
 
 def test_o_dia_e_o_de_brasilia(ana, partidas) -> None:
     noite = NOW.replace(hour=2)  # 23 h of the day before in Brasília
-    for i in range(TETO_DO_DIA // 5 + 1):
-        partidas.registrar("mano", duelo(f"a{i}", "Ana", "Bia"), {0: ana.id}, noite)
-    assert partidas.saldo(ana.id) == TETO_DO_DIA
-    partidas.registrar("mano", duelo("b", "Ana", "Bia"), {0: ana.id}, NOW)
-    assert partidas.saldo(ana.id) == TETO_DO_DIA + 5
+    partidas.registrar("mano", duelo("a", "Ana", "Bia"), {0: ana.id}, noite)
+    assert partidas.hoje(ana.id, noite)["ganho"] == 5
+    assert partidas.hoje(ana.id, NOW)["ganho"] == 0
 
 
 def test_cada_jogo_paga_pelo_tempo_que_leva(ana, partidas) -> None:
     """Dono, 21/12 (opção A): ~1,6 ingresso por minuto de partida, pela mediana em produção;
-    contra o bot, um terço. Teto de 200 por dia."""
-    assert TETO_DO_DIA == 200
+    contra o bot, um terço."""
     assert PAGA == {
         "mano": (3, 2),
         "velha": (3, 2),
@@ -239,8 +232,3 @@ def test_recibo_explica_o_zero(ana, partidas) -> None:
     titulo = partidas.ganho(ana.id, "figurinha/f", NOW)
     assert (titulo["valor"], titulo["partida"], titulo["titulo"]) == (26, 16, 10)
     assert titulo["venceu"] and titulo["online"] and titulo["paga"] == [12, 4]
-    for i in range(20):
-        partidas.registrar(
-            "figurinha", figurinha(f"g{i}", 1, ("Ana", False), ("Bia", False)), {0: ana.id}, NOW
-        )
-    assert partidas.ganho(ana.id, "figurinha/g19", NOW)["motivo"] == "teto"

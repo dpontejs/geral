@@ -63,18 +63,18 @@ def test_catalogo_de_idolos_e_o_do_boneco_e_tem_foto() -> None:
 @pytest.mark.parametrize(
     ("caixa", "idolo", "volta"),
     [
-        ("idolos", "bahia-charles", 4),
-        ("idolos", "bahia-beijoca", 8),
-        ("idolos", "bahia-bobo", 20),
-        ("idolos-bahia", "bahia-charles", 8),
-        ("idolos-bahia", "bahia-beijoca", 16),
-        ("idolos-bahia", "bahia-bobo", 40),
+        ("idolos", "bahia-charles", 1),
+        ("idolos", "bahia-beijoca", 2),
+        ("idolos", "bahia-bobo", 5),
+        ("idolos-bahia", "bahia-charles", 2),
+        ("idolos-bahia", "bahia-beijoca", 4),
+        ("idolos-bahia", "bahia-bobo", 10),
     ],
 )
 def test_caixa_de_idolos_cobra_e_devolve(
     banco, ana, balcao, partidas, monkeypatch, caixa, idolo, volta
 ) -> None:
-    preco = 20 if caixa == "idolos" else 40
+    preco = 5 if caixa == "idolos" else 10
     dar(banco, ana, 2 * preco)
     sempre(monkeypatch, idolo)
     primeiro = balcao.abrir(ana.id, caixa, "a", NOW)
@@ -101,7 +101,8 @@ def test_caixa_do_clube_so_traz_idolo_dele(banco, ana, balcao, monkeypatch) -> N
     monkeypatch.setattr(loja, "sortear", primeiro)
     balcao.abrir(ana.id, "idolos-abc", "a", NOW)
     balcao.abrir(ana.id, "idolos", "b", NOW)
-    assert potes == [{i for i in POR_ID if i.startswith("abc-")}, set(POR_ID)]
+    assert potes[0] == {i for i in POR_ID if i.startswith("abc-")}
+    assert len(potes[1]) == len(POR_ID) - 1  # without the one that came: there are others as rare
 
 
 def test_idolos_e_camisas_nao_se_misturam(banco, ana, balcao, monkeypatch) -> None:
@@ -115,13 +116,13 @@ def test_idolos_e_camisas_nao_se_misturam(banco, ana, balcao, monkeypatch) -> No
         return next(p for p in pote if p["raridade"] == "lendaria") if garantida else comuns[0]
 
     monkeypatch.setattr(loja, "sortear", azar)
-    for i in range(16):  # the idols' guarantee counts only their boxes, the two of them
-        if i < 9:
+    for i in range(11):  # the idols' guarantee counts only their boxes, the two of them
+        if i < 6:
             balcao.abrir(ana.id, "geral", f"c{i}", NOW)
         balcao.abrir(ana.id, "idolos-abc" if i % 2 else "idolos", f"i{i}", NOW)
-    assert [g for idolo, g in pedidas if idolo] == [False] * 15 + [True]
+    assert [g for idolo, g in pedidas if idolo] == [False] * 10 + [True]
     assert not any(g for idolo, g in pedidas if not idolo)
-    assert balcao.seca(ana.id) == 10 and balcao.seca(ana.id, "idolos") == 0
+    assert balcao.seca(ana.id) == 7 and balcao.seca(ana.id, "idolos") == 0
     # what the matches' rooms read as kits has no idol in it
     assert balcao.colecao(ana.id).isdisjoint(POR_ID) and "bahia-1931" in balcao.colecao(ana.id)
     assert balcao.colecao(ana.id, "idolos") <= set(POR_ID)
@@ -143,18 +144,20 @@ def test_quem_tem_todos_os_idolos_do_clube_nao_abre(banco, ana, balcao, partidas
 def test_idolo_fora_do_ar_nao_sai_e_devolve_a_caixa(
     banco, ana, balcao, partidas, monkeypatch
 ) -> None:
-    dar(banco, ana, 80)
+    dar(banco, ana, 60)
     sempre(monkeypatch, "bahia-bobo")
+    monkeypatch.setitem(loja.LINHAS["idolos"].precos, "clube", 40)  # what it cost at first
     balcao.abrir(ana.id, "idolos-bahia", "a", NOW)
+    monkeypatch.setitem(loja.LINHAS["idolos"].precos, "clube", 10)
     balcao.abrir(ana.id, "idolos-bahia", "b", NOW)  # repeated: that one was already returned
-    assert partidas.saldo(ana.id) == 40
+    assert partidas.saldo(ana.id) == 20
     monkeypatch.undo()
     balcao.devolver_fora(NOW)
-    assert partidas.saldo(ana.id) == 40  # nobody is off the air
+    assert partidas.saldo(ana.id) == 20  # nobody is off the air
     tirar_do_ar(monkeypatch, "bahia-bobo")
     for _ in range(2):  # at every start of the app: paid once
         balcao.devolver_fora(NOW)
-    assert partidas.saldo(ana.id) == 80  # the 40 of the box he came in
+    assert partidas.saldo(ana.id) == 60  # the 40 paid then, not today's price
     assert partidas.extrato(ana.id)[0]["texto"] == "Ídolo que saiu da loja"
     assert balcao.colecao(ana.id, "idolos") == set()
     # the club is left without a legendary: its box still opens, even when one is due
@@ -177,10 +180,10 @@ def test_sorteio_sem_a_raridade_no_pote() -> None:
 def test_a_pagina_dos_idolos(cliente) -> None:
     antes = dados(cliente)
     assert len(antes["pecas"]) == 35 and antes["minhas"] == [] and antes["saldo"] == 50
-    assert antes["precos"] == {"geral": 20, "clube": 40}
-    assert antes["volta"] == {"comum": 4, "rara": 8, "lendaria": 20}
+    assert antes["precos"] == {"geral": 5, "clube": 10}
+    assert antes["volta"] == {"comum": 1, "rara": 2, "lendaria": 5}
     feito = cliente.post("/loja/abrir", json={"caixa": "idolos", "pedido": "pedido-1"})
-    assert feito.status_code == 200 and feito.json()["saldo"] == 30
+    assert feito.status_code == 200 and feito.json()["saldo"] == 45
     assert dados(cliente)["minhas"] == [feito.json()["peca"]]
     camisas = dados(cliente, "/loja")
     assert camisas["minhas"] == [] and camisas["seca"] == 0 and len(camisas["pecas"]) == 63
@@ -228,7 +231,7 @@ def test_quem_ja_tinha_o_idolo_recebe_quando_a_geral_sobe(
 ) -> None:
     sempre(monkeypatch, "flamengo-zico")
     cliente.post("/loja/abrir", json={"caixa": "idolos", "pedido": "pedido-1"})
-    assert dados(cliente)["saldo"] == 30
+    assert dados(cliente)["saldo"] == 45
     tirar_do_ar(monkeypatch, "flamengo-zico")
     make_client(store, mailer, clock, CONTAS=True)  # the deploy that took him out
     assert dados(cliente)["saldo"] == 50

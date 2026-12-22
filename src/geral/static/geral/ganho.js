@@ -14,18 +14,17 @@ export function htmlGanho(r, jogo) {
     const titulo = NOMES[jogo] ? `O desafio de hoje vale ${r.vale}` : `Partida online vale ${r.vale}`;
     return etiqueta(" convite", TICKET, titulo, `<a href="/conta/criar">Crie uma conta</a> e ganhe ingressos jogando: troque por camisas na Loja.`);
   }
-  const hoje = `Hoje: ${r.hoje} de ${r.teto}.`;
+  const hoje = `Hoje: ${r.hoje}.`;
   if (r.valor > 0) {
     const canhoto = `+${r.valor}<small>${plural(r.valor)}</small>`;
     if (NOMES[jogo]) return etiqueta("", canhoto, NOMES[jogo], `Jogos do dia hoje: ${r.do_dia} de ${r.teto_do_dia}.`);
     const [participar, vencer] = r.paga.length ? r.paga : [r.partida, 0];
-    const cheia = r.partida === participar + vencer; // the day's limit may have cut it
+    const cheia = r.partida === participar + vencer; // a W.O. pays no bonus
     if (!r.online) return etiqueta("", canhoto, "Contra o bot", `Online vale ${participar}, e mais ${vencer} se vencer. ${hoje}`);
     if (r.titulo) return etiqueta("", canhoto, "Campeão da sala", `${r.partida} da partida e ${r.titulo} do título. ${hoje}`);
     if (r.venceu && cheia) return etiqueta("", canhoto, "Vitória online", `${participar} da partida e ${vencer} da vitória. ${hoje}`);
     return etiqueta("", canhoto, r.venceu ? "Vitória online" : "Partida online", hoje);
   }
-  if (r.motivo === "teto") return etiqueta(" zero", "0", "Teto do dia", `Você já ganhou os ${r.teto} ingressos de hoje. Amanhã tem mais.`);
   if (r.motivo === "do_dia") return etiqueta(" zero", "0", "Jogos do dia completos", `Eles já deram os ${r.teto_do_dia} de hoje. Partidas online ainda valem.`);
   if (r.motivo === "treino" && NOMES[jogo]) return etiqueta(" zero", "0", "Não contou", "Só o desafio de hoje, jogado com a conta aberta, vale ingresso.");
   return "";

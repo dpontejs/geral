@@ -180,7 +180,7 @@ class PartidaStore:
             return ingressos.saldo(db, conta_id)
 
     def hoje(self, conta_id: int, now: datetime) -> dict:
-        """What was won today of the day's limit, and the daily games still to play."""
+        """What was won today, and the daily games still to play."""
         dia = ingressos.dia(now)
         with closing(self._connect()) as db:
             ganho = ingressos.ganho_no_dia(db, conta_id, now)
@@ -196,9 +196,8 @@ class PartidaStore:
             }
         return {
             "ganho": ganho,
-            "teto": ingressos.TETO_DO_DIA,
             "vale": ingressos.DO_DIA,
-            "do_dia_aberto": do_dia < ingressos.TETO_JOGOS_DO_DIA and ganho < ingressos.TETO_DO_DIA,
+            "do_dia_aberto": do_dia < ingressos.TETO_JOGOS_DO_DIA,
             "valores": ", ".join(  # the online matches' table, the best first
                 f"{JOGOS[j]} {p} (+{v} se vencer)"
                 for j, (p, v) in sorted(ingressos.PAGA.items(), key=lambda x: -x[1][0])
@@ -211,7 +210,7 @@ class PartidaStore:
 
     def ganho(self, conta_id: int, ref: str, now: datetime) -> dict:
         """What a match (`jogo/partida`, the ledger's ref) paid, for the end screen's notice,
-        and why when nothing: `treino` (it never counted), `teto`, `do_dia` or `nada`."""
+        and why when nothing: `treino` (it never counted), `do_dia` or `nada`."""
         jogo, _, partida = ref.partition("/")
         with closing(self._connect()) as db:
             pagos = dict(
@@ -234,8 +233,6 @@ class PartidaStore:
             motivo = "ganhou"
         elif linha["venceu"] is None:
             motivo = "treino"
-        elif hoje >= ingressos.TETO_DO_DIA:
-            motivo = "teto"
         elif jogo in ingressos.JOGOS_DO_DIA and do_dia >= ingressos.TETO_JOGOS_DO_DIA:
             motivo = "do_dia"
         else:
@@ -250,7 +247,6 @@ class PartidaStore:
             "online": bool(linha["online"]),
             "paga": list(ingressos.PAGA.get(jogo, ())),
             "hoje": hoje,
-            "teto": ingressos.TETO_DO_DIA,
             "do_dia": do_dia,
             "teto_do_dia": ingressos.TETO_JOGOS_DO_DIA,
             "saldo": saldo,

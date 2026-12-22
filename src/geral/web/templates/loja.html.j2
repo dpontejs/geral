@@ -32,7 +32,7 @@
   <section class="folha"><h2>O que pode sair</h2><ul class="chances">
    <li class="comum"><b>{{ chances.comum }}%</b><div><strong>Comum</strong><small><i data-qtd="comum"></i>. Repetid{{ "o" if idolos else "a" }}: voltam <i data-volta="comum">{{ dados.volta.comum }}</i></small></div></li>
    <li class="rara"><b>{{ chances.rara }}%</b><div><strong>{{ "Raro" if idolos else "Rara" }}</strong><small><i data-qtd="rara"></i>. Repetid{{ "o" if idolos else "a" }}: voltam <i data-volta="rara">{{ dados.volta.rara }}</i></small></div></li>
-   <li class="lendaria"><b>{{ chances.lendaria }}%</b><div><strong>{{ "Lendário" if idolos else "Lendária" }}</strong><small><i data-qtd="lendaria"></i>. Repetid{{ "o" if idolos else "a" }}: voltam <i data-volta="lendaria">{{ dados.volta.lendaria }}</i></small></div></li></ul></section>
+   <li class="lendaria"><b>{{ chances.lendaria }}%</b><div><strong>{{ "Lendário" if idolos else "Lendária" }}</strong><small><i data-qtd="lendaria"></i>. Repetid{{ "o" if idolos else "a" }}: voltam <i data-volta="lendaria">{{ dados.volta.lendaria }}</i></small></div></li></ul><p class="regra">Repetid{{ "o" if idolos else "a" }} só sai quando você já tem {{ "todos" if idolos else "todas" }} daquela raridade na caixa.</p></section>
   <section class="garantia board"><h2 class="lamp">{{ "Lendário garantido" if idolos else "Lendária garantida" }}</h2><div class="lampadas" aria-hidden="true"></div><p id="seca"></p></section>
  </div>
 </div>
@@ -43,7 +43,7 @@
 <h1>Loja</h1>
  <section class="vitrine-loja"><div class="barra" aria-hidden="true"></div><div class="sombras" aria-hidden="true">{% for _ in range(7) %}<div><svg viewBox="0 0 104 62"><path d="M52 34V22q0-6 7-8 7-3 7-9 0-5-6-5-7 0-8 7M52 34L10 56h84z" fill="none" stroke="#c9cdc6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg><img src="/static/geral/loja-sombra.webp" alt="" width="300" height="280"></div>{% endfor %}</div>
   <div class="bau">{{ bau(true) }}</div>
-  <div class="chamada"><h2>{{ camisas }} camisas históricas e {{ craques }} ídolos. Entre para ver quais.</h2><p>A conta é grátis e começa com 50 ingressos: dá para abrir cinco caixas de camisas. Depois, ingresso se ganha jogando.</p><div><a class="btn" href="/conta/criar">Criar conta</a><a class="btn secondary" href="/conta">Já tenho conta</a></div></div>
+  <div class="chamada"><h2>{{ camisas }} camisas históricas e {{ craques }} ídolos. Entre para ver quais.</h2><p>A conta é grátis e começa com 50 ingressos: dá para abrir {{ 50 // caixa_custa }} caixas de camisas. Depois, ingresso se ganha jogando.</p><div><a class="btn" href="/conta/criar">Criar conta</a><a class="btn secondary" href="/conta">Já tenho conta</a></div></div>
  </section>
 {% endif %}
 </div></section>
