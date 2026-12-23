@@ -1,7 +1,7 @@
 # Leilão: dispute os craques com os amigos, sem ver a força
 
 - **Data:** 2026-12-23
-- **Status:** proposta (aguardando aprovação do dev)
+- **Status:** aprovada pelo dev em 2026-12-23
 - **ADRs:** — (nada caro de reverter: mesma sala em memória, SSE + POST e SQLite dos outros jogos)
 
 ## Objetivo
