@@ -50,6 +50,7 @@ class TreinoIn(BaseModel):
     sessao: int
     data: date
 
+
 # Hachibu (sessão do aluno)
 # POST   /api/geral/ligar → {"url": str}
 # GET    /api/geral       → {"apelido": str | None}   # 502 se a Geral não responder
