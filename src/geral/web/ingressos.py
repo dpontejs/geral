@@ -5,7 +5,7 @@ transaction that records it (`PartidaStore`), so these functions take its connec
 """
 
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
@@ -26,6 +26,8 @@ PAGA = {
     "figurinha": (12, 4),
 }
 TITULO = 10
+# a workout in the Hachibu, and the most one training day pays (dono, 23/12)
+TREINO, TREINO_TETO = 15, 30
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_ingressos (
@@ -99,6 +101,28 @@ def lancar(
         "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
         " VALUES (?, ?, ?, ?, ?, ?)",
         (conta_id, motivo, ref, valor, dia(quando), quando.isoformat()),
+    )
+
+
+def pagar_treino(
+    db: sqlite3.Connection, conta_id: int, sessao: int, data: date, quando: datetime
+) -> None:
+    """A workout in the Hachibu (`data/sessão`), up to the cap of the day it was done. The cap is
+    checked in the insert itself: two workouts at once cannot both see room for one."""
+    db.execute(
+        "INSERT OR IGNORE INTO conta_ingressos (conta_id, motivo, ref, valor, dia, quando)"
+        " SELECT ?, 'hachibu', ?, ?, ?, ? WHERE ? > (SELECT coalesce(sum(valor), 0)"
+        " FROM conta_ingressos WHERE conta_id = ? AND motivo = 'hachibu' AND ref LIKE ?)",
+        (
+            conta_id,
+            f"{data.isoformat()}/{sessao}",
+            TREINO,
+            dia(quando),
+            quando.isoformat(),
+            TREINO_TETO,
+            conta_id,
+            f"{data.isoformat()}/%",
+        ),
     )
 
 

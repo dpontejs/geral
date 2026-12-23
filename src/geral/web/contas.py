@@ -41,7 +41,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 COOKIE = "geral_sessao"
+LIGAR = "geral_ligar"  # the Hachibu's signed link, while the person signs in (hachibu.py)
 BOAS_VINDAS = "boas-vindas"  # the notice of the welcome gift
+SEM_INTERROMPER = ("/", "/jogos", "/conta")  # where a notice may open over the page
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 PECAS_MAX = 12  # a shelf's pieces; the rest is a number
 MUITAS = "Muitas tentativas. Espere um pouco e tente de novo."
@@ -75,7 +77,7 @@ class Contas:
         self._render = render
         self._now = now
         self._email_valido = email_valido
-        self._seguro = seguro  # https: the cookie never travels in the clear
+        self.seguro = seguro  # https: the cookie never travels in the clear
         self._entradas = limite(10, timedelta(minutes=15))  # per network and e-mail
         self._entradas_rede = limite(60, timedelta(minutes=15))
         self._codigos_email = limite(3, timedelta(hours=1))
@@ -86,7 +88,7 @@ class Contas:
         store.limpar(now())
         self._boas_vindas()  # who had an account before the ingressos
         loja.devolver_fora(now())
-        self.router = APIRouter(dependencies=[Depends(_do_proprio_site)])
+        self.router = APIRouter(dependencies=[Depends(do_proprio_site)])
         self._rotas()
 
     # --- sessão ---
@@ -134,7 +136,7 @@ class Contas:
 
     def presente(self, request: Request) -> int | None:
         """The welcome gift still to be announced, on the pages where it interrupts nothing."""
-        conta = self.conta_da(request) if request.url.path in ("/", "/jogos", "/conta") else None
+        conta = self.conta_da(request) if request.url.path in SEM_INTERROMPER else None
         try:
             return self.partidas.presente(conta.id) if conta else None
         except sqlite3.OperationalError:
@@ -184,7 +186,7 @@ class Contas:
             max_age=int(SESSAO_VALE.total_seconds()),
             httponly=True,
             samesite="lax",  # another site's form never arrives signed in
-            secure=self._seguro,
+            secure=self.seguro,
         )
 
     def _boas_vindas(self) -> None:
@@ -194,15 +196,15 @@ class Contas:
         except sqlite3.OperationalError:
             logger.exception("contas: the welcome gift waits for the next sign-in")
 
-    def _entrou(self, conta: Conta) -> Response:
+    def _entrou(self, request: Request, conta: Conta) -> Response:
         self._boas_vindas()
-        resposta = _ir("/conta")
+        resposta = ir("/conta/hachibu" if LIGAR in request.cookies else "/conta")
         self._gravar(resposta, self.store.abrir_sessao(conta.id, self._now()))
         return resposta
 
     # --- telas ---
 
-    def _tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
+    def tela(self, request: Request, tela: str, status: int = 200, **contexto) -> Response:
         minha_sala = tela in ("perfil", "ajustes")
         if minha_sala and (conta := self.conta_da(request)):
             jogos = self.partidas.numeros(conta.id)
@@ -273,7 +275,7 @@ class Contas:
 
         @router.get("/conta", response_class=HTMLResponse)
         def conta(request: Request):
-            return self._tela(request, "perfil" if self.conta_da(request) else "entrar")
+            return self.tela(request, "perfil" if self.conta_da(request) else "entrar")
 
         @router.post("/conta/boas-vindas", status_code=204)
         def boas_vindas_vistas(request: Request):
@@ -284,20 +286,20 @@ class Contas:
 
         @router.get("/conta/ajustes", response_class=HTMLResponse)
         def ajustes(request: Request):
-            return self._tela(request, "ajustes") if self.conta_da(request) else _ir("/conta")
+            return self.tela(request, "ajustes") if self.conta_da(request) else ir("/conta")
 
         @router.get("/conta/criar", response_class=HTMLResponse)
         def criar_tela(request: Request):
-            return _ir("/conta") if self.conta_da(request) else self._tela(request, "criar")
+            return ir("/conta") if self.conta_da(request) else self.tela(request, "criar")
 
         @router.get("/conta/esqueci", response_class=HTMLResponse)
         def esqueci_tela(request: Request):
-            return self._tela(request, "esqueci")
+            return self.tela(request, "esqueci")
 
         @router.post("/conta/criar", response_class=HTMLResponse)
         def criar(request: Request, email: Campo = "", senha: Campo = "", apelido: Campo = ""):
             def recusa(status: int, erro: str, campo: str = "") -> Response:
-                return self._tela(
+                return self.tela(
                     request, "criar", status, erro=erro, campo=campo, email=email, apelido=apelido
                 )
 
@@ -315,23 +317,25 @@ class Contas:
             if not self._enviar(pedido, email, codigo, "criar" if codigo else "ja_tem"):
                 return recusa(502, "Não conseguimos enviar o e-mail agora. Tente de novo.")
             # a page of its own: a phone that drops the tab reloads it without asking for another
-            return _ir(f"/conta/confirmar?pedido={pedido}")
+            return ir(f"/conta/confirmar?pedido={pedido}")
 
         @router.get("/conta/confirmar", response_class=HTMLResponse)
         def confirmar_tela(request: Request, pedido: str = ""):
             if not pedido:
-                return _ir("/conta")
+                return ir("/conta")
             email, _ = self.store.do_pedido(pedido)
-            return self._tela(request, "confirmar", pedido=pedido, email=email)
+            return self.tela(request, "confirmar", pedido=pedido, email=email)
 
         @router.post("/conta/confirmar", response_class=HTMLResponse)
         def confirmar(request: Request, pedido: Campo = "", codigo: Campo = ""):
             try:
-                return self._entrou(self.store.confirmar_conta(pedido, codigo, self._now()))
+                return self._entrou(
+                    request, self.store.confirmar_conta(pedido, codigo, self._now())
+                )
             except ErroConta as erro:
                 tela = {"codigo": "confirmar", "apelido": "criar", "email": "entrar"}[erro.campo]
                 email, apelido = self.store.do_pedido(pedido)
-                return self._tela(
+                return self.tela(
                     request,
                     tela,
                     400,
@@ -345,13 +349,13 @@ class Contas:
         @router.post("/conta/entrar", response_class=HTMLResponse)
         def entrar(request: Request, email: Campo = "", senha: Campo = ""):
             if not self._pode_entrar(request, email):
-                return self._tela(request, "entrar", 429, erro=MUITAS, email=email)
+                return self.tela(request, "entrar", 429, erro=MUITAS, email=email)
             conta = self.store.autenticar(email, senha)
             if conta is None:
-                return self._tela(
+                return self.tela(
                     request, "entrar", 400, erro="E-mail ou senha errados.", email=email
                 )
-            return self._entrou(conta)
+            return self._entrou(request, conta)
 
         @router.post("/conta/sair")
         def sair(request: Request):
@@ -362,7 +366,7 @@ class Contas:
         @router.post("/conta/esqueci", response_class=HTMLResponse)
         def esqueci(request: Request, depois: BackgroundTasks, email: Campo = ""):
             if not self._email_valido(normalize(email)):
-                return self._tela(
+                return self.tela(
                     request,
                     "esqueci",
                     400,
@@ -371,33 +375,33 @@ class Contas:
                     email=email,
                 )
             if motivo := self._sem_codigo(request, email, "senha"):
-                return self._tela(request, "esqueci", 429, erro=motivo, email=email)
+                return self.tela(request, "esqueci", 429, erro=motivo, email=email)
             try:
                 pedido, codigo = self.store.pedir_senha(email, self._now())
             except TetoDoDia:
-                return self._tela(request, "esqueci", 429, erro=HOJE_NAO, email=email)
+                return self.tela(request, "esqueci", 429, erro=HOJE_NAO, email=email)
             if codigo:  # after the answer: waiting for it would tell there is an account
                 depois.add_task(self._enviar, pedido, email, codigo, "senha")
-            return _ir(f"/conta/nova-senha?pedido={pedido}")
+            return ir(f"/conta/nova-senha?pedido={pedido}")
 
         @router.get("/conta/nova-senha", response_class=HTMLResponse)
         def nova_senha_tela(request: Request, pedido: str = ""):
             if not pedido:
-                return _ir("/conta")
-            return self._tela(request, "nova-senha", pedido=pedido)
+                return ir("/conta")
+            return self.tela(request, "nova-senha", pedido=pedido)
 
         @router.post("/conta/nova-senha", response_class=HTMLResponse)
         def nova_senha(request: Request, pedido: Campo = "", codigo: Campo = "", senha: Campo = ""):
             try:
                 conta = self.store.trocar_com_codigo(pedido, codigo, senha, self._now())
             except ErroConta as erro:
-                return self._tela(
+                return self.tela(
                     request, "nova-senha", 400, erro=erro.texto, campo=erro.campo, pedido=pedido
                 )
-            return self._entrou(conta)
+            return self._entrou(request, conta)
 
         for so_formulario in ("entrar", "sair", "apelido", "retrato", "senha", "apagar"):
-            router.add_api_route(f"/conta/{so_formulario}", lambda: _ir("/conta"), methods=["GET"])
+            router.add_api_route(f"/conta/{so_formulario}", lambda: ir("/conta"), methods=["GET"])
 
         @router.get("/jogador/{apelido:path}", response_class=HTMLResponse)
         def jogador(request: Request, apelido: str):
@@ -414,7 +418,7 @@ class Contas:
                     link_label="Ver os joguinhos",
                 )
             if conta.apelido != apelido:
-                return _ir(f"/jogador/{quote(conta.apelido, safe='')}")
+                return ir(f"/jogador/{quote(conta.apelido, safe='')}")
             return self._render(
                 request,
                 "jogador.html.j2",
@@ -504,11 +508,11 @@ class Contas:
         def trocar_apelido(request: Request, apelido: Campo = ""):
             conta = self.conta_da(request)
             if conta is None:
-                return _ir("/conta")
+                return ir("/conta")
             try:
                 self.store.trocar_apelido(conta.id, apelido)
             except ErroConta as erro:
-                return self._tela(
+                return self.tela(
                     request,
                     "ajustes",
                     400,
@@ -517,30 +521,30 @@ class Contas:
                     secao="apelido",
                     apelido=apelido,
                 )
-            return _ir("/conta")
+            return ir("/conta")
 
         @router.post("/conta/retrato", response_class=HTMLResponse)
         def trocar_retrato(request: Request, idolo: Campo = ""):
             conta = self.conta_da(request)
             if conta is not None and not self._loja.escolher_retrato(conta.id, idolo):
                 raise HTTPException(400, "not your idol")
-            return _ir("/conta")
+            return ir("/conta")
 
         @router.post("/conta/senha", response_class=HTMLResponse)
         def trocar_senha(request: Request, atual: Campo = "", nova: Campo = ""):
             conta = self.conta_da(request)
             if conta is None:
-                return _ir("/conta")
+                return ir("/conta")
             if not self._pode_entrar(request, conta.email):
-                return self._tela(request, "ajustes", 429, erro=MUITAS, secao="senha")
+                return self.tela(request, "ajustes", 429, erro=MUITAS, secao="senha")
             try:
                 trocou = self.store.trocar_senha(conta.id, atual, nova)
             except ErroConta as erro:
-                return self._tela(
+                return self.tela(
                     request, "ajustes", 400, erro=erro.texto, campo="nova", secao="senha"
                 )
             if not trocou:
-                return self._tela(
+                return self.tela(
                     request,
                     "ajustes",
                     400,
@@ -548,17 +552,17 @@ class Contas:
                     campo="atual",
                     secao="senha",
                 )
-            return self._entrou(conta)  # every other device has to sign in again
+            return self._entrou(request, conta)  # every other device has to sign in again
 
         @router.post("/conta/apagar", response_class=HTMLResponse)
         def apagar(request: Request, senha: Campo = ""):
             conta = self.conta_da(request)
             if conta is None:
-                return _ir("/conta")
+                return ir("/conta")
             if not self._pode_entrar(request, conta.email):
-                return self._tela(request, "ajustes", 429, erro=MUITAS, secao="apagar")
+                return self.tela(request, "ajustes", 429, erro=MUITAS, secao="apagar")
             if not self.store.apagar(conta.id, senha):
-                return self._tela(
+                return self.tela(
                     request,
                     "ajustes",
                     400,
@@ -569,7 +573,7 @@ class Contas:
             return _sair("/conta")
 
 
-def _do_proprio_site(request: Request) -> None:
+def do_proprio_site(request: Request) -> None:
     """Another site's form can neither sign a person out nor into someone else's account."""
     if request.method == "GET":
         return
@@ -587,11 +591,11 @@ def _rede(request: Request) -> str:
     return network(request.client.host if request.client else "unknown")
 
 
-def _ir(url: str) -> Response:
+def ir(url: str) -> Response:
     return RedirectResponse(url, status_code=303)
 
 
 def _sair(url: str) -> Response:
-    resposta = _ir(url)
+    resposta = ir(url)
     resposta.delete_cookie(COOKIE)
     return resposta
