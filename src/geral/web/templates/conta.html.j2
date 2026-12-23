@@ -57,6 +57,7 @@
     <p>Ligar a conta <b>{{ conta.apelido }}</b> ao Hachibu de <b>{{ hachibu_email }}</b>?</p>
     <p>Cada treino registrado lá vale {{ treino_vale }} ingressos aqui, até {{ treino_teto }} por dia.</p>
     <form method="post" action="/conta/hachibu">
+      <input type="hidden" name="par" value="{{ par }}">
       <button class="btn" name="acao" value="ligar">Ligar</button>
       <button class="btn secondary" name="acao" value="recusar">Agora não</button>
     </form>

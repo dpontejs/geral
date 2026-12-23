@@ -33,9 +33,15 @@ def abrir(client, t=None):
     return client.get("/conta/hachibu", params={"t": t or ticket()})
 
 
+def confirmar(client, tela: str):
+    """The confirmation's button, with what that page showed."""
+    par = tela.partition('name="par" value="')[2].partition('"')[0]
+    dados = {"acao": "ligar", "par": par}
+    return client.post("/conta/hachibu", data=dados, follow_redirects=False)
+
+
 def ligar(client):
-    abrir(client)
-    return client.post("/conta/hachibu", data={"acao": "ligar"}, follow_redirects=False)
+    return confirmar(client, abrir(client).text)
 
 
 def treino(client, sessao=1, data="2026-11-10", aluno=ALUNO):
@@ -92,12 +98,12 @@ def test_ligar_exige_login_e_confirmacao(client, mailer) -> None:
     assert outro.post("/conta/hachibu", data={"acao": "ligar"}).status_code == 200
     assert vinculo(client) is None
 
-    confirmar = entrar(outro)
-    assert confirmar.url.path == "/conta/hachibu"
-    assert "Ana" in confirmar.text and "d•••@gmail.com" in confirmar.text
+    tela = entrar(outro)
+    assert tela.url.path == "/conta/hachibu"
+    assert "Ana" in tela.text and "d•••@gmail.com" in tela.text
     assert vinculo(client) is None  # opening the page links nothing
 
-    fim = outro.post("/conta/hachibu", data={"acao": "ligar"}, follow_redirects=False)
+    fim = confirmar(outro, tela.text)
     assert (fim.status_code, fim.headers["location"]) == (303, f"{HACHIBU}/perfil?geral=ligada")
     assert vinculo(client) == "Ana"
     assert entrar(outro).url.path == "/conta"  # the ticket is spent
@@ -108,6 +114,29 @@ def test_quem_cria_a_conta_volta_para_a_confirmacao(client, mailer) -> None:
     tela = pedir(client)
     codigo = {"pedido": pedido_de(tela.text), "codigo": mailer.accounts[-1][1]}
     assert client.post("/conta/confirmar", data=codigo).url.path == "/conta/hachibu"
+
+
+def test_so_liga_o_que_a_tela_mostrou(client, mailer) -> None:
+    """Another link or another account, opened in a second tab, asks again instead of linking."""
+    criar(client, mailer)
+    tela = abrir(client).text
+    abrir(client, ticket(aluno=666))
+    fim = confirmar(client, tela)
+    assert fim.headers["location"] == "/conta/hachibu"
+    assert (vinculo(client), vinculo(client, 666)) == (None, None)
+
+    tela = abrir(client).text
+    client.post("/conta/sair")
+    criar(client, mailer, "bia@example.com", "Bia")
+    assert confirmar(client, tela).headers["location"] == "/conta/hachibu"
+    assert vinculo(client) is None
+
+
+def test_cookie_do_ticket(client) -> None:
+    r = client.get("/conta/hachibu", params={"t": ticket()}, follow_redirects=False)
+    cookie = r.headers["set-cookie"].lower()
+    for parte in ("httponly", "secure", "samesite=lax", "max-age=600"):
+        assert parte in cookie, parte
 
 
 def test_agora_nao(client, mailer) -> None:

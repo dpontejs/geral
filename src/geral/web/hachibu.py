@@ -84,8 +84,9 @@ class HachibuStore:
     def ligar(self, conta_id: int, aluno: int, agora: datetime) -> None:
         """One student per account and one account per student: a new tie replaces both old ones."""
         with closing(self._connect()) as db, db:
-            db.execute(
-                "INSERT OR REPLACE INTO conta_hachibu VALUES (?, ?, ?)",
+            db.execute(  # the same pair again changes nothing: the day it started stays
+                "INSERT OR REPLACE INTO conta_hachibu SELECT ?1, ?2, ?3 WHERE NOT EXISTS"
+                " (SELECT 1 FROM conta_hachibu WHERE conta_id = ?1 AND aluno = ?2)",
                 (conta_id, aluno, agora.isoformat()),
             )
 
@@ -199,22 +200,27 @@ class Hachibu:
             ticket = self._ticket(request)
             if ticket is None:
                 return self._venceu(request)
+            conta = self._contas.conta_da(request)
             return self._contas.tela(
                 request,
-                "ligar" if self._contas.conta_da(request) else "entrar",
+                "ligar" if conta else "entrar",
+                par=f"{conta.id}/{ticket.aluno}" if conta else None,
                 hachibu_email=ticket.email,
                 treino_vale=ingressos.TREINO,
                 treino_teto=ingressos.TREINO_TETO,
             )
 
         @router.post("/conta/hachibu", response_class=HTMLResponse)
-        def ligar(request: Request, acao: Annotated[str, Form()] = ""):
+        def ligar(
+            request: Request, acao: Annotated[str, Form()] = "", par: Annotated[str, Form()] = ""
+        ):
             ticket, conta = self._ticket(request), self._contas.conta_da(request)
             destino = self._perfil
             if acao == "ligar":
                 if ticket is None:
                     return self._venceu(request)
-                if conta is None:  # signed out meanwhile
+                # signed out, or another account or link in a second tab: ask again
+                if conta is None or par != f"{conta.id}/{ticket.aluno}":
                     return ir("/conta/hachibu")
                 self.store.ligar(conta.id, ticket.aluno, self._now())
                 destino += "?geral=ligada"

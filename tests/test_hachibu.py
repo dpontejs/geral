@@ -102,6 +102,12 @@ def test_ligar_de_novo_troca_o_vinculo(ligada, contas, hachibu) -> None:
     assert (hachibu.apelido(ALUNO), hachibu.apelido(8)) == (None, "Ana")
 
 
+def test_ligar_o_mesmo_par_mantem_a_data(ligada, hachibu, partidas) -> None:
+    hachibu.ligar(ligada.id, ALUNO, NOW + timedelta(days=2))
+    hachibu.treino(ALUNO, 1, HOJE + timedelta(days=1), NOW)
+    assert partidas.saldo(ligada.id) == 15
+
+
 def test_aviso_soma_os_creditos_e_some_ao_fechar(ligada, hachibu) -> None:
     assert hachibu.aviso(ligada.id) is None
     hachibu.treino(ALUNO, 1, HOJE, NOW)
