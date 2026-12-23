@@ -30,7 +30,7 @@
 
 ## PR 1: Geral (`~/geral-hachibu`, branch `feat/ingressos-hachibu`)
 
-### Tarefa 1: vínculo e crédito
+### Task 1: vínculo e crédito
 
 **Files:** Create `src/geral/web/hachibu.py`, `tests/test_hachibu.py`. Modify `src/geral/web/ingressos.py`, `src/geral/web/partidas.py` (nome no extrato).
 
@@ -52,7 +52,7 @@
 - [ ] Implementar. O teto é conferido no próprio `INSERT OR IGNORE ... SELECT ... WHERE` (uma instrução, sem corrida), com `motivo='hachibu'` e `ref='<data>/<sessao>'`. `visto` grava em `conta_avisos` uma linha `hachibu/<ref>` por crédito até o id `ate`. Ligar o `PRAGMA foreign_keys` onde a conta é apagada, se ainda não estiver, para a cascata valer.
 - [ ] Testes verdes e commit `feat: credita ingressos por treino do Hachibu`.
 
-### Tarefa 2: rotas, confirmação e aviso
+### Task 2: rotas, confirmação e aviso
 
 **Files:** Modify `src/geral/web/hachibu.py` (rotas), `contas.py` (`_entrou`), `app.py`, `config.py`, `templates/base.html.j2`. Create `templates/hachibu.html.j2`, `templates/_aviso_hachibu.html.j2`. Test `tests/test_web_hachibu.py`. Docs `docs/features/ingressos.md` (valores).
 
@@ -72,7 +72,7 @@
 
 ## PR 2: infra (`~/infra`)
 
-### Tarefa 3: segredo e endereços
+### Task 3: segredo e endereços
 
 **Files:** Modify `ansible/roles/stacks/templates/geral.env.j2`, `hachibu.env.j2`, `ansible/roles/stacks/tasks/main.yml`.
 
@@ -82,7 +82,7 @@
 
 ## PR 3: Hachibu (worktree nova a partir de `origin/main`)
 
-### Tarefa 4: webhook e rotas
+### Task 4: webhook e rotas
 
 **Files:** Create `src/hachibu/geral.py`, `tests/test_geral.py`. Modify `config.py`, `app.py`, `treino/sessoes.py` (`finalizar`, `rota_passada`), `treino/aerobico.py` (`_rota`), `coach/tools.py`, `coach/agente.py`, `pyproject.toml` (httpx vira dependência de produção).
 
@@ -97,7 +97,7 @@
 - [ ] Ver falhar e implementar. Timeout de 3 s, uma tentativa. O aviso sai depois do COMMIT.
 - [ ] `make lint && uv run pytest`, commit `feat: avisa a Geral de cada treino registrado`.
 
-### Tarefa 5: cartão no Perfil
+### Task 5: cartão no Perfil
 
 **Files:** Create `web/src/components/LigarGeral.tsx`, `LigarGeral.test.tsx`. Modify `web/src/api.ts`, `web/src/pages/Perfil.tsx`.
 
