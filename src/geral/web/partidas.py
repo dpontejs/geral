@@ -267,6 +267,7 @@ class PartidaStore:
                 "caixa": nome_da_caixa(linha["ref"]),
                 "repetida": nome_da_repetida(linha["ref"]),
                 "idolo-fora": "Ídolo que saiu da loja",
+                "hachibu": "Treino no Hachibu",
             }
             itens.append(
                 {
