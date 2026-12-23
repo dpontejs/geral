@@ -151,6 +151,8 @@
 .figurinha .fg-tl i { font: 800 15px/1 var(--display); letter-spacing: .04em; color: var(--on-board); padding: 5px 7px; border: 1px solid #3a382c; }
 .figurinha .fg-tl i.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
 .figurinha .fg-tl i.ja { color: var(--lamp); border-color: var(--lamp); }
+/* the marks come in as the lances do: none yet, no box */
+.figurinha .fg-tl:not(:has(i:not([hidden]))) { display: none; }
 /* the timeline tells a goal once it has been seen (no spoiler, review 2026-12-06) */
 .figurinha .fg-tl i[data-gol].ja::after { content: " GOL"; }
 .figurinha .fg-pular.btn { position: absolute; right: 12px; top: 12px; z-index: 5; background: var(--board); color: var(--lamp); border: 2px solid var(--lamp); }

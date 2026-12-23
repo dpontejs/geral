@@ -97,9 +97,9 @@ let est = null;
 let recebido = 0; // performance.now() when `est` arrived
 let fonte = null;
 let sel = null; // the slot picked on the pitch or the bench: ["time" | "banco", i]
-let revelado = null; // the key of the round whose 3D lances already ended (its result may show)
+const revelados = new Set(); // the matches (chaveDoJogo) whose 3D lances already ended here (their result may show)
 let avisado = null; // the round whose "visto" this page sent (the next shop opens once all did)
-const LEITURA_MS = 3000; // the final score on screen before the page says it saw the match
+const LEITURA_MS = 1500; // the final score on screen before the page says it saw the match
 const LEITURA_LISTA_MS = 8000; // without the 3D scene, time to read the list of lances
 
 /** Tells the room this page saw its match: the next shop opens once every player's did. */
@@ -196,7 +196,7 @@ const eu_ = () => est.jogadores[est.voce];
 const nome = (i) => (i == null ? "Fantasma" : est.jogadores[i]?.apelido ?? "");
 const coracoes = (n) => `<b class="fg-vida">${"♥".repeat(Math.max(0, n))}</b><b class="fg-vida off">${"♥".repeat(Math.max(0, VIDAS - n))}</b>`;
 /** A match's result may be on this page (figurinha-ui.js resultadoAberto). */
-const aberto = (r) => resultadoAberto(r, est.jogadores, { naTela: r === jogoNaTela(), revelada: revelada() });
+const aberto = (r) => revelados.has(chaveDoJogo(r)) || resultadoAberto(r, est.jogadores, { naTela: r === jogoNaTela(), revelada: revelada() });
 /** Lives on screen: during the round, the ones before it until that player's result may show. */
 function vidasDe(j) {
   if (est.fase !== "partida") return j.vidas;
@@ -568,7 +568,7 @@ window.addEventListener("pointerup", async (ev) => {
 // ---- the round's lances in 3D (figurinha-cena.js), kept across redraws of the same round ----
 let cena3d = null; // {chave, el, api, faixa: () => void (redraws what is over it)}
 let sem3d = false; // the renderer failed once: this page shows the lances as a list
-let assistindo = null; // who is out picks a match to watch: "a:b" of the round
+let assistindo = null; // the match picked to watch (chaveDoJogo), by who is out or whose own is over
 const temWebGL = (() => {
   try {
     const c = document.createElement("canvas");
@@ -579,13 +579,14 @@ const temWebGL = (() => {
 })();
 const chaveDoJogo = (r) => `${SALA}:${est.partida}:${est.rodada}:${r.a}:${r.b}`;
 const meuJogo = () => est.resultados.find((r) => r.a === est.voce || r.b === est.voce);
-/** The match on screen: mine, or the one picked by who is out of this round (the first by default). */
-const jogoNaTela = () => meuJogo() ?? est.resultados.find((r) => `${r.a}:${r.b}` === assistindo) ?? est.resultados[0];
+/** The match on screen: the one picked to watch, else mine, else (out of the round) the first. */
+const jogoNaTela = () => est.resultados.find((r) => chaveDoJogo(r) === assistindo) ?? meuJogo() ?? est.resultados[0];
+const contraBots = () => est.jogadores.some((j) => j.bot);
 const em3dDe = (r) => Boolean(r && temWebGL && !sem3d && r.times && r.camisas && (r.lances.length || r.cobrancas?.length));
 /** The result on screen may show: its scene ended, or there is no scene to wait for. */
 function revelada() {
   const r = jogoNaTela();
-  return !em3dDe(r) || revelado === chaveDoJogo(r);
+  return !em3dDe(r) || revelados.has(chaveDoJogo(r));
 }
 
 // ---- each sector's strength (forca_do_time.py): what the goalkeeper, the defence, the midfield
@@ -649,23 +650,34 @@ function montarCena(slot, r, lances) {
     .filter((it) => it.roteiro.chute.de); // nobody to shoot (an empty side): not on screen
   let api;
   try {
-    api = criarCena(el, { aoLance: (i) => mostrarLance(r, itens[i].lance, i, itens.length) });
+    api = criarCena(el, {
+      aoLance: (i) => mostrarLance(r, itens[i].lance, i),
+      aoDesfecho: (i) => mostrarLance(r, itens[i].lance, i, true),
+    });
   } catch {
     // WebGL refused after all (a blocked driver, a lost context): the list instead
     sem3d = true;
     return desenhar();
   }
   cena3d = { chave, el, api, faixa: () => {} };
-  api.tocar(itens, { desde: inicioDosLances(est, recebido), cartas: est.cartas }).then(() => {
+  const meu = r.a === est.voce || r.b === est.voce; // not by identity: every estado brings new objects
+  const desde = inicioDosLances(est, recebido);
+  if (meu) {
+    // a page in the background draws no frames: the clock tells the room, or everyone waits for it
+    const fim = desde + itens.reduce((s, it) => s + it.roteiro.duracao * 1000, 0);
+    setTimeout(() => est?.fase === "partida" && chave.startsWith(`${SALA}:${est.partida}:${est.rodada}:`) && avisarVisto(0), fim - performance.now() + LEITURA_MS);
+  }
+  api.tocar(itens, { desde, cartas: est.cartas }).then(() => {
     if (cena3d?.chave !== chave) return;
     cena3d.faixa = () => mostrarFim(r);
-    revelado = chave;
+    revelados.add(chave);
     desenhar(); // the side panel and the lives now show the result
-    if (r === meuJogo()) avisarVisto(LEITURA_MS);
+    if (meu) avisarVisto(LEITURA_MS);
   });
 }
-function mostrarLance(r, l, i, n) {
-  if (cena3d) cena3d.faixa = () => mostrarLance(r, l, i, n);
+/** What goes over lance `i`: how it ended only once `decidido`, and never how many are still to come. */
+function mostrarLance(r, l, i, decidido = false) {
+  if (cena3d) cena3d.faixa = () => mostrarLance(r, l, i, decidido);
   const sobre = cena3d?.el.closest(".fg-palco3d");
   if (!sobre) return;
   const [ga, gb] = placarAte(r, l);
@@ -673,17 +685,16 @@ function mostrarLance(r, l, i, n) {
   const meio = l.disputa ? `<span class="fg-bol">${ba}</span><span class="min">PÊNALTIS</span><span class="fg-bol">${bb}</span>` : `<span class="lamp">${ga}</span><span class="min">${l.minuto}'</span><span class="lamp">${gb}</span>`;
   $(".fg-m3d", sobre).innerHTML = `<span>${esc(nome(r.a))}</span>${meio}<span>${esc(nome(r.b))}</span>`;
   const c = l.autor && est.cartas[l.autor];
-  const hab = l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
+  const hab = decidido && l.habilidade && est.cartas[l.habilidade]?.habilidade?.texto;
   const titulo = l.disputa ? `${esc(c ? nomeCurto(c.nome) : "")}, cobrança ${Math.floor(l.k / 2) + 1}` : `${esc(c ? nomeCurto(c.nome) : "")}${c ? ", " : ""}${l.minuto}'`;
-  const texto = l.disputa ? `Pênalti para ${nome(l.time === 0 ? r.a : r.b)}.` : oQue(narracao(l, est.cartas));
-  $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${titulo}</b><span>${esc(texto)}</span>${hab ? `<span class="fg-tag">${esc(hab)}</span>` : ""}</div>`;
+  const texto = l.disputa ? `Pênalti para ${nome(l.time === 0 ? r.a : r.b)}.` : decidido ? oQue(narracao(l, est.cartas)) : "";
+  $(".fg-autor", sobre).innerHTML = `${c ? `<span class="fg-mini">${carta(c)}</span>` : ""}<div class="fg-fala"><b>${titulo}</b>${texto ? `<span>${esc(texto)}</span>` : ""}${hab ? `<span class="fg-tag">${esc(hab)}</span>` : ""}</div>`;
   const marca = l.disputa ? sobre.querySelectorAll(".fg-tl i").length - 1 : i;
   sobre.querySelectorAll(".fg-tl i").forEach((el, k) => {
     el.classList.toggle("on", k === marca);
     if (k <= marca) el.hidden = false;
   });
   sobre.querySelectorAll(".fg-tl i").forEach((el, k) => el.classList.toggle("ja", k < marca));
-  $(".fg-pular", sobre).hidden = i >= n - 1;
 }
 /** "Zico, 37': gol de falta." -> "Gol de falta.": the name and the minute are already above it. */
 const oQue = (texto) => {
@@ -695,7 +706,7 @@ function mostrarFim(r) {
   const sobre = cena3d?.el.closest(".fg-palco3d");
   if (!sobre) return;
   $(".fg-autor", sobre).innerHTML = "";
-  $(".fg-pular", sobre).hidden = true;
+  sobre.querySelector(".fg-pular")?.setAttribute("hidden", "");
   sobre.querySelectorAll(".fg-tl i").forEach((el) => {
     el.classList.remove("on");
     el.classList.add("ja");
@@ -722,10 +733,11 @@ function telaPartida() {
   const meu = meuJogo();
   const naTela = jogoNaTela();
   const linha = (r) => linhaDoJogo(r, r === naTela, aberto(r));
-  // who is out of the round picks which match to watch
+  // who is out of the round, or whose match is over while the others play, picks which to watch
+  const acabou = meu && aberto(meu) && !contraBots();
   const escolha =
-    !meu && est.resultados.length > 1
-      ? `<div class="ticket fg-painel"><p>Você foi eliminado: escolha o jogo para assistir.</p><div class="chips" role="group" aria-label="Qual jogo assistir">${est.resultados.map((r) => `<button class="chip" type="button" data-assistir="${r.a}:${r.b}" aria-pressed="${r === naTela}">${esc(nome(r.a))} × ${esc(nome(r.b))}</button>`).join("")}</div></div>`
+    (!meu || acabou) && est.resultados.length > 1
+      ? `<div class="ticket fg-painel"><p>${meu ? "Seu jogo acabou: assista aos outros até a loja abrir." : "Você foi eliminado: escolha o jogo para assistir."}</p><div class="chips" role="group" aria-label="Qual jogo assistir">${est.resultados.map((r) => `<button class="chip" type="button" data-assistir="${r.a}:${r.b}" aria-pressed="${r === naTela}">${esc(nome(r.a))} × ${esc(nome(r.b))}</button>`).join("")}</div></div>`
       : "";
   let jogo = "";
   const em3d = em3dDe(naTela);
@@ -733,12 +745,12 @@ function telaPartida() {
   if (em3d) {
     const decisivos = decisivosDe(naTela);
     lances = [...decisivos, ...cobrancasDe(naTela, chaveDoJogo(naTela))];
-    const marcas = [...decisivos.map((l) => `<i ${l.tipo === "gol" ? "data-gol" : ""}>${l.minuto}'</i>`), ...(naTela.cobrancas?.length ? ["<i hidden>PÊNALTIS</i>"] : [])];
-    jogo = `${meu ? "" : `${escolha}`}
+    const marcas = [...decisivos.map((l) => `<i hidden ${l.tipo === "gol" ? "data-gol" : ""}>${l.minuto}'</i>`), ...(naTela.cobrancas?.length ? ["<i hidden>PÊNALTIS</i>"] : [])];
+    jogo = `${escolha}
       <div class="fg-palco3d"><div id="fg-cena-slot"></div>
       <div class="fg-m3d board"></div><div class="fg-autor"></div>
       <div class="fg-tl">${marcas.join("")}</div>
-      <button type="button" class="btn fg-p fg-pular" data-acao="pular_lance">Pular</button>
+      ${contraBots() ? '<button type="button" class="btn fg-p fg-pular" data-acao="pular_lance">Pular</button>' : ""}
       <div class="fg-apito" role="status" hidden></div></div>`;
   } else if (naTela) {
     // the mockup's 3–4 moments: goals first, then abilities and the post, in minute order
@@ -844,7 +856,7 @@ palco.addEventListener("click", async (ev) => {
   const alvo = ev.target.closest("[data-acao],[data-comprar],[data-vaga],[data-copiar],[data-assistir]");
   if (!alvo || alvo.disabled) return;
   if (alvo.dataset.assistir) {
-    assistindo = alvo.dataset.assistir;
+    assistindo = `${SALA}:${est.partida}:${est.rodada}:${alvo.dataset.assistir}`;
     return desenhar();
   }
   if (alvo.dataset.copiar) {

@@ -189,3 +189,11 @@ def test_erros_de_criar_e_entrar_em_portugues():
     ):
         assert f'"{motivo}": "' in js, motivo
     assert "?? r.json?.erro ??" not in js  # an unknown reason falls to the generic message
+
+
+def test_fim_do_jogo_nao_compara_o_resultado_por_identidade():
+    """Every `estado` brings new objects: compared by identity, a player whose rival finished first
+    never said "visto", and the whole room waited for the deadline (dev, 2026-12-23)."""
+    js = (ESTATICO / "figurinha.js").read_text(encoding="utf-8")
+    assert "=== meuJogo()" not in js
+    assert "if (meu) avisarVisto(LEITURA_MS);" in js
