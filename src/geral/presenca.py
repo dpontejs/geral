@@ -101,7 +101,7 @@ ITENS: tuple[Item, ...] = (
     ),
     Item(
         "Uniforme 3D",
-        ("mano", "garrincha", "figurinha"),
+        ("mano", "garrincha", "figurinha", "leilao"),
         _no_js(BONECO, "KIT_COR", "UNIFORMES", "GOLEIROS"),
     ),
     Item("Estádio", ("mano", "garrincha"), _no_js(VISUAL, "ESTADIO_DO_TIME")),
@@ -109,12 +109,12 @@ ITENS: tuple[Item, ...] = (
     Item("Craque do dia", ("craques",), _arquivos("games/craques/{slug}.toml")),
     Item(
         "Figurinha: força",
-        ("figurinha",),
+        ("figurinha", "leilao"),
         lambda raiz, slug, _: slug in _toml(raiz, "games/figurinha/clubes.toml").get("base", {}),
     ),
     Item(
         "Figurinha: lendas",
-        ("figurinha",),
+        ("figurinha", "leilao"),
         lambda raiz, slug, _: bool(_lendas(raiz, slug)),
         _lendas,
     ),
