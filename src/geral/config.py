@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     )
     GARRINCHA_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     CONTAS: bool = False  # the games' accounts (docs/features/contas.md), off until approved
+    # The Hachibu's workouts pay ingressos (docs/features/ingressos-hachibu.md): the secret both
+    # share and its public address. Off without both.
+    HACHIBU_SECRET: str | None = None
+    HACHIBU_URL: str | None = None
     CORPO_NOVO: bool = False  # the 3D games' modelled body (corpo-novo.js), off until approved
     MANO_FALTAS: bool = (
         False  # the Mano a Mano's free-kick mode, off until refined (dev, 2026-11-25)

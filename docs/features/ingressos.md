@@ -35,6 +35,7 @@ e a mesma partida nunca paga duas vezes.
   mediana em produção): Mano a Mano e Jogo da velha 3 + 2, Garrincha 4 + 2, Prancheta 8 + 4,
   Figurinha 12 + 4; contra bot, um terço da participação (mínimo 1); título 10.
 - Sem limite por dia em nenhum jogo (dono, 22/12: quem quiser jogar muito, pode).
+- Treino no Hachibu: 15 por atividade, até 30 por data de treino (dono, 23/12; `ingressos-hachibu.md`).
 - Boas-vindas: 50, uma vez por conta, para as que já existem (na subida do site) e as
   novas; quem ficou sem recebe ao entrar.
 - O histórico herdado (`herdar-partidas`) não paga. Partida de sala que não pôde ser gravada (banco

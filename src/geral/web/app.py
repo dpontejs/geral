@@ -84,6 +84,7 @@ from geral.web.figurinha_paginas import paginas_figurinha
 from geral.web.garrincha import criar_garrincha
 from geral.web.garrincha_paginas import paginas_garrincha
 from geral.web.garrincha_torneio import criar_torneio_garrincha
+from geral.web.hachibu import Hachibu
 from geral.web.ingressos import CAIXA
 from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
 from geral.web.instagram_publicar import Publicador
@@ -513,6 +514,9 @@ def create_app(
         context["retrato"] = contas.retrato(request) if contas else None
         context["caixa_custa"] = CAIXA
         context["presente"] = contas.presente(request) if contas else None
+        context["aviso_hachibu"] = (
+            hachibu.aviso(request) if hachibu and not context["presente"] else None
+        )
         response = templates.TemplateResponse(request, name, context, status_code=status)
         if contas:
             contas.renovar(request, response)
@@ -552,6 +556,12 @@ def create_app(
             seguro=public_url.startswith("https://"),
         )
         if settings.CONTAS
+        else None
+    )
+
+    hachibu = (
+        Hachibu(contas, settings.HACHIBU_SECRET, settings.HACHIBU_URL, now)
+        if contas and settings.HACHIBU_SECRET and settings.HACHIBU_URL
         else None
     )
 
@@ -844,6 +854,9 @@ def create_app(
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     if contas:
         app.include_router(contas.router)
+        if hachibu:
+            app.include_router(hachibu.router)
+            app.include_router(hachibu.api)
 
         @app.exception_handler(ErroSala)
         def recusado(_request: Request, erro: ErroSala):

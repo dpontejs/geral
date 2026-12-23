@@ -8,14 +8,24 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
+from pydantic import BaseModel, Field
 
 from geral.web import ingressos
+from geral.web.contas import LIGAR, SEM_INTERROMPER, Contas, do_proprio_site, ir
 from geral.web.contas_store import ESPERA_DB
+
+logger = logging.getLogger(__name__)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_hachibu (
@@ -117,3 +127,118 @@ class HachibuStore:
                 + " AND id <= ?",
                 (agora.isoformat(), conta_id, ate),
             )
+
+
+class TreinoIn(BaseModel):
+    aluno: int
+    sessao: int
+    data: date
+
+
+class VistoIn(BaseModel):
+    ate: int = Field(ge=1, lt=2**53)
+
+
+class Hachibu:
+    """`router`: the pages, for the person. `api`: for the Hachibu itself, with the secret."""
+
+    def __init__(self, contas: Contas, segredo: str, url: str, now: Callable[[], datetime]) -> None:
+        self.store = HachibuStore(contas.store.path)
+        self._contas = contas
+        self._segredo = segredo
+        self._perfil = f"{url.rstrip('/')}/perfil"
+        self._now = now
+        self.router = APIRouter(dependencies=[Depends(do_proprio_site)])
+        self.api = APIRouter(prefix="/api/hachibu", dependencies=[Depends(self._so_o_hachibu)])
+        self._paginas()
+        self._api()
+
+    def aviso(self, request: Request) -> Aviso | None:
+        """The workouts paid and not told yet, on the pages where it interrupts nothing."""
+        if request.url.path not in SEM_INTERROMPER:
+            return None
+        conta = self._contas.conta_da(request)
+        try:
+            return self.store.aviso(conta.id) if conta else None
+        except sqlite3.OperationalError:
+            logger.exception("hachibu: could not read the notice")
+            return None
+
+    def _so_o_hachibu(self, request: Request) -> None:
+        dado = request.headers.get("authorization", "")
+        if not hmac.compare_digest(dado.encode(), f"Bearer {self._segredo}".encode()):
+            raise HTTPException(401, "unauthorized")
+
+    def _ticket(self, request: Request) -> Ticket | None:
+        return ler_ticket(request.cookies.get(LIGAR, ""), self._segredo, self._now())
+
+    def _venceu(self, request: Request) -> Response:
+        resposta = self._contas.tela(request, "ligar-ruim", 400, hachibu_perfil=self._perfil)
+        resposta.delete_cookie(LIGAR)
+        return resposta
+
+    def _paginas(self) -> None:
+        router = self.router
+
+        @router.get("/conta/hachibu", response_class=HTMLResponse)
+        def confirmar(request: Request, t: str | None = None):
+            """The link from the Hachibu: kept in a cookie, it survives signing in or up."""
+            if t is not None:
+                if ler_ticket(t, self._segredo, self._now()) is None:
+                    return self._venceu(request)
+                resposta = ir("/conta/hachibu")
+                resposta.set_cookie(
+                    LIGAR,
+                    t,
+                    max_age=600,
+                    httponly=True,
+                    samesite="lax",
+                    secure=self._contas.seguro,
+                )
+                return resposta
+            ticket = self._ticket(request)
+            if ticket is None:
+                return self._venceu(request)
+            return self._contas.tela(
+                request,
+                "ligar" if self._contas.conta_da(request) else "entrar",
+                hachibu_email=ticket.email,
+                treino_vale=ingressos.TREINO,
+                treino_teto=ingressos.TREINO_TETO,
+            )
+
+        @router.post("/conta/hachibu", response_class=HTMLResponse)
+        def ligar(request: Request, acao: Annotated[str, Form()] = ""):
+            ticket, conta = self._ticket(request), self._contas.conta_da(request)
+            destino = self._perfil
+            if acao == "ligar":
+                if ticket is None:
+                    return self._venceu(request)
+                if conta is None:  # signed out meanwhile
+                    return ir("/conta/hachibu")
+                self.store.ligar(conta.id, ticket.aluno, self._now())
+                destino += "?geral=ligada"
+            resposta = ir(destino)
+            resposta.delete_cookie(LIGAR)
+            return resposta
+
+        @router.post("/conta/hachibu/visto", status_code=204)
+        def visto(request: Request, dados: VistoIn):
+            if conta := self._contas.conta_da(request):
+                self.store.visto(conta.id, dados.ate, self._now())
+            return Response(status_code=204)
+
+    def _api(self) -> None:
+        api = self.api
+
+        @api.post("/treinos", status_code=204)
+        def treino(dados: TreinoIn) -> None:
+            self.store.treino(dados.aluno, dados.sessao, dados.data, self._now())
+
+        @api.get("/vinculo/{aluno}")
+        def vinculo(aluno: int) -> dict:
+            return {"apelido": self.store.apelido(aluno)}
+
+        @api.delete("/vinculo/{aluno}", status_code=204)
+        def desligar(aluno: int) -> None:
+            self.store.desligar(aluno)

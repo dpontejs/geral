@@ -1,0 +1,21 @@
+{# The workouts of the Hachibu paid since the last notice (`aviso_hachibu`), told once. #}
+{% set n = aviso_hachibu.treinos %}
+{% set leque = [n, 5] | min %}
+<dialog id="aviso-hachibu" class="pacote" aria-labelledby="ah-tit" data-ate="{{ aviso_hachibu.ate }}">
+  <div class="bv-leque" aria-hidden="true">{% for i in range(leque) %}<i style="--i:{{ i - (leque - 1) / 2 }}"><b>{{ aviso_hachibu.valor // n }}</b></i>{% endfor %}</div>
+  <div class="bv-corpo">
+    <h2 id="ah-tit">{{ n }} treino{{ "s" if n > 1 }} no Hachibu</h2>
+    <p><strong>+{{ aviso_hachibu.valor }} ingressos</strong> na sua conta. Dá para {{ aviso_hachibu.valor // caixa_custa }} caixas na <a href="/loja">loja</a>.</p>
+    <form method="dialog"><button class="btn" autofocus>Guardar os ingressos</button></form>
+  </div>
+</dialog>
+{% include "_pacote_css.html.j2" %}
+<script>
+  (() => {
+    const aviso = document.getElementById("aviso-hachibu");
+    const visto = () => fetch("/conta/hachibu/visto", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ate: Number(aviso.dataset.ate) }) }).catch(() => {});
+    aviso.addEventListener("close", visto);
+    aviso.querySelector("a").addEventListener("click", visto); // leaving for the shop closes nothing
+    aviso.showModal();
+  })();
+</script>

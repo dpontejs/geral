@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova"} %}
+{% set titulos = {"entrar": "Entrar", "criar": "Criar conta", "confirmar": "Confira seu e-mail", "esqueci": "Esqueci a senha", "nova-senha": "Senha nova", "ligar": "Ligar ao Hachibu", "ligar-ruim": "O link venceu"} %}
 {% block title %}{{ titulos[tela] }} · Geral{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <link rel="stylesheet" href="/static/geral/conta.css?v={{ asset_version }}">
@@ -10,7 +10,7 @@
   <div class="wrap"><div class="sheet">
     <h1>{{ titulos[tela] }}</h1>
     {% if tela == "entrar" %}
-    <p>Com uma conta, o seu apelido nos joguinhos é só seu. Para jogar, ela não é obrigatória.</p>
+    {% if hachibu_email %}<p>Entre na sua conta da Geral para ligar ao Hachibu de <b>{{ hachibu_email }}</b>.</p>{% else %}<p>Com uma conta, o seu apelido nos joguinhos é só seu. Para jogar, ela não é obrigatória.</p>{% endif %}
     {{ aviso() }}
     <form method="post" action="/conta/entrar">
       {{ campo_email() }}
@@ -53,6 +53,16 @@
       <button class="btn">Trocar a senha</button>
     </form>
     <p class="outra"><a href="/conta/esqueci">Pedir outro código</a></p>
+    {% elif tela == "ligar" %}
+    <p>Ligar a conta <b>{{ conta.apelido }}</b> ao Hachibu de <b>{{ hachibu_email }}</b>?</p>
+    <p>Cada treino registrado lá vale {{ treino_vale }} ingressos aqui, até {{ treino_teto }} por dia.</p>
+    <form method="post" action="/conta/hachibu">
+      <button class="btn" name="acao" value="ligar">Ligar</button>
+      <button class="btn secondary" name="acao" value="recusar">Agora não</button>
+    </form>
+    {% elif tela == "ligar-ruim" %}
+    <p>O link de ligação vale por 10 minutos. Volte ao Hachibu e tente de novo.</p>
+    <p class="outra"><a href="{{ hachibu_perfil }}">Voltar ao Hachibu</a></p>
     {% endif %}
   </div></div>
 </section>
