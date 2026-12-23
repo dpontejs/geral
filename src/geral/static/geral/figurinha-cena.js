@@ -57,7 +57,7 @@ function tocarNaBola(j, k, forte) {
 // The dolls kept for the lances; past this, the oldest out of sight are let go (podarBonecos).
 const TETO_BONECOS = 24;
 
-export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } = {}) {
+export function criarCena(el, { aoLance = () => {}, aoDesfecho = () => {}, corpoNovo = corpoLigado() } = {}) {
   // with CORPO_NOVO, the modelled body; its shirt atlas at 512 px (the camera stays far)
   const montarJogador = (cores) => {
     const j = montarCapsulas(cores);
@@ -369,6 +369,7 @@ export function criarCena(el, { aoLance = () => {}, corpoNovo = corpoLigado() } 
           if (!letreiroEl.classList.contains("on")) {
             letreiroEl.textContent = LETREIROS[r.resultado] ?? "";
             letreiroEl.classList.add("on");
+            aoDesfecho(i);
           }
         }
         seguir(bola);
