@@ -57,7 +57,7 @@ def test_reservas_para_oito():
         assert len(usadas) == 40
 
 
-@pytest.mark.parametrize(("vivos", "quantas"), [(2, 4), (4, 4), (5, 5), (8, 8)])
+@pytest.mark.parametrize(("vivos", "quantas"), [(2, 4), (4, 4), (5, 5), (8, 5)])
 def test_vendas(vivos, quantas):
     usadas = {c.id for c in B.cartas[::3]}
     for semente in range(50):
@@ -81,7 +81,7 @@ def test_oito_rodadas_com_oito():
             usadas |= {r.carta for r in reservas(B, usadas, rng)}
         for _ in range(8):
             usadas |= set(vendas_da_rodada(B, usadas, 8, rng))
-        assert len(usadas) == 40 + 64
+        assert len(usadas) == 40 + 40
 
 
 def _time_fraco():

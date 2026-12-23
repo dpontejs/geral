@@ -13,7 +13,7 @@ from geral.games.figurinha.modelos import Baralho, Carta
 FASE = 7  # a card's strength in a room is the deck's ± this
 TETO_RESERVA = 66  # the opening five are current players up to this strength
 VAGAS = ("GOL", "DEF", "MEI", "ATA", "ATA")
-VENDAS_MINIMO = 4
+VENDAS_MINIMO, VENDAS_MAXIMO = 4, 5  # five: eight people finish within 15 min (test_duracao)
 CHANCE_LENDA = 0.25
 TENTATIVAS = 200
 
@@ -61,15 +61,16 @@ def reservas(baralho: Baralho, usadas: set[str], rng: Random) -> Time:
 
 
 def vendas_da_rodada(baralho: Baralho, usadas: set[str], vivos: int, rng: Random) -> list[str]:
-    """One sale per player alive, at least four; every four bring a defender, a midfielder, a
+    """One sale per player alive, from four to five; every four bring a defender, a midfielder, a
     forward and a goalkeeper or a second forward."""
+    quantas = min(VENDAS_MAXIMO, max(VENDAS_MINIMO, vivos))
     vagas: list[str] = []
-    while len(vagas) < max(VENDAS_MINIMO, vivos):
+    while len(vagas) < quantas:
         bloco = ["DEF", "MEI", "ATA", rng.choice(["GOL", "ATA"])]
         rng.shuffle(bloco)
         vagas += bloco
     vendas: list[str] = []
-    for vaga in vagas[: max(VENDAS_MINIMO, vivos)]:
+    for vaga in vagas[:quantas]:
         livres = [
             c
             for c in baralho.cartas

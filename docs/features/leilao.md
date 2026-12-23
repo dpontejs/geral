@@ -24,7 +24,8 @@ Demo aprovada em 2026-12-23: https://claude.ai/artifact/4QsnvMiYPjHEFgDeDYL84e
 - **Venda:** aparecem nome, clube, posição, lenda/atual e a habilidade; a força, só depois. Lance de
   +5 ou +10 sobre o atual. Relógio de 10 s; cada lance o devolve a 6,5 s. Quem sai da venda não
   volta; se só resta quem lidera, vende na hora. Sem lance, encalha.
-- **Vendas por rodada:** uma por pessoa viva, no mínimo 4, com posições variadas.
+- **Vendas por rodada:** uma por pessoa viva, de 4 a 5 (o teto é da calibragem: com 8 na mesa, sem ele
+  a partida passava de 15 min), com posições variadas.
 - **Depois da venda:** força e veredito ("Negócio da China!", "Preço justo.", "Pagou caro!") por uns
   4 s. O comprado entra na vaga mais fraca da posição se melhorar o time; senão, é dispensado.
 - **Fase:** cada sala soma de −7 a +7 à força de cada jogador, para a turma não decorar os números.
@@ -55,6 +56,7 @@ class Lote(BaseModel):
     lider: int | None = None
     fora: tuple[int, ...] = ()
 
+
 def baralho_da_sala(baralho: Baralho, semente: str) -> Baralho: ...  # força com a fase, de 1 a 99
 def reservas(baralho: Baralho, usadas: set[str], rng: Random) -> list[Escalado | None]: ...
 def vendas_da_rodada(baralho, usadas: set[str], vivos: int, rng) -> list[str]: ...
@@ -80,8 +82,8 @@ def limite_do_bot(carta: Carta, time, moedas: int, perfil, baralho, rng) -> int:
 - [ ] `test_moeda_so_sai_de_quem_comprou`, uma vez só, e `test_sem_moeda_409`.
 - [ ] `test_nao_age_por_outro_jogador`: o token de um nunca dá lance por outro.
 - [ ] `test_quem_cai_fica_fora_da_venda` e `test_folga_nao_se_repete`.
-- [ ] `test_saber_ajuda`: contra 3 leigos, quem estima bem a força vence ≥ 30% (sorte seria 25%).
-- [ ] `test_duracao`: simulado, mediana ≤ 10 min com 4 na mesa e ≤ 15 min com 8.
+- [x] `test_saber_ajuda`: contra 3 leigos, quem estima bem a força vence ≥ 30% (sorte seria 25%).
+- [x] `test_duracao`: simulado, mediana ≤ 10 min com 4 na mesa e ≤ 15 min com 8.
 - [ ] `test_flag_desligada_esconde`: páginas e API dão 404.
 - [ ] Os testes do Figurinha seguem passando sem alteração.
 
