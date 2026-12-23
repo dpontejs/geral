@@ -1,7 +1,7 @@
 # Ingressos por treino no Hachibu
 
 - **Data:** 2026-12-23
-- **Status:** proposta
+- **Status:** aprovada (23/12)
 - **ADRs:** —
 
 ## Objetivo
