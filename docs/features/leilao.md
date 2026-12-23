@@ -48,19 +48,19 @@ Demo aprovada em 2026-12-23: https://claude.ai/artifact/4QsnvMiYPjHEFgDeDYL84e
 ## Contratos
 
 ```python
-# geral/games/leilao/pregao.py — puro; o rng e o relógio entram por fora
+# geral/games/leilao/ (pregao, elenco, bot) — puro; o rng e o relógio entram por fora
 class Lote(BaseModel):
     carta: str
     valor: int = 0
     lider: int | None = None
-    fora: list[int] = []
+    fora: tuple[int, ...] = ()
 
 def baralho_da_sala(baralho: Baralho, semente: str) -> Baralho: ...  # força com a fase, de 1 a 99
-def reservas(baralho: Baralho, rng: Random) -> list[Escalado | None]: ...
-def lances_da_rodada(baralho, usadas: set[str], vivos: int, rng) -> list[str]: ...
+def reservas(baralho: Baralho, usadas: set[str], rng: Random) -> list[Escalado | None]: ...
+def vendas_da_rodada(baralho, usadas: set[str], vivos: int, rng) -> list[str]: ...
 def dar_lance(lote: Lote, jogador: int, valor: int, moedas: int) -> Lote: ...  # JogadaInvalida
 def contratar(time, carta: Carta, baralho) -> tuple[list[Escalado | None], bool]: ...
-def limite_do_bot(carta: Carta, time, moedas: int, rng) -> int: ...
+def limite_do_bot(carta: Carta, time, moedas: int, perfil, baralho, rng) -> int: ...
 ```
 
 - **Sala** (`games/leilao/sala.py`): fases `espera → venda → vendido → partida → fim`, no `Hub`.
