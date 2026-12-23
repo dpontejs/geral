@@ -22,6 +22,7 @@ e a mesma partida nunca paga duas vezes.
 ## Fora de escopo
 
 - As caixas e a coleção estão em `loja.md`.
+- Os ingressos por treino no Hachibu estão em `ingressos-hachibu.md`.
 
 ## Contratos
 
