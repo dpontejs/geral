@@ -211,7 +211,7 @@ function vidasDe(i) {
 }
 const placar = () => `<div class="fg-placar placar board le-placar">
     <div class="fg-g"><span class="rot">RODADA</span><span class="lamp">${est.rodada}/8</span></div>
-    <div class="fg-g"><span class="rot">MOEDAS</span><span class="lamp" data-le="moedas">${eu_().moedas}</span></div>
+    <div class="fg-g"><span class="rot">MOEDAS</span><i class="le-moeda" role="img" aria-label="Moedas"></i><span class="lamp" data-le="moedas">${eu_().moedas}</span></div>
     <div class="fg-g"><span class="rot">VIDAS</span><span data-le="vidas">${coracoes(vidasDe(est.voce))}</span></div>
     <button class="btn fg-p fg-dir" type="button" data-acao="sair">Sair</button>
   </div>`;
@@ -415,6 +415,8 @@ function telaVenda() {
         <section class="ticket fg-painel le-sala"><h2>A mesa</h2><ul class="le-linhas" data-le="mesa"></ul></section>
       </div></div>`;
     venda = { chave, lote: null };
+    // a new game: the sale fills the screen, the site's header scrolls away
+    $(".le-placar").scrollIntoView({ block: "start" });
   }
   const le = (k) => $(`#le-venda [data-le="${k}"]`);
   const texto = (k, t) => {
@@ -427,8 +429,8 @@ function telaVenda() {
   const eu = eu_();
   const c = est.cartas[lote.carta];
   const vendido = est.fase === "vendido" ? est.venda : null;
-  if (venda.lote !== lote.id) {
-    venda.lote = lote.id;
+  if (venda.lote !== `${lote.id}:${est.fase}`) {
+    venda.lote = `${lote.id}:${est.fase}`;
     texto("aviso", "");
   }
   $(".fg-placar .lamp", palco).textContent = `${est.rodada}/8`;
