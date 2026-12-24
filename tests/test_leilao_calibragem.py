@@ -7,9 +7,12 @@ import pytest
 from leilao_simulado import jogar
 
 from geral.games.leilao.bot import PERFIS, Perfil
+from geral.games.leilao.elenco import FASE
 
 PARTIDAS = 1500
 NORMAL = Perfil("normal", 1, 8, 0.1)
+# knows every player's usual strength, but nobody can know the form drawn for the room
+SABE = Perfil("sabe", 1, FASE, 0)
 
 
 def vitorias(perfis: list[Perfil]) -> list[float]:
@@ -23,8 +26,8 @@ def vitorias(perfis: list[Perfil]) -> list[float]:
 
 
 def test_saber_ajuda():
-    sabe, leigo = Perfil("sabe", 1, 2, 0), Perfil("leigo", 1, 20, 0)
-    assert vitorias([sabe, leigo, leigo, leigo])[0] >= 0.30
+    leigo = Perfil("leigo", 1, 20, 0)
+    assert vitorias([SABE, leigo, leigo, leigo])[0] >= 0.30
 
 
 def test_iguais():
@@ -37,7 +40,7 @@ def test_guardar_dinheiro_nao_compensa():
 
 def test_ganha_dos_robos_quem_sabe():
     # a person who knows football should beat the solo room's bots a little more often than chance
-    assert 0.25 <= vitorias([Perfil("sabe", 1, 2, 0), *PERFIS])[0] <= 0.55
+    assert 0.25 <= vitorias([SABE, *PERFIS])[0] <= 0.55
 
 
 @pytest.mark.parametrize(("mesa", "minutos"), [(4, 10), (8, 15)])

@@ -5,7 +5,8 @@ from figurinha_fake import carta
 
 from geral.games.figurinha.dados import carregar
 from geral.games.figurinha.mesa import Escalado
-from geral.games.figurinha.modelos import Baralho
+from geral.games.figurinha.modelos import Baralho, Habilidade
+from geral.games.figurinha.partida import simular
 from geral.games.leilao.elenco import (
     FASE,
     TETO_RESERVA,
@@ -13,6 +14,7 @@ from geral.games.leilao.elenco import (
     baralho_da_sala,
     contratar,
     forca_total,
+    para_a_partida,
     reservas,
     vaga_de,
     vendas_da_rodada,
@@ -48,11 +50,13 @@ def test_reservas():
 
 
 def test_reservas_para_oito():
-    for semente in range(50):
+    for semente in range(300):
         rng, usadas = Random(semente), set()
         for _ in range(8):
             time = [r.carta for r in reservas(B, usadas, rng)]
             assert not usadas & set(time)
+            clubes = [CARTAS[id_].clube for id_ in time]
+            assert max(map(clubes.count, clubes)) <= 2  # three would start with chemistry
             usadas |= set(time)
         assert len(usadas) == 40
 
@@ -125,3 +129,28 @@ def test_contratar_pelo_entrosamento():
     novo, entrou = contratar([e("x1"), e("x2"), *time[2:]], amigos[2], baralho)
     assert entrou
     assert novo[2] == e("x3")
+
+
+def test_habilidade_de_lance_conta_na_troca():
+    """A free kick more is worth more than one point of strength (it wins more matches)."""
+    time, _, baralho = _time_fraco()
+    falta = Habilidade(gatilho="falta", efeito="lance_extra", valor=1, texto="x")
+    batedor = carta("batedor", "f", "MEI", 83, habilidade=falta)
+    comum = carta("comum", "g", "MEI", 84)
+    baralho = Baralho(versao="t", cartas=[*baralho.cartas, batedor, comum])
+    time = [*time[:2], e("batedor"), *time[3:]]
+    assert contratar(time, comum, baralho) == (time, False)
+
+
+@pytest.mark.parametrize("vaga", range(4))
+def test_cada_posicao_vale_parecido(vaga):
+    """Ten points more win about as much wherever they are: every sale is worth fighting for (in
+    the Figurinha's plain engine they are 11% in goal and 2% in attack)."""
+    posicoes = ("GOL", "ZAG", "MEI", "ATA", "ATA")
+    casa = [carta(f"a{i}", f"a{i}", p, 84 if i == vaga else 74) for i, p in enumerate(posicoes)]
+    fora = [carta(f"b{i}", f"b{i}", p, 74) for i, p in enumerate(posicoes)]
+    baralho = para_a_partida(Baralho(versao="t", cartas=[*casa, *fora]))
+    times = [[e(c.id) for c in t] for t in (casa, fora)]
+    n = 6000
+    vitorias = sum(simular(*times, baralho, Random(s)).vencedor == 0 for s in range(n)) / n
+    assert 0.52 <= vitorias <= 0.58

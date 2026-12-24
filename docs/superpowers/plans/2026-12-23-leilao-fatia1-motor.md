@@ -11,7 +11,7 @@
 
 - 80 moedas no começo, +30 por rodada, acumula; 3 vidas; no máximo 8 rodadas; 2 a 8 na mesa.
 - Lance de +5 ou +10; relógio de 10 s, 6,5 s após lance, 4 s de veredito (os prazos entram na fatia 2; aqui só como constantes).
-- Uma venda por pessoa viva, no mínimo 4. Fase de −7 a +7. Entrosamento e habilidades: os do Figurinha.
+- Uma venda por pessoa viva, de 4 a 5 (teto da calibragem). Fase de −7 a +7. Entrosamento e habilidades: os do Figurinha.
 - Nada em `games/figurinha/` muda. Código, nomes e logs em inglês/padrão da casa; textos em pt-BR.
 - Commits `tipo: mensagem`, uma linha, sem escopo e sem coautoria. Antes de cada um: `uv run ruff check . && uv run ruff format --check . && uv run pytest -k "leilao or figurinha"`; a suíte inteira antes do PR.
 
@@ -73,9 +73,9 @@
 - `contratar(time: list[Escalado | None], carta: Carta, baralho: Baralho) -> tuple[list[Escalado | None], bool]`
 
 - [ ] Testes que falham:
-  - `test_vendas`: 2, 4 e 8 vivos → 4, 4 e 8 cartas, sem repetir nem usar `usadas`; em cada bloco de quatro, um DEF, um MEI, um ATA e um GOL ou ATA.
+  - `test_vendas`: 2, 4 e 8 vivos → 4, 4 e 5 cartas, sem repetir nem usar `usadas`; em cada bloco de quatro, um DEF, um MEI, um ATA e um GOL ou ATA.
   - `test_lendas_nas_vendas`: em 2 mil vendas, de 20% a 30% são lendas.
-  - `test_oito_rodadas_com_oito`: 40 reservas + 64 vendas, sem repetir.
+  - `test_oito_rodadas_com_oito`: 40 reservas + 40 vendas, sem repetir.
   - `test_contratar`: entra na vaga da posição que mais aumenta `forca_total`; goleiro só na vaga 0; se nenhuma troca aumenta, devolve o mesmo time e `False`; não altera a lista recebida.
   - `test_contratar_pelo_entrosamento`: uma carta pouco mais fraca que completa três do clube entra.
 - [ ] Ver falhar, implementar (25% de chance de lenda por venda), ver passar; commit `feat: vendas da rodada e contratação do leilão`.

@@ -19,8 +19,8 @@ Demo aprovada em 2026-12-23: https://claude.ai/artifact/4QsnvMiYPjHEFgDeDYL84e
 
 ## Regras (as da demo; "minha" = decisão de Claude, a confirmar)
 
-- **Começo:** 80 moedas e cinco reservas fracos (GOL, DEF, MEI, ATA, ATA), de clubes diferentes para
-  ninguém começar entrosado *(minha)*. A cada rodada, +30; o que sobra acumula. 3 vidas.
+- **Começo:** 80 moedas e cinco reservas fracos (GOL, DEF, MEI, ATA, ATA), de clubes diferentes (no
+  máximo 2 do mesmo, se faltar), para ninguém começar entrosado *(minha)*. A cada rodada, +30; o que sobra acumula. 3 vidas.
 - **Venda:** aparecem nome, clube, posição, lenda/atual e a habilidade; a força, só depois. Lance de
   +5 ou +10 sobre o atual. Relógio de 10 s; cada lance o devolve a 6,5 s. Quem sai da venda não
   volta; se só resta quem lidera, vende na hora. Sem lance, encalha.
@@ -32,6 +32,8 @@ Demo aprovada em 2026-12-23: https://claude.ai/artifact/4QsnvMiYPjHEFgDeDYL84e
 - **Partida:** motor do Figurinha, com habilidades e o entrosamento de lá (3+ do clube, ou 3+ lendas,
   dão +4), no lugar do +2 por par da demo *(minha: uma regra só nos dois jogos)*. No máximo 2 lances
   em 3D por rodada, contra 4 no Figurinha, para manter o ritmo *(minha)*.
+  Cada posição tem um peso só na hora da partida (`para_a_partida`): no motor puro, 10 pontos no
+  goleiro valiam 11% das vitórias e no atacante 2%, e disputar atacante não compensaria.
 - **Confrontos:** sorteados; número ímpar = um folga, nunca o mesmo duas vezes seguidas. Vence o
   último de pé ou, após 8 rodadas, quem tem mais vidas (empate: saldo de gols).
 - **Sozinho:** você e 3 robôs, com o limite de cada um sorteado por venda. Quem cai ou fecha a página
