@@ -15,14 +15,17 @@ export function situacao({ fase, lote, jogadores }, i) {
   return fase === "vendido" ? "" : "na disputa";
 }
 
-/** The lances worth the wait: at most `max` (docs/features/leilao.md: the match must not break the
- * auction's pace), goals first and always the last one, then an ability, the post, a save. */
-export const MAX_LANCES = 2;
-export function lancesDoLeilao(lances, max = MAX_LANCES) {
-  const peso = (l) => (l.tipo === "gol" ? 0 : l.habilidade ? 1 : l.tipo === "trave" ? 2 : 3);
-  const gols = lances.filter((l) => l.tipo === "gol");
-  const ultimo = gols.length ? [gols.at(-1)] : [];
-  const resto = lances.filter((l) => l !== ultimo[0]).sort((x, y) => peso(x) - peso(y));
-  const escolhidos = new Set([...ultimo, ...resto].slice(0, max));
-  return lances.filter((l) => escolhidos.has(l)).sort((x, y) => x.minuto - y.minuto);
-}
+/** The shootout as lances of the scene: each kick a penalty, only the kicker and the keeper.
+ * `sorte`: the match's own dice (roteiro-lance.js gerador), the same in every browser. */
+export const cobrancasDe = (r, sorte) =>
+  (r.cobrancas ?? []).map((c, k) => ({
+    minuto: null,
+    time: c.time,
+    tipo: c.gol ? "gol" : c.habilidade || sorte() < 0.75 ? "defesa" : "trave",
+    origem: "penalti",
+    autor: c.autor,
+    goleiro: c.goleiro,
+    habilidade: c.habilidade,
+    disputa: true,
+    k,
+  }));

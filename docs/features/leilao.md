@@ -30,8 +30,9 @@ Demo aprovada em 2026-12-23: https://claude.ai/artifact/4QsnvMiYPjHEFgDeDYL84e
   4 s. O comprado entra na vaga mais fraca da posição se melhorar o time; senão, é dispensado.
 - **Fase:** cada sala soma de −7 a +7 à força de cada jogador, para a turma não decorar os números.
 - **Partida:** motor do Figurinha, com habilidades e o entrosamento de lá (3+ do clube, ou 3+ lendas,
-  dão +4), no lugar do +2 por par da demo *(minha: uma regra só nos dois jogos)*. No máximo 2 lances
-  em 3D por rodada, contra 4 no Figurinha, para manter o ritmo *(minha)*.
+  dão +4), no lugar do +2 por par da demo *(minha: uma regra só nos dois jogos)*. Na tela,
+  os lances do Figurinha: todos os gols, ao menos quatro lances quando houver, e os pênaltis um a um
+  (dono, 24/12; eram dois no máximo, e o placar pulava gols).
   Cada posição tem um peso só na hora da partida (`para_a_partida`): no motor puro, 10 pontos no
   goleiro valiam 11% das vitórias e no atacante 2%, e disputar atacante não compensaria.
 - **Confrontos:** sorteados; número ímpar = um folga, nunca o mesmo duas vezes seguidas. Vence o
@@ -85,7 +86,8 @@ def limite_do_bot(carta: Carta, time, moedas: int, perfil, baralho, rng) -> int:
 - [x] `test_nao_age_por_outro_jogador`: o token de um nunca dá lance por outro.
 - [x] `test_quem_cai_fica_fora_da_venda` e `test_folga_nao_se_repete`.
 - [x] `test_saber_ajuda`: contra 3 leigos, quem estima bem a força vence ≥ 30% (sorte seria 25%).
-- [x] `test_duracao`: simulado, mediana ≤ 10 min com 4 na mesa e ≤ 15 min com 8.
+- [x] `test_duracao`: simulado, mediana ≤ 12 min com 4 na mesa e ≤ 17 min com 8 (eram 10 e 15 com
+  dois lances por partida).
 - [x] `test_flag_desligada_esconde`: páginas e API dão 404.
 - [x] Os testes do Figurinha seguem passando sem alteração.
 

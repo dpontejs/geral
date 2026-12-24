@@ -213,3 +213,9 @@ def test_o_jogo_escolhido_para_assistir_vale_so_na_rodada():
     js = (ESTATICO / "leilao.js").read_text(encoding="utf-8")
     assert "chaveDoJogo(r) === assistindo" in js
     assert "assistindo = `${SALA}:${est.partida}:${est.rodada}:" in js
+
+
+def test_a_partida_mostra_os_lances_do_figurinha():
+    """Dono, 24/12: every goal on screen (it was two lances at most, and the score jumped)."""
+    js = (ESTATICO / "leilao-partida.js").read_text(encoding="utf-8")
+    assert "...lancesNaTela(r.lances), ...cobrancasDe(" in js
