@@ -237,10 +237,10 @@ class Sala:
     def _comecar(self, j: _Jogador, acao: dict, agora: datetime) -> list[Evento]:
         if j.id != self._anfitriao or self._fase != "espera":
             raise ErroSala(409, "only the host starts, while waiting")
-        if sum(not self._saiu(k, agora) for k in self._jogadores) < 2:
+        if sum(k is j or not self._saiu(k, agora) for k in self._jogadores) < 2:
             raise ErroSala(409, "waiting for a second player")
         for k in self._jogadores:  # who left (or closed the tab) while waiting is not in the game
-            if self._saiu(k, agora):
+            if k is not j and self._saiu(k, agora):
                 self._tokens.pop(k.token or "", None)
                 k.vidas = 0
         return self._comecar_jogo(agora)
@@ -308,7 +308,8 @@ class Sala:
         self._campeao = None
         self._zerar()
         for k in self._jogadores:
-            k.saldo = k.caiu = k.visto = 0
+            k.saldo = k.caiu = k.visto = k.moedas = 0
+            k.time = []  # also of who is out: his old cards have a new, secret form
             # who left stays out, and who closed the tab without asking for it only watches
             k.vidas = VIDAS if k.bot or (k.topou and k.token in self._tokens) else 0
         return self._comecar_jogo(agora)
@@ -521,14 +522,9 @@ class Sala:
         return self._estados(agora)
 
     def _viu(self, j: _Jogador, agora: datetime) -> bool:
-        """Nobody to wait for: saw this round's match, or a bot, gone, resting, or already out."""
-        return (
-            j.visto == self._rodada
-            or j.vidas_antes <= 0
-            or j.bot
-            or j.id == self._folga
-            or self._saiu(j, agora)
-        )
+        """Nobody to wait for: saw the round (who rests watches a match too), or a bot, gone, or
+        already out."""
+        return j.visto == self._rodada or j.vidas_antes <= 0 or j.bot or self._saiu(j, agora)
 
     def _todos_viram(self, agora: datetime) -> bool:
         return all(self._viu(j, agora) for j in self._jogadores)
@@ -626,6 +622,19 @@ class Sala:
         lugar = {j.id: n + 1 for n, j in enumerate(ordem)}
         return [lugar[j.id] for j in self._jogadores]
 
+    def _destaques(self) -> dict[str, dict | None]:
+        """The game's best and worst buys, among the ones that earned the verdict."""
+
+        def folga(v: dict) -> float:
+            return pregao.valor_justo(v["forca"] + bonus(self._cartas[v["carta"]])) - v["valor"]
+
+        china = [v for v in self._vendas if v["veredito"] == "china"]
+        caro = [v for v in self._vendas if v["veredito"] == "caro"]
+        return {
+            "china": max(china, key=folga, default=None),
+            "caro": min(caro, key=folga, default=None),
+        }
+
     def _ficha(self, id_: str) -> dict:
         c = self._cartas[id_]
         return {"nome": c.nome, "clube": c.clube, "posicao": c.posicao, "forca": c.forca}
@@ -656,6 +665,9 @@ class Sala:
                 }
                 for j in self._jogadores
             ],
+            "destaques": {
+                k: v and v | self._ficha(v["carta"]) for k, v in self._destaques().items()
+            },
             "campeao": self._campeao,
             "interrompida": self.interrompida,
         }
@@ -725,6 +737,7 @@ class Sala:
             "cartas": {i: self._publica(i, segredo=i == a_venda) for i in sorted(ids)},
             "resultados": self._resultados if self._fase in ("partida", "fim") else [],
             "folga": self._folga if self._fase == "partida" else None,
+            "destaques": self._destaques() if self._fase == "fim" else None,
             "campeao": self._campeao,
             "sumula": f"{self.id}-{self._partida}" if self._fase == "fim" else None,
         }

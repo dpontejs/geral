@@ -244,7 +244,8 @@ def test_rodada_completa():
     assert foto["jogadores"][perdedor]["vidas_antes"] == 3
     for escalado in (e for t in r["times"] for e in t):
         assert "forca" in foto["cartas"][escalado["carta"]]
-    for i in (r["a"], r["b"]):  # who rests has nothing to watch
+    for i in range(3):  # who rests watches the others' match
+        assert j.foto()["fase"] == "partida"
         j.agir(i, "visto", rodada=1)
     foto = j.foto()
     assert (foto["fase"], foto["rodada"]) == ("venda", 2)
@@ -357,6 +358,11 @@ def test_sumula_guarda_as_compras():
     assert compra["nome"] == BASE[venda["carta"]].nome
     assert compra["veredito"] in ("china", "justo", "caro")
     assert all(len(p["time"]) == 5 for p in sumula["jogadores"])
+    foto = j.foto()
+    for veredito, venda in foto["destaques"].items():
+        iguais = [v for v in foto["vendas"] if v["veredito"] == veredito]
+        assert (venda in iguais) if iguais else venda is None
+        assert (sumula["destaques"][veredito] or {}).get("carta") == (venda or {}).get("carta")
 
 
 def test_servidor_fecha_no_meio():
@@ -369,3 +375,39 @@ def test_servidor_fecha_no_meio():
 def test_palavrao_so_volta_para_quem_mandou():
     j = Jogo()
     assert [e.para for e in j.agir(1, "chat", texto="porra")] == [1]
+
+
+def test_revanche_nao_mostra_o_time_de_quem_saiu():
+    """The old team's cards have a new form, and may be on sale: their strength is a secret."""
+    j = Jogo(gente=3)
+    j.ate("fim")
+    j.agir(2, "sair")
+    j.agir(0, "revanche")
+    j.agir(1, "revanche")
+    fora = j.foto()["jogadores"][2]
+    assert (fora["time"], fora["moedas"], fora["forca"]) == ([], 0, 0)
+
+
+def test_sozinho_na_folga_ve_os_outros():
+    """Resting is no reason to skip the round for the only person in the room."""
+    for semente in range(40):
+        j = Jogo(gente=1, bots=True, semente=semente)
+        j.sala._jogadores[3].vidas = 0
+        if j.ate("partida")["folga"] == 0:
+            break
+    assert j.foto()["folga"] == 0
+    j.andar(timedelta(seconds=5))
+    assert j.foto()["fase"] == "partida"
+    j.agir(0, "visto", rodada=1)
+    assert j.foto()["fase"] == "venda"
+
+
+def test_anfitriao_com_a_conexao_caida_nao_se_expulsa():
+    j = Jogo(gente=1)
+    for nome in ("Bia", "Caio"):
+        i, _, _ = j.sala.entrar(nome, T0)
+        j.sala.conectou(i, T0)
+    j.sala.desconectou(0, T0)
+    j.agora = T0 + AUSENCIA + timedelta(seconds=1)  # the loop has not passed the host on yet
+    j.agir(0, "comecar")
+    assert j.sala.esta(0) and j.foto()["jogadores"][0]["vidas"] == 3
