@@ -24,6 +24,7 @@ PAGA = {
     "garrincha": (4, 2),
     "prancheta": (8, 4),
     "figurinha": (12, 4),
+    "leilao": (12, 4),  # as long as the Figurinha by simulation: measure it in production
 }
 TITULO = 10
 # a workout in the Hachibu, and the most one training day pays (dono, 23/12)
