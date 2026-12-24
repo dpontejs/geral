@@ -134,9 +134,35 @@ def figurinha() -> Mapa:
     return m
 
 
+def leilao() -> Mapa:
+    """The auctioneer's gavel, standing on its head's block, with a coin on the side."""
+    m: Mapa = {}
+    for y in range(1, 13):  # the head, lying across, with its two rings
+        meia = 11 if 3 <= y <= 10 else 10
+        centrada(m, y, meia, OURO)
+    for x in (8, 9, 22, 23):
+        for y in range(1, 13):
+            m[x, y] = OURO[4]
+    for x in range(10, 22):
+        m[x, 1], m[x, 12] = OURO[1], OURO[4]
+    for y in range(13, 26):  # the handle
+        centrada(m, y, 2 if y < 22 else 3, VERDE)
+    centrada(m, 13, 3, OURO)
+    centrada(m, 26, 9, OURO)
+    desenho(
+        m,
+        22,
+        17,
+        "..GGGG.. .GLLLLG. GLLKKLLG GLLKLLLG GLLLKLLG GLLKKLLG .GLLLLG. ..GGGG..",
+        {"G": OURO[3], "L": OURO[1], "K": OURO[4]},
+    )
+    pedestal(m, 10)
+    return m
+
+
 def main() -> None:
     DESTINO.mkdir(parents=True, exist_ok=True)
-    for desenhar in (mano, garrincha, figurinha):
+    for desenhar in (mano, garrincha, figurinha, leilao):
         imagem = Image.new("RGBA", (L, A))
         for (x, y), cor in desenhar().items():
             imagem.putpixel((x, y), (*bytes.fromhex(cor[1:]), 255))

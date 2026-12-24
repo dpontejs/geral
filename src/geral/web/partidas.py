@@ -6,6 +6,7 @@ súmulas know only nicknames; who was signed in is known by the room while it li
 
 import json
 import sqlite3
+from collections.abc import Collection
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
@@ -120,8 +121,9 @@ def _paga(sumula: dict, p: Participacao) -> bool:
 class PartidaStore:
     """Needs the accounts' tables (ContaStore) in the same SQLite."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, desligados: Collection[str] = ()) -> None:
         self.path = Path(path)
+        self._desligados = desligados  # games behind their flag: the account does not show them
         with closing(self._connect()) as db, db:
             db.executescript(SCHEMA)
             db.executescript(ingressos.SCHEMA)
@@ -201,6 +203,7 @@ class PartidaStore:
             "valores": ", ".join(  # the online matches' table, the best first
                 f"{JOGOS[j]} {p} (+{v} se vencer)"
                 for j, (p, v) in sorted(ingressos.PAGA.items(), key=lambda x: -x[1][0])
+                if j not in self._desligados
             ),
             "jogos": [
                 {"nome": SOLO[j][0], "feito": j in jogados, "link": f"/jogos/{pagina}"}
@@ -350,7 +353,11 @@ class PartidaStore:
             ).fetchall()
         feitos = {linha["jogo"]: dict(linha) for linha in linhas}
         zero = {"partidas": 0, "vitorias": 0, "titulos": 0, "bots": 0}
-        return [{**zero, "nome": n, **feitos.get(j, {}), "jogo": j} for j, n in JOGOS.items()]
+        return [
+            {**zero, "nome": n, **feitos.get(j, {}), "jogo": j}
+            for j, n in JOGOS.items()
+            if j not in self._desligados
+        ]
 
     def titulos(self, conta_id: int) -> dict[str, list[dict]]:
         """The titles by game, the latest first: the súmula's id and when."""
@@ -371,7 +378,7 @@ class PartidaStore:
                     "quando": datetime.fromisoformat(linha["quando"]),
                 }
             )
-        return por_jogo
+        return {j: t for j, t in por_jogo.items() if j not in self._desligados}
 
     def donos_dos_titulos(self, jogo: str) -> dict[str, str | None]:
         """Match -> its winner's current nickname; None when that win is no title after all."""

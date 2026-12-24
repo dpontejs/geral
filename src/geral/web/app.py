@@ -554,7 +554,7 @@ def create_app(
     contas = (
         Contas(
             ContaStore(store.path),
-            PartidaStore(store.path),
+            PartidaStore(store.path, desligados=() if settings.LEILAO else ("leilao",)),
             LojaStore(store.path),
             mailer,
             page,

@@ -4,12 +4,14 @@ import re
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from webkit import ANA, NOW, make_client
 
 from geral.games.prancheta.sala import Evento as EventoPrancheta
 from geral.games.salas import Evento
+from geral.web.partidas import DAO_TITULO, JOGOS
 
 SENHA = "bola na rede"
 COOKIE = "geral_sessao"
@@ -355,6 +357,7 @@ SALAS = {
     "garrincha": {},
     "garrincha/torneios": {},
     "figurinha": {},
+    "leilao": {},
     "prancheta": {"rodadas": 1},
 }
 
@@ -363,7 +366,8 @@ SALAS = {
 def jogos(store, mailer, clock):
     """Every online game on; Ana has an account and is signed in."""
     ligados = dict.fromkeys(
-        ("CONTAS", "GARRINCHA", "FIGURINHA", "MANO_TORNEIO", "GARRINCHA_TORNEIO"), True
+        ("CONTAS", "GARRINCHA", "FIGURINHA", "LEILAO", "MANO_TORNEIO", "GARRINCHA_TORNEIO"),
+        True,
     )
     client = make_client(store, mailer, clock, **ligados)
     criar(client, mailer)
@@ -458,7 +462,7 @@ def acabar(client, jogo: str, sala: str, apelidos: list[str], partida: int = 1) 
             for j in sumula["jogadores"]:
                 j["id"] = na_sala[j["apelido"]]
         if jogo != "prancheta":
-            sumula["campeao" if jogo == "figurinha" else "vencedor"] = 0
+            sumula["campeao" if jogo in ("figurinha", "leilao") else "vencedor"] = 0
     evento = EventoPrancheta if jogo == "prancheta" else Evento
     hub._entregar(hub._salas[sala], [evento("fim", {"sumula": sumula})])
 
@@ -477,8 +481,8 @@ def test_partida_conta_para_quem_estava_conectado(jogos, jogo) -> None:
     assert chegar(jogos, jogo, sala, "entrar", "Craque").status_code == 200
     acabar(jogos, jogo, sala, ["Craque", "Bia"])
     linha = numeros(jogos)
-    nome = {"mano": "Mano a Mano"}.get(jogo.partition("/")[0], jogo.partition("/")[0].capitalize())
-    titulos = 1 if jogo in ("figurinha", "mano/torneios", "garrincha/torneios") else 0
+    nome = JOGOS[jogo.partition("/")[0]]
+    titulos = 1 if jogo in ("figurinha", "leilao", "mano/torneios", "garrincha/torneios") else 0
     partidas = 0 if jogo.endswith("torneios") else 1
     assert f"{nome} {partidas} {partidas} {titulos} 0" in linha
 
@@ -627,3 +631,19 @@ def test_ranking_leva_a_sala_de_quem_tem_conta(jogos) -> None:
     pagina = visitante.get("/jogos/figurinha").text
     assert 'href="/jogador/Ana"' in pagina and "/jogador/Bia" not in pagina
     assert '/jogador/Ana"' in jogos.get("/conta").text
+
+
+@pytest.mark.parametrize("ligado", [False, True])
+def test_jogo_desligado_nao_aparece_na_conta(store, mailer, clock, ligado) -> None:
+    """The Leilão behind its flag: no shelf whose "Jogar" is a 404, nor its price."""
+    client = make_client(store, mailer, clock, CONTAS=True, LEILAO=ligado)
+    criar(client, mailer)
+    conta = client.get("/conta").text
+    assert "Figurinha 12 (+4 se vencer)" in conta
+    assert ("Leilão" in conta) == ligado
+    assert ("/jogos/leilao" in conta) == ligado
+
+
+def test_todo_titulo_tem_a_sua_peca() -> None:
+    pasta = Path(__file__).resolve().parents[1] / "src/geral/static/geral/trofeus"
+    assert [j for j in DAO_TITULO if not (pasta / f"{j}.png").exists()] == []
