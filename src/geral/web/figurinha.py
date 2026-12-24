@@ -83,6 +83,19 @@ Acao = Annotated[
 ]
 
 
+def titulos_da_sala(db: sqlite3.Connection, tabela: str) -> list[tuple]:
+    """The games won, (súmula, nickname) and no club: rooms with two people or more. `tabela`:
+    the Figurinha's or the Leilão's, whose súmulas have the same `jogadores` and `campeao`."""
+    return db.execute(
+        "WITH s AS (SELECT id, encerrada_em, dados, json_extract(dados, '$.jogadores['"
+        f" || json_extract(dados, '$.campeao') || ']') AS campeao FROM {tabela})"  # noqa: S608 (our own name)
+        " SELECT id, json_extract(campeao, '$.apelido'), NULL, NULL FROM s"
+        " WHERE json_extract(campeao, '$.bot') = 0 AND (SELECT count(*)"
+        " FROM json_each(dados, '$.jogadores') WHERE json_extract(value, '$.bot') = 0) >= 2"
+        " ORDER BY encerrada_em"
+    ).fetchall()
+
+
 class Figurinha(Hub):
     def __init__(
         self,
@@ -131,15 +144,7 @@ class Figurinha(Hub):
         return time
 
     def _titulos(self, db: sqlite3.Connection) -> list[tuple]:
-        """The games won, (súmula, nickname) and no club: rooms with two people or more."""
-        return db.execute(
-            "WITH s AS (SELECT id, encerrada_em, dados, json_extract(dados, '$.jogadores['"
-            " || json_extract(dados, '$.campeao') || ']') AS campeao FROM figurinha_sumulas)"
-            " SELECT id, json_extract(campeao, '$.apelido'), NULL, NULL FROM s"
-            " WHERE json_extract(campeao, '$.bot') = 0 AND (SELECT count(*)"
-            " FROM json_each(dados, '$.jogadores') WHERE json_extract(value, '$.bot') = 0) >= 2"
-            " ORDER BY encerrada_em"
-        ).fetchall()
+        return titulos_da_sala(db, "figurinha_sumulas")
 
     def _nova_sala(self, sala_id: str, corpo: BaseModel, agora: datetime) -> Sala:
         assert isinstance(corpo, NovaSala)
