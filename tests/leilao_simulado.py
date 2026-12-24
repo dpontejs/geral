@@ -9,8 +9,14 @@ from geral.games.figurinha.modelos import Baralho, Carta
 from geral.games.figurinha.partida import simular
 from geral.games.figurinha.torneio import VIDAS, aplicar, campeao
 from geral.games.leilao.bot import Perfil, limite_do_bot
-from geral.games.leilao.elenco import baralho_da_sala, contratar, reservas, vendas_da_rodada
-from geral.games.leilao.pregao import INICIO, PASSOS, RELOGIO_LANCE, RENDA, VEREDITO
+from geral.games.leilao.elenco import (
+    baralho_da_sala,
+    contratar,
+    para_a_partida,
+    reservas,
+    vendas_da_rodada,
+)
+from geral.games.leilao.pregao import INICIO, PASSOS, RELOGIO, RELOGIO_LANCE, RENDA, VEREDITO
 from geral.games.leilao.torneio import confrontos
 
 POR_LANCE, PARTIDA = 1.5, 15.0  # seconds: thinking about one bid, watching the round's match
@@ -64,7 +70,8 @@ def jogar(perfis: list[Perfil], semente: int) -> Resultado:
             )
             (maior, _, dono), (segundo, _, _) = limites[:2]
             pago = min(maior, segundo + PASSOS[0])
-            segundos += RELOGIO_LANCE.total_seconds() + VEREDITO.total_seconds()
+            segundos += (RELOGIO_LANCE if maior else RELOGIO).total_seconds()
+            segundos += VEREDITO.total_seconds()
             segundos += pago / PASSOS[0] * POR_LANCE
             if maior >= PASSOS[0]:
                 moedas[dono] -= pago
@@ -73,7 +80,7 @@ def jogar(perfis: list[Perfil], semente: int) -> Resultado:
         jogos, folgou = confrontos(vivos, anterior, folgou, rng)
         anterior = {a: b for a, b in jogos} | {b: a for a, b in jogos}
         menor = _so_de(cartas, *times)
-        partidas = [simular(times[a], times[b], menor, rng) for a, b in jogos]
+        partidas = [simular(times[a], times[b], para_a_partida(menor), rng) for a, b in jogos]
         for (a, b), p in zip(jogos, partidas, strict=True):
             saldos[a] += p.placar[0] - p.placar[1]
             saldos[b] += p.placar[1] - p.placar[0]
