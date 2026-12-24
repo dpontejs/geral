@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% block title %}Leilão · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/selecao.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/figurinha.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/leilao.css?v={{ asset_version }}">
+{# leilao.js imports its modules by their plain path: this pins every one to the deploy's version. #}
+<script type="importmap">{"imports": {"three": "/static/vendor/three/three.module.js", "/static/geral/camisas.js": "/static/geral/camisas.js?v={{ asset_version }}", "/static/geral/corpo-novo.js": "/static/geral/corpo-novo.js?v={{ asset_version }}", "/static/geral/animacao-3d.js": "/static/geral/animacao-3d.js?v={{ asset_version }}", "/static/geral/animacao-drible-3d.js": "/static/geral/animacao-drible-3d.js?v={{ asset_version }}", "/static/geral/bola-3d.js": "/static/geral/bola-3d.js?v={{ asset_version }}", "/static/geral/boneco-3d.js": "/static/geral/boneco-3d.js?v={{ asset_version }}", "/static/geral/campo-3d.js": "/static/geral/campo-3d.js?v={{ asset_version }}", "/static/geral/festa-3d.js": "/static/geral/festa-3d.js?v={{ asset_version }}", "/static/geral/figurinha-cena.js": "/static/geral/figurinha-cena.js?v={{ asset_version }}", "/static/geral/leilao-partida.js": "/static/geral/leilao-partida.js?v={{ asset_version }}", "/static/geral/leilao-ui.js": "/static/geral/leilao-ui.js?v={{ asset_version }}", "/static/geral/figurinha-ui.js": "/static/geral/figurinha-ui.js?v={{ asset_version }}", "/static/geral/juice-3d.js": "/static/geral/juice-3d.js?v={{ asset_version }}", "/static/geral/mergulho-3d.js": "/static/geral/mergulho-3d.js?v={{ asset_version }}", "/static/geral/palco-3d.js": "/static/geral/palco-3d.js?v={{ asset_version }}", "/static/geral/retrato-3d.js": "/static/geral/retrato-3d.js?v={{ asset_version }}", "/static/geral/roteiro-lance.js": "/static/geral/roteiro-lance.js?v={{ asset_version }}", "/static/geral/escolha.js": "/static/geral/escolha.js?v={{ asset_version }}", "/static/geral/idolos.js": "/static/geral/idolos.js?v={{ asset_version }}", "/static/geral/idolos-3d.js": "/static/geral/idolos-3d.js?v={{ asset_version }}", "/static/geral/uniformes-historicos.js": "/static/geral/uniformes-historicos.js?v={{ asset_version }}", "/static/geral/carga-3d.js": "/static/geral/carga-3d.js?v={{ asset_version }}", "/static/geral/ganho.js": "/static/geral/ganho.js?v={{ asset_version }}", "/static/geral/visual-jogador.js": "/static/geral/visual-jogador.js?v={{ asset_version }}"}}</script>
+{% set modulos = ["camisas", "carga-3d", "escolha", "figurinha-ui", "idolos", "leilao-partida", "leilao-ui"] %}{% include "_primeira_tela.html.j2" %}{% endblock %}
+{% block content %}
+{# The screens (create, join, waiting, the sale, the round, the end) are drawn by leilao.js from
+   the server's `estado` (docs/features/leilao.md). #}
+<section class="jogo wall figurinha leilao">
+  <div class="wrap" id="leilao" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-corpo="{{ "1" if corpo_novo else "" }}" data-url="{{ public_url }}">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Leilão</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "leilao" %}{% include "_salas_abertas.html.j2" %}{% endif %}
+    {% include "_campeoes.html.j2" %}
+    <script type="application/json" id="fg-clubes">{{ clubes | tojson }}</script>
+    <script type="application/json" id="fg-times">{{ times | tojson }}</script>
+    <div id="fg-tela"><div class="palco pr" id="palco" aria-live="polite">
+      <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Leilão é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
+    </div></div>
+    <p class="credit pr"><span id="fg-tipo-sala"></span></p>
+    {% set rules_key = "leilao" %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script src="/static/geral/chat.js?v={{ asset_version }}" defer></script>
+<script type="module" src="/static/geral/leilao.js?v={{ asset_version }}"></script>
+{% endblock %}

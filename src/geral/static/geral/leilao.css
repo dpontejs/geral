@@ -1,0 +1,61 @@
+/* Leilão (docs/features/leilao.md), on the Figurinha's pieces (figurinha.css, whose class the page
+   also has): the board, the sticker, the paper panels. Here only the sale. Phone first: the player on
+   sale, the price and the three buttons fit one screen, and the buttons never move. */
+.leilao .le-placar.placar { margin-bottom: 14px; scroll-margin-top: 8px; }
+.leilao .le-moeda { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--lamp); box-shadow: inset 0 0 0 3px #a87a00; }
+.leilao .le-mesa { display: grid; gap: 14px; }
+.leilao .le-lote { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px 14px; padding: 12px; background: var(--board); color: #F1F5EC; border: 3px solid var(--ink); }
+.leilao .le-carta .fg-carta { height: auto; }
+.leilao .le-carta .fg-nome { font-size: 19px; white-space: normal; }
+.leilao .le-preco { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.leilao .le-preco p { margin: 0; }
+.leilao .le-preco .rot { color: var(--on-board); }
+.leilao .le-lider { font: 900 22px/1.1 var(--display); min-height: 1.1em; overflow-wrap: anywhere; }
+.leilao .le-preco strong.lamp { font-size: clamp(56px, 18vw, 104px); line-height: .85; }
+.leilao .le-relogio { height: 16px; background: #2b2920; }
+.leilao .le-relogio i { display: block; height: 100%; background: var(--lamp); }
+.leilao .le-relogio.fim i { background: #ff6a4a; }
+.leilao .le-frase { font: 600 16px/1.3 var(--body); min-height: 3.9em; }
+.leilao .vendido .le-frase { font-weight: 700; }
+.leilao .vendido .le-carta .fg-forca { background: var(--board); color: var(--lamp); padding: 2px 6px; }
+.leilao [data-veredito="china"] .le-lider { color: #7fe39a; }
+.leilao [data-veredito="caro"] .le-lider { color: #ff9d85; }
+.leilao .le-botoes { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1.2fr 1.2fr; gap: 8px; }
+.leilao .le-botoes[hidden] { display: none; }
+.leilao .le-botoes .btn { min-height: 60px; padding: 6px; font-size: 22px; touch-action: manipulation; }
+.leilao .le-botoes .le-dar { font-size: 28px; }
+.leilao .le-aviso { grid-column: 1 / -1; margin: 0; font: 700 16px/1.3 var(--body); color: #ffb3a1; }
+.leilao .le-aviso:empty { display: none; }
+
+.leilao .le-time { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.leilao .le-vaga { display: flex; flex-direction: column; align-items: center; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-top: 7px solid var(--cor); padding: 3px 2px; min-width: 0; }
+.leilao .le-vaga i { font: 800 13px/1.1 var(--display); color: var(--ink-soft); }
+.leilao .le-vaga b { font: 900 24px/1 var(--display); }
+.leilao .le-vaga small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 var(--body); }
+.leilao .le-vaga.q { background: #cdf0d3; }
+.leilao .le-vaga.novo { outline: 4px solid var(--ticket); outline-offset: 1px; }
+.leilao .le-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.leilao .le-linhas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px; border: 3px solid transparent; background: var(--paper-2); color: var(--ink); font: 600 15px/1.25 var(--body); }
+.leilao .le-linhas .v { color: var(--vermelho); }
+.leilao .le-linhas li.lider { border-color: var(--ink); background: var(--ticket); }
+.leilao .le-linhas li:is(.fora, .caiu) .le-time { opacity: .55; }
+.leilao .le-nome { font-size: 17px; overflow-wrap: anywhere; }
+.leilao .le-moedas { text-align: right; }
+.leilao .le-st { grid-column: 1 / -1; color: var(--ink-soft); min-height: 1.25em; }
+.leilao .le-linhas .le-time { grid-column: 1 / -1; }
+.leilao .le-linhas .le-vaga small { display: none; }
+.leilao .le-linhas .le-vaga b { font-size: 19px; }
+.leilao .le-destaques { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; text-align: left; font: 500 16px/1.4 var(--body); }
+
+@media (min-width: 860px) {
+  .leilao .le-mesa { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+  .leilao .le-lote { grid-template-columns: 230px minmax(0, 1fr); padding: 16px; gap: 14px 20px; }
+  .leilao .le-carta .fg-nome { font-size: 24px; }
+  .leilao .le-lider { font-size: 28px; }
+  .leilao .le-sala { grid-column: 2; grid-row: 1 / span 2; }
+  .leilao .le-meu { grid-column: 1; }
+}
+@media (max-width: 859px) {
+  .leilao .le-placar .fg-g:first-child .rot { display: block; font-size: 13px; }
+  .leilao .le-placar.placar { gap: 6px 16px; }
+}
