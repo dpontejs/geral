@@ -197,3 +197,11 @@ def test_erros_de_criar_e_entrar_em_portugues():
     ):
         assert f'"{motivo}": "' in js, motivo
     assert "?? r.json?.erro ??" not in js  # an unknown reason falls to the generic message
+
+
+def test_a_venda_nao_troca_os_botoes_e_o_lance_e_o_que_se_viu():
+    """A bid arriving between a tap's down and up must neither swallow the tap nor raise it."""
+    js = (ESTATICO / "leilao.js").read_text(encoding="utf-8")
+    venda = js[js.index("function telaVenda()") : js.index("/** The clock's bar")]
+    assert venda.count("palco.innerHTML") == 1  # built once a game, then only patched
+    assert 'addEventListener("pointerdown"' in js and "valor: visto_.valor" in js

@@ -1,7 +1,7 @@
 # Leilão: dispute os craques com os amigos, sem ver a força
 
 - **Data:** 2026-12-23
-- **Status:** aprovada pelo dev em 2026-12-23
+- **Status:** entregue atrás da flag `LEILAO` (#221, #222, #223 e o PR da partida em 3D); falta o teste do dev com amigos e ligar a flag
 - **ADRs:** — (nada caro de reverter: mesma sala em memória, SSE + POST e SQLite dos outros jogos)
 
 ## Objetivo
@@ -77,24 +77,24 @@ def limite_do_bot(carta: Carta, time, moedas: int, perfil, baralho, rng) -> int:
 
 ## Critérios de aceite (como testes)
 
-- [ ] `test_dois_lances_iguais`: dois lances de 25 → o primeiro lidera, o segundo recebe 409 e não paga.
-- [ ] `test_lance_da_venda_anterior`: lance com o `lote` antigo → 409.
-- [ ] `test_forca_nao_vaza_antes_da_venda`: nenhum evento ou foto, nem da arquibancada, traz a força.
-- [ ] `test_lance_devolve_o_relogio` e `test_vende_quando_so_resta_o_lider`.
-- [ ] `test_moeda_so_sai_de_quem_comprou`, uma vez só, e `test_sem_moeda_409`.
-- [ ] `test_nao_age_por_outro_jogador`: o token de um nunca dá lance por outro.
-- [ ] `test_quem_cai_fica_fora_da_venda` e `test_folga_nao_se_repete`.
+- [x] `test_dois_lances_iguais`: dois lances de 25 → o primeiro lidera, o segundo recebe 409 e não paga.
+- [x] `test_lance_da_venda_anterior`: lance com o `lote` antigo → 409.
+- [x] `test_forca_nao_vaza_antes_da_venda`: nenhum evento ou foto, nem da arquibancada, traz a força.
+- [x] `test_lance_devolve_o_relogio` e `test_vende_quando_so_resta_o_lider`.
+- [x] `test_moeda_so_sai_de_quem_comprou`, uma vez só, e `test_sem_moeda_409`.
+- [x] `test_nao_age_por_outro_jogador`: o token de um nunca dá lance por outro.
+- [x] `test_quem_cai_fica_fora_da_venda` e `test_folga_nao_se_repete`.
 - [x] `test_saber_ajuda`: contra 3 leigos, quem estima bem a força vence ≥ 30% (sorte seria 25%).
 - [x] `test_duracao`: simulado, mediana ≤ 10 min com 4 na mesa e ≤ 15 min com 8.
-- [ ] `test_flag_desligada_esconde`: páginas e API dão 404.
-- [ ] Os testes do Figurinha seguem passando sem alteração.
+- [x] `test_flag_desligada_esconde`: páginas e API dão 404.
+- [x] Os testes do Figurinha seguem passando sem alteração.
 
 ## Fatias (um PR cada, atrás da flag)
 
 1. Motor: vendas, reservas, fase, robôs, calibragem por simulação.
 2. Sala online: API, SSE, quedas, revanche, súmula e métricas.
 3. Telas do leilão, celular primeiro, com partidas da conta e ingressos.
-4. Partida em 3D, ingressos e demais encaixes, entrada em `/jogos`; o dev testa com amigos e liga a flag.
+4. Partida em 3D. Depois, o dev testa com amigos e liga a flag.
 
 ## Verificação ponta a ponta
 

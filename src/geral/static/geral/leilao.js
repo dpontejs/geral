@@ -6,7 +6,7 @@
 // text changes, or a bid arriving between a tap's down and up would swallow the tap.
 import { cartaHtml, depoisDaQueda, entrosaCom, esc, nomeCurto, resultadoAberto, selos } from "/static/geral/figurinha-ui.js";
 import { VEREDITO, situacao, vagaDa } from "/static/geral/leilao-ui.js";
-import { assistirPartida, largarPartida } from "/static/geral/leilao-partida.js";
+import { assistirPartida, carregarCena, largarPartida } from "/static/geral/leilao-partida.js";
 import { criarEscolha, htmlCodigo, htmlQuadro, passo, placaCodigo, placaTime, timeGuardado, TROCAR } from "/static/geral/escolha.js";
 import { camisaGuardada, guardarCamisa, htmlCamisas, minhasCamisas, pedirColecao, rolarCamisas } from "/static/geral/camisas.js";
 import { criarCarga } from "/static/geral/carga-3d.js";
@@ -106,6 +106,7 @@ let fonte = null;
 let assistindo = null; // the match picked to watch ("a:b"), by who rests, is out or whose own is over
 const revelados = new Set(); // the matches (chaveDoJogo) already seen to the end here
 let avisado = null; // the round whose "visto" this page sent (the next one opens once all did)
+const LEITURA_MS = 3500; // the final score on screen before the page says it saw the match
 
 /** Tells the room this page saw its match: the next auction opens once every player's did. */
 function avisarVisto(ms) {
@@ -127,6 +128,7 @@ async function conectar() {
     palco.innerHTML = htmlQuadro({ papel: "alert", titulo: "Aviso", modo: "Leilão", cabeca: "Não deu para carregar o jogo", corpo: "<p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p>" });
     return;
   }
+  carregarCena().catch((erro) => console.error("3D:", erro)); // not waited for: without it, the match is a list
   if (!eu) return; // gave up while it loaded
   fonte?.close(); // another try may have connected meanwhile
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
@@ -390,6 +392,8 @@ function telaEspera() {
 
 // ---- the sale ----------------------------------------------------------------------------------
 let venda = null; // {chave, lote}: what the screen on the page was built for
+/** The game fills the screen: the site's header scrolls away. */
+const aoPlacar = () => $(".le-placar").scrollIntoView({ block: "start" });
 function telaVenda() {
   const chave = `${SALA}:${est.partida}`;
   if (venda?.chave !== chave || !$("#le-venda")) {
@@ -415,8 +419,7 @@ function telaVenda() {
         <section class="ticket fg-painel le-sala"><h2>A mesa</h2><ul class="le-linhas" data-le="mesa"></ul></section>
       </div></div>`;
     venda = { chave, lote: null };
-    // a new game: the sale fills the screen, the site's header scrolls away
-    $(".le-placar").scrollIntoView({ block: "start" });
+    aoPlacar();
   }
   const le = (k) => $(`#le-venda [data-le="${k}"]`);
   const texto = (k, t) => {
@@ -497,6 +500,7 @@ function linhaDoJogo(r, destaque) {
   return `<div class="${classe}"><span class="${r.vencedor === 0 ? "" : "perdeu"}">${esc(nome(r.a))}</span><span class="pl">${r.placar[0]} × ${r.placar[1]}</span><span class="d ${r.vencedor === 1 ? "" : "perdeu"}">${esc(nome(r.b))}${r.penaltis ? `<small>pênaltis ${r.penaltis[0]} × ${r.penaltis[1]}</small>` : ""}</span></div>`;
 }
 function telaPartida() {
+  const abriu = venda !== null; // coming from the sales, not a redraw
   venda = null;
   const meu = meuJogo();
   const naTela = jogoNaTela();
@@ -508,6 +512,7 @@ function telaPartida() {
       <div id="le-jogo"></div></div>
     <div class="fg-lado"><div class="ticket fg-painel"><h2>A rodada</h2>${est.resultados.map((r) => linhaDoJogo(r, r === naTela)).join("")}${folga}</div>
       <div class="ticket fg-painel"><h2>Vidas</h2><ul class="fg-linhas">${est.jogadores.map((j, i) => `<li><span>${esc(j.apelido)}</span>${j.vidas_antes > vidasDe(i) ? '<span class="fg-tag">−1</span>' : ""}<span class="v">${"♥".repeat(Math.max(0, vidasDe(i)))}</span></li>`).join("")}</ul></div></div></div>`;
+  if (abriu) aoPlacar();
   assistirPartida($("#le-jogo"), {
     est,
     r: naTela,
@@ -521,7 +526,7 @@ function telaPartida() {
       if (revelados.has(chave) || !est || est.fase !== "partida") return;
       revelados.add(chave);
       const minha = meuJogo();
-      if (est.folga === est.voce || (minha && chave === chaveDoJogo(minha))) avisarVisto(1800);
+      if (est.folga === est.voce || (minha && chave === chaveDoJogo(minha))) avisarVisto(LEITURA_MS);
       desenhar(); // the side panel and the lives now show the result
     },
   });
