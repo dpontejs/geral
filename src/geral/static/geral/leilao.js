@@ -103,7 +103,7 @@ async function acao(tipo, dados = {}) {
 let est = null;
 let recebido = 0; // performance.now() when `est` arrived
 let fonte = null;
-let assistindo = null; // the match picked to watch ("a:b"), by who rests, is out or whose own is over
+let assistindo = null; // the match picked to watch (chaveDoJogo), by who rests, is out or whose own is over
 const revelados = new Set(); // the matches (chaveDoJogo) already seen to the end here
 let avisado = null; // the round whose "visto" this page sent (the next one opens once all did)
 const LEITURA_MS = 3500; // the final score on screen before the page says it saw the match
@@ -114,7 +114,12 @@ function avisarVisto(ms) {
   if (avisado === `${partida}:${rodada}`) return;
   avisado = `${partida}:${rodada}`;
   setTimeout(() => {
-    if (est?.fase === "partida" && est.rodada === rodada) acao("visto", { rodada });
+    const vale = () => est?.fase === "partida" && est.partida === partida && est.rodada === rodada;
+    const mandar = async () => {
+      // the network blinked: again, or the whole room waits for the deadline
+      if (vale() && !(await acao("visto", { rodada })).ok) setTimeout(mandar, 1500);
+    };
+    mandar();
   }, ms);
 }
 const restam = () => (est?.prazo ? Math.max(0, (Date.parse(est.prazo) - Date.parse(est.agora) - (performance.now() - recebido)) / 1000) : 0);
@@ -128,7 +133,7 @@ async function conectar() {
     palco.innerHTML = htmlQuadro({ papel: "alert", titulo: "Aviso", modo: "Leilão", cabeca: "Não deu para carregar o jogo", corpo: "<p>Confira a internet e recarregue a página: seu lugar na sala continua guardado.</p>" });
     return;
   }
-  carregarCena().catch((erro) => console.error("3D:", erro)); // not waited for: without it, the match is a list
+  await carregarCena().catch((erro) => console.error("3D:", erro)); // without it, the match is a list
   if (!eu) return; // gave up while it loaded
   fonte?.close(); // another try may have connected meanwhile
   fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
@@ -171,6 +176,7 @@ async function caiu() {
     esquecer();
     eu = null;
     est = null;
+    largarPartida();
     return telaEntrar("Seu lugar na sala caiu. Entre de novo com um apelido.");
   }
   setTimeout(conectar, espera);
@@ -199,7 +205,7 @@ const escalados = (j) => j.time.map((id) => ({ carta: id })); // the shape figur
 const chaveDoJogo = (r) => `${SALA}:${est.partida}:${est.rodada}:${r.a}:${r.b}`;
 const meuJogo = () => est.resultados.find((r) => r.a === est.voce || r.b === est.voce);
 /** The match on screen: the one picked to watch, else mine, else the first. */
-const jogoNaTela = () => est.resultados.find((r) => `${r.a}:${r.b}` === assistindo) ?? meuJogo() ?? est.resultados[0];
+const jogoNaTela = () => est.resultados.find((r) => chaveDoJogo(r) === assistindo) ?? meuJogo() ?? est.resultados[0];
 const contraBots = () => est.jogadores.some((j) => j.bot);
 const visto = (r) => revelados.has(chaveDoJogo(r));
 /** A match's result may be on this page: seen here, or by both who played it once mine is over. */
@@ -397,6 +403,7 @@ const aoPlacar = () => $(".le-placar").scrollIntoView({ block: "start" });
 function telaVenda() {
   const chave = `${SALA}:${est.partida}`;
   if (venda?.chave !== chave || !$("#le-venda")) {
+    palco.setAttribute("aria-live", "off"); // here only the lines with role="status" speak
     palco.innerHTML = `<div id="le-venda">${placar()}
       <div class="le-mesa">
         <section class="le-lote board" aria-label="À venda">
@@ -460,9 +467,9 @@ function telaVenda() {
     b.textContent = i ? String(valor) : `Dar ${valor}`;
     b.setAttribute("aria-label", `Dar lance de ${valor}`);
     b.dataset.valor = valor;
-    b.disabled = !dentro || eu.moedas < valor;
+    travar(b, !dentro || eu.moedas < valor);
   });
-  $("[data-fora]", palco).disabled = !dentro;
+  travar($("[data-fora]", palco), !dentro);
   const novo = vendido?.entrou ? vendido.carta : null;
   texto("forca", `Força ${eu.forca}`);
   html("time", timinho(eu, novo));
@@ -472,6 +479,8 @@ function telaVenda() {
       <span class="le-moedas">${j.moedas} moedas</span><span class="le-st">${esc(situacao(est, i))}</span>${timinho(j, novo)}</li>`)).join(""));
   mexerRelogio();
 }
+/** Off, but still focusable: who bids by keyboard keeps the place while someone else leads. */
+const travar = (b, off) => b.setAttribute("aria-disabled", String(off));
 /** The clock's bar and its hurry, between two `estado`s. */
 function mexerRelogio() {
   const barra = $("#le-venda .le-relogio");
@@ -484,8 +493,9 @@ function mexerRelogio() {
 let apertado = null; // {el, valor, lote}
 palco.addEventListener("pointerdown", (ev) => {
   const b = ev.target.closest("[data-lance]");
-  apertado = b && !b.disabled ? { el: b, valor: Number(b.dataset.valor), lote: est.lote.id } : null;
+  apertado = b && b.getAttribute("aria-disabled") !== "true" ? { el: b, valor: Number(b.dataset.valor), lote: est.lote.id } : null;
 });
+palco.addEventListener("keydown", () => (apertado = null)); // a drag off the button, then Enter: the value now on it
 async function darLance(b) {
   const visto_ = apertado?.el === b ? apertado : { valor: Number(b.dataset.valor), lote: est.lote.id };
   apertado = null;
@@ -502,6 +512,7 @@ function linhaDoJogo(r, destaque) {
 function telaPartida() {
   const abriu = venda !== null; // coming from the sales, not a redraw
   venda = null;
+  palco.setAttribute("aria-live", "polite");
   const meu = meuJogo();
   const naTela = jogoNaTela();
   const livre = (!meu || (visto(meu) && !contraBots())) && est.resultados.length > 1;
@@ -535,6 +546,7 @@ function telaPartida() {
 /** The end: the champion, the best and the worst buys, the podium and the rematch. */
 function telaFim() {
   venda = null;
+  palco.setAttribute("aria-live", "polite");
   largarPartida();
   const ordem = est.jogadores.map((j, i) => ({ ...j, i })).sort((a, b) => a.colocacao - b.colocacao);
   const campeao = est.campeao != null ? est.jogadores[est.campeao] : null;
@@ -570,7 +582,8 @@ function revanche() {
 
 function desenhar() {
   const aqui = document.activeElement;
-  const foco = aqui && palco.contains(aqui) && /^[a-z_]+$/.test(aqui.dataset.acao ?? "") ? `[data-acao="${aqui.dataset.acao}"]` : null;
+  const { acao: qual = "", assistir = "" } = (palco.contains(aqui) && aqui.dataset) || {};
+  const foco = /^[a-z_]+$/.test(qual) ? `[data-acao="${qual}"]` : /^\d+:\d+$/.test(assistir) ? `[data-assistir="${assistir}"]` : null;
   desenharTela();
   if (foco && document.activeElement !== aqui) palco.querySelector(foco)?.focus({ preventScroll: true });
 }
@@ -588,11 +601,12 @@ function desenharTela() {
 // ---- moves -------------------------------------------------------------------------------------
 palco.addEventListener("click", async (ev) => {
   const alvo = ev.target.closest("[data-acao],[data-lance],[data-fora],[data-copiar],[data-assistir]");
-  if (!alvo || alvo.disabled) return;
+  // a tap that began on a live button counts, even if it went off meanwhile: the server decides
+  if (!alvo || alvo.disabled || (alvo.getAttribute("aria-disabled") === "true" && apertado?.el !== alvo)) return;
   if (alvo.dataset.lance) return darLance(alvo);
   if (alvo.dataset.fora != null) return acao("fora", { lote: est.lote.id });
   if (alvo.dataset.assistir) {
-    assistindo = alvo.dataset.assistir;
+    assistindo = `${SALA}:${est.partida}:${est.rodada}:${alvo.dataset.assistir}`; // this round's only
     return desenhar();
   }
   if (alvo.dataset.copiar) {

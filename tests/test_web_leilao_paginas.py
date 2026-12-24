@@ -205,3 +205,11 @@ def test_a_venda_nao_troca_os_botoes_e_o_lance_e_o_que_se_viu():
     venda = js[js.index("function telaVenda()") : js.index("/** The clock's bar")]
     assert venda.count("palco.innerHTML") == 1  # built once a game, then only patched
     assert 'addEventListener("pointerdown"' in js and "valor: visto_.valor" in js
+
+
+def test_o_jogo_escolhido_para_assistir_vale_so_na_rodada():
+    """Kept as "a:b", it came back rounds later over my own match, and the room waited for my
+    "visto" until the deadline."""
+    js = (ESTATICO / "leilao.js").read_text(encoding="utf-8")
+    assert "chaveDoJogo(r) === assistindo" in js
+    assert "assistindo = `${SALA}:${est.partida}:${est.rodada}:" in js
