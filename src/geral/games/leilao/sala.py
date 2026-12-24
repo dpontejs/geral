@@ -28,8 +28,10 @@ from geral.games.leilao.elenco import (
     VAGAS,
     Time,
     baralho_da_sala,
+    bonus,
     contratar,
     forca_total,
+    para_a_partida,
     reservas,
     vendas_da_rodada,
 )
@@ -46,7 +48,6 @@ AUSENCIA = timedelta(seconds=10)  # no page open for this long: gone (a reload i
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
 PRAZO_PARTIDA = timedelta(seconds=30)  # a limit: it goes on once everyone saw their match
-POR_COBRANCA = timedelta(seconds=3.2)  # each kick of a shootout on screen
 ROBO_PENSA = (0.9, 3.5)  # seconds until a bot answers a bid
 ROBO_SO = (0.3, 0.8)  # the same with no person left in the sale: nobody to wait for
 CHANCE_DE_PULAR = 0.25  # a bot far from its limit raises by the bigger step
@@ -123,6 +124,7 @@ class Sala:
         self._folga: int | None = None
         self._resultados: list[dict] = []
         self._rodadas: list[list[dict]] = []
+        self._aberto: datetime | None = None  # when the round's matches opened
 
     # --- entrada e identidade ---
 
@@ -454,7 +456,7 @@ class Sala:
             if venda["entrou"]:
                 fica = {e.carta for e in j.time if e}
                 venda["saiu"] = next((e.carta for e in antes if e and e.carta not in fica), None)
-            venda["veredito"] = pregao.veredito(carta.forca, lote.valor)
+            venda["veredito"] = pregao.veredito(carta.forca + bonus(carta), lote.valor)
         self._vendas.append(venda)
         self._fase = "vendido"
         self._prazo = agora + VEREDITO
@@ -482,7 +484,10 @@ class Sala:
             times = [self._jogadores[a].time, self._jogadores[b].time]
             mini = self._mini(*times)
             partida = simular(
-                times[0], times[1], mini, Random(f"{self._semente}:{self._rodada}:{a}:{b}")
+                times[0],
+                times[1],
+                para_a_partida(mini),
+                Random(f"{self._semente}:{self._rodada}:{a}:{b}"),
             )
             partidas.append(partida)
             gols = partida.placar[0] - partida.placar[1]
@@ -511,8 +516,8 @@ class Sala:
         self._anterior = {a: b for a, b in jogos} | {b: a for a, b in jogos}
         self._rodadas.append(self._resultados)
         self._fase = "partida"
-        chutes = max(len(r["cobrancas"] or []) for r in self._resultados)
-        self._prazo = agora + PRAZO_PARTIDA + chutes * POR_COBRANCA
+        self._aberto = agora
+        self._prazo = agora + PRAZO_PARTIDA
         return self._estados(agora)
 
     def _viu(self, j: _Jogador, agora: datetime) -> bool:
@@ -677,6 +682,9 @@ class Sala:
             "partida": self._partida,
             "rodada": self._rodada,
             "prazo": self._prazo.isoformat() if self._prazo else None,
+            "aberto": self._aberto.isoformat()
+            if self._fase == "partida" and self._aberto
+            else None,
             "agora": agora.isoformat(),
             "publica": self.publica,
             "anfitriao": self._anfitriao,

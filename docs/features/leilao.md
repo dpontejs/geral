@@ -92,7 +92,7 @@ def limite_do_bot(carta: Carta, time, moedas: int, perfil, baralho, rng) -> int:
 ## Fatias (um PR cada, atrás da flag)
 
 1. Motor: vendas, reservas, fase, robôs, calibragem por simulação.
-2. Sala online: API, SSE, quedas, revanche, súmula.
+2. Sala online: API, SSE, quedas, revanche, súmula, métricas e partidas da conta.
 3. Telas do leilão: rascunho com fotos para o dev aprovar antes; celular primeiro.
 4. Partida em 3D, ingressos e demais encaixes, entrada em `/jogos`; o dev testa com amigos e liga a flag.
 
