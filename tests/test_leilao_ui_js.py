@@ -23,24 +23,19 @@ def rodar(expressao: str):
     return json.loads(feito.stdout)
 
 
-def lance(minuto: int, tipo: str, habilidade: str | None = None) -> dict:
-    return {"minuto": minuto, "tipo": tipo, "habilidade": habilidade}
-
-
-def minutos(*lances: dict) -> list[int]:
-    return [x["minuto"] for x in rodar(f"ui.lancesDoLeilao({json.dumps(lances)})")]
-
-
-def test_no_maximo_dois_lances_com_o_ultimo_gol():
-    assert minutos(*(lance(m, "gol") for m in (10, 20, 30, 80))) == [10, 80]
-    assert minutos(lance(5, "defesa"), lance(9, "trave"), lance(40, "gol")) == [9, 40]
-    assert minutos(lance(5, "defesa"), lance(9, "trave"), lance(12, "defesa", "zico")) == [9, 12]
-    assert minutos(lance(7, "defesa")) == [7]
-    assert minutos() == []
-
-
-def test_dois_gols_no_mesmo_minuto():
-    assert minutos(lance(33, "gol"), lance(33, "gol"), lance(50, "trave")) == [33, 33]
+def test_cobrancas_viram_lances():
+    """The shootout plays kick by kick, as in the Figurinha."""
+    kick = {"time": 1, "autor": "x", "goleiro": "g", "gol": True, "habilidade": None}
+    r = {"cobrancas": [kick, kick | {"time": 0, "gol": False, "habilidade": "g"}]}
+    lances = rodar(f"ui.cobrancasDe({json.dumps(r)}, () => 0.9)")
+    assert [(x["time"], x["tipo"], x["origem"], x["k"]) for x in lances] == [
+        (1, "gol", "penalti", 0),
+        (0, "defesa", "penalti", 1),
+    ]
+    assert all(x["disputa"] for x in lances)
+    r["cobrancas"][1]["habilidade"] = None
+    assert rodar(f"ui.cobrancasDe({json.dumps(r)}, () => 0.9)")[1]["tipo"] == "trave"
+    assert rodar("ui.cobrancasDe({ cobrancas: null }, () => 0)") == []
 
 
 def test_situacao():

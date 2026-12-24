@@ -7,9 +7,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from geral.games.figurinha.dados import carregar
+from geral.games.figurinha.sala import POR_COBRANCA, PRAZO_PARTIDA
 from geral.games.leilao.elenco import FASE
 from geral.games.leilao.pregao import INICIO, RELOGIO, RELOGIO_LANCE, RENDA, VEREDITO
-from geral.games.leilao.sala import AUSENCIA, PRAZO_PARTIDA, Sala
+from geral.games.leilao.sala import AUSENCIA, Sala
 from geral.games.salas import ErroSala
 
 T0 = datetime(2026, 12, 23, 22, 0, tzinfo=UTC)
@@ -250,6 +251,18 @@ def test_rodada_completa():
     foto = j.foto()
     assert (foto["fase"], foto["rodada"]) == ("venda", 2)
     assert [p["moedas"] for p in foto["jogadores"]] == [INICIO + RENDA] * 3
+
+
+def test_prazo_cabe_todos_os_gols_e_os_penaltis():
+    """The deadline holds what the page shows: every goal and every kick (the Figurinha's)."""
+    for semente in range(60):
+        j = Jogo(gente=2, semente=semente)
+        r = j.ate("partida")["resultados"][0]
+        if r["cobrancas"]:
+            break
+    assert r["cobrancas"]
+    prazo = datetime.fromisoformat(j.foto()["prazo"])
+    assert prazo - j.agora >= PRAZO_PARTIDA + len(r["cobrancas"]) * POR_COBRANCA
 
 
 def test_partida_nao_espera_para_sempre():

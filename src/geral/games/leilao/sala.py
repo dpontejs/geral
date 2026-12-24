@@ -21,6 +21,7 @@ from geral.games.figurinha.forca_do_time import entrosados, setores
 from geral.games.figurinha.mesa import Escalado, JogadaInvalida
 from geral.games.figurinha.modelos import Baralho, Carta
 from geral.games.figurinha.partida import simular
+from geral.games.figurinha.sala import prazo_da_partida
 from geral.games.figurinha.torneio import RODADAS, VIDAS, aplicar, campeao
 from geral.games.leilao import pregao
 from geral.games.leilao.bot import PERFIS, Perfil, limite_do_bot
@@ -47,7 +48,6 @@ MAX_ENTRADAS = 2 * MAX_JOGADORES  # seats ever taken while waiting (who leaves k
 AUSENCIA = timedelta(seconds=10)  # no page open for this long: gone (a reload is shorter)
 ESPERA_FIM = timedelta(minutes=10)  # a finished room waits this long for the rematch
 INTERVALO_ACAO = timedelta(seconds=0.2)
-PRAZO_PARTIDA = timedelta(seconds=30)  # a limit: it goes on once everyone saw their match
 ROBO_PENSA = (0.9, 3.5)  # seconds until a bot answers a bid
 ROBO_SO = (0.3, 0.8)  # the same with no person left in the sale: nobody to wait for
 CHANCE_DE_PULAR = 0.25  # a bot far from its limit raises by the bigger step
@@ -518,7 +518,7 @@ class Sala:
         self._rodadas.append(self._resultados)
         self._fase = "partida"
         self._aberto = agora
-        self._prazo = agora + PRAZO_PARTIDA
+        self._prazo = agora + prazo_da_partida(self._resultados)  # sooner, once everyone saw it
         return self._estados(agora)
 
     def _viu(self, j: _Jogador, agora: datetime) -> bool:

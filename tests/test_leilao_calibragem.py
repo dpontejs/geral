@@ -43,7 +43,8 @@ def test_ganha_dos_robos_quem_sabe():
     assert 0.25 <= vitorias([SABE, *PERFIS])[0] <= 0.55
 
 
-@pytest.mark.parametrize(("mesa", "minutos"), [(4, 10), (8, 15)])
+@pytest.mark.parametrize(("mesa", "minutos"), [(4, 12), (8, 17)])
 def test_duracao(mesa, minutos):
+    # 10 and 15 until the owner asked for every lance on screen (2026-12-24)
     tempos = [jogar([NORMAL] * mesa, s).segundos for s in range(300)]
     assert median(tempos) <= minutos * 60

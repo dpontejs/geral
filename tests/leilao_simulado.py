@@ -19,7 +19,7 @@ from geral.games.leilao.elenco import (
 from geral.games.leilao.pregao import INICIO, PASSOS, RELOGIO, RELOGIO_LANCE, RENDA, VEREDITO
 from geral.games.leilao.torneio import confrontos
 
-POR_LANCE, PARTIDA = 1.5, 15.0  # seconds: thinking about one bid, watching the round's match
+POR_LANCE, PARTIDA = 1.5, 32.0  # seconds: thinking about one bid, watching the round's match
 
 
 class Resultado(NamedTuple):
