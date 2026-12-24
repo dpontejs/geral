@@ -19,6 +19,7 @@ JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
     "mano": "Mano a Mano",
     "garrincha": "Garrincha",
     "figurinha": "Figurinha",
+    "leilao": "Leilão",
     "prancheta": "Prancheta",
     "velha": "Jogo da velha",
 }
@@ -37,7 +38,7 @@ DO_DIA = {  # the daily games -> their pages
     "quem-e": "quem-e",
     "velha-do-dia": "velha",
 }
-DAO_TITULO = ("figurinha", "garrincha", "mano")  # the trophy room's shelves, in order
+DAO_TITULO = ("figurinha", "leilao", "garrincha", "mano")  # the trophy room's shelves, in order
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conta_partidas (

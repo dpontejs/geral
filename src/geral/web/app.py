@@ -89,6 +89,7 @@ from geral.web.ingressos import CAIXA
 from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_instagram
 from geral.web.instagram_publicar import Publicador
 from geral.web.leilao import criar_leilao
+from geral.web.leilao_paginas import paginas_leilao
 from geral.web.loja import LojaStore
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
@@ -799,6 +800,20 @@ def create_app(
                 if figurinha
                 else []  # behind its flag until it is out
             ),
+            *(
+                [
+                    {
+                        "path": "leilao",
+                        "name": "Leilão",
+                        "desc": "Dispute os craques ao vivo sem ver a força deles, contra até 7 "
+                        "amigos ou 3 bots: quem entende de futebol sabe até onde ir.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if leilao
+                else []  # behind its flag until it is out
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -913,6 +928,13 @@ def create_app(
             paginas_figurinha(
                 figurinha,
                 lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("figurinha", "geral"), **c),
+            )
+        )
+    if leilao:
+        app.include_router(
+            paginas_leilao(
+                leilao,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("leilao", "geral"), **c),
             )
         )
     if legacy_team:

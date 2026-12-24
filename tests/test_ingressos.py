@@ -96,6 +96,7 @@ def test_cada_jogo_paga_pelo_tempo_que_leva(ana, partidas) -> None:
         "garrincha": (4, 2),
         "prancheta": (8, 4),
         "figurinha": (12, 4),
+        "leilao": (12, 4),
     }
     casos = [
         ("garrincha", duelo("a", "Ana", "Bia"), 6),
