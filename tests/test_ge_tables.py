@@ -236,6 +236,34 @@ def test_ge_api_down_other_methods_degrade(ge) -> None:
     assert client.get_preview("350926", "ge:Potiguar") is None
 
 
+def ge_drops_the_edition(ge, end: str) -> None:
+    """ge removed the edition's data (every phase is a 404), but the page still points to it."""
+    page = body("page_potiguar.html").replace(
+        '"fases_navegacao"', f'"edicao":{{"data_fim":"{end}"}},"fases_navegacao"'
+    )
+    ge.get(POTIGUAR_PAGE).mock(return_value=httpx.Response(200, text=page))
+    ge.get(url__startswith=f"{POTIGUAR}/").mock(return_value=httpx.Response(404))
+
+
+def test_ge_edition_long_over_and_removed_has_no_matches(ge) -> None:
+    ge.routes.clear()
+    ge_drops_the_edition(ge, "2026-03-21")
+
+    client = make_client()
+
+    assert client.get_fixtures(datetime(2026, 12, 25, tzinfo=TZ)) == []
+    assert client.get_next_match(datetime(2026, 12, 25, tzinfo=TZ)) is None
+    assert client.get_standings() == []
+
+
+def test_ge_running_edition_answering_404_is_still_unavailable(ge) -> None:
+    ge.routes.clear()
+    ge_drops_the_edition(ge, "2999-12-31")
+
+    with pytest.raises(StatsUnavailable):
+        make_client().get_fixtures(datetime(2026, 12, 25, tzinfo=TZ))
+
+
 def test_ge_undefined_knockout_game_is_skipped(ge) -> None:
     final = json.loads(body("potiguar_final.json"))
     tbd = final["secao"][0]["chave"][0]["jogos"][0]
