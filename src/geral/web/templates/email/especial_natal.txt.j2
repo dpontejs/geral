@@ -1,0 +1,31 @@
+{{ subject | upper }}
+{{ team.newsletter }}, edição de Natal
+
+Esta edição não tem notícia nem tabela. Tem cinco ídolos de gorro e três camisas que marcaram época.
+
+
+A CEIA DOS ÍDOLOS
+
+{% for i in idolos -%}
+{{ i.nome }} ({{ i.ano }}): {{ i.historia }}
+{% endfor %}
+No Mano a Mano, a disputa de pênaltis da Geral, os ídolos da sua coleção batem as suas cobranças. O gorro é só da foto de Natal.
+
+Jogar: {{ public_url }}/jogos/mano
+
+
+DEBAIXO DA ÁRVORE
+
+{% for c in camisas -%}
+{{ c.nome }} ({{ c.ano }}): {{ c.historia }}
+{% endfor %}
+Camisas e ídolos saem nas caixas da loja, que se abrem com ingressos. Ingresso não se compra: você ganha jogando, e a conta nova já começa com {{ boas_vindas }}.
+
+Loja: {{ public_url }}/loja
+
+
+Boas festas para você e para a sua família.
+Em janeiro a bola volta a rolar, e a {{ team.newsletter }} acompanha cada jogo.
+
+Geral · todas as torcidas numa Geral só.
+Não quer mais receber nada da Geral? Sair de todas as listas: {{ unsubscribe_url }}

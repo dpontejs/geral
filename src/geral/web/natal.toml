@@ -1,0 +1,8 @@
+# The kits under each club's tree in the Christmas edition, in the picture's order.
+vasco = ["vasco-1998", "vasco-1923", "vasco-2000"]
+palmeiras = ["palmeiras-1972", "palmeiras-1965", "palmeiras-1993"]
+flamengo = ["flamengo-1912", "flamengo-1981", "flamengo-1983"]
+abc = ["abc-2024-excursao", "abc-1915", "abc-2010"]
+nautico = ["nautico-1972", "nautico-1967", "nautico-2012"]
+csa = ["csa-2024", "csa-1999", "csa-2019"]
+bahia = ["bahia-1988", "bahia-1959", "bahia-2019"]
