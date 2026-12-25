@@ -20,6 +20,10 @@ de hora em hora no Actions é a reserva. Torcida sem inscrito não gasta Gemini.
 - `geral due --all` (no container, lê o SQLite de `SUBSCRIBERS_DB`): uma linha por torcida com
   inscrito ativo e edição vencida, `slug<TAB>kind<TAB>AAAA-MM-DD<TAB>label`; nada vencido, nada
   impresso. A agenda de cada torcida usa a última edição dela guardada no banco.
+- O calendário que o `due --all` usa vem do workflow `calendario.yml` (`geral calendar`, a cada 2 h):
+  lê ESPN e ge no GitHub e grava cada time em `PUT /api/teams/<slug>/calendar`. A cópia vale 24 h;
+  sem ela, ou vencida, o `due` consulta as fontes ao vivo. Motivo: a ESPN recusa (403) o endereço do
+  servidor. Custo: um jogo remarcado pode levar algumas horas para chegar à agenda.
 - `geral run --team <slug>` com envio real e nenhum destinatário: sai com 0 e "nada a enviar: sem
   inscritos", **antes** de coletar e chamar o Gemini. Prévia e `DRY_RUN` seguem gerando.
 - Workflow `newsletter.yml` (repo `geral`): `workflow_dispatch` com `team` (obrigatório),

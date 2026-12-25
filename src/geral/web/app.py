@@ -20,7 +20,7 @@ from collections import defaultdict, deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlencode
@@ -43,6 +43,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from geral import presenca
 from geral.central.build import SLUGS as SERIE_SLUGS
+from geral.central.build import build_snapshot, team_next_matches
 from geral.central.page import band_colors, short_day, short_time
 from geral.central.refresh import Refresher, snapshot_path
 from geral.central.store import load_snapshot
@@ -76,6 +77,7 @@ from geral.send.resend_sender import UNSUBSCRIBE_PLACEHOLDER, personalize
 from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
+from geral.web.calendars import CalendarStore, TeamCalendar
 from geral.web.carreira_placar import LENDA, PlacarStore
 from geral.web.contas import Contas
 from geral.web.contas_store import ContaStore
@@ -432,6 +434,7 @@ def create_app(
     duel_limiter = RateLimiter(DUELS_PER_NETWORK, timedelta(hours=1))
     rematch_limiter = RateLimiter(REMATCHES_PER_NETWORK, timedelta(hours=1))
     solo_limiter = RateLimiter(SOLOS_POR_CONTA, timedelta(hours=1))  # what an account counts
+    calendars = CalendarStore(store.path)
     banners = BannerStore(store.path)  # `geral especial`: a title on top of one team's edition
     notes = NoteStore(store.path)  # `geral novidade`: on top of each team's next edition
     metricas = MetricasStore(store.path, secret)  # the owner's numbers, same SQLite
@@ -837,7 +840,12 @@ def create_app(
     async def lifespan(_app: FastAPI):
         refresher = None
         if settings.CENTRAL_REFRESH > 0:  # the Central's snapshot, rebuilt in a thread
-            refresher = Refresher(central_file, settings.CENTRAL_REFRESH)
+            next_matches = partial(team_next_matches, saved=calendars.next_match)
+            refresher = Refresher(
+                central_file,
+                settings.CENTRAL_REFRESH,
+                build=partial(build_snapshot, next_matches=next_matches),
+            )
             refresher.start()
         laco = asyncio.create_task(prancheta.rodar()) if settings.PRANCHETA_LACO else None
         laco_mano = asyncio.create_task(mano.rodar()) if settings.MANO_LACO else None
@@ -1296,6 +1304,16 @@ def create_app(
             return unknown_team()
         latest = store.latest_edition(team)
         return {"text": notes.pending(latest.published_at if latest else None)}
+
+    @app.put("/api/teams/{team}/calendar", status_code=204)
+    def publish_calendar(request: Request, team: str, calendar: TeamCalendar):
+        # From GitHub Actions (`geral calendar`): ESPN refuses this server's address.
+        if not authorized(request):
+            return unauthorized()
+        if team not in catalog:
+            return unknown_team()
+        calendars.save(team, calendar, now())
+        return Response(status_code=204)
 
     @app.get("/api/teams/{team}/latest-edition")
     def latest_edition(request: Request, team: str):

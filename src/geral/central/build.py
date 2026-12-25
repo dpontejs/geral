@@ -17,6 +17,7 @@ from geral.central.models import (
 )
 from geral.collectors.base import create_http_client
 from geral.general import SERIES
+from geral.models import NextMatch
 from geral.stats.combined import stats_client_for
 from geral.stats.ge_models import Competition, Phase
 from geral.stats.ge_tables import load_competition
@@ -141,14 +142,21 @@ def _goes_up(band: str) -> bool:
     return "Acesso" in band or "Série " in band
 
 
-def team_next_matches(now: datetime, tz: str = "America/Sao_Paulo") -> list[TeamNextMatch]:
-    """The next match of every listed team; a team whose sources fail is left out."""
+def team_next_matches(
+    now: datetime,
+    tz: str = "America/Sao_Paulo",
+    saved: Callable[[str, datetime], NextMatch | None] = lambda team, now: None,
+) -> list[TeamNextMatch]:
+    """The next match of every listed team; a team whose sources fail is left out.
+
+    `saved`: the published calendar's next match, read before asking the sources live.
+    """
     found = []
     for team in load_teams().values():
         if not team.listed:
             continue
         try:
-            match = stats_client_for(team, tz).get_next_match(now)
+            match = saved(team.slug, now) or stats_client_for(team, tz).get_next_match(now)
         except Exception as e:
             logger.warning("Central: next match of %s left out: %s", team.slug, e)
             continue

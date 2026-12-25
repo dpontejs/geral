@@ -1,0 +1,32 @@
+name: Calendário
+
+on:
+  # Reads each team's calendar (ESPN and ge) and publishes it to the page: ESPN refuses the address of
+  # the server the page runs on. The page uses it for up to 24 h (src/geral/web/calendars.py), because
+  # GitHub drops many scheduled runs. Odd minute: runs on the hour are dropped the most.
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calendario
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - run: uv run python -m geral calendar
+        env:
+          SUBSCRIBERS_API_TOKEN: ${{ secrets.SUBSCRIBERS_API_TOKEN }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://geral.diegoponte.dev' }}
