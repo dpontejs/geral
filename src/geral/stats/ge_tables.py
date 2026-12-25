@@ -36,6 +36,7 @@ PHASE_KINDS = {POINTS: "points", KNOCKOUT: "knockout", GROUPS: "groups"}
 
 TUUID = re.compile(r'tUUID:\s*"([0-9a-f-]{36})"')
 PHASES = re.compile(r'"fases_navegacao":(\[[^\]]*\])')
+EDITION_END = re.compile(r'"data_fim":"(\d{4}-\d{2}-\d{2})"')
 
 
 class GETablesClient:
@@ -273,6 +274,10 @@ class GETablesClient:
         )
 
 
+def _removed(error: Exception) -> bool:
+    return isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 404
+
+
 def load_competition(
     client: httpx.Client, name: str, page_url: str, tz: ZoneInfo, team_id: int | None = None
 ) -> Competition:
@@ -312,6 +317,11 @@ class CompetitionLoader:
             try:
                 data, raw = self._phase(base)
             except Exception as e:
+                if _removed(e) and self._long_over(page.text):
+                    # After the season ge deletes the edition's data, but the page points to it
+                    # until the next one: no matches left, not a failure.
+                    logger.info("ge removed the finished edition of %s", name)
+                    return Competition(name=name, games=[], groups=None)
                 if index <= current:
                     raise
                 logger.info("Skipping ge phase %s, not published yet: %s", phase["slug"], e)
@@ -350,6 +360,11 @@ class CompetitionLoader:
             phases=phases,
             current=current_index,
         )
+
+    def _long_over(self, page: str) -> bool:
+        end = EDITION_END.search(page)
+        today = datetime.now(self.tz).date()
+        return bool(end) and date.fromisoformat(end.group(1)) < today - FIXTURES_LOOKBACK
 
     def _groups(
         self, data: dict, name: str, bands: dict[str, str]
