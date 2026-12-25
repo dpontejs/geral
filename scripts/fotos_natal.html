@@ -1,0 +1,299 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:"Big Shoulders Display";src:url(/instagram/fonts/FONTE) ;font-weight:100 900}
+*{margin:0;box-sizing:border-box} body{background:#000}
+#q{position:relative;overflow:hidden} #q>*{position:absolute;left:0;top:0}
+h1{font:900 236px/.84 "Big Shoulders Display";color:#fff;text-transform:uppercase;width:100%;
+text-align:center;text-shadow:0 9px 0 #0E3320}
+h1 b{color:#FFC21A;font-weight:900}
+#placa{top:1000px;height:350px;width:100%;background:#EFE4CC;border-top:8px solid #0E3320;
+display:flex;align-items:center;justify-content:center;gap:26px;color:#0E3320;padding-top:22px}
+#placa strong{display:block;font:900 236px/.8 "Big Shoulders Display";text-transform:uppercase}
+#placa span{display:block;font:800 45px/1 "Big Shoulders Display";margin-top:22px;white-space:nowrap}
+</style><div id="q"></div>
+<script type="importmap">{"imports":{"three":"/static/vendor/three/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "/static/vendor/three/three.module.js";
+import * as B from "/static/geral/boneco-3d.js";
+import { pedirCorpoNovo } from "/static/geral/corpo-novo.js";
+import { visualDoIdolo } from "/static/geral/idolos.js";
+const tela = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+tela.setClearColor(0, 0);
+tela.localClippingEnabled = true;
+await document.fonts.load('900 40px "Big Shoulders Display"');
+const espera = (pronto) => new Promise((ok) => {
+  const olha = () => (pronto() ? ok() : setTimeout(olha, 20));
+  olha();
+});
+let semente = 1;
+const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+
+// ---- the hat: a tube that narrows along a curve and falls to one side, with fur and a pompom
+const BASE = new THREE.Vector3(0, 0.052, -0.012); // the brim's centre, on the head's joint
+const INCLINA = -0.2; // higher on the forehead than on the nape
+function gorro(cor, lado) {
+  const g = new THREE.Group();
+  const pano = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.8, side: THREE.DoubleSide });
+  const pelo = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 1 });
+  const eixo = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.2, -0.01),
+    new THREE.Vector3(0.1 * lado, 0.3, -0.03), new THREE.Vector3(0.21 * lado, 0.1, 0));
+  const [N, M] = [28, 36];
+  const [pontos, faces] = [[], []];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const c = eixo.getPoint(t);
+    const tan = eixo.getTangent(t);
+    const z = new THREE.Vector3(0, 0, 1);
+    const x = new THREE.Vector3().crossVectors(tan, z).normalize();
+    z.crossVectors(x, tan);
+    const raio = 0.018 + 0.112 * (1 - t) ** 0.85 * (1 + 0.05 * Math.sin(t * 21));
+    for (let k = 0; k <= M; k++) {
+      const a = (k / M) * Math.PI * 2;
+      const p = c.clone().addScaledVector(x, Math.cos(a) * raio).addScaledVector(z, Math.sin(a) * raio * 1.07);
+      pontos.push(p.x, p.y, p.z);
+      if (i < N && k < M) {
+        const q = i * (M + 1) + k;
+        faces.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pontos, 3));
+  geo.setIndex(faces);
+  geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, pano));
+  // fur: a ring and a ball, both lumpy
+  const felpudo = (f, quanto) => {
+    const p = f.attributes.position;
+    const n = f.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const s = Math.sin(p.getX(i) * 190) * Math.sin(p.getY(i) * 170 + 1) * Math.sin(p.getZ(i) * 180 + 2);
+      p.setXYZ(i, p.getX(i) + n.getX(i) * s * quanto, p.getY(i) + n.getY(i) * s * quanto, p.getZ(i) + n.getZ(i) * s * quanto);
+    }
+    f.computeVertexNormals();
+    return new THREE.Mesh(f, pelo);
+  };
+  const barra = felpudo(new THREE.TorusGeometry(0.128, 0.026, 18, 90).rotateX(Math.PI / 2), 0.005);
+  barra.scale.z = 1.07;
+  g.add(barra);
+  const bola = felpudo(new THREE.SphereGeometry(0.044, 32, 24), 0.006);
+  bola.position.copy(eixo.getPoint(1));
+  g.add(bola);
+  g.position.copy(BASE);
+  g.rotation.x = INCLINA;
+  return g;
+}
+
+const POSES = {
+  alto: (p) => { p.bracoE.rotation.z = -2.95; p.bracoD.rotation.z = 2.95; },
+  acenoE: (p) => { p.bracoE.rotation.z = -2.5; },
+  acenoD: (p) => { p.bracoD.rotation.z = 2.5; },
+  calmo: () => {},
+};
+/** Players `gente` [{id, kit, cor, x, z, vira, pose, lado}] on a transparent canvas, w x h. */
+async function turma(gente, w, h, cam) {
+  const cena = new THREE.Scene();
+  cena.add(new THREE.HemisphereLight(0xfff6e0, 0x9fb4c8, 1.9));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+  sol.position.set(2, 4, 4);
+  cena.add(sol);
+  for (const g of gente) {
+    const [time, lado] = g.kit.split("-");
+    const kit = B.uniforme({ time, uniforme: /^(casa|fora)$/.test(lado) ? lado : g.kit });
+    const v = visualDoIdolo(g.id, { pele: "#8a5a3a", cabelo: "curto", corCabelo: "#1a1210", numero: 10 });
+    const j = B.montarJogador({ camisa: 0, calcao: 0, meia: 0 });
+    pedirCorpoNovo(j);
+    B.aplicarVisual(j, v);
+    B.vestirJogador(j, kit, v.numero);
+    B.descansar(j);
+    POSES[g.pose](j.partes);
+    j.grupo.position.set(g.x, j.quadril ?? 0.86, g.z);
+    j.grupo.rotation.y = g.vira;
+    cena.add(j.grupo);
+    const imagens = [kit.escudo, ...(kit.patrocinios ?? []).map((p) => p[0])];
+    await espera(() => j.molde && imagens.every((m) => !m || B.escudoCarregado(m)));
+    const chapeu = gorro(g.cor, g.lado);
+    j.partes.cabeca.add(chapeu);
+    cena.updateMatrixWorld(true);
+    // hair above the brim stays inside the hat
+    const plano = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.004).applyMatrix4(chapeu.matrixWorld);
+    for (const m of [j.mats.fios, j.mats.cabelo]) if (m) m.clippingPlanes = [plano];
+    const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.34, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x24405a, transparent: true, opacity: 0.35 }));
+    sombra.position.set(g.x, 0.002, g.z);
+    cena.add(sombra);
+  }
+  await new Promise((ok) => setTimeout(ok, 60));
+  const c = new THREE.PerspectiveCamera(cam.graus, w / h, 0.1, 50);
+  c.position.set(0, cam.y, cam.z);
+  c.lookAt(0, cam.olha, 0);
+  tela.setSize(w, h);
+  tela.render(cena, c);
+  return tela.domElement.toDataURL("image/png");
+}
+
+/** The night ground: sky, floodlights, a string of lamps, a snowy pitch from `chao` down. */
+function fundo(w, h, chao, fio) {
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [w, h];
+  const x = c.getContext("2d");
+  const ceu = x.createLinearGradient(0, 0, 0, chao);
+  ceu.addColorStop(0, "#0A2418");
+  ceu.addColorStop(1, "#1F7A3D");
+  x.fillStyle = ceu;
+  x.fillRect(0, 0, w, h);
+  const neve = x.createLinearGradient(0, chao, 0, h);
+  neve.addColorStop(0, "#D5E4E6");
+  neve.addColorStop(1, "#FFFFFF");
+  x.fillStyle = neve;
+  x.beginPath();
+  x.moveTo(0, chao + 10);
+  for (let i = 0; i <= w; i += 10) x.lineTo(i, chao + 9 * Math.sin(i / 97) + 5 * Math.sin(i / 41 + 1));
+  x.lineTo(w, h);
+  x.lineTo(0, h);
+  x.fill();
+  x.strokeStyle = "#0B0B0A";
+  x.lineWidth = 4;
+  const vao = w / 3;
+  const y = (i) => fio + 46 * Math.sin((Math.PI * (i % vao)) / vao);
+  x.beginPath();
+  x.moveTo(0, fio);
+  for (let i = 0; i <= w; i += 4) x.lineTo(i, y(i));
+  x.stroke();
+  for (let i = 25; i < w; i += 50) {
+    const b = x.createRadialGradient(i, y(i) + 13, 2, i, y(i) + 13, 34);
+    b.addColorStop(0, "rgba(255,194,26,.75)");
+    b.addColorStop(1, "rgba(255,194,26,0)");
+    x.fillStyle = b;
+    x.fillRect(i - 34, y(i) - 21, 68, 68);
+    x.fillStyle = "#FFE08A";
+    x.beginPath();
+    x.arc(i, y(i) + 13, 9, 0, 7);
+    x.fill();
+  }
+  return c;
+}
+function flocos(w, h, n, maior) {
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [w, h];
+  const x = c.getContext("2d");
+  for (let i = 0; i < n; i++) {
+    x.fillStyle = `rgba(255,255,255,${0.35 + 0.6 * acaso()})`;
+    x.beginPath();
+    x.arc(acaso() * w, acaso() * h, 1.5 + maior * acaso() ** 2, 0, 7);
+    x.fill();
+  }
+  return c;
+}
+const quadro = (w, h) => {
+  const q = document.getElementById("q");
+  q.replaceChildren();
+  Object.assign(q.style, { width: `${w}px`, height: `${h}px` });
+  return q;
+};
+const imagem = async (src, css) => {
+  const i = new Image();
+  i.src = src;
+  await i.decode();
+  i.style.cssText = css;
+  return i;
+};
+
+const POSICOES = [[-1.3, 0, 0.22, "acenoE"], [-0.64, 0.12, 0.1, "calmo"], [0, 0.3, 0, "alto"], [0.64, 0.12, -0.1, "calmo"], [1.3, 0, -0.22, "acenoD"]];
+window.idolos = async (gente, cor) => {
+  semente = 7;
+  const [w, h] = [1200, 760];
+  const q = quadro(w, h);
+  const foto = await turma(gente.map((g, i) => {
+    const [x, z, vira, pose] = POSICOES[i];
+    return { ...g, cor, x, z, vira, pose, lado: i < 3 ? 1 : -1 };
+  }), w, h, { graus: 21, y: 1.4, z: 7.5, olha: 1.17 });
+  q.append(fundo(w, h, 600, 26), flocos(w, h, 130, 4), await imagem(foto, ""));
+};
+
+window.camisas = async (ids, cor) => {
+  semente = 11;
+  const [w, h] = [1200, 560];
+  const q = quadro(w, h);
+  const c = fundo(w, h, 400, 20);
+  const x = c.getContext("2d");
+  // the tree, behind the kits
+  x.fillStyle = "#5A3A22";
+  x.fillRect(578, 400, 44, 60);
+  for (const [topo, base, meia] of [[70, 215, 130], [140, 320, 200], [235, 425, 275]]) {
+    x.fillStyle = "#0E3320";
+    x.beginPath();
+    x.moveTo(600, topo);
+    x.lineTo(600 + meia, base);
+    x.quadraticCurveTo(600, base + 34, 600 - meia, base);
+    x.fill();
+    for (let i = -2; i <= 2; i++) {
+      x.fillStyle = i % 2 ? "#FFC21A" : cor;
+      x.strokeStyle = "#F6F3EA";
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(600 + (i * meia) / 2.6, base - 6 - 3 * i * i, 12, 0, 7);
+      x.fill();
+      x.stroke();
+    }
+  }
+  x.fillStyle = "#FFC21A";
+  x.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 14 : 34;
+    x.lineTo(600 + r * Math.sin((i * Math.PI) / 5), 72 - r * Math.cos((i * Math.PI) / 5));
+  }
+  x.fill();
+  const caixa = (px, py, lw, lh, papel, fita) => {
+    x.fillStyle = papel;
+    x.fillRect(px, py, lw, lh);
+    x.fillStyle = fita;
+    x.fillRect(px + lw / 2 - 9, py, 18, lh);
+    x.fillRect(px - 6, py - 14, lw + 12, 18);
+    x.beginPath();
+    x.ellipse(px + lw / 2 - 17, py - 24, 18, 10, 0.4, 0, 7);
+    x.ellipse(px + lw / 2 + 17, py - 24, 18, 10, -0.4, 0, 7);
+    x.fill();
+  };
+  caixa(50, 420, 100, 84, "#EFE4CC", cor);
+  caixa(1050, 420, 100, 84, cor, "#EFE4CC");
+  q.append(c, flocos(w, h, 90, 3));
+  const L = 370;
+  for (const [i, id] of ids.entries()) {
+    const css = `left:${600 - L / 2 + (i - 1) * 345}px;top:${i === 1 ? 190 : 150}px;width:${L}px;filter:drop-shadow(0 10px 8px rgba(8,30,20,.55))`;
+    q.append(await imagem(`/static/geral/uniformes/${id}.webp`, css));
+  }
+  q.append(flocos(w, h, 35, 5));
+};
+
+window.arte = async (gente) => {
+  semente = 5;
+  const [w, h] = [1080, 1350];
+  const q = quadro(w, h);
+  // two rows, the back one between the shoulders of the front one
+  const lugares = [[-1.02, 0.5, 0.14, "calmo"], [-0.34, 0.6, 0.05, "calmo"], [0.34, 0.6, -0.05, "calmo"], [1.02, 0.5, -0.14, "calmo"],
+    [-0.74, -0.35, 0.1, "acenoE"], [0, -0.45, 0, "alto"], [0.74, -0.35, -0.1, "acenoD"]];
+  const foto = await turma(gente.map((g, i) => {
+    const [x, z, vira, pose] = lugares[i];
+    return { ...g, x, z, vira, pose, lado: x <= 0 ? 1 : -1 };
+  }), w, h, { graus: 25, y: 2, z: 8.7, olha: 1.3 });
+  const titulo = document.createElement("h1");
+  titulo.innerHTML = "Feliz <b>Natal</b>";
+  titulo.style.top = "130px";
+// the board by the pitch, with the brand; the supporter gets his hat too
+  const placa = document.createElement("div");
+  placa.id = "placa";
+  placa.innerHTML = `<svg width="300" height="312" viewBox="0 -28 512 540">
+    <image href="/static/geral/icon-512.png" width="512" height="512"/>
+    <g stroke="#1F2A26" stroke-width="9" stroke-linejoin="round">
+      <path fill="#C22A22" d="M208 140C206 70 238 4 296 -8C334 -14 364 4 374 34L348 48C340 40 332 40 328 46C334 72 338 98 338 122Z"/>
+      <path fill="#F6F3EA" d="M198 132C240 104 296 92 340 100C352 104 354 128 342 132C298 128 250 138 212 164C196 166 188 142 198 132Z"/>
+      <circle fill="#F6F3EA" cx="368" cy="48" r="23"/>
+    </g></svg><div><strong>Geral</strong><span>Todas as torcidas numa Geral só</span></div>`;
+  const nevada = fundo(w, 40, 0, -999); // snow along the top of the board
+  nevada.style.cssText = "top:982px";
+  q.append(fundo(w, h, 1010, 30), flocos(w, h, 200, 4), titulo, await imagem(foto, ""), placa, nevada);
+};
+document.title = "pronto";
+</script>

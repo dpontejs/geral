@@ -64,7 +64,7 @@ from geral.stats.table import standings_window
 from geral.summarizer.client import LLMError, get_llm_client
 from geral.teams import Team, UnknownTeam, get_team, load_teams
 from geral.web import announce as announcements
-from geral.web import especial
+from geral.web import especial, natal
 from geral.web.legacy import import_single_team
 from geral.web.store import SubscriberStore
 
@@ -711,6 +711,52 @@ def especial_jogos(
     except SendError as e:
         typer.echo(f"Falha no envio (quem já recebeu ficou marcado): {e}", err=True)
         raise typer.Exit(code=1) from e
+
+
+@app.command("especial-natal")
+def especial_natal(
+    send_it: Annotated[
+        bool, typer.Option("--send", help="Send to everyone who has not got it yet")
+    ] = False,
+    to: Annotated[
+        str | None, typer.Option("--to", help="Send every club's to this address only (a test)")
+    ] = None,
+) -> None:
+    """The Christmas edition: one e-mail per club for each of its followers, never twice; without
+    --send or --to it only counts who is left and saves previews to out/.
+
+    Runs next to the page (the Geral's SUBSCRIBERS_DB)."""
+    _setup_logging()
+    settings = get_settings()
+    if not settings.SUBSCRIBE_SECRET:
+        typer.echo("especial-natal precisa de SUBSCRIBE_SECRET.", err=True)
+        raise typer.Exit(code=2)
+    store = SubscriberStore(settings.SUBSCRIBERS_DB)
+    now = _now()
+    failed = False
+    for clube in natal.CAMISAS:
+        left = natal.pending(store, clube)
+        typer.echo(f"{clube}: faltam receber {len(left)}.")
+        try:
+            if to:
+                natal.send(settings, store, clube, [to], now, mark=False)
+            elif send_it:
+                typer.echo(
+                    f"{clube}: enviado para {natal.send(settings, store, clube, left, now)}."
+                )
+            else:
+                out = Path("out")
+                out.mkdir(exist_ok=True)
+                html, text = natal.render(settings, clube)
+                (out / f"especial-natal-{clube}.html").write_text(html, encoding="utf-8")
+                (out / f"especial-natal-{clube}.txt").write_text(text, encoding="utf-8")
+        except SendError as e:  # the other clubs still get theirs
+            typer.echo(f"{clube}: falha no envio (quem já recebeu ficou marcado): {e}", err=True)
+            failed = True
+    if failed:
+        raise typer.Exit(code=1)
+    if not (to or send_it):
+        typer.echo("Nada enviado; prévias em out/especial-natal-*. --to testa, --send envia.")
 
 
 def _bolao(newsletter: Newsletter, settings, team: Team, write: bool) -> None:
