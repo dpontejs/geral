@@ -17,6 +17,7 @@ from tenacity.wait import wait_base
 from geral.config import Settings
 from geral.models import Banner, BolaoSummary, Edition, Newsletter
 from geral.schedule import TZ
+from geral.web.calendars import TeamCalendar
 
 logger = logging.getLogger(__name__)
 
@@ -297,6 +298,18 @@ def make_banner(newsletter: Newsletter, kicker: str, title: str) -> Banner:
 
 def _auth(settings: Settings) -> dict[str, str]:
     return {"Authorization": f"Bearer {settings.SUBSCRIBERS_API_TOKEN}"}
+
+
+def publish_calendar(
+    settings: Settings, team: str, calendar: TeamCalendar, client: httpx.Client | None = None
+) -> None:
+    """PUT the team's calendar, which the page plans with. Raises httpx.HTTPError."""
+    response = (client or httpx.Client(timeout=TIMEOUT)).put(
+        settings.PUBLIC_URL.rstrip("/") + f"/api/teams/{team}/calendar",
+        json=calendar.model_dump(mode="json"),
+        headers=_auth(settings),
+    )
+    response.raise_for_status()
 
 
 def register_match(

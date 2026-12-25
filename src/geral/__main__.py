@@ -46,6 +46,7 @@ from geral.send.recipients import (
     make_banner,
     mark_draft_sent,
     preview_summary,
+    publish_calendar,
     publish_latest_edition,
     register_match,
     report_result,
@@ -65,6 +66,7 @@ from geral.summarizer.client import LLMError, get_llm_client
 from geral.teams import Team, UnknownTeam, get_team, load_teams
 from geral.web import announce as announcements
 from geral.web import especial, natal
+from geral.web.calendars import CalendarStore, TeamCalendar
 from geral.web.legacy import import_single_team
 from geral.web.store import SubscriberStore
 
@@ -239,8 +241,9 @@ def due(
         if slot is not None:
             typer.echo(f"{slot.kind}\t{slot.send_at:%Y-%m-%d}\t{slot.label}")
         return
-    # Runs next to the page (VPS): subscribers and each team's last edition come from its database.
+    # Runs next to the page: subscribers, last editions and calendars come from its database.
     store = SubscriberStore(settings.SUBSCRIBERS_DB)
+    calendars = CalendarStore(settings.SUBSCRIBERS_DB)
     counts = store.counts()
     released = store.released_due(now)
     for club in load_teams().values():
@@ -252,7 +255,7 @@ def due(
             if edition
             else None
         )
-        slots = _plan_for(club, settings, now, latest)
+        slots = _plan_for(club, settings, now, latest, calendars.fresh(club.slug, now))
         # Every stage due (a build must not hide a send that has not gone out); the stage goes
         # last, so a trigger that reads only 4 columns keeps working.
         for slot, stage in due_stages(slots, now) if slots is not None else []:
@@ -269,12 +272,42 @@ def due(
             typer.echo(f"{GENERAL_SLUG}\tnews\t{monday:%Y-%m-%d}\t{general_label(monday)}\tall")
 
 
+@app.command()
+def calendar() -> None:
+    """Read every listed team's calendar and publish it to the page (GitHub Actions)."""
+    _setup_logging()
+    settings = get_settings()
+    now = _now()
+    published = 0
+    for club in load_teams().values():
+        if not club.listed:
+            continue
+        try:
+            found = TeamCalendar(
+                fixtures=_fixtures(club, settings, now),
+                next_match=stats_client_for(club, tz_name=settings.TIMEZONE).get_next_match(now),
+            )
+            publish_calendar(settings, club.slug, found)
+        except (StatsUnavailable, httpx.HTTPError) as e:
+            # The page keeps the last copy: one team's trouble must not hold the others.
+            logger.error("Calendar of %s not published: %s", club.slug, e)
+            continue
+        published += 1
+        typer.echo(f"{club.slug}: {len(found.fixtures)} jogos")
+    if not published:
+        raise typer.Exit(code=1)
+
+
 def _plan_for(
-    club: Team, settings, now: datetime, latest: LatestEdition | None
+    club: Team,
+    settings,
+    now: datetime,
+    latest: LatestEdition | None,
+    saved: TeamCalendar | None = None,
 ) -> list[Slot] | None:
     """The team's planned slots; an unknown calendar (ESPN down) is None: nothing is due."""
     try:
-        fixtures = _fixtures(club, settings, now)
+        fixtures = saved.fixtures if saved else _fixtures(club, settings, now)
     except StatsUnavailable as e:
         logger.error("Calendar of %s unavailable, nothing is due: %s", club.slug, e)
         return None
