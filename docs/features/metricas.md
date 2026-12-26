@@ -24,6 +24,12 @@ servidor já está no Beszel e no Uptime Kuma).
 - **Visitante**: rede + navegador, num hash com chave que muda todo dia e é apagado na primeira
   contagem do dia seguinte. Sem cookie e sem IP gravado; por isso não há visitantes únicos do mês,
   só a média por dia.
+- **Origem e retorno** (2026-12-26): `?de=<nome>` no link (letras minúsculas, números e hífen, até 24)
+  marca de onde a pessoa veio na primeira vez; os convites dos jogos levam `de=convite`; sem marca,
+  "direto". O cookie `geral_de` (180 dias, assinado) guarda só a origem, o dia da chegada e o que já
+  foi contado, sem identificar ninguém. Contam uma vez por navegador, no dia da chegada: jogou até o
+  fim, criou sala, voltou no dia seguinte e voltou em até 7 dias. Trocar de aparelho conta de novo.
+  Até 40 origens novas por dia; o resto vira "outros".
 - **Partida**: a que terminou. Mano, Garrincha, Figurinha e Prancheta pelas súmulas (a do torneio em
   si fica fora), Carreira e 7a0 pelo que já guardam; jogos do dia, uma vez por pessoa, por dia e por
   desafio. O duelo da velha por link conta quando o segundo jogador entra.

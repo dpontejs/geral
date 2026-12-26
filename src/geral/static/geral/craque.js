@@ -220,7 +220,7 @@
   $("cd-share").addEventListener("click", () => {
     const score = verdict.solved ? verdict.rows.length : "X";
     const lines = verdict.rows.map((marks) => marks.map((m) => EMOJI[m]).join(""));
-    const text = `Craque do dia #${number} · ${label} ${score}/${max}\n${lines.join("\n")}\n${location.href}`;
+    const text = `Craque do dia #${number} · ${label} ${score}/${max}\n${lines.join("\n")}\n${location.origin}${location.pathname}?de=convite`;
     geral.compartilhar($("cd-copied"), text);
   });
 

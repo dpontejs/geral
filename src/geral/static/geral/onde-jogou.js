@@ -299,7 +299,7 @@
   $("oj-share").addEventListener("click", () => {
     const found = verdict.achados;
     const squares = "🟩".repeat(found) + "⬛".repeat(verdict.total - found);
-    const text = `Onde jogou? #${number} · ${label} ${found}/${verdict.total}\n${squares}\n${location.href}`;
+    const text = `Onde jogou? #${number} · ${label} ${found}/${verdict.total}\n${squares}\n${location.origin}${location.pathname}?de=convite`;
     geral.compartilhar($("oj-copied"), text);
   });
 

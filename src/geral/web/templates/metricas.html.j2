@@ -38,7 +38,7 @@
 .mt .lista b { font-variant-numeric: tabular-nums; }
 .mt .lista span { overflow-wrap: anywhere; }
 .mt .lista i { grid-column: 1 / -1; height: 8px; width: var(--w); min-width: 2px; background: var(--pitch); border-radius: 0 4px 4px 0; }
-.mt details { margin-top: 24px; }
+.mt details, .mt .origens { margin-top: 24px; }
 .mt summary { cursor: pointer; font: 900 26px/1 var(--display); text-transform: uppercase; }
 .mt .rolo { overflow-x: auto; margin-top: 12px; }
 .mt .rolo .panel th:first-child, .mt .rolo .panel td:first-child { display: table-cell; }
@@ -114,6 +114,22 @@
       {{ lista("Páginas mais vistas", por_secao, "Nenhum acesso no período.") }}
       {{ lista("Inscritos por torcida", por_torcida, "Ninguém inscrito ainda.") }}
     </div>
+    <section class="folha origens">
+      <h2>De onde vieram</h2>
+      <p class="nota">Pessoas novas no período, pelo link em que chegaram na primeira vez. Para marcar um link, ponha <code>?de=nome</code> no fim: <code>/jogos/quem-e/abc?de=grupo-abc</code>. "convite" é link mandado por quem joga; "direto", link sem marca, e pode ter robô.</p>
+      {% if painel.por_origem %}
+      <div class="rolo">
+        <table class="panel">
+          <thead><tr><th>Origem</th><th>Chegaram</th><th>Jogaram</th><th>Criaram sala</th><th>Voltaram no dia seguinte</th><th>Voltaram em 7 dias</th></tr></thead>
+          <tbody>
+          {% for o in painel.por_origem %}
+            <tr><td>{{ o.nome }}</td><td>{{ n(o.chegou) }}</td>{% for v in (o.jogou, o.sala, o.volta1, o.volta7) %}<td>{{ n(v) }} ({{ (v * 100 / o.chegou)|round|int }}%)</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<p class="nota">Ninguém chegou no período.</p>{% endif %}
+    </section>
     <details class="folha">
       <summary>Dia a dia</summary>
       <div class="rolo">

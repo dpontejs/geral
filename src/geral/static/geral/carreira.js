@@ -533,7 +533,7 @@
       item.append(el("dt", "", rotulo), el("dd", "", valor));
       stats.append(item);
     }
-    const url = `${jogo.url || location.origin}/jogos/carreira/c/${codigo}`;
+    const url = `${jogo.url || location.origin}/jogos/carreira/c/${codigo}?de=convite`;
     const canvas = await desenharCard({ craque, final, titulos });
     const png = canvas.toDataURL("image/png");
     $("cr-card").src = png;

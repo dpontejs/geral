@@ -646,7 +646,7 @@
     const compartilhar = $("s7-compartilhar");
     compartilhar.hidden = !codigo;
     if (codigo) {
-      const url = `${location.origin}/jogos/7a0/c/${codigo}`;
+      const url = `${location.origin}/jogos/7a0/c/${codigo}?de=convite`;
       const texto =
         `7a0 ${jogo.do_nome}: ` +
         (campanha.campeao ? "campeão invicto 🏆" : `caí no jogo ${campanha.partidas.length}`);

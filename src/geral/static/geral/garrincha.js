@@ -344,7 +344,7 @@ function aviso(titulo, texto) {
 function telaEspera() {
   tela = "espera";
   palcoCena.hidden = true;
-  const link = linkDa(SALA);
+  const link = `${linkDa(SALA)}?de=convite`;
   const zap = `https://wa.me/?text=${encodeURIComponent(`Bora um Garrincha na Geral? Do meio-campo ao gol, eu contra você: ${link}`)}`;
   const html = htmlQuadro({
     titulo: "Esperando",
