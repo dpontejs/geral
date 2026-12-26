@@ -26,7 +26,7 @@ const RALA = { topo: [120, 112, 92, 178, 178], fim: [156, 154, 146, 178, 178], a
 export const IDOLOS = {
   "flamengo-zico": { nome: "ZICO", numero: 10, festa: "alto", escala: 0.97, pele: "#D9A47C", cor: "#4A2E1B", cabelo: { fim: [50, 62, 104, 128, 140], alto: [2.0, 2.2, 1.7, 2.2, 2.2], cocuruto: 2.2, cai: [0, 0, 1.5, 7, 8], cacho: [0.4, 16] } },
   "flamengo-junior": { nome: "JÚNIOR", numero: 5, festa: "garoto", escala: 0.98, pele: "#B9794F", cor: "#1C1410", cabelo: black(3.2), barba: [BARBA, BIGODE] },
-  "flamengo-gabigol": { nome: "GABIGOL", numero: 9, festa: "muque", escala: 1, pele: "#A9785A", cor: "#D5D2C6", sobrancelha: "#1C1512", cabelo: { fim: [46, 50, 80, 112, 122], alto: [1.4, 0.8, 0.25, 0.3, 0.3], cocuruto: 1.5, cacho: [0.4, 26] }, barba: [BARBA, BIGODE], corBarba: "#1C1512" },
+  "flamengo-nunes": { nome: "NUNES", numero: 9, festa: "aviao", escala: 1, pele: "#B57C56", cor: "#19110D", cabelo: { fim: [48, 64, 114, 138, 150], alto: [3.0, 4.2, 4.8, 4.6, 4.2], cocuruto: 3.4, cai: [0, 1, 5, 9, 10], cacho: [0.8, 18] } },
   "flamengo-adriano": { nome: "ADRIANO", numero: 10, escala: 1.05, pele: "#9A6844", cor: "#2A1B13", cabelo: RASPADO, barba: [CAVANHAQUE], corBarba: "#5E3D28" },
   "flamengo-petkovic": { nome: "PETKOVIĆ", numero: 10, festa: "aviao", escala: 0.98, pele: "#DDA283", cor: "#3A2A1F", cabelo: { fim: [46, 52, 92, 120, 132], alto: [1.8, 1.3, 1.0, 1.2, 1.2], cocuruto: 1.7, cacho: [0.3, 11] } },
 

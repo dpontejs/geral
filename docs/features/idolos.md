@@ -17,8 +17,9 @@ manutenção. Só muda o visual (*cosmetic-only*): nada no ídolo toca o chute, 
 
 ## Regras (dev, 21/12)
 
-- 35 na primeira leva, 5 por clube: 1 lendário, 2 raros, 2 comuns. Vale jogador em atividade. O dev
-  assume o risco do uso de nome e imagem.
+- 35 na primeira leva, 5 por clube: 1 lendário, 2 raros, 2 comuns. O dev assume o risco do uso de
+  nome e imagem. Em 26/12/2026 o Gabigol, em atividade, deu lugar ao Nunes: a ficha dele fica no
+  catálogo com `fora`, só para a devolução.
 - **Caixa de ídolos**, separada da de camisas: 5 a geral, 10 a do clube; 65/27/8, com garantia de 10
   contada à parte. Repetido só com a raridade completa, e devolve 1, 2 ou 5; na do clube, o dobro.
 - Até 5 por clube, na ordem das cobranças (Mano a Mano) e das posses (Garrincha); depois da 5ª, a

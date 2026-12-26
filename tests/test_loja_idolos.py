@@ -26,6 +26,7 @@ from geral.web import loja
 from geral.web.loja import IDOLOS, Fechada
 
 POR_ID = {p["id"]: p for p in IDOLOS}
+NO_AR = [p for p in IDOLOS if not p.get("fora")]  # the ones off the air keep only the record
 
 
 def sempre(monkeypatch, id_: str) -> None:
@@ -46,18 +47,20 @@ def dados(client, pagina: str = "/loja/idolos") -> dict:
 
 def test_catalogo_de_idolos_e_o_do_boneco_e_tem_foto() -> None:
     js = (ESTATICO / "idolos.js").read_text()
-    assert sorted(POR_ID) == sorted(re.findall(r'^  "([a-z]+-[a-z]+)": \{ nome', js, re.M))
-    fotos = {f"{id_}{fim}.webp" for id_ in POR_ID for fim in ("", "-giro")}
+    assert sorted(p["id"] for p in NO_AR) == sorted(
+        re.findall(r'^  "([a-z]+-[a-z]+)": \{ nome', js, re.M)
+    )
+    fotos = {f"{id_}{fim}.webp" for id_ in (p["id"] for p in NO_AR) for fim in ("", "-giro")}
     assert {f.name for f in (ESTATICO / "idolos").iterdir()} == fotos
-    por_clube = Counter((p["clube"], p["raridade"]) for p in IDOLOS)
-    for clube in {p["clube"] for p in IDOLOS}:
+    por_clube = Counter((p["clube"], p["raridade"]) for p in NO_AR)
+    for clube in {p["clube"] for p in NO_AR}:
         leva = [por_clube[clube, r] for r in ("comum", "rara", "lendaria")]
         assert leva == [2, 2, 1], clube
-    for p in IDOLOS:
+    for p in NO_AR:
         assert p["clube"] == p["id"].split("-")[0] and p["nome"] and p["ano"] and p["historia"]
         assert e_do_clube(p["clube"], p["camisa"]), p["id"]
     com_festa = re.findall(r'^  "([a-z-]+)": .*festa: ', js, re.M)
-    assert {p["id"] for p in IDOLOS if p.get("gesto")} == set(com_festa) and len(com_festa) == 12
+    assert {p["id"] for p in NO_AR if p.get("gesto")} == set(com_festa) and len(com_festa) == 12
 
 
 @pytest.mark.parametrize(
@@ -102,7 +105,7 @@ def test_caixa_do_clube_so_traz_idolo_dele(banco, ana, balcao, monkeypatch) -> N
     balcao.abrir(ana.id, "idolos-abc", "a", NOW)
     balcao.abrir(ana.id, "idolos", "b", NOW)
     assert potes[0] == {i for i in POR_ID if i.startswith("abc-")}
-    assert len(potes[1]) == len(POR_ID) - 1  # without the one that came: there are others as rare
+    assert len(potes[1]) == len(NO_AR) - 1  # without the one that came: there are others as rare
 
 
 def test_idolos_e_camisas_nao_se_misturam(banco, ana, balcao, monkeypatch) -> None:

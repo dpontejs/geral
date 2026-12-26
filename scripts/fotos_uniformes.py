@@ -123,7 +123,7 @@ def main(filtro: str = "") -> None:
         pagina.goto(f"{base}/")
         pagina.wait_for_function("document.title === 'pronto'")
         lista = [("uniformes", i, i, None) for i in pagina.evaluate("ids")]
-        for i in idolos:
+        for i in (i for i in idolos if not i.get("fora")):
             camisa = i["camisa"] if "-" in i["camisa"] else f"{i['clube']}-{i['camisa']}"
             lista.append(("idolos", i["id"], camisa, i["id"]))
         lista = [item for item in lista if filtro in f"{item[0]}/{item[1]}"]

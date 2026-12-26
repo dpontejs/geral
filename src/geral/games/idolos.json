@@ -1,7 +1,8 @@
 [
   {"id": "flamengo-zico", "clube": "flamengo", "nome": "Zico", "ano": "1981", "raridade": "lendaria", "camisa": "flamengo-1981", "historia": "O camisa 10 do Mundial.", "gesto": "Corre de braços erguidos."},
   {"id": "flamengo-junior", "clube": "flamengo", "nome": "Júnior", "ano": "1992", "raridade": "rara", "camisa": "casa", "historia": "Maestro do Brasileiro, aos 38 anos.", "gesto": "Corre e pula como um garoto."},
-  {"id": "flamengo-gabigol", "clube": "flamengo", "nome": "Gabigol", "ano": "2019", "raridade": "rara", "camisa": "casa", "historia": "Da virada em Lima.", "gesto": "Mostra o muque."},
+  {"id": "flamengo-nunes", "clube": "flamengo", "nome": "Nunes", "ano": "1981", "raridade": "rara", "camisa": "flamengo-1981", "historia": "Dois gols no Liverpool, em Tóquio.", "gesto": "Corre de braços abertos."},
+  {"id": "flamengo-gabigol", "clube": "flamengo", "nome": "Gabigol", "ano": "2019", "fora": true, "raridade": "rara", "camisa": "casa", "historia": "Da virada em Lima."},
   {"id": "flamengo-adriano", "clube": "flamengo", "nome": "Adriano", "ano": "2009", "raridade": "comum", "camisa": "casa", "historia": "Campeão e artilheiro do Brasileiro."},
   {"id": "flamengo-petkovic", "clube": "flamengo", "nome": "Petković", "ano": "2001", "raridade": "comum", "camisa": "casa", "historia": "A falta aos 43 do segundo tempo.", "gesto": "Corre de braços abertos."},
   {"id": "vasco-dinamite", "clube": "vasco", "nome": "Dinamite", "ano": "1976", "raridade": "lendaria", "camisa": "fora", "historia": "Do lençol no Botafogo.", "gesto": "Corre de braços abertos."},
