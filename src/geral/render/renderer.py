@@ -6,6 +6,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from premailer import Premailer
 
+from geral.arte import arte
 from geral.models import MatchEvent, MatchPreview, Newsletter, StandingRow
 from geral.stats.table import standings_window
 
@@ -109,6 +110,7 @@ def _environment() -> Environment:
         lstrip_blocks=True,
     )
     env.filters.update(
+        arte=arte,
         h2h=head_to_head_summary,
         source=source_label,
         when=_when,
@@ -141,6 +143,8 @@ def render(
         "logo_url": logo_url,
         # The Geral page: enables the bolão card and board, which link to it.
         "page_url": page_url.rstrip("/") if page_url else None,
+        # The news drawings: only from a public page, a local one does not load in mail clients.
+        "art_url": page_url.rstrip("/") if (page_url or "").startswith("https://") else None,
         "standings": standings_window(newsletter.standings),
         "unsubscribe_url": unsubscribe_url,
         "subscribe_url": subscribe_url,

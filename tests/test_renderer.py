@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import pytest
 from fakes import FLAMENGO
 
 from geral.models import (
@@ -405,40 +406,33 @@ def test_render_footer_says_unofficial() -> None:
     assert "sem ligação oficial com o clube" in text
 
 
-def test_topic_uses_og_image_of_main_article() -> None:
+def test_topic_shows_our_drawing_and_never_the_outlets_photo() -> None:
     newsletter = full_newsletter()
-    topic = Topic(
-        title="Vitória no clássico",
-        summary="O Flamengo venceu o Fluminense.",
-        articles=[
-            article("https://ge.globo.com/1", "ge").model_copy(
-                update={"image_url": "https://cdn.globo.com/foto-flamengo.jpg"}
-            ),
-            article("https://oglobo.globo.com/2", "google_news:O GLOBO").model_copy(
-                update={"image_url": "https://cdn.globo.com/outra-foto.jpg"}
-            ),
-        ],
-    )
-    assert topic.image_url == "https://cdn.globo.com/foto-flamengo.jpg"
-    newsletter.topics = [topic]
+    newsletter.topics = [
+        Topic(
+            title="Vitória no clássico",
+            summary="O Flamengo venceu o Fluminense.",
+            articles=[
+                article("https://ge.globo.com/1", "ge").model_copy(
+                    update={"image_url": "https://cdn.globo.com/foto-flamengo.jpg"}
+                )
+            ],
+        )
+    ]
 
-    html, text = render(newsletter)
+    html, text = render(newsletter, page_url="https://geral.example/")
 
-    assert '<img src="https://cdn.globo.com/foto-flamengo.jpg" alt="Vitória no clássico"' in html
-    assert 'width="512"' in html
-    assert 'height="268"' in html
-    assert "Vitória no clássico" in text
+    assert 'src="https://geral.example/static/geral/noticias/jogo.png"' in html
+    assert "cdn.globo.com" not in html
+    assert "Vitória no clássico" in html and "Vitória no clássico" in text
 
 
-def test_topic_without_image_keeps_layout() -> None:
-    newsletter = full_newsletter()
-    assert newsletter.topics[0].image_url is None
-
-    html, text = render(newsletter)
+@pytest.mark.parametrize("page_url", [None, "http://localhost:8000"])
+def test_topic_without_a_public_page_has_no_drawing(page_url) -> None:
+    html, _ = render(full_newsletter(), page_url=page_url)
 
     assert "Vitória no clássico" in html
-    assert 'alt="Vitória no clássico"' not in html
-    assert "Fontes:" in html
+    assert "/noticias/" not in html
 
 
 def test_stat_shares() -> None:

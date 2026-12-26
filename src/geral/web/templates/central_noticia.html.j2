@@ -9,7 +9,7 @@
       <span class="tag">{{ item.serie_name }} · {{ item.published_at | short_day }} · {{ item.published_at | short_time }}</span>
       <h1>{{ item.title }}</h1>
       {% if item.summary %}<p class="dek">{{ item.summary }}</p>{% endif %}
-      {% if item.image_url %}<figure><img src="{{ item.image_url }}" alt=""><figcaption>Imagem: ge</figcaption></figure>{% endif %}
+      <figure><img src="{{ item.title | arte }}" alt="" width="1024" height="576"></figure>
       {% if item.lead %}<p class="opening">{{ item.lead }}</p>{% endif %}
       <a class="btn read-on" href="{{ item.url }}" target="_blank" rel="noopener">Continue lendo no ge →</a>
       <p class="credit">Matéria do ge. A Geral mostra só o começo; o texto completo está no site deles.</p>
@@ -19,7 +19,7 @@
     <div class="news-grid">
       {% for n in more %}
       <a class="news-card" href="/central/noticias/{{ n.id }}">
-        {% if n.image_url %}<img src="{{ n.image_url }}" alt="" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+        <img src="{{ n.title | arte }}" alt="" width="1024" height="576" loading="lazy">
         <span class="tag">{{ n.published_at | short_day }} · {{ n.published_at | short_time }}</span>
         <h2>{{ n.title }}</h2>
       </a>

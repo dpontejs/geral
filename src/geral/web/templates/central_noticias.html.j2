@@ -20,7 +20,7 @@
     <div class="news-grid">
       {% for n in news %}
       <a class="news-card" href="/central/noticias/{{ n.id }}">
-        {% if n.image_url %}<img src="{{ n.image_url }}" alt="" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+        <img src="{{ n.title | arte }}" alt="" width="1024" height="576" loading="lazy">
         <span class="tag">{{ n.serie_name }} · {{ n.published_at | short_day }} · {{ n.published_at | short_time }}</span>
         <h2>{{ n.title }}</h2>
         {% if n.summary %}<p>{{ n.summary }}</p>{% endif %}

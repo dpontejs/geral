@@ -98,7 +98,7 @@
 .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .news-card { display: flex; flex-direction: column; gap: 8px; background: var(--paper); border: 3px solid var(--ink); text-decoration: none; min-width: 0; padding-bottom: 16px; }
 .news-card:hover { border-color: var(--ticket); }
-.news-card img, .news-card .noimg { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--concrete-lt); border-bottom: 3px solid var(--ink); }
+.news-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--concrete-lt); border-bottom: 3px solid var(--ink); }
 .news-card .tag, .story .tag { font: 800 14px/1 var(--display); text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); padding: 4px 16px 0; }
 .news-card h2 { font-size: 26px; line-height: 1; margin: 0; padding: 0 16px; text-transform: none; text-wrap: pretty; }
 .news-card p { margin: 0; padding: 0 16px; font-size: 15px; color: var(--ink-soft); }
@@ -110,7 +110,6 @@
 .story .dek { margin: 0; font-size: 20px; color: var(--ink-soft); }
 .story figure { margin: 0; }
 .story figure img { width: 100%; height: auto; display: block; border: 3px solid var(--ink); }
-.story figcaption { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
 .story .opening { margin: 0; font-size: 19px; }
 .story .read-on { align-self: flex-start; background: var(--ticket); color: var(--ink); }
 .story .read-on:hover { background: var(--ink); color: var(--lamp); }

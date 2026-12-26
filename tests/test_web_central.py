@@ -93,7 +93,6 @@ def news_snapshot(snapshot):
             serie_name="Série A",
             title="Flamengo vence e abre vantagem",
             summary="Rubro-negro chega a 79 pontos",
-            image_url="https://s2-ge.glbimg.com/fla.jpg",
             url="https://ge.globo.com/futebol/noticia/2026/11/21/fla.ghtml",
             published_at=datetime(2026, 11, 21, 11, tzinfo=TZ),
             lead="O Flamengo venceu o Palmeiras neste sábado.",
@@ -122,7 +121,7 @@ def test_news_page_lists_and_filters(with_news) -> None:
     assert "<title>Notícias · Central · Geral</title>" in page
     assert page.count("central.js") == 1
     assert "Flamengo vence e abre vantagem" in page and "Vila Nova encara" in page
-    assert 'src="https://s2-ge.glbimg.com/fla.jpg"' in page
+    assert 'src="/static/geral/noticias/jogo.png"' in page and "glbimg" not in page
     assert 'href="/central/noticias/aaaaaaaaaaaa"' in page
     only_b = with_news.get("/central/noticias?serie=b").text
     assert "Vila Nova encara" in only_b and "Flamengo vence" not in only_b
@@ -135,6 +134,7 @@ def test_news_reading_page(with_news) -> None:
     assert "O Flamengo venceu o Palmeiras neste sábado." in page
     assert 'href="https://ge.globo.com/futebol/noticia/2026/11/21/fla.ghtml"' in page
     assert "Continue lendo no ge" in page
+    assert 'src="/static/geral/noticias/jogo.png"' in page and "Imagem: ge" not in page
 
 
 def test_news_reading_page_unknown_id_is_404(with_news) -> None:

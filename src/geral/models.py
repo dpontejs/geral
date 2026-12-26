@@ -38,13 +38,6 @@ class Topic(BaseModel):
     summary: str
     articles: list[Article] = Field(default_factory=list)
     importance: int = 1
-    image_url: str | None = None
-
-    def model_post_init(self, __context: object) -> None:
-        if self.image_url is None and self.articles:
-            main_image = self.articles[0].image_url
-            if main_image and main_image.startswith("https://"):
-                self.image_url = main_image
 
 
 class MatchEvent(BaseModel):
