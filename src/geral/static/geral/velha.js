@@ -235,7 +235,7 @@
     const grid = [0, 3, 6]
       .map((r) => [0, 1, 2].map((c) => (verdict.casas[r + c] ? "🟩" : "⬜")).join(""))
       .join("\n");
-    const text = `Jogo da velha #${number} · ${verdict.linha ? "três em linha" : "não fechei a linha"} em ${day.chutes.length} chutes\n${grid}\n${location.href}`;
+    const text = `Jogo da velha #${number} · ${verdict.linha ? "três em linha" : "não fechei a linha"} em ${day.chutes.length} chutes\n${grid}\n${location.origin}${location.pathname}?de=convite`;
     geral.compartilhar($("jv-copied"), text);
   });
 

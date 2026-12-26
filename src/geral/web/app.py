@@ -20,6 +20,7 @@ from collections import defaultdict, deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
+from email.utils import parseaddr
 from functools import cache, partial
 from pathlib import Path
 from typing import Annotated, Literal
@@ -108,7 +109,7 @@ from geral.web.salas import rota_abertas
 from geral.web.scoreboard import animation_svg
 from geral.web.setea0_guardado import GuardadoStore as Setea0Store
 from geral.web.setea0_guardado import codigo as setea0_codigo
-from geral.web.store import RequestResult, SubscriberStore, normalize
+from geral.web.store import RETENTION, RequestResult, SubscriberStore, normalize
 from geral.web.team_requests import PUBLIC_MIN_VOTES, TeamRequestStore, network, team_key
 from geral.web.tokens import make_token, read_token
 from geral.web.velha_partidas import (
@@ -958,7 +959,9 @@ def create_app(
 
     # Brands (mascot, e-mail logo, link preview) of the hub and of every team.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    app.add_middleware(ContaVisitas, store=metricas, now=now)
+    app.add_middleware(
+        ContaVisitas, store=metricas, now=now, seguro=public_url.startswith("https://")
+    )
     # on a developer's machine the files change under the same version: nothing is kept
     app.add_middleware(
         CacheEstatico, versao=ASSET_VERSION if os.environ.get("GIT_SHA", "dev") != "dev" else None
@@ -2873,6 +2876,11 @@ def create_app(
             count_game(request, "quem-e", f"{edition}/{number}")
             contar_do_dia(request, "quem-e", edition, number, who_number(), verdict.solved)
         return verdict
+
+    @app.get("/privacidade", response_class=HTMLResponse)
+    def privacy(request: Request):
+        contato = parseaddr(settings.NEWSLETTER_FROM)[1]
+        return page(request, "privacidade.html.j2", contato=contato, prazo=RETENTION.days)
 
     @app.get("/pedir", response_class=HTMLResponse)
     def request_page(request: Request):

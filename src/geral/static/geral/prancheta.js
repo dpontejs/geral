@@ -11,7 +11,7 @@
   const PUBLICA = !!raiz.dataset.publica; // a public room: joining needs no approval
   const API = "/api/jogos/prancheta";
   const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
-  const LINK = `${PUBLICO}/jogos/prancheta/s/${SALA}`;
+  const LINK = `${PUBLICO}/jogos/prancheta/s/${SALA}?de=convite`;
   const palco = document.getElementById("palco");
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

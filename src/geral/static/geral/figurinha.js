@@ -378,7 +378,7 @@ function telaEntrar(motivo = "") {
 const quadroEntrando = () => htmlQuadro({ papel: "status", titulo: "Conectando", modo: "Figurinha", placa: placaCodigo(SALA), cabeca: "Só um instante", corpo: "<p>Entrando na sala.</p>" });
 
 function telaEspera() {
-  const link = `${PUBLICO}/jogos/figurinha/s/${SALA}`;
+  const link = `${PUBLICO}/jogos/figurinha/s/${SALA}?de=convite`;
   const presentes = est.jogadores.filter((j) => !j.saiu).length;
   const anfitriao = est.voce === est.anfitriao;
   const comecar = `<button class="sl-btn cheio" type="button" data-acao="comecar"${presentes < 2 ? " disabled" : ""}>Começar</button>`;

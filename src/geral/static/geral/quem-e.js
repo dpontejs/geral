@@ -232,7 +232,7 @@
     const score = verdict.solved ? verdict.rows.length : "X";
     // Giving up before any guess still shares a line, not an empty one.
     const squares = verdict.rows.map((row) => (row.certo ? "🟩" : "🟥")).join("") || "🏳️";
-    const text = `Quem é? #${number} · ${label} ${score}/${max}\n${squares}\n${location.href}`;
+    const text = `Quem é? #${number} · ${label} ${score}/${max}\n${squares}\n${location.origin}${location.pathname}?de=convite`;
     geral.compartilhar($("qe-copied"), text);
   });
 

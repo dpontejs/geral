@@ -1,0 +1,52 @@
+{% extends "base.html.j2" %}
+{% block title %}Privacidade · Geral{% endblock %}
+{% block head %}<style>
+.pv .sheet { max-width: 760px; }
+.pv h2 { font-size: 28px; margin: 28px 0 0; }
+.pv :is(p, ul) { margin: 10px 0 0; }
+.pv ul { padding-left: 20px; }
+.pv li + li { margin-top: 6px; }
+.pv a { overflow-wrap: anywhere; }
+</style>{% endblock %}
+{% block content %}
+<section class="msg wall pv">
+  <div class="wrap"><div class="sheet">
+    <h1>Privacidade</h1>
+    <p>A Geral é um projeto pessoal de Diego Ponte, feito por diversão. Não tem anúncio, não vende nada e não passa seus dados para ninguém fazer propaganda. Dúvida ou pedido sobre os seus dados: <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
+
+    <h2>O que a Geral guarda</h2>
+    <ul>
+      <li><b>Newsletter:</b> seu e-mail e as torcidas que você escolheu, para mandar as edições. O link para sair vem em todo e-mail; {{ prazo }} dias depois da saída, o endereço é apagado.</li>
+      <li><b>Conta nos joguinhos:</b> e-mail, senha embaralhada (nem a gente consegue ler), apelido, partidas, títulos, ingressos e o que você ganhou nas caixas. O apelido e a sala de troféus são públicos.</li>
+      <li><b>Jogar sem conta:</b> o apelido que você digita e a partida. A súmula, com os apelidos e os desenhos da Prancheta, abre para quem tem o link. O bate-papo das salas não é guardado.</li>
+      <li><b>Pedido de time:</b> o nome do time e, se você quiser, um e-mail para o aviso de quando ele chegar.</li>
+      <li><b>Hachibu:</b> se você ligar as duas contas, a Geral recebe só o aviso de que houve um treino, para dar os ingressos.</li>
+    </ul>
+
+    <h2>Como contamos as visitas</h2>
+    <p>Somamos quantas pessoas entram e jogam, para saber o que funciona. Não usamos Google Analytics nem nada parecido, e não montamos o seu perfil. Para não contar você duas vezes no mesmo dia, usamos um código embaralhado que muda todo dia; o endereço da sua rede não fica nessa conta.</p>
+
+    <h2>Cookies</h2>
+    <ul>
+      <li><b>geral_de</b> (180 dias): por qual link você chegou, em que dia, e se você já jogou, criou sala ou voltou. Não diz quem você é.</li>
+      <li><b>geral_sessao</b> (90 dias): mantém sua conta aberta. Só existe se você entrar nela.</li>
+    </ul>
+    <p>O navegador também guarda, só no seu aparelho, os jogos do dia, o time escolhido e as salas em que você está. Apagar os dados do site no navegador limpa tudo isso.</p>
+
+    <h2>Quem participa</h2>
+    <ul>
+      <li>A Resend entrega os e-mails, e empresas de hospedagem guardam o site e as cópias de segurança.</li>
+      <li>As letras do site vêm do Google Fonts e parte dos escudos vem da ESPN: ao abrir a página, seu navegador fala com eles.</li>
+      <li>O servidor pode registrar o endereço de rede dos acessos, para segurança.</li>
+    </ul>
+
+    <h2>Ver, corrigir ou apagar</h2>
+    <p>Quem tem conta muda o apelido e apaga tudo em <a href="/conta">Conta</a>, na hora. As partidas já jogadas ficam no ranking com o apelido da época. Para uma cópia dos seus dados, uma correção ou para tirar um apelido de uma súmula, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>. O que foi apagado ainda pode ficar até seis meses nas cópias de segurança. Se a resposta não resolver, você pode reclamar na ANPD.</p>
+
+    <h2>Menores de idade</h2>
+    <p>Se você tem menos de 18 anos, peça a quem cuida de você antes de criar uma conta. Os ingressos são ganhos jogando e nunca vendidos.</p>
+
+    <p><small>Atualizada em 26/12/2026.</small></p>
+  </div></div>
+</section>
+{% endblock %}

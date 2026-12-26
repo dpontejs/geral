@@ -304,3 +304,102 @@ def test_periods(owner, mailer, dias) -> None:
 
     assert f'aria-current="page">{dias} dias' in owner.get(f"{link}&dias={dias}").text
     assert owner.get(f"{link}&dias=5000").status_code == 422
+
+
+# --- where they came from, and whether they return ---
+
+
+def origens(metricas, clock) -> dict:
+    return {
+        o.nome: (o.chegou, o.jogou, o.sala, o.volta1, o.volta7)
+        for o in metricas.painel(30, clock.now).por_origem
+    }
+
+
+def terminar(pessoa) -> None:
+    """What every game's end screen asks."""
+    assert pessoa.get("/api/conta/ganho", params={"ref": "quem-e/abc/1"}).status_code == 200
+
+
+@pytest.fixture
+def aberta(store, mailer, clock):
+    return make_client(
+        store, mailer, clock, NOTIFY_EMAIL="dono@example.com", CONTAS=True, FIGURINHA=True
+    )
+
+
+def test_the_first_link_is_the_origin_and_each_step_counts_once(aberta, metricas, clock) -> None:
+    ana, bia = person(aberta), person(aberta, "10.0.0.2")
+    ana.get("/jogos/quem-e?de=grupo-abc")
+    ana.get("/jogos?de=instagram")
+    bia.get("/")
+    for _ in range(2):
+        terminar(ana)
+        assert ana.post("/api/jogos/velha/partidas").status_code in (200, 201)
+
+    assert origens(metricas, clock) == {"grupo-abc": (1, 1, 1, 0, 0), "direto": (1, 0, 0, 0, 0)}
+
+
+def test_returns_count_on_the_arrival_day(aberta, metricas, clock) -> None:
+    ana, bia, cida = (person(aberta, f"10.0.0.{n}") for n in (1, 2, 3))
+    for p in (ana, bia, cida):
+        p.get("/?de=x")
+    chegada = clock.now
+    ana.get("/jogos")  # the same day is no return
+    clock.now = chegada + timedelta(days=1)
+    ana.get("/")
+    ana.get("/")
+    clock.now = chegada + timedelta(days=7)
+    ana.get("/")
+    bia.get("/")
+    clock.now = chegada + timedelta(days=8)
+    cida.get("/")
+
+    assert origens(metricas, clock) == {"x": (3, 0, 0, 1, 2)}
+    assert metricas.painel(7, clock.now).por_origem == []  # they arrived before the period
+
+
+@pytest.mark.parametrize("de", ["<script>", "a" * 25, "a.b", "", "a b"])
+def test_a_strange_origin_is_direct(aberta, metricas, clock, de) -> None:
+    person(aberta).get("/", params={"de": de})
+
+    assert list(origens(metricas, clock)) == ["direto"]
+
+
+def test_a_forged_cookie_is_a_new_arrival(aberta, metricas, clock) -> None:
+    ana = person(aberta)
+    ana.get("/", headers={"Cookie": "geral_de=grupo.2020-01-01..0123456789abcdef"})
+    ana.get("/", headers={"Cookie": "geral_de=lixo"})
+
+    assert origens(metricas, clock) == {"direto": (2, 0, 0, 0, 0)}
+
+
+def test_many_origins_in_a_day_become_others(aberta, metricas, clock, monkeypatch) -> None:
+    monkeypatch.setattr("geral.web.metricas.ORIGENS_POR_DIA", 2)
+    for n in range(4):
+        person(aberta).get(f"/?de=o{n}")
+    person(aberta).get("/?de=o0")
+
+    assert {k: v[0] for k, v in origens(metricas, clock).items()} == {"o0": 2, "outros": 2, "o1": 1}
+
+
+def test_bots_and_errors_never_arrive_and_the_cookie_names_nobody(aberta, metricas, clock) -> None:
+    ana = person(aberta)
+    ana.get("/?de=x", headers={"User-Agent": "Googlebot/2.1"})
+    ana.get("/t/nao-existe?de=x")
+    terminar(ana)  # with no page opened before
+    assert origens(metricas, clock) == {} and "geral_de" not in ana.cookies
+
+    cookie = ana.get("/?de=x").headers["set-cookie"]
+    assert re.match(r"geral_de=x\.\d{4}-\d\d-\d\d\.\.[0-9a-f]{16}; Path=/; HttpOnly", cookie)
+    assert "Secure" in cookie
+
+
+def test_the_panel_shows_the_origins(aberta, clock) -> None:
+    ana = person(aberta)
+    ana.get("/?de=grupo-abc")
+    terminar(ana)
+    token = make_token(SECRET, "metrics", "dono@example.com", clock.now)
+    pagina = aberta.get("/metricas", params={"t": token}).text
+
+    assert "grupo-abc</td><td>1</td><td>1 (100%)</td><td>0 (0%)</td>" in pagina

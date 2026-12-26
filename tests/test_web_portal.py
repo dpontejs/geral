@@ -153,3 +153,16 @@ def test_portal_clock_never_breaks_between_hours_and_minutes(client) -> None:
     page = client.get("/").text
 
     assert re.search(r"\.clock \{[^}]*white-space: nowrap", page)
+
+
+def test_privacy_page_tells_the_cookies_the_site_really_sets(client) -> None:
+    from geral.web import contas, metricas
+
+    assert 'href="/privacidade"' in client.get("/").text
+    pagina = client.get("/privacidade").text
+    for cookie, vale in (
+        (metricas.COOKIE, metricas.COOKIE_VALE),
+        (contas.COOKIE, contas.SESSAO_VALE),
+    ):
+        assert f"<b>{cookie}</b> ({vale.days} dias)" in pagina
+    assert 'href="mailto:' in pagina

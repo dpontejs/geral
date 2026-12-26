@@ -280,7 +280,7 @@
 
   $("jp-share").addEventListener("click", async () => {
     try {
-      const url = location.href.split("#")[0] + "#jogo";
+      const url = `${location.origin}${location.pathname}?de=convite#jogo`;
       if (navigator.share) await navigator.share({ text: "Topa um jogo da velha de futebol?", url });
       else {
         await navigator.clipboard.writeText(url);

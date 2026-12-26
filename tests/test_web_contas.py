@@ -283,7 +283,7 @@ def test_desligada_nao_existe(store, mailer, clock) -> None:
     assert client.get("/conta").status_code == 404
     assert client.post("/conta/entrar").status_code == 404
     inicio = client.get("/").text
-    assert "/conta" not in inicio and "sem cookies" in inicio
+    assert "/conta" not in inicio and "cookies que usa" in inicio  # geral_de is always there
 
 
 def test_rodape_avisa_do_cookie(client) -> None:
