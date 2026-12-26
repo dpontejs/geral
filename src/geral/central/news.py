@@ -1,7 +1,7 @@
 """The Central's news tab: the four séries' ge feeds, with each story's opening paragraph.
 
 See docs/features/central-noticias.md. No LLM and never the whole story: title, linha fina,
-photo, the first paragraph and the link to read the rest on ge.
+the first paragraph and the link to read the rest on ge.
 """
 
 import hashlib
@@ -85,7 +85,6 @@ def collect_news(
                 serie_name=name,
                 title=article.title,
                 summary=article.summary_hint,
-                image_url=article.image_url,
                 url=article.url,
                 published_at=article.published_at,
                 lead=old.lead if old else None,
@@ -114,7 +113,6 @@ def _article(item: NewsItem) -> Article:
         source="ge",
         published_at=item.published_at,
         summary_hint=item.summary,
-        image_url=item.image_url,
     )
 
 

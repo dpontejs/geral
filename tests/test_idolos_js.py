@@ -12,7 +12,7 @@ from geral.games.mano.times import GRADE
 FESTAS = {
     "flamengo-zico": "alto",
     "flamengo-junior": "garoto",
-    "flamengo-gabigol": "muque",
+    "flamengo-nunes": "aviao",
     "flamengo-petkovic": "aviao",
     "vasco-dinamite": "aviao",
     "vasco-edmundo": "vassoura",

@@ -347,9 +347,9 @@
       <p class="card-title">Notícias</p>
       {% for t in n.topics %}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="topic">
-        {% if t.image_url %}
+        {% if art_url %}
         <div style="margin: 0 0 10px 0;">
-          <img src="{{ t.image_url }}" alt="{{ t.title }}" width="512" height="268" style="display: block; width: 100%; max-width: 512px; height: auto; border: 0; border-radius: 4px;">
+          <img src="{{ art_url }}{{ t.title | arte }}" alt="" width="512" height="288" style="display: block; width: 100%; max-width: 512px; height: auto; border: 0; border-radius: 4px;">
         </div>
         {% endif %}
         <p class="topic-title">{{ t.title }}</p>

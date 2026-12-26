@@ -109,7 +109,6 @@ class NewsItem(BaseModel):
     serie_name: str
     title: str
     summary: str | None = None  # ge's linha fina
-    image_url: str | None = None
     url: str
     published_at: datetime
     lead: str | None = None  # the first paragraph, cut short

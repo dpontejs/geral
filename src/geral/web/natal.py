@@ -28,7 +28,7 @@ _env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoesc
 
 def idolos_do_clube(clube: str) -> list[dict]:
     """The club's idols from left to right in the picture, the legend in the middle."""
-    lenda, *outros = [i for i in idolos.CATALOGO if i["clube"] == clube]
+    lenda, *outros = [i for i in idolos.CATALOGO if i["clube"] == clube and not i.get("fora")]
     return [*outros[:2], lenda, *outros[2:]]
 
 

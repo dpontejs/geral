@@ -42,6 +42,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from geral import presenca
+from geral.arte import arte
 from geral.central.build import SLUGS as SERIE_SLUGS
 from geral.central.build import build_snapshot, team_next_matches
 from geral.central.page import band_colors, short_day, short_time
@@ -181,6 +182,7 @@ def _asset_version() -> str:
 ASSET_VERSION = _asset_version()
 templates.env.globals["asset_version"] = ASSET_VERSION
 templates.env.globals["band_colors"] = band_colors
+templates.env.filters["arte"] = arte
 templates.env.filters["short_day"] = short_day
 templates.env.filters["short_time"] = short_time
 
