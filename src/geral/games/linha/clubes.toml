@@ -1,0 +1,270 @@
+# Clubes da Linha de Passe: soma-se ao clubes.toml do "Onde jogou?" (aqui prevalece).
+# O mesmo clube tem de ter um id só entre a Wikipédia em português e a em inglês; os pares vieram
+# de jogadores com os mesmos anos em ids diferentes nas duas. `mesmo_que` junta, `ignorar` tira o
+# que não é clube. Depois de editar: uv run python scripts/import_linha.py --cache
+
+# Mesmo clube, dois itens no Wikidata (refundação, troca de nome ou item repetido)
+[Q97369010]
+mesmo_que = "Q541744"  # Clube Atlético Bragantino, hoje Red Bull Bragantino
+[Q838134]
+mesmo_que = "Q108457563"  # Estrela da Amadora
+[Q138763430]
+mesmo_que = "Q2037"  # Chievo
+[Q3148978]
+mesmo_que = "Q108934409"  # Imbituba
+[Q1389899]
+mesmo_que = "Q223728"  # Maccabi Tel Aviv (poliesportivo)
+[Q48855349]
+mesmo_que = "Q3354098"  # Operário de Várzea Grande
+[Q20979061]
+mesmo_que = "Q2312558"  # Molenbeek
+[Q1972199]
+mesmo_que = "Q1046445"  # Tampa Bay Rowdies
+[Q10292312]
+mesmo_que = "Q4115694"  # Novorizontino
+[Q10292276]
+mesmo_que = "Q133520"  # Grêmio Barueri, que jogou em Prudente
+[Q118893358]
+mesmo_que = "Q133520"
+[Q20706646]
+mesmo_que = "Q289029"  # Ancona
+[Q111918310]
+mesmo_que = "Q5476247"  # Grêmio Maringá
+[Q5612801]
+mesmo_que = "Q5612796"  # Catanduvense
+[Q65165267]
+mesmo_que = "Q98921"  # Ipatinga, que foi Betim
+[Q65973164]
+mesmo_que = "Q240438"  # Alania Vladikavkaz
+[Q19648]
+mesmo_que = "Q6601875"  # Fenerbahçe
+[Q1491709]
+mesmo_que = "Q495299"  # Galatasaray
+[Q953046]
+mesmo_que = "Q19828435"  # Minnesota United
+[Q96676635]
+mesmo_que = "Q20539174"  # Cafetaleros, hoje Cancún
+[Q107549380]
+mesmo_que = "Q2932051"  # CTE Colatina
+[Q119933034]
+mesmo_que = "Q66210522"  # Rodina Moscou
+[Q21200167]
+mesmo_que = "Q296046"  # Kerkyra
+[Q119367116]
+mesmo_que = "Q2051794"  # São-Carlense
+[Q2819143]
+mesmo_que = "Q201584"  # AEK Atenas (poliesportivo)
+[Q60785879]
+mesmo_que = "Q2819504"  # AS Excelsior, da Reunião
+[Q142606921]
+mesmo_que = "Q5136478"  # Lençoense, que foi Bariri
+[Q48876664]
+mesmo_que = "Q135264084"  # Atlético Carioca
+
+# Link para a cidade, a pessoa ou o esporte no lugar do clube
+[Q5483649]
+mesmo_que = "Q18472088"  # Almirante Barroso
+[Q3290317]
+mesmo_que = "Q2980357"  # Marcílio Dias
+[Q459495]
+mesmo_que = "Q172567"  # Beşiktaş
+[Q276176]
+mesmo_que = "Q2553450"  # Volta Redonda
+[Q949798]
+mesmo_que = "Q10352225"  # Pouso Alegre
+[Q532660]
+mesmo_que = "Q10373838"  # Jaraguá
+[Q946398]
+mesmo_que = "Q371136"  # Paços de Ferreira
+[Q371734]
+mesmo_que = "Q374069"  # Avaí
+[Q1439157]
+mesmo_que = "Q598834"  # Criciúma
+[Q648757]
+mesmo_que = "Q2622870"  # Mirassol
+[Q223422]
+mesmo_que = "Q2857911"  # Anápolis
+[Q1403492]
+mesmo_que = "Q2552872"  # Remo
+[Q1798719]
+mesmo_que = "Q10304793"  # Jacobina
+[Q225380]
+mesmo_que = "Q218282"  # San Lorenzo
+[Q43463]
+mesmo_que = "Q188841"  # Fortaleza
+[Q254350]
+mesmo_que = "Q499616"  # Nacional, do Uruguai
+[Q1773323]
+mesmo_que = "Q10275205"  # Renascença
+[Q41587]
+mesmo_que = "Q816779"  # Goiás
+[Q412816]
+mesmo_que = "Q557103"  # São Bernardo
+[Q413468]
+mesmo_que = "Q1513287"  # Vila Nova
+[Q7328]
+mesmo_que = "Q5014111"  # Vasco, o navegador
+[Q225760]
+mesmo_que = "Q10361605"  # Rio Branco-ES (Fontana)
+[Q651906]
+mesmo_que = "Q10332095"  # Montes Claros
+[Q1650073]
+mesmo_que = "Q4068565"  # Arapongas
+[Q643942]
+mesmo_que = "Q215163"  # Vélez Sarsfield
+[Q194325]
+mesmo_que = "Q5032866"  # Canoas
+[Q3363563]
+mesmo_que = "Q838534"  # Paraná
+[Q281863]
+mesmo_que = "Q19512"  # Sochaux
+[Q808789]
+mesmo_que = "Q18470876"  # Barra da Tijuca
+[Q6697]
+mesmo_que = "Q6703"  # Empoli
+[Q9467005]
+mesmo_que = "Q274465"  # Vitória
+[Q1219038]
+mesmo_que = "Q1581586"  # Madureira
+[Q3642236]
+mesmo_que = "Q8250768"  # Bonsucesso
+[Q48643]
+mesmo_que = "Q188277"  # Cruzeiro
+[Q252089]
+mesmo_que = "Q9611188"  # Amparo
+[Q894624]
+mesmo_que = "Q80958"  # Botafogo
+[Q626231]
+mesmo_que = "Q9627369"  # Araranguá
+[Q209034]
+mesmo_que = "Q670186"  # Toluca
+[Q5013817]
+mesmo_que = "Q2663386"  # CRAC
+[Q7543083]
+mesmo_que = "Q5399077"  # Avenida
+[Q167600]
+mesmo_que = "Q182876"  # Auxerre
+[Q650500]
+mesmo_que = "Q4868654"  # Batatais
+[Q318314]
+mesmo_que = "Q98921"  # Ipatinga
+[Q2021254]
+mesmo_que = "Q9608367"  # Alto Santo
+[Q737660]
+mesmo_que = "Q1906646"  # Marília
+[Q1637488]
+mesmo_que = "Q4863405"  # Barretos
+[Q1761462]
+mesmo_que = "Q7108047"  # Osvaldo Cruz
+[Q170762]
+mesmo_que = "Q2945011"  # Cuiabá
+[Q2211]
+mesmo_que = "Q204881"  # Malmö
+[Q986245]
+mesmo_que = "Q10302224"  # Inhumas
+[Q286874]
+mesmo_que = "Q287129"  # ABC
+[Q185868]
+mesmo_que = "Q4810213"  # Santa Rita
+[Q744097]
+mesmo_que = "Q5025221"  # Camboriú
+[Q5445451]
+mesmo_que = "Q4810263"  # Ferroviária
+[Q749798]
+mesmo_que = "Q2992229"  # Concórdia
+[Q2102772]
+mesmo_que = "Q2659531"  # Salgueiro
+[Q7071376]
+mesmo_que = "Q73971"  # Náutico
+[Q106541201]
+mesmo_que = "Q3058514"  # Próspera
+[Q460750]
+mesmo_que = "Q3155833"  # Itabuna
+[Q411045]
+mesmo_que = "Q3059052"  # Estrela do Norte
+[Q16582]
+mesmo_que = "Q1578104"  # Rocha
+[Q412838]
+mesmo_que = "Q23465149"  # Altos
+[Q949079]
+mesmo_que = "Q4884473"  # Belo Jardim
+[Q1803580]
+mesmo_que = "Q617367"  # Cianorte
+[Q40430]
+mesmo_que = "Q198032"  # Bahia
+[Q1556]
+mesmo_que = "Q6463"  # St. Pauli
+[Q5489]
+mesmo_que = "Q501693"  # Troyes
+[Q931326]
+mesmo_que = "Q9634103"  # Iguatu
+[Q949833]
+mesmo_que = "Q1422177"  # Paulista
+[Q192387]
+mesmo_que = "Q1633430"  # Londrina
+[Q1256245]
+mesmo_que = "Q508440"  # Santa Cruz
+[Q6063697]
+mesmo_que = "Q987939"  # Ionikos
+[Q309998]
+ignorar = true  # o grupo Al-Shabaab
+[Q11169]
+ignorar = true  # "?"
+[Q8678]
+ignorar = true  # Rio de Janeiro
+[Q40942]
+ignorar = true  # Pernambuco
+[Q174]
+ignorar = true  # São Paulo, a cidade
+[Q674129]
+ignorar = true  # Santos, a cidade
+[Q1333815]
+ignorar = true  # Vasco, a desambiguação
+[Q237166]
+ignorar = true  # Portuguesa, a desambiguação
+[Q413028]
+ignorar = true  # São Gonçalo
+[Q422441]
+ignorar = true  # São Francisco
+[Q1787668]
+ignorar = true  # Rio das Ostras
+[Q737644]
+ignorar = true  # Betim
+[Q81965]
+ignorar = true  # General Motors
+[Q171612]
+ignorar = true  # Rio Branco: não dá para saber qual clube
+[Q171617]
+ignorar = true  # Campinas: não dá para saber qual clube
+[Q6318997]
+ignorar = true  # Juventude: não dá para saber qual clube
+[Q636096]
+ignorar = true  # Olímpia: não dá para saber qual clube
+[Q227021]
+ignorar = true  # Guarani: não dá para saber qual clube
+[Q374202]
+ignorar = true  # Toledo: não dá para saber qual clube
+[Q157603]
+ignorar = true  # Pantanal: não dá para saber qual clube
+[Q1261]
+ignorar = true  # Colorado: não dá para saber qual clube
+[Q16488933]
+ignorar = true  # ASA: não dá para saber qual clube
+[Q243095]
+ignorar = true  # Universidad Católica: não dá para saber qual clube
+[Q230521]
+ignorar = true  # São Vicente: não dá para saber qual clube
+[Q546]
+ignorar = true  # Trieste: não dá para saber qual clube
+[Q419803]
+ignorar = true  # São Caetano: não dá para saber qual clube
+
+# Nomes
+[Q482406]
+nome = "FC Seoul"
+[Q541744]
+nome = "Bragantino"
+[Q133520]
+nome = "Grêmio Barueri"
+[Q636709]
+nome = "Red Bull Brasil"  # o artigo hoje se chama "Red Bull Bragantino II", mas era outro clube

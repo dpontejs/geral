@@ -1,0 +1,210 @@
+# Conferência de `linha_referencia.json` (Wikidata), jogador por jogador, em 2026-12-27.
+# Cada linha do Wikidata que `linha.json` não tem foi lida contra o texto dos artigos em português e
+# em inglês. Aqui só entra o engano do Wikidata; o que ficou em dúvida conta como falta nossa.
+
+# id do jogador -> [clube, primeiro ano no Wikidata, por que não vale]
+[enganos]
+# Neymar
+Q142794 = [
+  ["Q2584065", 1999, "base: o Wikidata mistura a base com o profissional"],
+]
+# Pelé
+Q12897 = [
+  ["Q2340403", 1953, "base: o Wikidata mistura a base com o profissional"],
+]
+# Raphinha
+Q28861547 = [
+  ["Q374069", 2015, "base: o Wikidata mistura a base com o profissional"],
+]
+# Kaká
+Q531814 = [
+  ["Q17479", 1999, "errado: estava no São Paulo"],
+]
+# Thiago Silva
+Q210453 = [
+  ["Q128446", 2004, "time B do Porto"],
+  ["Q80987", 1998, "base: o Wikidata mistura a base com o profissional"],
+  ["Q80987", 2001, "base: o Wikidata mistura a base com o profissional"],
+  ["Q4859851", 2000, "base: o Wikidata mistura a base com o profissional"],
+]
+# Richarlison
+Q20806743 = [
+  ["Q192641", 2027, "ainda não começou: 1º de janeiro de 2027"],
+]
+# Roberto Firmino
+Q602525 = [
+  ["Q668", 2023, "é o país Índia, não um clube"],
+]
+# David Luiz
+Q193706 = [
+  ["Q38568", 1999, "base: o Wikidata mistura a base com o profissional"],
+]
+# Paolo Guerrero
+Q156802 = [
+  ["Q572957", 1991, "base: o Wikidata mistura a base com o profissional"],
+]
+# Pedro Geromel
+Q266410 = [
+  ["Q80964", 2002, "base: o Wikidata mistura a base com o profissional"],
+]
+# Deco
+Q659634 = [
+  ["Q6957264", 1995, "base: o Wikidata mistura a base com o profissional"],
+]
+# Felipão
+Q191634 = [
+  ["Q17479", 1980, "errado: nunca jogou no Flamengo"],
+]
+# Everton Cebolinha
+Q17385902 = [
+  ["Q391987", 2020, "errado: foi do Grêmio para o Benfica"],
+]
+# Arthur Melo
+Q39667548 = [
+  ["Q816779", 2008, "base: o Wikidata mistura a base com o profissional"],
+]
+# Dino Sani
+Q2266089 = [
+  ["Q3813348", 1952, "homônimo: foi o Comercial de São Paulo, não o de Ribeirão Preto"],
+  ["Q80964", 1953, "ano: os dois artigos dão 1950 a 1951"],
+]
+# Leandro Damião
+Q62733 = [
+  ["Q16320", 2016, "errado: estava no Betis e no Flamengo"],
+]
+# Kazuyoshi Miura
+Q331953 = [
+  ["Q3733194", 2012, "futsal"],
+  ["Q660764", 1982, "base: o Wikidata mistura a base com o profissional"],
+]
+# Vampeta
+Q1982869 = [
+  ["Q126301", 2004, "errado: foi o Kuwait SC"],
+]
+# Zagallo
+Q311511 = [
+  ["Q463147", 1948, "base: o Wikidata mistura a base com o profissional"],
+  ["Q463147", 1949, "base: o Wikidata mistura a base com o profissional"],
+]
+# Jairzinho
+Q210102 = [
+  ["Q204675", 1977, "homônimo: foi a Portuguesa da Venezuela"],
+]
+# Arturo Vidal
+Q192671 = [
+  ["Q737753", 2007, "errado: estava no Leverkusen"],
+]
+# Craque Neto
+Q2308830 = [
+  ["Q80955", 1996, "ano: os artigos dão 1994"],
+]
+# Paulinho
+Q73082 = [
+  ["Q3277878", 2004, "base: o Wikidata mistura a base com o profissional"],
+]
+# Luís Fabiano
+Q192963 = [
+  ["Q537552", 2016, "homônimo: foi o Tianjin Quanjian"],
+]
+# Leônidas
+Q311739 = [
+  ["Q2708265", 1929, "base: o Wikidata mistura a base com o profissional"],
+]
+# Nenê
+Q316836 = [
+  ["Q3554893", 2015, "homônimo: foi o Vasco do Rio"],
+]
+# Careca
+Q342489 = [
+  ["Q749603", 1999, "homônimo: foi o São José de Porto Alegre"],
+]
+# Vitinho
+Q14584722 = [
+  ["Q17479", 2015, "ano: chegou ao Flamengo em 2018"],
+]
+# Roger Machado
+Q197565 = [
+  ["Q238593", 2009, "não jogou: o acerto foi desfeito por lesão"],
+]
+# Diego Souza
+Q2449294 = [
+  ["Q219098", 2020, "ano: estava no Grêmio"],
+]
+# Lucas Perri
+Q23893097 = [
+  ["Q219120", 2013, "base: o Wikidata mistura a base com o profissional"],
+]
+# César Sampaio
+Q316436 = [
+  ["Q4120643", 2006, "errado: já tinha parado"],
+]
+# Carlos Alberto Torres
+Q295262 = [
+  ["Q1942096", 1981, "errado: foi o California Surf"],
+]
+# Richarlyson
+Q921131 = [
+  ["Q1675351", 1998, "base: o Wikidata mistura a base com o profissional"],
+]
+# Jorge Valdivia
+Q360782 = [
+  ["Q332524", 2015, "errado: foi do Palmeiras para o Al-Wahda"],
+]
+# Andrés D'Alessandro
+Q313741 = [
+  ["Q318307", 2003, "errado: estava no Wolfsburg"],
+]
+# Marinho
+Q3869209 = [
+  ["Q17479", 2017, "ano: chegou ao Flamengo em 2022"],
+]
+# Tiquinho Soares
+Q19985279 = [
+  ["Q947226", 2014, "homônimo: foi o Lucena da Paraíba, não o da Espanha"],
+  ["Q2911646", 2022, "homônimo: foi o Botafogo do Rio"],
+]
+# Carlos Kaiser
+Q4844829 = [
+  ["Q627334", 1986, "alegado por ele; os artigos dizem que não há registro"],
+]
+# Germán Cano
+Q3761170 = [
+  ["Q332527", 2017, "ano: começa em 2017 e acaba em 2015; as duas passagens certas estão nos dados"],
+]
+
+# Sem nenhuma data no Wikidata: os clubes que o texto dos artigos conta, seção por seção.
+[sem_data]
+# Yuri Alberto
+Q43252427 = ["Santos", "Internacional", "Zenit", "Corinthians"]
+# Pedro
+Q47491410 = ["Fluminense", "Fiorentina", "Flamengo"]
+# Carlos Miguel
+Q115518500 = ["Internacional", "Corinthians", "Nottingham Forest", "Palmeiras"]
+# Danilo
+Q99557093 = ["Cajazeiras", "Palmeiras", "Nottingham Forest", "Botafogo"]
+# Rony
+Q28748046 = ["Remo", "Cruzeiro", "Náutico", "Albirex Niigata", "Athletico-PR", "Palmeiras", "Atlético-MG", "Santos"]
+# Maurício
+Q65718498 = ["Cruzeiro", "Internacional", "Palmeiras"]
+# Alexander Barboza
+Q20872721 = ["River Plate", "Independiente", "Libertad", "Botafogo", "Palmeiras"]
+# Estêvão
+Q115332579 = ["Palmeiras", "Chelsea"]
+# Róger Guedes
+Q10364015 = ["Criciúma", "Palmeiras", "Atlético-MG", "Shandong Luneng", "Corinthians", "Al-Rayyan"]
+# Arthur Cabral
+Q50622134 = ["Ceará", "Palmeiras", "Basel", "Fiorentina", "Benfica", "Botafogo"]
+# Rayan
+Q115937989 = ["Vasco", "Bournemouth"]
+# Agustín Giay
+Q112854266 = ["San Lorenzo", "Palmeiras"]
+# Pedro Raul
+Q63699796 = ["Atlético Goianiense", "Botafogo", "Kashiwa Reysol", "Juárez", "Goiás", "Vasco", "Toluca", "Corinthians", "Ceará"]
+# Andrey Santos
+Q106171073 = ["Vasco", "Chelsea", "Nottingham Forest", "Strasbourg", "Manchester United"]
+# David
+Q27839473 = ["Vitória", "Cruzeiro", "Fortaleza", "Internacional", "São Paulo", "Vasco"]
+# Evanilson
+Q69975567 = ["Fluminense", "Tombense", "Porto", "Bournemouth"]
+# Puma Rodríguez
+Q23907269 = ["Danubio", "Racing", "Fénix", "Nacional", "Vasco"]
