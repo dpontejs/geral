@@ -44,7 +44,9 @@ class Chute(BaseModel):
     forca: float = Field(gt=0, le=1)
 
 
-def chutar(mesa: Mesa, lado: int, chute: Chute, rng: Random) -> Lance: ...  # quadros, mesa final, gol
+def chutar(
+    mesa: Mesa, lado: int, chute: Chute, rng: Random
+) -> Lance: ...  # quadros, mesa final, gol
 def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
 ```
 

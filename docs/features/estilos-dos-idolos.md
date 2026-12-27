@@ -40,7 +40,7 @@ partida. A regra é uma só para todos, para cada jogo ser feito em paralelo sem
 
 | Clube | Lendário (dois estilos) | Raros | Comuns |
 |---|---|---|---|
-| Flamengo | Zico: cobrador ou maestro | Júnior: maestro · Gabigol: matador | Adriano: matador · Petković: cobrador |
+| Flamengo | Zico: cobrador ou maestro | Júnior: maestro · Nunes: matador | Adriano: matador · Petković: cobrador |
 | Vasco | Dinamite: matador ou cobrador | Romário: matador · Edmundo: driblador | Juninho: cobrador · Mauro Galvão: paredão |
 | Palmeiras | Ademir da Guia: maestro ou driblador `?` | Evair: matador · Dudu: driblador | Alex: maestro · Raphael Veiga: cobrador |
 | Bahia | Bobô: maestro ou matador | Beijoca: folclórico · Raudinei: matador | Charles: matador · Marcelo Ramos: matador |
@@ -57,10 +57,13 @@ Pelo primeiro estilo: 14 matadores, 8 maestros, 5 cobradores, 5 dribladores, 2 f
 Estilo = Literal["maestro", "cobrador", "matador", "driblador", "paredao", "folclorico"]
 
 
-def da_semana(dia: date) -> list[str]: ...  # seis ids, um por estilo; mesma semana, mesma lista
-def pode_usar(idolo: str, estilo: Estilo, colecao: set[str], dia: date) -> bool: ...
+def da_semana(
+    agora: datetime,
+) -> list[str]: ...  # seis ids, um por estilo; mesma semana, mesma lista
+def pode_usar(idolo: str, estilo: Estilo, colecao: set[str], agora: datetime) -> bool: ...
 ```
 
+- Ação `estilos {idolos: [{id, estilo}]}` do `Hub` (`AcaoEstilos`): cada jogo a põe na sua união de ações.
 - `idolos.json` ganha `estilos`: um, ou dois no lendário. Emprestado, o lendário vale só no primeiro.
 - Quem decide é o servidor, com a coleção da conta (`Hub.colecao`): ídolo ou estilo que não pode, 422.
 - A lista é conferida quando a pessoa escolhe; virar a semana no meio não tira ninguém da partida.
@@ -68,11 +71,11 @@ def pode_usar(idolo: str, estilo: Estilo, colecao: set[str], dia: date) -> bool:
 
 ## Critérios de aceite (como testes)
 
-- [ ] `test_todo_idolo_tem_estilo`: um no comum e no raro, dois diferentes no lendário.
-- [ ] `test_semana_tem_um_de_cada_estilo`: em 60 semanas seguidas, seis ids, um por estilo, nenhum fora do ar.
-- [ ] `test_semana_vira_na_segunda_em_brasilia`: domingo 23h59 e segunda 0h dão listas diferentes.
-- [ ] `test_sem_conta_usa_so_os_da_semana` e `test_nao_usa_idolo_de_outra_conta`: 422.
-- [ ] `test_lendario_emprestado_so_no_primeiro_estilo`.
+- [x] `test_todo_idolo_tem_estilo`: um no comum e no raro, dois diferentes no lendário.
+- [x] `test_semana_tem_um_de_cada_estilo`: em 60 semanas seguidas, seis ids, um por estilo, nenhum fora do ar.
+- [x] `test_semana_vira_na_segunda_em_brasilia`: domingo 23h59 e segunda 0h dão listas diferentes.
+- [x] `test_sem_colecao_usa_so_os_da_semana` e `test_sala_so_aceita_idolo_que_a_pessoa_pode_usar`: 422.
+- [x] `test_lendario_emprestado_so_no_primeiro_estilo`.
 - [ ] Em cada jogo, `test_estilos_equilibrados`: robô contra robô, cada estilo vence de 45% a 55%.
 
 ## Riscos e dúvidas abertas

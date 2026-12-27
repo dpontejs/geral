@@ -53,7 +53,9 @@ class Bola(BaseModel):
 
 
 def lancar(roda: Roda, para: int, rng: Random) -> Bola: ...
-def tocar(roda: Roda, erro_ms: int | None) -> Roda: ...  # None = não tocou; guarda o motivo da queda
+def tocar(
+    roda: Roda, erro_ms: int | None
+) -> Roda: ...  # None = não tocou; guarda o motivo da queda
 ```
 
 - **Sala:** própria, sobre o `Hub`, no molde da do Leilão (várias pessoas, robôs, quem cai segue na roda).
