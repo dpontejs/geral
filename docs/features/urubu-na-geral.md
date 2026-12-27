@@ -35,7 +35,7 @@ ninguém recebe edição em dobro. O bolão passa a valer para todas as torcidas
      `/static/og-image.png` servem as da Urubu (e-mails antigos).
    - `LEGACY_SUBSCRIBE_SECRET` (o da Urubu): token `unsubscribe` antigo sai da `flamengo`;
      `bet` antigo palpita na `flamengo`; `/palpite` sem `c` e `/bolao` sem torcida = `flamengo`.
-   - Host `urubunews.*`/`flamengo.*`: `/` redireciona para `https://geral.diegoponte.dev/`.
+   - Host `urubunews.*`/`flamengo.*`: `/` redireciona para `https://jogageral.com.br/`.
    - `geral import-urubu <urubu.db>`: idempotente; ativos → `subscribers` + assinatura `flamengo`
      (mantém `confirmed_at`), última edição → `editions[flamengo]`, bolão → `team = flamengo`.
 3. **Virada** (`infra` #28 + este PR, numa janela sem edição da Urubu vencida). Roteiro:

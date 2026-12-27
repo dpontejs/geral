@@ -32,5 +32,5 @@ jobs:
       - name: Generate the posts
         env:
           SUBSCRIBERS_API_TOKEN: ${{ secrets.SUBSCRIBERS_API_TOKEN }}
-          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://geral.diegoponte.dev' }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://jogageral.com.br' }}
         run: uv run python -m geral instagram

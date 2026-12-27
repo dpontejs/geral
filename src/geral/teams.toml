@@ -50,7 +50,7 @@ newsletter = "Elefante News"
 fans = "abecedistas"
 espn_id = 9965
 # ESPN still has the old crest; square PNG from Wikimedia Commons (static/abc/escudo.png)
-crest_url = "https://geral.diegoponte.dev/static/abc/escudo.png"
+crest_url = "https://jogageral.com.br/static/abc/escudo.png"
 ge_url = "https://ge.globo.com/rn/futebol/times/abc/"
 news_query = '"ABC" futebol Natal'
 keywords = ["abc", "abecedista", "abecedistas", "alvinegro potiguar"]
@@ -102,7 +102,7 @@ newsletter = "Azulão News"
 fans = "azulinos"
 espn_id = 7531
 # ESPN still has the old crest; square PNG from Wikimedia Commons (static/csa/escudo.png)
-crest_url = "https://geral.diegoponte.dev/static/csa/escudo.png"
+crest_url = "https://jogageral.com.br/static/csa/escudo.png"
 ge_url = "https://ge.globo.com/al/futebol/times/csa/"
 news_query = '"CSA" futebol Alagoas'
 keywords = ["csa", "azulão", "azulino", "azulinos"]
