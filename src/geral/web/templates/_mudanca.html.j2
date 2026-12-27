@@ -1,7 +1,20 @@
 {# What the browser kept at a former address (web/mudanca.py), before any game reads it. #}
 <script>
 (() => {
-  if (!location.hash.startsWith("#geral=")) return;
+  if (!location.hash.startsWith("#geral=")) {
+    // Who comes straight here: once per browser, by the former address and back, for what it kept.
+    // Only on pages that may load twice (an e-mail's link may carry a token that works once).
+    const pode = /^\/((jogos|central|loja|t)(\/.*)?)?$/.test(location.pathname) && !/bot|crawl|spider/i.test(navigator.userAgent);
+    try {
+      if (pode && !localStorage.getItem("geral:veio")) {
+        localStorage.setItem("geral:veio", "1");
+        const url = new URL(location.href);
+        url.hostname = {{ antigos[0] | tojson }};
+        location.replace(url.href);
+      }
+    } catch { /* the storage is blocked: nothing to bring */ }
+    return;
+  }
   let hash = "";
   try {
     const { hostname } = new URL(document.referrer); // no referrer: not from there, it throws

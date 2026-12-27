@@ -83,7 +83,7 @@ def test_send_gives_each_active_person_one_email_from_the_geral(db) -> None:
     sent = emails(route)
     assert sorted(e["to"][0] for e in sent) == ["geral@x.com", "two@x.com", "vasco@x.com"]
     assert {e["from"] for e in sent} == {"Geral <geral@geral.test>"}
-    assert {e["subject"] for e in sent} == {especial.SUBJECT}
+    assert {e["subject"] for e in sent} == {especial.JOGOS.subject}
 
 
 @respx.mock
@@ -100,7 +100,7 @@ def test_every_email_carries_its_own_unsubscribe_link(db) -> None:
 
 
 def test_the_email_presents_the_four_games_with_images_on_the_public_page(db) -> None:
-    html, text = especial.render(get_settings())
+    html, text = especial.render(get_settings(), especial.JOGOS)
 
     for name, path in [
         ("Craque do dia", "craque-do-dia"),
@@ -150,4 +150,17 @@ def test_to_sends_to_that_address_only_and_marks_nobody(db) -> None:
 
     assert result.exit_code == 0, result.output
     assert [e["to"][0] for e in emails(route)] == ["me@x.com"]
-    assert db.announced(especial.NAME) == set()
+    assert db.announced(especial.JOGOS.name) == set()
+
+
+def test_the_new_address_goes_once_to_each_person_apart_from_the_games_edition(db) -> None:
+    html, text = especial.render(get_settings(), especial.ENDERECO)
+    for corpo in (html, text):
+        assert "jogageral.com.br" in corpo and "https://geral.test/jogos/quem-e?de=email" in corpo
+        assert "{{" not in corpo and "—" not in corpo
+
+    todos = especial.pending(db, especial.ENDERECO)
+    assert todos and todos == especial.pending(db, especial.JOGOS)
+    db.mark_announced(especial.ENDERECO.name, todos, WHEN)
+    assert especial.pending(db, especial.ENDERECO) == []
+    assert especial.pending(db, especial.JOGOS) == todos

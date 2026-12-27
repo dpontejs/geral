@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #D3E2C6; color: #14231A; }
+  .font { font-family: Arial, Helvetica, sans-serif; }
+  .display { font-family: Impact, "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", sans-serif; font-weight: normal; text-transform: uppercase; }
+  .wrap { max-width: 600px; }
+  .hero { background-color: #1F7A3D; padding: 18px 16px 24px 16px; }
+  .seal { background-color: #EFE4CC; border: 3px solid #0E3320; padding: 4px 8px; }
+  .headline { font-size: 42px; line-height: 1.05; color: #FFFFFF; margin: 20px 0 16px 0; text-shadow: 3px 3px 0 #0E3320; }
+  .board { background-color: #0B0B0A; border: 4px solid #0E3320; padding: 18px 10px; }
+  .board a { color: #FFC21A; font-size: 34px; line-height: 1.1; text-decoration: none; text-transform: none; }
+  .paper { background-color: #EFE4CC; border: 3px solid #0E3320; padding: 20px 18px; }
+  .text { font-size: 16px; line-height: 1.5; margin: 0 0 16px 0; }
+  .item { font-size: 16px; line-height: 1.45; padding: 12px 0; border-top: 2px solid #14231A; }
+  .btn { background-color: #0E3320; }
+  .btn a { display: inline-block; padding: 14px 22px; color: #EFE4CC; font-size: 15px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; }
+  .foot { background-color: #0E3320; color: #CFD8CC; font-size: 12px; line-height: 1.5; padding: 18px 16px; }
+  .foot a { color: #EFE4CC; }
+</style>
+</head>
+<body>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #D3E2C6;"><tr><td align="center" style="padding: 0;">
+<table role="presentation" class="wrap font" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr><td class="hero" style="background-image: url('{{ static }}/campo-topo.png'); background-position: top right; background-repeat: no-repeat;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="seal">
+      <img src="{{ static }}/logo-email.png" alt="Geral" width="190" style="display: block; border: 0;">
+    </td></tr></table>
+    <h1 class="headline display">A Geral mudou de endereço</h1>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="board" align="center">
+      <a class="display" href="{{ public_url }}/?de=email">jogageral.com.br</a>
+    </td></tr></table>
+  </td></tr>
+  <tr><td style="padding: 18px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="paper">
+      <p class="text">Só o endereço mudou. Os jogos, a Central e a sua newsletter continuam iguais, e os links antigos levam você para o lugar certo.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td class="item"><strong>Sua sequência vai junto.</strong> É só abrir no celular e no navegador de sempre.</td></tr>
+        <tr><td class="item"><strong>Tem conta nos joguinhos?</strong> É só entrar de novo. Seus ingressos, camisas e ídolos estão lá.</td></tr>
+        <tr><td class="item" style="border-bottom: 2px solid #14231A;"><strong>Os e-mails não mudam.</strong> A newsletter chega do mesmo remetente. No Instagram, agora somos <a href="https://www.instagram.com/jogageral.br/" style="color: #14231A;">@jogageral.br</a>.</td></tr>
+      </table>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 20px;"><tr><td class="btn"><a href="{{ public_url }}/jogos/quem-e?de=email">Jogar o Quem é? de hoje</a></td></tr></table>
+    </td></tr></table>
+  </td></tr>
+  <tr><td class="foot" align="center">
+    Geral · todas as torcidas numa Geral só.<br>Não quer mais receber nada da Geral? <a href="{{ unsubscribe_url }}">Sair de todas as listas</a>.
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

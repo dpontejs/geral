@@ -67,5 +67,7 @@ def test_a_browser_is_handed_over_with_what_it_keeps(mudou) -> None:
 
 
 def test_only_a_site_that_moved_takes_things_in(mudou, client) -> None:
-    assert '["geral.antigo", "www.geral.test"].includes(hostname)' in mudou.get("/").text
+    pagina = mudou.get("/").text
+    assert '["geral.antigo", "www.geral.test"].includes(hostname)' in pagina
+    assert 'url.hostname = "geral.antigo"' in pagina  # where it asks, once
     assert "#geral=" not in client.get("/").text
