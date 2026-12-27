@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 import tomllib
 import unicodedata
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -50,12 +50,13 @@ from geral.central.page import band_colors, short_day, short_time
 from geral.central.refresh import Refresher, snapshot_path
 from geral.central.store import load_snapshot
 from geral.config import Settings, get_settings
-from geral.games import calendario, craque, onde_jogou, quem_e
+from geral.games import calendario, craque, idolos, onde_jogou, quem_e, uniformes
 from geral.games.carreira import codigo as carreira_codigo
 from geral.games.carreira import dados as carreira_dados
 from geral.games.carreira import draft as carreira_draft
 from geral.games.carreira import motor as carreira_motor
 from geral.games.carreira import regras as carreira_regras
+from geral.games.figurinha.dados import carregar as carregar_figurinhas
 from geral.games.salas import ErroSala
 from geral.games.setea0 import dados as setea0_dados
 from geral.games.setea0 import motor as setea0_motor
@@ -185,6 +186,7 @@ ASSET_VERSION = _asset_version()
 templates.env.globals["asset_version"] = ASSET_VERSION
 templates.env.globals["band_colors"] = band_colors
 templates.env.filters["arte"] = arte
+CARTAS_POR_CLUBE = Counter(c.clube for c in carregar_figurinhas().cartas)
 templates.env.filters["short_day"] = short_day
 templates.env.filters["short_time"] = short_time
 
@@ -1003,6 +1005,38 @@ def create_app(
         )
 
     @app.get("/t/{team}", response_class=HTMLResponse)
+    def club_page(request: Request, team: str):
+        """Everything of a club in one place; the edição geral, of no club, is its newsletter."""
+        clube = listed.get(team)
+        if clube is None:
+            return team_page(request, team)
+        previa = f"{team}/previa.jpg"
+        jogadores = who_editions().get(team)
+        return page(
+            request,
+            "clube.html.j2",
+            team=clube,
+            club=club_palette(clube),
+            previa=f"/static/{previa if (STATIC / previa).is_file() else f'{team}/og-image.png'}",
+            jogo=calendars.next_match(team, now()),
+            craque=daily_player("quem-e", team, jogadores, who_number()) if jogadores else None,
+            clubes=careers().clubes,
+            cartas=CARTAS_POR_CLUBE[team] if settings.FIGURINHA else 0,
+            camisas=[c for c in uniformes.CATALOGO if c["clube"] == team],
+            idolos=[i for i in idolos.CATALOGO if i["clube"] == team and not i.get("fora")],
+            outros=[
+                {"name": g["name"], "url": game_url(g["path"], team)}
+                for g in games()
+                if team in g["editions"] and g["path"] not in ("quem-e", "carreira")
+            ]
+            + [
+                {"name": "Mano a Mano", "url": "/jogos/mano"},
+                {"name": "Carreira", "url": "/jogos/carreira"},
+            ],
+            edicao=store.latest_edition(team),
+        )
+
+    @app.get("/t/{team}/newsletter", response_class=HTMLResponse)
     def team_page(request: Request, team: str):
         """The team's latest edition inside the site's frame (header, way back home)."""
         edition = store.latest_edition(team) if team in catalog else None

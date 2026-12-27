@@ -19,7 +19,7 @@ def site(store, mailer, clock):
 def test_edition_page_wears_the_site_and_embeds_the_newsletter(client) -> None:
     publish(client, "abc", "Elefante News — Notícias — 09/11/2026: ABC acerta com goleiro")
 
-    page = client.get("/t/abc").text
+    page = client.get("/t/abc/newsletter").text
 
     assert "<header>" in page and "Elefante News" in page
     # the headline is the e-mail's own title, in the frame: the page names the edition once
@@ -181,7 +181,7 @@ def test_public_edition_unsubscribe_explains_instead_of_going_home(client) -> No
 def test_edition_page_signs_up_to_its_own_team(client) -> None:
     publish(client, "abc")
 
-    page = client.get("/t/abc").text
+    page = client.get("/t/abc/newsletter").text
 
     assert 'href="/?time=abc#signup">Receber no e-mail</a>' in page
 
@@ -198,7 +198,7 @@ def test_portal_ignores_an_unknown_team(client) -> None:
 
 
 def test_team_without_edition_keeps_its_colours_and_offers_the_first(client) -> None:
-    page = client.get("/t/vasco")
+    page = client.get("/t/vasco/newsletter")
 
     assert page.status_code == 404
     assert 'id="club-colours"' in page.text

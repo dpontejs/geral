@@ -1,0 +1,116 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ team.name }} na Geral: jogos, camisas, ídolos e notícias{% endblock %}
+{% block og_title %}Tudo do {{ team.name }} num lugar só{% endblock %}
+{% block og_description %}Jogos, figurinhas, camisas históricas, ídolos e as notícias do {{ team.name }}. De graça, no navegador do celular.{% endblock %}
+{% block og_image %}{{ previa }}{% endblock %}
+{% block og_image_alt %}Tudo do {{ team.name }} num lugar só, na Geral{% endblock %}
+{% block head %}<style>
+.pt .topo .wrap { padding-block: 26px 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.pt h1 { font-size: clamp(60px, 18vw, 120px); color: #fff; overflow-wrap: anywhere; }
+.pt .prox { border: 8px solid var(--turf); padding: 16px 18px; display: grid; gap: 9px; width: 100%; max-width: 560px; }
+.pt .prox .lamp { font-size: 23px; line-height: 1.2; }
+.pt .prox small { font: 600 15px/1.35 var(--body); color: var(--on-board); }
+.pt .corpo { background: #D9D4C8; }
+.pt .corpo .wrap { padding-block: 22px 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.pt .bloco { background: var(--paper); border: 3px solid var(--ink); padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pt .bloco h2 { font-size: 42px; }
+.pt .bloco p { margin: 0; font-size: 17px; }
+.pt .bloco > .btn, .pt form .btn { margin-top: auto; width: 100%; text-align: center; }
+.pt .carreira { border: 6px solid var(--turf); padding: 12px 14px; display: grid; gap: 7px; }
+.pt .carreira .q { text-align: center; font-size: 30px; padding-bottom: 4px; }
+.pt .carreira ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.pt .carreira li { display: flex; justify-content: space-between; gap: 14px; font-size: 17px; text-align: right; }
+.pt .tira { list-style: none; display: flex; gap: 12px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 8px; }
+.pt .tira:focus-visible { outline: 3px solid var(--ink); }
+.pt .tira li { flex: 0 0 128px; display: grid; gap: 3px; text-align: center; align-content: start; }
+.pt .tira img { width: 128px; height: 120px; object-fit: contain; }
+.pt .tira b { font: 800 18px/1.05 var(--display); text-transform: uppercase; text-wrap: balance; }
+.pt .tira span { font-size: 14px; color: var(--ink-soft); }
+.pt .outros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pt .outros a { border: 3px solid var(--ink); padding: 16px 8px; text-align: center; font: 900 21px/1 var(--display); text-transform: uppercase; text-decoration: none; }
+.pt .outros a:hover { background: var(--ink); color: var(--paper); }
+.pt .news { background: var(--ticket); }
+.pt .news form { display: grid; gap: 12px; }
+.pt .news label { display: grid; gap: 6px; font-weight: 600; }
+.pt .news input[type=email] { font: 17px var(--body); padding: 13px; border: 3px solid var(--ink); width: 100%; background: #fff; color: var(--ink); }
+.pt .bloco .fine { font-size: 14px; color: var(--ink-soft); }
+.pt .bloco.news .fine { color: inherit; }
+@media (max-width: 760px) { .pt .corpo .wrap { grid-template-columns: minmax(0, 1fr); } }
+</style>{% endblock %}
+{% macro tira(pasta, pecas, rotulo) %}
+<ul class="tira" tabindex="0" aria-label="{{ rotulo }}">
+  {% for p in pecas %}<li><img src="/static/geral/{{ pasta }}/{{ p.id }}.webp?v={{ asset_version }}" alt="" width="300" height="280" loading="lazy"><b>{{ p.nome }}</b><span>{{ p.ano }}</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<div class="pt">
+<section class="topo wall">
+  <div class="wrap">
+    <h1>Aqui é {{ team.name }}</h1>
+    {% if jogo %}
+    <div class="prox board">
+      <span class="lamp">{{ team.name if jogo.is_home else jogo.opponent }} x {{ jogo.opponent if jogo.is_home else team.name }}</span>
+      <small>{{ jogo.date | short_day }}{% if jogo.date | short_time != "00h" %}, {{ jogo.date | short_time }}{% endif %}{% if jogo.venue %} · {{ jogo.venue }}{% endif %} · {{ jogo.competition }}</small>
+    </div>
+    {% endif %}
+  </div>
+</section>
+<section class="corpo">
+  <div class="wrap">
+    {% if craque %}
+    <div class="bloco">
+      <h2>Quem é?</h2>
+      <p>A carreira está toda aí. O nome dele, não. Um jogador que passou pelo {{ team.name }}, novo todo dia.</p>
+      <div class="carreira board">
+        <span class="lamp q">? ? ?</span>
+        <ol>{% for s in craque.clubes[:4] %}<li class="lamp"><span>{{ s.inicio }}</span><span>{{ clubes[s.clube].nome }}</span></li>{% endfor %}</ol>
+        {% if craque.clubes | length > 4 %}<small>e mais {{ craque.clubes | length - 4 }}</small>{% endif %}
+      </div>
+      <a class="btn" href="/jogos/quem-e/{{ team.slug }}">Jogar o de hoje</a>
+      <p class="fine">Carreiras: Wikipédia (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA</a>) e Wikidata.</p>
+    </div>
+    {% endif %}
+    {% if cartas %}
+    <div class="bloco">
+      <h2>Figurinha</h2>
+      <p>Monte um time com figurinhas de vários clubes, {{ cartas }} delas do {{ team.name }}, das lendas ao elenco atual. Salas de até 8 pessoas: é só mandar o link. Sozinho, você enfrenta 3 bots.</p>
+      <a class="btn" href="/jogos/figurinha">Montar meu time</a>
+    </div>
+    {% endif %}
+    {% if camisas %}
+    <div class="bloco">
+      <h2>O manto</h2>
+      <p>{{ camisas | length }} camisas históricas.{% if contas %} Jogue, ganhe ingressos e tente a sua nas caixas da loja.{% endif %}</p>
+      {{ tira("uniformes", camisas, "Camisas históricas") }}
+      {% if contas %}<a class="btn secondary" href="/loja">Ver as camisas</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if idolos and contas %}
+    <div class="bloco">
+      <h2>Os ídolos</h2>
+      <p>Tirou na caixa? Ele bate os seus pênaltis no Mano a Mano.</p>
+      {{ tira("idolos", idolos, "Ídolos") }}
+      <a class="btn secondary" href="/loja/idolos">Ver os ídolos</a>
+    </div>
+    {% endif %}
+    <div class="bloco">
+      <h2>Mais jogos</h2>
+      <div class="outros">{% for j in outros %}<a href="{{ j.url }}">{{ j.name }}</a>{% endfor %}</div>
+    </div>
+    <div class="bloco news">
+      <h2>{{ team.newsletter }}</h2>
+      <p>As notícias do {{ team.name }} no seu e-mail, antes e depois de cada jogo.</p>
+      <form method="post" action="/subscribe#signup">
+        <input type="hidden" name="team" value="{{ team.slug }}">
+        <div class="hidden-field" aria-hidden="true"><label for="website">Não preencha</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <label for="email">Seu e-mail<input id="email" name="email" type="email" placeholder="voce@email.com" autocomplete="email" required></label>
+        <button class="btn" type="submit">Receber</button>
+        <p class="fine">Você confirma pelo e-mail e sai com um clique.</p>
+      </form>
+      {% if edicao %}<p><a href="/t/{{ team.slug }}/newsletter">Ler a última edição, de {{ edicao.published_at | short_day }}</a></p>{% endif %}
+    </div>
+  </div>
+</section>
+</div>
+{% endblock %}

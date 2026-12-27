@@ -73,7 +73,7 @@
         {% else %}
         <p class="last"><b>Em breve</b>Primeira edição em breve</p>
         {% endif %}
-        <div class="foot"><span>{{ counts.get(team.slug, 0) }} na Geral</span>{% if ed %}<a href="/t/{{ team.slug }}">Ler a edição</a>{% endif %}</div>
+        <div class="foot"><span>{{ counts.get(team.slug, 0) }} na Geral</span>{% if ed %}<a href="/t/{{ team.slug }}/newsletter">Ler a edição</a>{% endif %}</div>
       </article>
       {% endfor %}
       {% if general %}{% set ed = editions.get(general.slug) %}
