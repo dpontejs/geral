@@ -89,7 +89,7 @@ def test_team_page_shows_latest_edition_without_personal_links(client) -> None:
 
 @pytest.mark.parametrize("slug", ["vasco", "xyz"])
 def test_team_page_unknown_or_empty_is_404(client, slug) -> None:
-    page = client.get(f"/t/{slug}")
+    page = client.get(f"/t/{slug}/newsletter")
 
     # The way out is the page's own button ("Receber a primeira" or "Ver as torcidas").
     assert page.status_code == 404 and 'class="btn" href="/' in page.text

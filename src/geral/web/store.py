@@ -6,6 +6,7 @@ until a confirmation link is clicked. Leaving the last team unsubscribes the e-m
 
 import json
 import random
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -16,6 +17,9 @@ from pathlib import Path
 CONFIRMATION_COOLDOWN = timedelta(minutes=10)
 # Data minimization: unconfirmed sign-ups and unsubscribed addresses are deleted after this.
 RETENTION = timedelta(days=30)
+# shortcut: editions kept from before 26/12/2026 still show the outlets' photos (512×268; our
+# drawings are 512×288); drop this when every team has a newer one.
+FOTO_DE_MATERIA = re.compile(r'<img [^>]*width="512" height="268"[^>]*>')
 # A draft let go after its send time is listed for sending this long (a failed run is not retried
 # forever; the owner can let it go again).
 RELEASE_GRACE = timedelta(hours=3)
@@ -367,7 +371,9 @@ class SubscriberStore:
     def latest_editions(self) -> dict[str, Edition]:
         rows = self._run("SELECT team, subject, html, text, published_at FROM editions")
         return {
-            team: Edition(subject, html, text, datetime.fromisoformat(published_at))
+            team: Edition(
+                subject, FOTO_DE_MATERIA.sub("", html), text, datetime.fromisoformat(published_at)
+            )
             for team, subject, html, text, published_at in rows
         }
 
