@@ -48,3 +48,24 @@ def test_one_click_unsubscribe_of_an_old_email_still_works(mudou, store) -> None
 def test_the_current_address_and_an_unset_list_change_nothing(mudou, client) -> None:
     assert mudou.get("/", follow_redirects=False).status_code == 200
     assert client.get("/", headers=ANTIGO, follow_redirects=False).status_code == 200
+
+
+NAVEGADOR = {"user-agent": "Mozilla/5.0 (iPhone) Safari/605", **ANTIGO}
+
+
+def test_a_browser_is_handed_over_with_what_it_keeps(mudou) -> None:
+    ponte = mudou.get(
+        "/jogos/quem-e/abc?de=x&b=</script><b>", headers=NAVEGADOR, follow_redirects=False
+    )
+
+    assert ponte.status_code == 200 and ponte.headers["cache-control"] == "no-store"
+    assert "localStorage" in ponte.text and "https://geral.test/jogos/quem-e/abc?de=x" in ponte.text
+    assert r"b=\u003c/script>\u003cb>" in ponte.text.replace("%3C", r"\u003c").replace("%3E", ">")
+    assert ponte.text.count("</script>") == 1  # nothing in the address leaves its string
+    robo = {"user-agent": "Mozilla/5.0 (compatible; facebookexternalhit/1.1)", **ANTIGO}
+    assert mudou.get("/", headers=robo, follow_redirects=False).status_code == 302
+
+
+def test_only_a_site_that_moved_takes_things_in(mudou, client) -> None:
+    assert '["geral.antigo", "www.geral.test"].includes(hostname)' in mudou.get("/").text
+    assert "#geral=" not in client.get("/").text
