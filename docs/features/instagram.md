@@ -6,7 +6,7 @@
 
 ## Objetivo
 
-O @geralnewsbr ganha posts toda semana sem trabalho manual: o Actions gera os carrosséis a partir do
+O @jogageral.br ganha posts toda semana sem trabalho manual: o Actions gera os carrosséis a partir do
 que o site já tem (joguinhos, Central, notícias das edições, histórias do acervo), o dono aprova na
 `/revisao` e o site publica no horário pela API do Instagram. **Sem aprovação, nada sai** (o oposto
 das edições, que saem sozinhas). Os posts de 10/12 a 10/01 de `~/geral-instagram` são o modelo.

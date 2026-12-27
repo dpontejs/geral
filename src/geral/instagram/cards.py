@@ -43,7 +43,7 @@ def capa(titulo: str, cena_html: str, assunto: str, foto: bool = False) -> str:
     )
 
 
-def miolo(titulo: str, corpo_html: str, rodape: str = "@geralnewsbr") -> str:
+def miolo(titulo: str, corpo_html: str, rodape: str = "@jogageral.br") -> str:
     return (
         f'<div class="topo"><h2>{escape(titulo)}</h2></div>'
         f'<div class="papel">{corpo_html}</div><div class="rodape">{escape(rodape)}</div>'
