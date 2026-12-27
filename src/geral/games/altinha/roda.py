@@ -28,7 +28,8 @@ type Nivel = Literal["facil", "normal", "dificil"]
 type Qualidade = Literal["perfeito", "bom", "facil"]
 
 RITMO: dict[Qualidade, float] = {"perfeito": 0.8, "bom": 1, "facil": 1.15}
-BOMBA, MANSO = 0.62, 1.5
+# Set by simulation, with the bot's ENGANO: tests/test_altinha_calibragem.py.
+BOMBA, MANSO = 0.82, 1.3
 
 
 class Regras(NamedTuple):
@@ -70,7 +71,7 @@ class Jogador(BaseModel):
     vidas: int
     carga: int = 0
     manso: bool = False  # the maestro's next ball comes slowly
-    escudo: bool = False  # the paredão's next mistake costs nothing
+    escudo: bool = False  # on his next ball, a mistake costs the paredão nothing
 
 
 class Queda(BaseModel):
@@ -132,7 +133,9 @@ def lancar(roda: Roda, para: int, rng: Random) -> Bola:
     if regras.vento_desde is not None and roda.toques >= regras.vento_desde:
         vento = rng.choice((-1, 1)) if rng.random() < P_VENTO else 0
     voo = max(regras.minimo_ms, regras.voo_ms - roda.toques * regras.acelera_ms)
-    voo *= (1 + vento * VENTO) * (BOMBA if especial == "matador" else RITMO[roda.qualidade])
+    voo *= (1 + vento * VENTO) * RITMO[roda.qualidade]
+    if especial == "matador":
+        voo *= BOMBA
     # the flight follows the man on the screen, or its length would give the feint away
     if roda.jogadores[para if falso is None else falso].manso:
         voo *= MANSO
@@ -203,6 +206,7 @@ def tocar(roda: Roda, erro_ms: int | None) -> Roda:
     if erro_ms is None or abs(erro_ms) > NIVEIS[roda.nivel].folga_ms:
         return _cair(roda, erro_ms)
     eu, erro = roda.bola.para, abs(erro_ms)
+    carga = min(CARGA, roda.jogadores[eu].carga + 1)
     return roda.model_copy(
         update={
             "fase": "passe",
@@ -213,7 +217,7 @@ def tocar(roda: Roda, erro_ms: int | None) -> Roda:
             else "bom"
             if erro <= BOM_MS
             else "facil",
-            "jogadores": _mudar(roda, eu, carga=min(CARGA, roda.jogadores[eu].carga + 1)),
+            "jogadores": _mudar(roda, eu, carga=carga, escudo=False),
         }
     )
 

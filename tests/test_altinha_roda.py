@@ -291,9 +291,10 @@ def test_maestro_amacia_so_a_proxima():
 
 
 def test_matador_manda_bomba():
-    base = com_a_bola(["matador"] * 3, 0, 0, carga=CARGA)
-    bomba, venenosa = (passar(r, 1, Random(1)).bola.duracao_ms for r in (usar(base, 0), base))
-    assert bomba < venenosa
+    for erro in (0, 100, 200):  # faster than the ball he would send, however he controlled it
+        base = com_a_bola(["matador"] * 3, 0, erro, carga=CARGA)
+        bomba, comum = (passar(r, 1, Random(1)).bola.duracao_ms for r in (usar(base, 0), base))
+        assert bomba < 0.85 * comum
 
 
 def test_paredao_segura_um_erro():
@@ -303,6 +304,13 @@ def test_paredao_segura_um_erro():
     assert caiu.jogadores[dono].vidas == 3
     assert (caiu.queda.segurou, caiu.queda.motivo, caiu.queda.erro_ms) == (True, "tarde", 400)
     assert not caiu.jogadores[dono].escudo
+
+
+def test_o_escudo_vale_so_na_proxima_bola():
+    roda = roda_de(["paredao"] * 3)
+    dono = roda.bola.para
+    dominou = tocar(usar(com(roda, dono, carga=CARGA), dono), 0)
+    assert not dominou.jogadores[dono].escudo
 
 
 # --- the feint
