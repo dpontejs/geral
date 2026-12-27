@@ -1,7 +1,7 @@
 # Futebol de Botão: cada botão é um ídolo
 
 - **Data:** 2026-12-26
-- **Status:** proposta
+- **Status:** aprovada (dev, 26/12)
 - **ADRs:** — (física em Python puro; nenhuma dependência nova)
 
 ## Objetivo

@@ -1,7 +1,7 @@
 # Altinha: não deixe a bola cair
 
 - **Data:** 2026-12-26
-- **Status:** proposta
+- **Status:** aprovada (dev, 26/12)
 - **ADRs:** —
 
 ## Objetivo
