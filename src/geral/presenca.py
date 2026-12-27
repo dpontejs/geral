@@ -15,7 +15,10 @@ PACOTE = Path(__file__).parent
 DISPENSAS = PACOTE / "presenca.toml"
 
 # Pastas de games/ que não têm os times da Geral, com o motivo.
-NAO_POR_TIME = {"velha": "clubes genéricos da Série A e grandes históricos, não os da Geral"}
+NAO_POR_TIME = {
+    "velha": "clubes genéricos da Série A e grandes históricos, não os da Geral",
+    "linha": "carreiras de jogadores de qualquer clube, não os times da Geral",
+}
 
 
 @dataclass(frozen=True)
