@@ -1,7 +1,7 @@
 # Estilos dos ídolos: ter o ídolo muda o jeito de jogar
 
 - **Data:** 2026-12-26
-- **Status:** proposta
+- **Status:** aprovada (dev, 26/12)
 - **ADRs:** — (a lista e as regras são dados; dá para mudar depois)
 
 ## Objetivo
@@ -14,7 +14,7 @@ partida. A regra é uma só para todos, para cada jogo ser feito em paralelo sem
 - Mano a Mano, Garrincha, Figurinha e Leilão: neles o ídolo segue só visual (`idolos.md`).
 - O efeito de cada estilo em cada jogo: fica na página do jogo. Ídolos novos e mudança na loja.
 
-## Regras (propostas de Claude, a confirmar)
+## Regras (aprovadas pelo dev, 26/12)
 
 - **Seis estilos** (*classes*): maestro, cobrador, matador, driblador, paredão e folclórico. Todo ídolo
   tem um. Cada jogo dá um efeito a cada estilo, com uma vantagem e um custo ou limite.
@@ -36,7 +36,7 @@ partida. A regra é uma só para todos, para cada jogo ser feito em paralelo sem
 | | Poder único por lendário | Mais marcante, mas são 7 poderes para equilibrar em cada jogo |
 | | Só aparência | Nada a equilibrar, e nada muda na partida |
 
-## Os 35 (rascunho; `?` = não tenho certeza, o dev confirma)
+## Os 35 (aprovados pelo dev; `?` = Claude não tinha certeza)
 
 | Clube | Lendário (dois estilos) | Raros | Comuns |
 |---|---|---|---|
