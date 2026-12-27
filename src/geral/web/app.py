@@ -497,7 +497,7 @@ def create_app(
     joinable = {**listed, GENERAL_SLUG: GENERAL_EDITION}
     legacy_team = catalog.get(settings.LEGACY_TEAM or "")
     legacy_secret = settings.LEGACY_SUBSCRIBE_SECRET if legacy_team else None
-    moved = {h.strip().lower() for h in settings.MOVED_HOSTS.split(",") if h.strip()}
+    moved = [h.strip().lower() for h in settings.MOVED_HOSTS.split(",") if h.strip()]
     legacy_hosts = {h.strip().lower() for h in settings.LEGACY_HOSTS.split(",") if h.strip()}
 
     def read_legacy(purpose: str, token: str) -> str | None:
@@ -524,7 +524,7 @@ def create_app(
     def page(request: Request, name: str, status: int = 200, **context) -> HTMLResponse:
         context.setdefault("public_url", public_url)
         context.setdefault("corpo_novo", settings.CORPO_NOVO)  # the 3D games' new body
-        context["antigos"] = sorted(moved)
+        context["antigos"] = moved
         context["contas"] = contas is not None
         context["conta"] = contas.conta_da(request) if contas else None
         context["saldo"] = contas.saldo(request) if contas else None
@@ -971,7 +971,7 @@ def create_app(
     )
 
     if moved:
-        app.add_middleware(EnderecoAntigo, hosts=moved, public_url=public_url)
+        app.add_middleware(EnderecoAntigo, hosts=set(moved), public_url=public_url)
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def index(request: Request):

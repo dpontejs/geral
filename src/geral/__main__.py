@@ -704,43 +704,48 @@ def announce(
         raise typer.Exit(code=1) from e
 
 
-@app.command("especial-jogos")
-def especial_jogos(
-    send_it: Annotated[
-        bool, typer.Option("--send", help="Send to everyone who has not got it yet")
-    ] = False,
-    to: Annotated[
-        str | None, typer.Option("--to", help="Send it to this address only (a test)")
-    ] = None,
-) -> None:
-    """The special edition that presents the games: one e-mail per active person, never twice;
-    without --send or --to it only counts who is left and saves a preview to out/.
+SendOption = Annotated[bool, typer.Option("--send", help="Send to everyone who has not got it yet")]
+ToOption = Annotated[str | None, typer.Option("--to", help="Send it to this address only (a test)")]
 
-    Runs next to the page (the Geral's SUBSCRIBERS_DB)."""
+
+@app.command("especial-jogos")
+def especial_jogos(send_it: SendOption = False, to: ToOption = None) -> None:
+    """The special edition that presents the games (see `_especial`)."""
+    _especial("especial-jogos", especial.JOGOS, send_it, to)
+
+
+@app.command("especial-endereco")
+def especial_endereco(send_it: SendOption = False, to: ToOption = None) -> None:
+    """The e-mail telling that the Geral moved to jogageral.com.br (see `_especial`)."""
+    _especial("especial-endereco", especial.ENDERECO, send_it, to)
+
+
+def _especial(comando: str, edicao: especial.Edicao, send_it: bool, to: str | None) -> None:
+    """One e-mail per active person, never twice; without --send or --to it only counts who is
+    left and saves a preview to out/. Runs next to the page (the Geral's SUBSCRIBERS_DB)."""
     _setup_logging()
     settings = get_settings()
     if not settings.SUBSCRIBE_SECRET:
-        typer.echo("especial-jogos precisa de SUBSCRIBE_SECRET.", err=True)
+        typer.echo(f"{comando} precisa de SUBSCRIBE_SECRET.", err=True)
         raise typer.Exit(code=2)
     store = SubscriberStore(settings.SUBSCRIBERS_DB)
     now = _now()
-    left = especial.pending(store)
+    left = especial.pending(store, edicao)
     typer.echo(f"Faltam receber: {len(left)}.")
     try:
         if to:
-            especial.send(settings, store, [to], now, mark=False)
+            especial.send(settings, store, edicao, [to], now, mark=False)
             typer.echo(f"Enviado só para {to}.")
         elif send_it:
-            typer.echo(
-                f"{especial.SUBJECT}: enviado para {especial.send(settings, store, left, now)}."
-            )
+            enviados = especial.send(settings, store, edicao, left, now)
+            typer.echo(f"{edicao.subject}: enviado para {enviados}.")
         else:
             out = Path("out")
             out.mkdir(exist_ok=True)
-            html, text = especial.render(settings)
-            (out / "especial-jogos.html").write_text(html, encoding="utf-8")
-            (out / "especial-jogos.txt").write_text(text, encoding="utf-8")
-            typer.echo("Nada enviado; prévia em out/especial-jogos.*. --to testa, --send envia.")
+            html, text = especial.render(settings, edicao)
+            (out / f"{comando}.html").write_text(html, encoding="utf-8")
+            (out / f"{comando}.txt").write_text(text, encoding="utf-8")
+            typer.echo(f"Nada enviado; prévia em out/{comando}.*. --to testa, --send envia.")
     except SendError as e:
         typer.echo(f"Falha no envio (quem já recebeu ficou marcado): {e}", err=True)
         raise typer.Exit(code=1) from e
