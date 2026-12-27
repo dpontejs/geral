@@ -24,6 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from geral.games.estilos import Escolha, pode_usar
 from geral.games.idolos import VAGAS
 from geral.games.salas import ErroSala, Evento, espectador
 from geral.games.uniformes import DE_HOJE
@@ -129,6 +130,14 @@ class AcaoIdolos(BaseModel):
     token: str = Field(max_length=64)
     tipo: Literal["idolos"]
     ordem: list[Annotated[str, Field(max_length=40)]] = Field(max_length=VAGAS)
+
+
+class AcaoEstilos(BaseModel):
+    """The idols who play, each in a style: the account's or the week's (games/estilos.py)."""
+
+    token: str = Field(max_length=64)
+    tipo: Literal["estilos"]
+    idolos: list[Escolha] = Field(max_length=VAGAS)
 
 
 class AcaoPronto(BaseModel):
@@ -554,6 +563,13 @@ class Hub:
                 and not set(corpo.ordem) <= await run_in_threadpool(self.colecao, request)
             ):
                 return _erro(422, "not your idol")
+            if isinstance(corpo, AcaoEstilos):
+                minha = await run_in_threadpool(self.colecao, request)
+                ids = {i.id for i in corpo.idolos}
+                if len(ids) < len(corpo.idolos) or not all(
+                    pode_usar(i.id, i.estilo, minha, self._now()) for i in corpo.idolos
+                ):
+                    return _erro(422, "not your idol")
             try:
                 jogador = viva.sala.jogador(corpo.token)
                 eventos = viva.sala.agir(jogador, corpo.model_dump(exclude={"token"}), self._now())

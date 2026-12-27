@@ -1,0 +1,74 @@
+# Linha de Passe: quem jogou com quem
+
+- **Data:** 2026-12-26
+- **Status:** aprovada (dev, 26/12)
+- **ADRs:** —
+
+## Objetivo
+
+Duelo 1x1 de conhecimento: sai um jogador, e cada um responde com outro que esteve no mesmo clube no
+mesmo ano. Quem deixa o tempo acabar perde uma vida. Três ídolos dão uma ajuda cada, uma vez por
+partida (`estilos-dos-idolos.md`). Demo aprovada pelo dev em 26/12.
+
+## Fora de escopo
+
+- Modo diário, mais de duas pessoas, seleções, técnicos e categorias de base.
+- Saber se os dois entraram em campo juntos: a regra é o mesmo clube no mesmo ano.
+
+## Regras (da demo)
+
+- 25 s por resposta e 3 vidas. Nome errado custa 5 s; repetido não vale. Um clube vale 3 vezes por linha.
+- Começa por um jogador famoso em atividade depois de 1985. Se ninguém mais serve, linha nova, sem perda.
+- Ao travar, a tela mostra três nomes que serviam.
+- **Estilos**, um de cada: maestro pula a vez; cobrador ganha 15 s; matador deixa 10 s ao rival;
+  driblador troca o jogador; paredão proíbe ao rival o clube usado; folclórico mostra três nomes, um serve.
+- Sozinho, contra o robô, que conhece mais ou menos gente conforme o nível.
+
+## Desenho: resposta certa que os dados não têm
+
+Hoje há 2.559 jogadores com ano, mas **2.013 só com as passagens pelos 21 clubes do 7a0**: Diego Cavalieri
+para em 2008. Recusar resposta certa mata o jogo.
+
+| Opção | Quando vale | Custo |
+|---|---|---|
+| **Completar os dados e ter o VAR** (recomendada) | Dado aberto nunca fica completo | Uma importação longa e uma tela a mais |
+| Só completar | Lista pequena e revisada | O erro que sobrar irrita, sem saída |
+| Só o VAR (*human in the loop*) | Entre amigos | Contra o robô não resolve, e seria usado toda hora |
+
+- **Completar:** ler a carreira inteira na Wikipédia em português, com o leitor que já existe (`ptwiki.py`).
+- **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
+  relógio parado. Um pedido por vez de responder; negado custa 5 s. Contra o robô, só registra.
+- Todo pedido fica guardado para corrigir os dados depois.
+
+## Contratos
+
+```python
+# geral/games/linha/ (elos, bot, sala) — puro; linha.json gerado por scripts/import_linha.py
+class Elo(BaseModel):
+    clube: str
+    ano: int
+
+
+def elos(a: str, b: str) -> list[Elo]: ...
+def respostas(linha: Linha) -> list[str]: ...
+def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com o motivo
+```
+
+- **Sala:** `SalaLinha(SalaDeDois)`, com vidas no lugar da `Disputa`.
+- **API** `/api/jogos/linha`, rotas do `Hub`; ações `resposta {vez, jogador}`, `ajuda {vez, idolo}`, `var {vez,
+  jogador, clube}`, `var_voto {vez, aceita}` e `estilos`. Vez antiga ou ajuda gasta = 409; id inexistente = 422.
+- **Segredo:** o navegador recebe só nomes e anos, para a busca; os clubes ficam no servidor.
+- **Páginas** `/jogos/linha-de-passe` e `/s/{id}`. **Banco:** `linha_sumulas` e `linha_var`. **Flag** `LINHA`.
+
+## Critérios de aceite (como testes)
+
+- [ ] `test_mesmo_clube_no_mesmo_ano`, `test_repetido_nao_vale` e `test_clube_esgota_na_terceira`.
+- [ ] `test_busca_nao_entrega_o_clube`: nada enviado ao navegador liga um nome a um clube antes da resposta.
+- [ ] `test_homonimos_se_distinguem`: "Romário" traz o de 1985 a 2009 primeiro.
+- [ ] `test_var_aceito_vale_e_negado_custa`, `test_var_para_o_relogio` e `test_nao_vota_no_proprio_var`.
+- [ ] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
+- [ ] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
+
+## Fatias
+
+1. Dados completos e elos. 2. Sala, robô e VAR. 3. Telas (maquete antes).
