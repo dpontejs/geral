@@ -85,7 +85,7 @@ def test_outdated_espn_crests_are_served_by_geral():
     """ESPN still has ABC's and CSA's old crests: the current ones are served by the site."""
     for slug in ("abc", "csa"):
         logo = get_team(slug).logo
-        assert logo == f"https://geral.diegoponte.dev/static/{slug}/escudo.png"
+        assert logo == f"https://jogageral.com.br/static/{slug}/escudo.png"
         assert (STATIC / slug / "escudo.png").exists()
 
 

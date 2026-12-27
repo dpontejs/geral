@@ -13,7 +13,7 @@ jobs:
       - name: Ask the site to e-mail the link
         env:
           TOKEN: ${{ secrets.SUBSCRIBERS_API_TOKEN }}
-          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://geral.diegoponte.dev' }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://jogageral.com.br' }}
         run: |
           curl --fail-with-body -sS -X POST -H "Authorization: Bearer $TOKEN" \
             "$PUBLIC_URL/api/team-requests/panel-link"

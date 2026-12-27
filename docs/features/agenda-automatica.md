@@ -32,7 +32,7 @@ de hora em hora no Actions é a reserva. Torcida sem inscrito não gasta Gemini.
   `--edition auto --skip-if-sent` (sem inscrito, a regra acima evita o custo).
 - Segredos do Actions (repo `geral`): `GEMINI_API_KEY`, `RESEND_API_KEY`, `NEWSLETTER_FROM`
   (`Geral <news@diegoponte.dev>`), `SUBSCRIBERS_API_TOKEN` (= `GERAL_API_TOKEN`); variável
-  `PUBLIC_URL=https://geral.diegoponte.dev`.
+  `PUBLIC_URL=https://jogageral.com.br`.
 - `infra`: papel `geral_trigger` (timer `*:0/10`, usuário `deploy`) com o script `geral-trigger`:
   lê as linhas do `due --all`, despacha cada edição uma vez (estado `slug|label`) com
   `{"team","edition","date","dry_run":"false","skip_if_sent":"true"}`. Token

@@ -12,7 +12,7 @@ import geral
 HERE = Path(__file__).parent
 CSS = (HERE / "cards.css").as_uri()
 LOGO = (Path(geral.__file__).parent / "static" / "geral" / "logo-email.png").as_uri()
-SITE = "geral.diegoponte.dev"
+SITE = "jogageral.com.br"
 # No dash and no emoji, in cards and captions: the Geral's voice (the profile's bio has neither).
 PROIBIDO = re.compile(r"[—–\U0001F000-\U0001FAFF☀-➿]")
 

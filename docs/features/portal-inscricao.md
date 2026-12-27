@@ -76,4 +76,4 @@ SUBSCRIBE_SECRET=dev SUBSCRIBERS_API_TOKEN=dev uv run uvicorn geral.web.app:crea
 
 ## Riscos e dúvidas abertas
 
-- Domínio da Geral (`geral.diegoponte.dev`?): decide-se no deploy (parte 2.2).
+- Domínio da Geral: jogageral.com.br desde 27/12/2026 (antes geral.diegoponte.dev, que redireciona).
