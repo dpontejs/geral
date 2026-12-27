@@ -62,12 +62,12 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 
 ## Critérios de aceite (como testes)
 
-- [ ] `test_mesmo_clube_no_mesmo_ano`, `test_repetido_nao_vale` e `test_clube_esgota_na_terceira`.
+- [x] `test_mesmo_clube_no_mesmo_ano`, `test_repetido_nao_vale` e `test_clube_esgota_na_terceira`.
 - [ ] `test_busca_nao_entrega_o_clube`: nada enviado ao navegador liga um nome a um clube antes da resposta.
-- [ ] `test_homonimos_se_distinguem`: "Romário" traz o de 1985 a 2009 primeiro.
+- [x] `test_homonimos_se_distinguem`: "Romário" traz o de 1985 a 2009 primeiro.
 - [ ] `test_var_aceito_vale_e_negado_custa`, `test_var_para_o_relogio` e `test_nao_vota_no_proprio_var`.
 - [ ] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
-- [ ] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
+- [x] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
 
 ## Fatias
 

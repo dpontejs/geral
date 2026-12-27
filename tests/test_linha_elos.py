@@ -91,6 +91,9 @@ def test_homonimos_se_distinguem() -> None:
     d = dados.carregar()
     assert d.jogadores["romario"].anos == (1985, 2002)
     assert d.jogadores["romario2"].anos == (2010, 2012)
+    assert elos.buscar("rom") == ["romario", "romario2", "ze"]
+    d.jogadores["edmundo"].nome = "Zeca"  # better known than Zé, but another name
+    assert elos.buscar("Zé") == ["ze", "edmundo"]
     assert elos.buscar("  ") == []
 
 
