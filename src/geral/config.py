@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     LEGACY_TEAM: str | None = None
     LEGACY_SUBSCRIBE_SECRET: str | None = None
     LEGACY_HOSTS: str = ""  # comma-separated host names
+    # Former addresses of the Geral itself (and www): their pages lead to the same page at
+    # PUBLIC_URL (web/mudanca.py). Comma-separated host names.
+    MOVED_HOSTS: str = ""
 
     @field_validator("NEWSLETTER_RECIPIENTS")
     @classmethod

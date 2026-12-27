@@ -1,0 +1,17 @@
+{# What the browser kept at a former address (web/mudanca.py), before any game reads it. #}
+<script>
+(() => {
+  if (!location.hash.startsWith("#geral=")) return;
+  let hash = "";
+  try {
+    const { hostname } = new URL(document.referrer); // no referrer: not from there, it throws
+    if ({{ antigos | tojson }}.includes(hostname)) {
+      const veio = JSON.parse(decodeURIComponent(location.hash.slice(7)));
+      if (/^#[\w-]+$/.test(veio.hash)) hash = veio.hash;
+      for (const [chave, valor] of Object.entries(veio.tudo))
+        if (typeof valor === "string" && localStorage.getItem(chave) === null) localStorage.setItem(chave, valor);
+    }
+  } catch { /* the page works without it */ }
+  history.replaceState(null, "", location.pathname + location.search + hash);
+})();
+</script>

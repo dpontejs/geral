@@ -100,6 +100,7 @@ from geral.web.mano import criar_mano
 from geral.web.mano_paginas import paginas_mano
 from geral.web.mano_torneio import criar_torneio_mano
 from geral.web.metricas import ContaVisitas, MetricasStore, quem, teto
+from geral.web.mudanca import EnderecoAntigo
 from geral.web.notes import NoteStore
 from geral.web.palette import club_palette
 from geral.web.partidas import PartidaStore
@@ -496,6 +497,7 @@ def create_app(
     joinable = {**listed, GENERAL_SLUG: GENERAL_EDITION}
     legacy_team = catalog.get(settings.LEGACY_TEAM or "")
     legacy_secret = settings.LEGACY_SUBSCRIBE_SECRET if legacy_team else None
+    moved = {h.strip().lower() for h in settings.MOVED_HOSTS.split(",") if h.strip()}
     legacy_hosts = {h.strip().lower() for h in settings.LEGACY_HOSTS.split(",") if h.strip()}
 
     def read_legacy(purpose: str, token: str) -> str | None:
@@ -522,6 +524,7 @@ def create_app(
     def page(request: Request, name: str, status: int = 200, **context) -> HTMLResponse:
         context.setdefault("public_url", public_url)
         context.setdefault("corpo_novo", settings.CORPO_NOVO)  # the 3D games' new body
+        context["antigos"] = sorted(moved)
         context["contas"] = contas is not None
         context["conta"] = contas.conta_da(request) if contas else None
         context["saldo"] = contas.saldo(request) if contas else None
@@ -966,6 +969,9 @@ def create_app(
     app.add_middleware(
         CacheEstatico, versao=ASSET_VERSION if os.environ.get("GIT_SHA", "dev") != "dev" else None
     )
+
+    if moved:
+        app.add_middleware(EnderecoAntigo, hosts=moved, public_url=public_url)
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def index(request: Request):
