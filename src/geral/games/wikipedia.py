@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LINKS = Path(__file__).with_name("wikipedia_links.toml")
-YEARS = re.compile(r"(\d{4})\s*(?:([–—-])\s*(\d{4}|\d{2}(?!\d))?)?")
+YEARS = re.compile(r"(\d{4})\s*(?:([–—\u2212-])\s*(\d{4}|\d{2}(?!\d))?)?")
 DASH = re.compile(r"\{\{\s*(?:s?ndash|snd|spaced ndash)\s*\}\}", re.IGNORECASE)
 SELECAO_PAGE = "Brazil national football team"  # the senior team; U-20 and Olympic have own pages
 SQUAD_PLAYER = re.compile(
