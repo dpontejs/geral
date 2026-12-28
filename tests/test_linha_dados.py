@@ -81,3 +81,12 @@ def test_todo_famoso_que_comeca_uma_linha_tem_resposta() -> None:
     famosos = list(dados.carregar().jogadores)[: elos.FAMOSOS]
     com_resposta = [j for j in famosos if len(elos.respostas(Linha(jogadores=[j]))) >= 20]
     assert len(com_resposta) >= 250
+
+
+def test_busca_poe_o_nome_exato_e_depois_a_palavra_inteira() -> None:
+    def nomes(texto: str) -> list[str]:
+        return [dados.carregar().jogadores[j].nome for j in elos.buscar(texto)]
+
+    assert nomes("Messi")[0] == "Lionel Messi"  # not Messias
+    assert nomes("Alex")[0] == "Alex"  # not Alex Ferguson, better known
+    assert nomes("Ronaldo")[0] == "Ronaldo" and "Cristiano Ronaldo" in nomes("Ronaldo")
