@@ -5,7 +5,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from random import Random
-from statistics import median, quantiles
+from statistics import mean, median, quantiles
 from typing import NamedTuple, get_args
 
 from geral.games.botao.bot import escolher
@@ -31,37 +31,38 @@ def disputar(
     return Resultado(quem, p.jogadas, segundos)
 
 
-def _par(args: tuple[str, str, int, Nivel]) -> tuple[str, str, Resultado]:
+def _par(args: tuple[Trio, Trio, int, Nivel]) -> tuple[Trio, Trio, Resultado]:
     a, b, semente, nivel = args
-    # the seed's parity gives the kick-off, the next bit the side
-    times = ((a,) * 3, (b,) * 3) if semente // 2 % 2 else ((b,) * 3, (a,) * 3)
-    r = disputar(times, semente, (nivel, nivel))
-    return times[r.vencedor][0], times[1 - r.vencedor][0], r
+    rng = Random(semente)  # who starts in the middle and who on the wings is drawn
+    ordem = tuple(rng.sample(a, 3)), tuple(rng.sample(b, 3))
+    lado = semente // 2 % 2  # the seed's parity gives the kick-off, the next bit the side
+    r = disputar(ordem[::-1] if lado else ordem, semente, (nivel, nivel))
+    return (a, b, r) if r.vencedor == lado else (b, a, r)
 
 
-def torneio(por_par: int, nivel: Nivel, processos: int = 3, de: int = 0) -> None:
-    """Every style against every other, three of the same a side: the most a style can weigh."""
+def torneio(por_par: int, nivel: Nivel, processos: int = 3) -> None:
+    """The 20 trios of three different styles, each against every other.
+
+    A style's number: how often the trios with it beat the trios without it.
+    """
+    pares = combinations(combinations(get_args(Estilo), 3), 2)
     jogos = [
-        (a, b, s, nivel)
-        for a, b in combinations(get_args(Estilo), 2)
-        for s in range(de, de + por_par)
+        (a, b, i * por_par + s, nivel) for i, (a, b) in enumerate(pares) for s in range(por_par)
     ]
     with ProcessPoolExecutor(processos) as pool:
         feitos = list(pool.map(_par, jogos, chunksize=4))
-    venceu = Counter((v, p) for v, p, _ in feitos)
     print(f"{nivel}: {por_par} matches a pair, {len(feitos)} in all")
     for e in get_args(Estilo):
-        n = por_par * 5
-        taxa = sum(venceu[e, r] for r in get_args(Estilo)) / n
+        venceu = [e in v for v, p, _ in feitos if (e in v) != (e in p)]
+        n, taxa = len(venceu), mean(venceu)
         margem = 1.96 * (taxa * (1 - taxa) / n) ** 0.5
-        pares = " ".join(
-            f"{r[:4]} {venceu[e, r] / por_par:.0%}" for r in get_args(Estilo) if r != e
-        )
-        print(f"{e:<11} n={n} {taxa:.1%} +-{margem:.1%} | {pares}")
+        print(f"{e:<11} n={n} {taxa:.1%} +-{margem:.1%}")
+    for (v, p), vezes in Counter((v, p) for v, p, _ in feitos).most_common(5):
+        print(f"{vezes / por_par:.0%} {'+'.join(v)} x {'+'.join(p)}")
     jogadas = [r.jogadas for *_, r in feitos]
     print("plays: median", median(jogadas), "quartiles", quantiles(jogadas), "max", max(jogadas))
     print("seconds of play: median", round(median(r.segundos for *_, r in feitos)))
 
 
-if __name__ == "__main__":  # uv run python tests/botao_simulado.py 300 dificil
+if __name__ == "__main__":  # uv run python tests/botao_simulado.py 40 dificil
     torneio(int(sys.argv[1]), sys.argv[2])

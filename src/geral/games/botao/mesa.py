@@ -25,14 +25,18 @@ DURACAO_MAXIMA = 9  # seconds of a play
 
 FORCA = 1120  # speed of a full kick
 FORCA_MATADOR = 1500
-ERRO_MATADOR = 0.036  # radians to each side: 2 degrees
+ERRO_MATADOR = 0.028  # radians to each side: 1.6 degrees
 MASSA_PAREDAO = 3
-CURVA_TEMPO, CURVA_GIRO, CURVA_CANTO = 1.4, 0.17, 52  # seconds, radians/s, off the goal's centre
-CHANCE_FOLCLORICO = 1 / 7
-ATRITO_DRIBLADOR = 1.475  # he glides further
+CURVA_TEMPO, CURVA_GIRO, CURVA_CANTO = 0.28, 1.1, 52  # seconds, radians/s, off the goal's centre
+CHANCE_FOLCLORICO = 1 / 4
 FURA_ATE = 60  # below this speed the driblador is solid again
 
 META, LIMITE = 3, 40  # goals to win; plays, then the leader wins or the next goal decides
+
+
+class TrioInvalido(ValueError):
+    """A trio with a style twice (the room answers 422)."""
+
 
 type Papel = Estilo | Literal["zagueiro"]
 type Trio = tuple[Papel, Papel, Papel]
@@ -98,6 +102,10 @@ class Corpo:
 
 
 def formar(estilos: tuple[Trio, Trio]) -> Mesa:
+    for trio in estilos:
+        idolos = [e for e in trio if e != "zagueiro"]  # the plain one stands in for no style
+        if len(set(idolos)) < len(idolos):
+            raise TrioInvalido(f"one of each style: {trio}")
     casa = tuple((float(x), float(y)) for x, y in FORMACAO)
     fora = tuple((LARGURA - x, y) for x, y in casa)
     return Mesa(estilos=estilos, posicoes=((LARGURA / 2, MEIO), *casa, *fora))
@@ -108,12 +116,11 @@ def corpos(mesa: Mesa) -> list[Corpo]:
     for lado in (0, 1):
         for b, estilo in enumerate((*mesa.estilos[lado], "zagueiro", "goleiro")):
             raio, massa = RAIO_BOTAO, 1.0
-            atrito = ATRITO_DRIBLADOR if estilo == "driblador" else ATRITO_BOTAO
             if estilo == "paredao":
                 massa = MASSA_PAREDAO
             elif estilo == "goleiro":
                 raio, massa = RAIO_GOLEIRO, math.inf
-            c = Corpo(*mesa.posicoes[indice(lado, b)], raio, massa, atrito)
+            c = Corpo(*mesa.posicoes[indice(lado, b)], raio, massa, ATRITO_BOTAO)
             c.lado, c.estilo = lado, estilo
             todos.append(c)
     return todos

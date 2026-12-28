@@ -16,6 +16,7 @@ from geral.games.botao.mesa import (
     RAIO_BOTAO,
     Chute,
     Mesa,
+    TrioInvalido,
     chutar,
     formar,
     indice,
@@ -52,6 +53,14 @@ def test_formacao_e_espelhada():
     assert pos[BOLA] == (LARGURA / 2, MEIO)
     for a, b in zip(pos[1:6], pos[6:], strict=True):
         assert a[0] + b[0] == LARGURA and a[1] == b[1]
+
+
+def test_trio_com_estilo_repetido_e_recusado():
+    bom = ("matador", "maestro", "paredao")
+    for times in ((bom, ("matador", "maestro", "matador")), (("paredao",) * 3, bom)):
+        with pytest.raises(TrioInvalido):
+            nova_partida(times, vez=0)
+    assert nova_partida((bom, bom), vez=0).mesa.estilos == (bom, bom)  # the rival may repeat ours
 
 
 @pytest.mark.parametrize("ruim", [{"botao": 4}, {"forca": 0}, {"forca": 1.1}, {"angulo": 4}])
@@ -96,7 +105,7 @@ def test_nada_sai_da_mesa():
     m = formar((COMUNS, COMUNS))
     for n in range(500):
         if n % 25 == 0:
-            m = formar(tuple(tuple(rng.choices(estilos, k=3)) for _ in range(2)))
+            m = formar(tuple(tuple(rng.sample(estilos, 3)) for _ in range(2)))
         chute = Chute(
             botao=rng.randrange(4),
             angulo=rng.uniform(-math.pi, math.pi),
@@ -151,7 +160,7 @@ def test_cobrador_faz_curva_para_o_gol():
     longe = {"p0": (400, 120), "p1": (330, 120), "p7": (650, 500), "p8": (650, 520)}
     comum, curva = reto(mesa(**longe), 0.8), reto(mesa("cobrador", **longe), 0.8)
     assert comum.quadros[12][BOLA][1] == pytest.approx(120, abs=1)
-    assert curva.quadros[12][BOLA][1] > 125
+    assert curva.quadros[12][BOLA][1] > 150  # a curve anyone sees
 
 
 def test_matador_chuta_mais_forte_e_erra_a_mira():
@@ -162,8 +171,8 @@ def test_matador_chuta_mais_forte_e_erra_a_mira():
     for s in range(200):
         (x0, y0), (x1, y1) = (q[i] for q in reto(mesa("matador"), semente=s).quadros[:2])
         angulos.append(math.degrees(math.atan2(y1 - y0, x1 - x0)))
-    assert min(angulos) < -1.5 and max(angulos) > 1.5
-    assert max(map(abs, angulos)) <= 2.5
+    assert min(angulos) < -1.4 and max(angulos) > 1.4
+    assert max(map(abs, angulos)) <= 1.7
 
 
 def test_driblador_atravessa_os_rivais_menos_o_goleiro():
@@ -189,10 +198,32 @@ def test_paredao_quase_nao_sai_do_lugar():
 
 def test_folclorico_as_vezes_joga_de_novo_se_tocar_na_bola():
     vezes = sum(reto(mesa("folclorico"), 0.5, s).de_novo for s in range(300))
-    assert 0.1 < vezes / 300 < 0.25
+    assert 0.18 < vezes / 300 < 0.32
     longe = mesa("folclorico", p0=(450, 60))
     assert not any(reto(longe, 0.1, s).de_novo for s in range(30))
     assert not any(reto(mesa(), 0.5, s).de_novo for s in range(30))
+
+
+# (ball, his button, the rival's) at the end of the same kick: any change in the physics shows here,
+# and then the balance has to be measured again (test_botao_calibragem.py)
+REFERENCIA = {
+    "maestro": ((803.1, 142.2), (564.9, 261.0), (720.3, 182.9)),
+    "cobrador": ((649.7, 57.2), (564.9, 261.0), (735.5, 174.0)),
+    "matador": ((782.0, 205.1), (568.0, 272.5), (823.2, 224.8)),
+    "driblador": ((706.2, 192.8), (701.6, 247.0), (600.0, 190.0)),
+    "paredao": ((716.8, 308.4), (668.6, 177.0), (846.2, 220.7)),
+    "folclorico": ((803.1, 142.2), (564.9, 261.0), (720.3, 182.9)),
+}
+
+
+@pytest.mark.parametrize("estilo", REFERENCIA)
+def test_lance_de_referencia(estilo):
+    m = mesa(estilo, p0=(500, 150), p1=(400, 170), p6=(600, 190), p7=(700, 120))
+    lance = reto(m, 0.7, semente=1)
+    pos = lance.mesa.posicoes
+    for peca, onde in zip((BOLA, indice(0, 0), indice(1, 0)), REFERENCIA[estilo], strict=True):
+        assert pos[peca] == pytest.approx(onde, abs=0.5)
+    assert lance.de_novo == (estilo == "folclorico")
 
 
 # the match
