@@ -740,7 +740,8 @@ palco.addEventListener("focusin", teclado);
 // ---- moves -----------------------------------------------------------------------------------------------
 // a tap on a button or a name keeps the field's focus, and the phone's keyboard open
 palco.addEventListener("mousedown", (e) => {
-  if (document.activeElement?.closest(".lp-r") && e.target.closest("button, li[role=option]")) e.preventDefault();
+  // (.lp-recusa: the second tap of two, when the button is already gone)
+  if (document.activeElement?.closest(".lp-r") && !e.target.closest("input, label") && e.target.closest("button, li[role=option], .lp-recusa")) e.preventDefault();
 });
 let ultimoToque = 0;
 palco.addEventListener(
@@ -799,14 +800,15 @@ palco.addEventListener("click", async (e) => {
 
 /** Against the bot: the refusal is wrong. Outside `jogar`, so the next answer never waits for it. */
 async function avisar(botao) {
-  botao.disabled = true;
+  if (botao.getAttribute("aria-disabled") === "true") return;
+  botao.setAttribute("aria-disabled", "true"); // `disabled` would take the focus from the field
   const dados_ = { vez: est.vez, jogador: est.recusa.jogador.id };
   let r = await acao("avisar", dados_);
   if (r.status === 429) {
     await new Promise((ok) => setTimeout(ok, 320));
     r = await acao("avisar", dados_);
   }
-  if (r.status !== 204) botao.disabled = false; // gone with its turn, or to try again
+  if (r.status !== 204) botao.removeAttribute("aria-disabled"); // to try again
 }
 
 async function sair() {
