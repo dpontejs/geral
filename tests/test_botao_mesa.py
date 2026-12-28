@@ -1,6 +1,7 @@
 """The table's physics, the styles and the end of a Futebol de Botão match."""
 
 import math
+from itertools import combinations
 from random import Random
 
 import pytest
@@ -8,15 +9,20 @@ from pydantic import ValidationError
 
 from geral.games.botao.mesa import (
     ALTURA,
+    BOCA,
     BOLA,
+    FORCA,
+    FORCA_MATADOR,
     GOLEIROS,
     LARGURA,
     LIMITE,
     RAIO_BOLA,
     RAIO_BOTAO,
+    RAIO_GOLEIRO,
     Chute,
     Mesa,
     TrioInvalido,
+    _ajeitar_goleiros,
     chutar,
     formar,
     indice,
@@ -28,6 +34,7 @@ from geral.games.botao.mesa import (
 
 MEIO = ALTURA / 2
 COMUNS = ("zagueiro",) * 3
+PAR_DE_FORCAS = (("matador", 0.5), ("zagueiro", 0.5 * FORCA_MATADOR / FORCA))  # the same speed
 
 
 def mesa(primeiro="zagueiro", rival="zagueiro", **posicoes) -> Mesa:
@@ -84,6 +91,33 @@ def test_gol_tambem_atras_do_goleiro():
     assert reto(m, 0.3).gol == 0
 
 
+def test_bola_parada_na_boca_do_gol_sempre_tem_botao_que_alcanca():
+    # a big button may not fit between the keeper and the wall, and the ball would rest there
+    # for good: every place it can rest in must have a legal place for a button touching it
+    folga = 1  # px of real push, not a graze
+    for x in range(RAIO_BOLA + 1):
+        for dy in range(BOCA - RAIO_BOLA + 1):
+            quadro = list(formar((COMUNS, COMUNS)).posicoes)
+            quadro[BOLA] = (x, MEIO + dy)
+            gx, gy = _ajeitar_goleiros(tuple(quadro))[GOLEIROS[0]]
+            if math.dist((x, MEIO + dy), (gx, gy)) < RAIO_BOLA + RAIO_GOLEIRO:
+                continue
+            perto = RAIO_BOLA + RAIO_BOTAO - folga
+            voltas = (math.radians(g) for g in range(-90, 91))
+            lugares = ((x + perto * math.cos(a), MEIO + dy + perto * math.sin(a)) for a in voltas)
+            assert any(
+                bx >= RAIO_BOTAO and math.dist((bx, by), (gx, gy)) >= RAIO_BOTAO + RAIO_GOLEIRO
+                for bx, by in lugares
+            ), (x, dy)
+
+
+def test_formacao_sem_botao_sobreposto():
+    pos = formar((COMUNS, COMUNS)).posicoes
+    raios = [RAIO_BOLA] + 2 * [*4 * [RAIO_BOTAO], RAIO_GOLEIRO]
+    for i, j in combinations(range(11), 2):
+        assert math.dist(pos[i], pos[j]) > raios[i] + raios[j]
+
+
 def test_bola_sobre_a_linha_nao_e_gol():
     m = mesa(p0=(LARGURA - 4, MEIO + 70))
     assert reto(m, 0.05).gol is None
@@ -116,7 +150,7 @@ def test_nada_sai_da_mesa():
             for i, (x, y) in enumerate(quadro):
                 assert math.isfinite(x) and math.isfinite(y)
                 if i == BOLA:
-                    na_boca = abs(y - MEIO) < 112
+                    na_boca = abs(y - MEIO) < BOCA
                     assert na_boca or RAIO_BOLA <= x <= LARGURA - RAIO_BOLA
                     assert RAIO_BOLA <= y <= ALTURA - RAIO_BOLA
                 elif i not in GOLEIROS:
@@ -145,7 +179,7 @@ def test_goleiro_se_ajeita_pela_bola():
 
 def test_goleiro_nao_se_ajeita_em_cima_da_bola():
     m = mesa(p0=(LARGURA - 5, MEIO + 40), p1=(100, 480))
-    assert reto(m, 0.05).mesa.posicoes[GOLEIROS[1]] == (LARGURA - 30, MEIO)
+    assert reto(m, 0.05).mesa.posicoes[GOLEIROS[1]] == m.posicoes[GOLEIROS[1]]
 
 
 # each style against the plain defender
@@ -171,8 +205,35 @@ def test_matador_chuta_mais_forte_e_erra_a_mira():
     for s in range(200):
         (x0, y0), (x1, y1) = (q[i] for q in reto(mesa("matador"), semente=s).quadros[:2])
         angulos.append(math.degrees(math.atan2(y1 - y0, x1 - x0)))
-    assert min(angulos) < -1.4 and max(angulos) > 1.4
-    assert max(map(abs, angulos)) <= 1.7
+    assert min(angulos) < -3 and max(angulos) > 3
+    assert max(map(abs, angulos)) <= 3.6
+
+
+def empurrado(estilo="matador", rival="zagueiro", peca=1, botao=1):
+    """How far a rival's piece goes, short of the wall, when our button is kicked at it."""
+    i, meu = indice(1, peca), indice(0, botao)
+    m = formar((("zagueiro", estilo, "zagueiro"), (COMUNS[0], rival, COMUNS[0])))
+    pos = list(m.posicoes)
+    pos[meu], pos[i] = (200, 60), (300, 60)
+    m = m.model_copy(update={"posicoes": tuple(pos)})
+    fim = chutar(m, 0, Chute(botao=botao, angulo=0, forca=0.3), Random(0)).mesa.posicoes[i]
+    return math.dist(fim, (300, 60))
+
+
+def test_matador_afasta_o_rival_pelo_menos_o_dobro():
+    assert empurrado() >= 2 * empurrado("zagueiro")
+    assert empurrado(rival="paredao") >= 2 * empurrado("zagueiro", rival="paredao")
+
+
+def test_empurrao_e_so_do_matador_no_chute_dele():
+    # another button's kick with him on the team, and the keeper, who never leaves his place
+    assert empurrado(botao=2) == empurrado("zagueiro", botao=2)
+    m = mesa("matador", p0=(450, 60), p1=(780, MEIO), p9=(600, 60))
+    assert all(q[GOLEIROS[1]] == m.posicoes[GOLEIROS[1]] for q in reto(m).quadros)
+    # his team-mate goes as far as a kick that strong sends him, and no more
+    m = {"p0": (450, 500), "p1": (200, 60), "p2": (300, 60)}
+    forte, comum = (reto(mesa(e, **m), f).mesa.posicoes[2] for e, f in PAR_DE_FORCAS)
+    assert forte[0] == pytest.approx(comum[0], abs=8)
 
 
 def test_driblador_atravessa_os_rivais_menos_o_goleiro():
@@ -207,12 +268,12 @@ def test_folclorico_as_vezes_joga_de_novo_se_tocar_na_bola():
 # (ball, his button, the rival's) at the end of the same kick: any change in the physics shows here,
 # and then the balance has to be measured again (test_botao_calibragem.py)
 REFERENCIA = {
-    "maestro": ((803.1, 142.2), (564.9, 261.0), (720.3, 182.9)),
-    "cobrador": ((649.7, 57.2), (564.9, 261.0), (735.5, 174.0)),
-    "matador": ((782.0, 205.1), (568.0, 272.5), (823.2, 224.8)),
-    "driblador": ((706.2, 192.8), (701.6, 247.0), (600.0, 190.0)),
-    "paredao": ((716.8, 308.4), (668.6, 177.0), (846.2, 220.7)),
-    "folclorico": ((803.1, 142.2), (564.9, 261.0), (720.3, 182.9)),
+    "maestro": ((721.5, 142.1), (546.5, 247.0), (740.0, 212.7)),
+    "cobrador": ((824.9, 124.6), (546.5, 247.0), (704.6, 201.2)),
+    "matador": ((857.4, 13.7), (542.8, 251.8), (740.4, 200.9)),
+    "driblador": ((754.7, 198.2), (689.0, 242.3), (600.0, 190.0)),
+    "paredao": ((754.1, 293.5), (663.2, 178.9), (846.4, 167.7)),
+    "folclorico": ((721.5, 142.1), (546.5, 247.0), (740.0, 212.7)),
 }
 
 

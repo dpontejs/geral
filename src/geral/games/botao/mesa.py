@@ -14,8 +14,8 @@ from geral.games.estilos import Estilo
 
 LARGURA, ALTURA = 900, 560
 MEIO = ALTURA / 2
-BOCA = 112  # half the goal's mouth
-RAIO_BOLA, RAIO_BOTAO, RAIO_GOLEIRO = 13, 27, 25
+BOCA = 118  # half the goal's mouth
+RAIO_BOLA, RAIO_BOTAO, RAIO_GOLEIRO = 13, 34, 31
 MASSA_BOLA = 0.35
 ATRITO_BOLA, ATRITO_BOTAO = 1.05, 1.8
 PARADO = 7  # below this speed a piece stops
@@ -24,8 +24,9 @@ HZ, QUADROS_POR_SEGUNDO = 120, 30
 DURACAO_MAXIMA = 9  # seconds of a play
 
 FORCA = 1120  # speed of a full kick
-FORCA_MATADOR = 1500
-ERRO_MATADOR = 0.028  # radians to each side: 1.6 degrees
+FORCA_MATADOR = 1800
+EMPURRAO = 1.6  # the matador's kick throws a rival's button this many times faster
+ERRO_MATADOR = 0.06  # radians to each side: 3.4 degrees
 MASSA_PAREDAO = 3
 CURVA_TEMPO, CURVA_GIRO, CURVA_CANTO = 0.28, 1.1, 52  # seconds, radians/s, off the goal's centre
 CHANCE_FOLCLORICO = 1 / 4
@@ -44,7 +45,8 @@ type Quadro = tuple[tuple[float, float], ...]
 
 # order of the pieces in a Quadro: the ball, side 0's four buttons and keeper, then side 1's
 BOLA, GOLEIROS = 0, (5, 10)
-FORMACAO = ((330, MEIO), (250, 125), (250, ALTURA - 125), (140, MEIO), (30, MEIO))
+# the keeper stands so near the line that no ball rests behind him out of the buttons' reach
+FORMACAO = ((330, MEIO), (250, 125), (250, ALTURA - 125), (140, MEIO), (28, MEIO))
 
 
 def indice(lado: int, botao: int) -> int:
@@ -144,6 +146,11 @@ def _curvar(bola: Corpo, dt: float) -> None:
         bola.vx, bola.vy = v * math.cos(a), v * math.sin(a)
 
 
+def _empurrao(quem: Corpo, em: Corpo) -> float:
+    matador = quem.chutou and quem.estilo == "matador" and em.lado == 1 - quem.lado
+    return EMPURRAO if matador else 1
+
+
 def _colidir(a: Corpo, b: Corpo) -> None:
     dx, dy = b.x - a.x, b.y - a.y
     soma = a.raio + b.raio
@@ -165,10 +172,11 @@ def _colidir(a: Corpo, b: Corpo) -> None:
     v = (b.vx - a.vx) * dx + (b.vy - a.vy) * dy
     if v < 0:
         q = -CHOQUE * v / inv
-        a.vx -= q * a.inv * dx
-        a.vy -= q * a.inv * dy
-        b.vx += q * b.inv * dx
-        b.vy += q * b.inv * dy
+        qa, qb = q * a.inv * _empurrao(b, a), q * b.inv * _empurrao(a, b)
+        a.vx -= qa * dx
+        a.vy -= qa * dy
+        b.vx += qb * dx
+        b.vy += qb * dy
     a.ativo = b.ativo = True
     bola, outro = (a, b) if a.lado < 0 else (b, a)
     if bola.lado < 0 and outro.chutou:
