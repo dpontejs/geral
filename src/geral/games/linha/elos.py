@@ -100,8 +100,8 @@ def nova_linha(rng: random.Random) -> Linha:
 
 
 def buscar(texto: str, limite: int = 7) -> list[str]:
-    """Players by name: the ones called exactly so ("Alex"), with the text as whole words
-    ("Lionel Messi" before "Messias"), starting with it, the rest; in each, the best known first."""
+    """Players by name: with the text as whole words ("Lionel Messi" before "Messias"), starting
+    with it, the rest; in each, the best known first (Pernambucano before the other Juninhos)."""
     procurado = normalize(texto)
     if not procurado:
         return []
@@ -110,10 +110,8 @@ def buscar(texto: str, limite: int = 7) -> list[str]:
 
     def ordem(jogador: str) -> int:
         nome = nomes[jogador]
-        if nome == procurado:
-            return 0
         if f" {procurado} " in f" {nome} ":
-            return 1
-        return 2 if nome.startswith(procurado) else 3
+            return 0
+        return 1 if nome.startswith(procurado) else 2
 
     return sorted(achados, key=ordem)[:limite]

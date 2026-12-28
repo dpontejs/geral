@@ -83,10 +83,10 @@ def test_todo_famoso_que_comeca_uma_linha_tem_resposta() -> None:
     assert len(com_resposta) >= 250
 
 
-def test_busca_poe_o_nome_exato_e_depois_a_palavra_inteira() -> None:
+def test_busca_poe_a_palavra_inteira_antes_e_o_mais_conhecido_primeiro() -> None:
     def nomes(texto: str) -> list[str]:
         return [dados.carregar().jogadores[j].nome for j in elos.buscar(texto)]
 
     assert nomes("Messi")[0] == "Lionel Messi"  # not Messias
-    assert nomes("Alex")[0] == "Alex"  # not Alex Ferguson, better known
-    assert nomes("Ronaldo")[0] == "Ronaldo" and "Cristiano Ronaldo" in nomes("Ronaldo")
+    assert nomes("Juninho")[0] == "Juninho Pernambucano"  # not one of the other ten
+    assert {"Ronaldo", "Cristiano Ronaldo"} <= set(nomes("Ronaldo")[:2])
