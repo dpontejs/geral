@@ -23,7 +23,7 @@ REGRAS = [
     "Nome errado custa até 5 segundos. Quem já saiu na linha não vale de novo, e cada clube só "
     "vale 3 vezes.",
     "Tem certeza e o nome foi recusado? Diga o clube e chame o VAR: o relógio para, e o rival "
-    "confirma ou não. Contra o bot, o pedido só ajuda a corrigir os nossos dados.",
+    "confirma ou não. Contra o bot não há VAR: avise com um toque, e a gente confere os dados.",
     "Você leva três ídolos, um de cada estilo, e cada um ajuda uma vez por partida. Maestro: pula "
     "a vez. Cobrador: mais 15 segundos. Matador: rival com 8 segundos nas duas próximas vezes. "
     "Driblador: troca o jogador da vez. Paredão: segura uma queda, só na vez em que é usado. "

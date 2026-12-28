@@ -213,6 +213,41 @@ async def test_var_guardado_para_corrigir_os_dados(tmp_path):
 
 
 @assincrono
+async def test_aviso_contra_o_robo_guardado_sem_clube(tmp_path):
+    async with mesa(tmp_path) as m:
+        with closing(sqlite3.connect(m.db)) as db, db:  # as kept before the warning existed
+            db.execute(
+                "INSERT INTO linha_var (sala, partida, quando, de, jogador, clube, resultado)"
+                " VALUES ('antiga', 1, 'x', 'Q1', 'Q2', 'Q3', 'robo')"
+            )
+        criada = (await m.post("/salas", apelido="Ana", bot="facil")).json()
+        sala = m.hub._salas[criada["id"]].sala
+        acao = f"/salas/{criada['id']}/acao"
+        await m.ouvir(criada["id"], criada["token"])
+        await m.post(acao, token=criada["token"], tipo="estilos", idolos=TRIO)
+        for _ in range(200):
+            m.andar(1)
+            if sala._fase == "vez" and sala._vez == 0:
+                break
+        foto = sala.foto(0, m.relogio())
+        de, vez = foto["atual"]["id"], foto["vez"]
+        ditos = {p["jogador"]["id"] for p in foto["linha"]}
+        nome = next(
+            j for j in dados.carregar().jogadores if j not in ditos and not elos.elos(de, j)
+        )
+        corpo = {"token": criada["token"], "vez": vez, "jogador": nome}
+        assert (await m.post(acao, tipo="avisar", **corpo)).status_code == 409
+        assert (await m.post(acao, tipo="resposta", **corpo)).status_code == 204
+        m.relogio.andar(0.5)
+        dois = await asyncio.gather(*(m.post(acao, tipo="avisar", **corpo) for _ in range(2)))
+        assert sorted(r.status_code for r in dois) in ([204, 409], [204, 429])
+        m.relogio.andar(0.5)
+        assert (await m.post(acao, tipo="avisar", **corpo)).status_code == 409
+        velho = ("antiga", 1, "Q1", "Q2", "Q3", "robo")
+        assert m.vars() == [velho, (criada["id"], 1, de, nome, "", "aviso")]
+
+
+@assincrono
 async def test_banco_travado_no_var_nao_derruba_a_sala(tmp_path, monkeypatch):
     async with mesa(tmp_path) as m:
         d = await Duelo(m).comecar()

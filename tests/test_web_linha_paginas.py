@@ -166,6 +166,15 @@ def test_modulos_com_a_versao_dos_arquivos(store, mailer, clock):
         assert f'"/static/geral/{nome}": "/static/geral/{nome}?v=' in html, nome
 
 
+def test_contra_o_bot_avisa_com_um_toque_e_sem_clube():
+    js = (ESTATICO / "linha.js").read_text(encoding="utf-8")
+    aviso = js[js.index("async function avisar(") : js.index("async function sair(")]
+    assert '"avisar"' in aviso and "clube" not in aviso
+    assert "Avisar que está errado" in js and "Anotado, obrigado" in js
+    regras = cliente(LinhaFalsa()).get(PAGINA).text
+    assert "avise com um toque" in regras
+
+
 def test_a_partida_e_montada_uma_vez_e_so_remendada():
     """An `estado` arriving while someone types must not touch the field."""
     js = (ESTATICO / "linha.js").read_text(encoding="utf-8")

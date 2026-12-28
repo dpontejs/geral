@@ -43,7 +43,9 @@ para em 2008. Recusar resposta certa mata o jogo.
   `scripts/craques_linha.py`). Os menos conhecidos daqui valem como resposta, mas não começam uma linha.
 - **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
   relógio parado. Um pedido por vez de responder; negado custa o mesmo que um nome errado: a
-  multa preserva 5 s para dar tempo de chamar o VAR. Contra o robô, só registra.
+  multa preserva 5 s para dar tempo de chamar o VAR. Contra o robô não há quem julgue:
+  um toque em "Avisar que está errado" guarda o nome (`linha_var`, resultado `aviso`, clube vazio), uma vez por
+  nome recusado, sem mexer na partida.
 - O clube do VAR é digitado, com busca em todos os clubes: mostrar os do jogador da vez entregaria a
   resposta a quem erra de propósito. O passe aceito conta para o limite daquele clube na linha.
 - Todo pedido fica guardado para corrigir os dados depois.
@@ -65,7 +67,8 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - **Sala:** `SalaLinha(SalaDeDois)`, com vidas no lugar da `Disputa`. A fase `selecao` vira a escolha dos três
   ídolos; clube e camisa não existem. Quem trava vê os nomes por 8 s, ou até os dois mandarem `pronto`.
 - **API** `/api/jogos/linha`, rotas do `Hub`; ações `resposta {vez, jogador}`, `ajuda {vez, idolo}`, `var {vez,
-  jogador, clube}`, `var_voto {vez, aceita}` e `estilos`. Vez antiga ou ajuda gasta = 409; id inexistente = 422.
+  jogador, clube}`, `var_voto {vez, aceita}`, `avisar {vez, jogador}` (só contra o robô) e `estilos`.
+  Vez antiga ou ajuda gasta = 409; id inexistente = 422.
   Nome recusado não é erro HTTP: vem no campo `recusa` da foto, só para quem respondeu,
   com o `custo` que saiu do relógio de fato. `queda.segurou` diz que o paredão evitou a perda da vida.
 - **Busca:** `GET /jogadores` (id, nome, primeiro e último ano) e `GET /clubes` (id, nome), guardados por um dia.

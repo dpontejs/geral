@@ -43,7 +43,7 @@ const ERROS = {
   "the other player left": "O rival já saiu da sala.",
 };
 // late, or a second tap: the `estado` on screen already tells what happened
-const CALADOS = new Set(["another turn", "time is up", "already ready", "already used", "one request a turn"]);
+const CALADOS = new Set(["another turn", "time is up", "already ready", "already used", "one request a turn", "nothing to tell"]);
 
 // ---- my seat in the room -----------------------------------------------------------------------
 const guardar = (chave, valor) => {
@@ -465,9 +465,8 @@ let campo = null; // the answer's input, the same node for the whole match
 let busca = null;
 let enviado = null; // {id, nome, vez, visto}: the last answer sent in this turn
 let vezVista = 0; // the turn already announced
-let varDe = ""; // the refusal the VAR's form on screen is for
+let varDe = ""; // the refusal on screen
 let clubeVar = null; // the club picked in it
-let varPedido = ""; // against the bot, the refusal already sent for our records
 
 function montarJogo() {
   mostrar(
@@ -582,24 +581,23 @@ function desenharRecusa() {
   const caixa = $(".lp-recusa");
   const r = minhaVez() ? est.recusa : null;
   const chave = r ? `${est.vez}:${r.jogador.id}:${r.motivo}` : "";
-  const contraBot = rival()?.bot;
-  const pode = r?.motivo === "sem_elo" && est.pode_var;
+  const semElo = r?.motivo === "sem_elo";
   const html = !r
     ? ""
     : `<p class="lp-e">${esc(textoRecusa(r, est.atual, rival().apelido))}</p>${
-        pode
-          ? `<div class="lp-var" role="group" aria-label="VAR"><h2><label for="lp-clube">${contraBot ? "Tem certeza? Conte para a gente" : "Tem certeza? Chame o VAR"}</label></h2>
-        <p class="lp-fino">${contraBot ? "O bot não julga: o pedido não vale o passe, mas ajuda a corrigir os nossos dados." : `Diga em que clube os dois jogaram. ${esc(rival().apelido)} confirma ou não, com o seu relógio parado.`}</p>
+        semElo && est.pode_var
+          ? `<div class="lp-var" role="group" aria-label="VAR"><h2><label for="lp-clube">Tem certeza? Chame o VAR</label></h2>
+        <p class="lp-fino">Diga em que clube os dois jogaram. ${esc(rival().apelido)} confirma ou não, com o seu relógio parado.</p>
         ${combobox("lp-clube", 'placeholder="Nome do clube"')}
-        <div class="lp-b"><button class="btn sim" type="button" data-acao="var" disabled>${contraBot ? "Mandar" : "Pedir o VAR"}</button><button class="btn secondary" type="button" data-acao="outro">Tentar outro nome</button></div></div>`
-          : contraBot && varPedido === chave
-            ? '<p class="lp-fino">Anotado: vamos conferir nos nossos dados. Tente outro nome.</p>'
+        <div class="lp-b"><button class="btn sim" type="button" data-acao="var" disabled>Pedir o VAR</button><button class="btn secondary" type="button" data-acao="outro">Tentar outro nome</button></div></div>`
+          : semElo && rival().bot // nobody to judge: one tap, and the turn goes on
+            ? `<div class="lp-b">${est.pode_avisar ? '<button class="btn secondary" type="button" data-acao="avisar">Avisar que está errado</button>' : '<p class="lp-fino">Anotado, obrigado.</p>'}</div>`
             : ""
       }`;
   if (!por(caixa, html)) return;
+  if (r) falar(varDe === chave ? "Anotado, obrigado." : caixa.firstElementChild.textContent);
   varDe = chave;
   clubeVar = null;
-  if (r) falar(caixa.firstElementChild.textContent);
   const clube = $("#lp-clube");
   if (!clube) return;
   const pedir = $('[data-acao="var"]', caixa);
@@ -792,13 +790,24 @@ palco.addEventListener("click", async (e) => {
   if (tipo === "var") {
     const r = est.recusa;
     if (!clubeVar || !r) return;
-    varPedido = varDe;
-    if (!(await jogar("var", { vez: est.vez, jogador: r.jogador.id, clube: clubeVar.id }))) varPedido = "";
-    return;
+    return jogar("var", { vez: est.vez, jogador: r.jogador.id, clube: clubeVar.id });
   }
+  if (tipo === "avisar") return avisar(b);
   if (tipo === "var_voto") return jogar("var_voto", { vez: est.vez, aceita: Boolean(b.dataset.aceita) });
   jogar(tipo); // aceitar, recusar, pronto, revanche
 });
+
+/** Against the bot: the refusal is wrong. Outside `jogar`, so the next answer never waits for it. */
+async function avisar(botao) {
+  botao.disabled = true;
+  const dados_ = { vez: est.vez, jogador: est.recusa.jogador.id };
+  let r = await acao("avisar", dados_);
+  if (r.status === 429) {
+    await new Promise((ok) => setTimeout(ok, 320));
+    r = await acao("avisar", dados_);
+  }
+  if (r.status !== 204) botao.disabled = false; // gone with its turn, or to try again
+}
 
 async function sair() {
   if (!eu?.espectador) await acao("sair");

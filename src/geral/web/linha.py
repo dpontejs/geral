@@ -93,6 +93,13 @@ class AcaoVar(_NaVez):
     clube: Id
 
 
+class AcaoAvisar(_NaVez):
+    """Against the bot: the name just refused was right."""
+
+    tipo: Literal["avisar"]
+    jogador: Id
+
+
 class AcaoVoto(_NaVez):
     tipo: Literal["var_voto"]
     aceita: StrictBool
@@ -107,6 +114,7 @@ Acao = Annotated[
     | AcaoAjuda
     | AcaoVar
     | AcaoVoto
+    | AcaoAvisar
     | AcaoSimples
     | AcaoEstilos
     | AcaoPronto
@@ -183,7 +191,8 @@ class LinhaDePasse(Hub):
         super()._entregar(viva, eventos)
 
     def _guardar_var(self, sala: str, var: dict) -> None:
-        """Who was said to be with whom, where, and what became of it; nobody's nickname."""
+        """Who was said to be with whom, where, and what became of it; nobody's nickname. The
+        warning against the bot (`aviso`) has no club."""
         with closing(sqlite3.connect(self.db_path, timeout=ESPERA_DB)) as db, db:
             db.execute(
                 "INSERT INTO linha_var (sala, partida, quando, de, jogador, clube, resultado)"
