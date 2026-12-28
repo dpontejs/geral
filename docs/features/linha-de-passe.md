@@ -94,7 +94,10 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 
 ## Medições (28/12, robô contra robô, `tests/linha_simulada.py`)
 
-- **Duração mediana**, sem a escolha dos ídolos: fácil 5,0 min, médio 5,9, difícil 7,0.
+- **Duração mediana**, sem a escolha dos ídolos: fácil 5,0 min, médio 5,5, difícil 7,0.
+- **Nomes do robô** (dono, 28/12: nome obscuro deixa a pessoa sem resposta): o sorteio pesa pela fama. Fora dos
+  1.000 mais famosos, o médio caiu de 42% para 4% das respostas e o difícil de 73% para 23% (o fácil nunca sai
+  deles). Travar, duração e vitórias entre níveis não mudaram: o médio vence 67% do fácil; o difícil, 70% do médio.
 - **Paredão:** proibir o clube vencia só 36% (o robô acha outra resposta); segurar uma queda vence 51% no
   médio e 52% no difícil. Dono, 28/12: vale só na vez em que é usado, para exigir a hora certa.
 - **Matador:** com 10 s vencia 43% no médio e 38% no difícil, ainda com o paredão antigo.
