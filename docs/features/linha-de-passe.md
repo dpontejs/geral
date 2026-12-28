@@ -21,7 +21,7 @@ partida (`estilos-dos-idolos.md`). Demo aprovada pelo dev em 26/12.
   relógio (nem o aumenta); repetido não vale. Um clube vale 3 vezes por linha.
 - Começa por um jogador famoso em atividade depois de 1985. Se ninguém mais serve, linha nova, sem perda.
 - Ao travar, a tela mostra três nomes que serviam.
-- **Estilos**, um de cada: maestro pula a vez; cobrador ganha 15 s; matador deixa 10 s ao rival;
+- **Estilos**, um de cada: maestro pula a vez; cobrador ganha 15 s; matador deixa 8 s ao rival nas duas próximas vezes;
   driblador troca o jogador; paredão segura uma queda, só na vez em que é usado: se o tempo acabar, a
   pessoa não perde a vida e a linha recomeça com ela; folclórico mostra três nomes, um serve.
 - Sozinho, contra o robô, que conhece mais ou menos gente conforme o nível.
@@ -81,7 +81,8 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - [x] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
 - [x] `test_multa_nunca_deixa_menos_de_5s_nem_aumenta_o_relogio` e `test_var_negado_segue_a_mesma_regra`.
 - [x] `test_paredao_segura_uma_queda_so_naquela_vez` e `test_paredao_se_gasta_ao_responder_e_nao_cobre_o_rival`.
-- [ ] `test_estilos_equilibrados`: falta o matador (abaixo).
+- [x] `test_matador_deixa_8s_ao_rival_nas_duas_proximas`.
+- [ ] `test_estilos_equilibrados`: fora da suíte; o matador no difícil fica abaixo de 45% (abaixo).
 - [x] `test_nenhum_clube_tem_o_id_de_um_jogador`: o "Eusébio" do Ceará (Q10278354) estava com o id do
   jogador Eusébio (Q162043); corrigido em `clubes.toml`.
 - [x] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
@@ -91,7 +92,8 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - **Duração mediana**, sem a escolha dos ídolos: fácil 5,0 min, médio 5,9, difícil 7,0.
 - **Paredão:** proibir o clube vencia só 36% (o robô acha outra resposta); segurar uma queda vence 51% no
   médio e 52% no difícil. Dono, 28/12: vale só na vez em que é usado, para exigir a hora certa.
-- **Matador:** com 10 s vencia 43% no médio e 38% no difícil, ainda com o paredão antigo. O valor está em aberto.
+- **Matador:** com 10 s vencia 43% no médio e 38% no difícil, ainda com o paredão antigo.
+  Dono, 28/12: 8 s nas duas próximas vezes do rival, que vence 52% no médio e 41% no difícil.
 - O robô não digita nem sente a pressão do relógio: contra gente, o matador deve valer mais.
 
 ## Fatias

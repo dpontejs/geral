@@ -297,14 +297,20 @@ def test_cobrador_ganha_15s() -> None:
     assert (j.restam(), j.foto()["total"]) == (25 - 1 + 15, 39)
 
 
-def test_matador_deixa_10s_ao_rival_na_proxima() -> None:
+def test_matador_deixa_8s_ao_rival_nas_duas_proximas() -> None:
     j = Jogo()
     j.ajuda(0, "matador")
     j.responder(0, "edmundo")
-    assert (j.restam(), j.foto()["total"]) == (TEMPO_MATADOR.total_seconds(), 10)
+    assert (j.restam(), j.foto()["total"]) == (TEMPO_MATADOR.total_seconds(), 8)
     j.responder(1, "savio")
+    assert j.restam() == 25  # who called him has the whole time
     j.responder(0, "iranildo")
-    assert j.restam() == 25  # only once
+    assert j.restam() == 8
+    j.andar(8 * S)
+    assert j.foto()["fase"] == "travou"
+    j.agir(0, "pronto")
+    j.agir(1, "pronto")
+    assert (j.foto()["da_vez"], j.restam()) == (1, 25)  # the third is a common one
 
 
 def test_driblador_troca_o_jogador_da_vez() -> None:

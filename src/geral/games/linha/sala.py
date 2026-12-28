@@ -23,7 +23,7 @@ from geral.games.salas import ErroSala, Evento
 VIDAS = 3
 TRIO = 3
 TEMPO = timedelta(seconds=25)
-TEMPO_MATADOR = timedelta(seconds=10)
+TEMPO_MATADOR, VEZES_MATADOR = timedelta(seconds=8), 2  # the rival's clock, for how many turns
 BONUS = timedelta(seconds=15)
 MULTA = timedelta(seconds=5)
 VAR = timedelta(seconds=8)
@@ -70,7 +70,7 @@ class SalaLinha(SalaDeDois):
         self._total = TEMPO
         self._usadas: list[dict] = []  # the helps already called, for everyone to see
         self._gastas: list[set[str]] = [set(), set()]
-        self._apertado: set[int] = set()  # who has only TEMPO_MATADOR in their next turn
+        self._apertado = [0, 0]  # each one's next turns with only TEMPO_MATADOR
         self._queda: dict | None = None
         self._var: dict | None = None  # the request being judged
         self._restante = timedelta(0)  # the clock stopped by it
@@ -162,8 +162,8 @@ class SalaLinha(SalaDeDois):
         self._vez = quem
         self._n += 1
         self._limpar_vez()
-        self._total = TEMPO_MATADOR if quem in self._apertado else TEMPO
-        self._apertado.discard(quem)
+        self._total = TEMPO_MATADOR if self._apertado[quem] else TEMPO
+        self._apertado[quem] = max(0, self._apertado[quem] - 1)
         self._prazo = agora + self._total
         if self.nivel is not None and quem == 1:
             segundos, resposta = bot.decidir(self.nivel, servem, self._rng)
@@ -294,7 +294,7 @@ class SalaLinha(SalaDeDois):
             self._prazo += BONUS
             self._total = max(self._total, self._prazo - agora)
         elif estilo == "matador":
-            self._apertado.add(1 - jogador)
+            self._apertado[1 - jogador] = VEZES_MATADOR
         elif estilo == "paredao":
             self._segura = True
         elif estilo == "folclorico":
