@@ -179,10 +179,14 @@ class SalaLinha(SalaDeDois):
             linha.proibido = linha.elos[-1].clube
         return self._comecar_vez(1 - self._vez, agora)
 
-    def _multar(self, agora: datetime) -> list[Evento]:
+    def _multar(self, agora: datetime) -> int:
+        """The seconds a wrong name took off the clock: none when they would end the turn, for a
+        right answer the data lacks must still have time for the VAR."""
         assert self._prazo is not None
+        if self._prazo - agora <= MULTA:
+            return 0
         self._prazo -= MULTA
-        return self._travou(agora) if agora >= self._prazo else self._estados(agora)
+        return int(MULTA.total_seconds())
 
     def _travou(self, agora: datetime) -> list[Evento]:
         """Out of time: a life less, and three names that served."""
@@ -258,23 +262,23 @@ class SalaLinha(SalaDeDois):
             clube = None
             if erro.motivo in ("esgotado", "proibido"):
                 clube = self._clube_recusado(linha, nome, erro.motivo)
-            self._recusar_nome(erro.motivo, nome, clube, custo=sem_elo)
-            if not sem_elo:
-                return self._estados(agora)
-            self._sem_elo.add(nome)
-            return self._multar(agora)
+            if sem_elo:
+                self._sem_elo.add(nome)
+            custo = self._multar(agora) if sem_elo else 0
+            self._recusar_nome(erro.motivo, nome, clube, custo)
+            return self._estados(agora)
         return self._passar(nova, "passe", agora)
 
     def _clube_recusado(self, linha: Linha, nome: str, motivo: str) -> str:
         clubes = [e.clube for e in elos.elos(linha.atual, nome)]
         return linha.proibido if motivo == "proibido" else clubes[0]  # type: ignore[return-value]
 
-    def _recusar_nome(self, motivo: str, nome: str, clube: str | None, custo: bool) -> None:
+    def _recusar_nome(self, motivo: str, nome: str, clube: str | None, custo: int) -> None:
         self._recusa = {
             "motivo": motivo,
             "jogador": _ficha(nome),
             "clube": _clube(clube),
-            "custo": int(MULTA.total_seconds()) if custo else 0,
+            "custo": custo,  # what the clock lost
         }
 
     def _ajuda(self, jogador: int, dados_: dict, agora: datetime) -> list[Evento]:
@@ -375,10 +379,11 @@ class SalaLinha(SalaDeDois):
 
     def _negar(self, resultado: str, agora: datetime) -> list[Evento]:
         assert self._var is not None
-        self._recusar_nome("var_negado", self._var["jogador"]["id"], self._var["clube_id"], True)
         self._fase = "vez"
         self._prazo = agora + self._restante
-        return [self._decidir_var(resultado), *self._multar(agora)]
+        nome, clube = self._var["jogador"]["id"], self._var["clube_id"]
+        self._recusar_nome("var_negado", nome, clube, self._multar(agora))
+        return [self._decidir_var(resultado), *self._estados(agora)]
 
     def _decidir_var(self, resultado: str) -> Evento:
         """The request is over; the hub keeps it (`linha_var`)."""

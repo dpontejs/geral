@@ -218,10 +218,16 @@ def test_pronto_dos_dois_adianta_a_linha_nova() -> None:
     assert j.foto()["fase"] == "vez"
 
 
-def test_nome_errado_no_fim_do_tempo_trava() -> None:
+@pytest.mark.parametrize(("restam", "custo"), [(5.1, 5), (5, 0), (4, 0), (0.5, 0)])
+def test_multa_nao_trava_antes_do_var(restam, custo) -> None:
     j = Jogo()
-    j.responder(0, "fred", passou=timedelta(seconds=21))
-    assert (j.foto()["fase"], j.foto()["vidas"]) == ("travou", [2, 3])
+    j.responder(0, "fred", passou=TEMPO - restam * S)
+    assert (j.foto()["fase"], j.foto()["vidas"]) == ("vez", [3, 3])
+    assert j.foto()["recusa"]["custo"] == custo
+    assert j.restam() == pytest.approx(restam - custo)
+    if not custo:
+        j.agir(0, "var", passou=0.4 * S, vez=j.foto()["vez"], jogador="fred", clube=FLU)
+        assert j.foto()["fase"] == "var"
 
 
 def test_resposta_e_tempo_acabando_juntos() -> None:
@@ -409,7 +415,7 @@ def test_var_aceito_vale_e_negado_custa() -> None:
     j.andar(3 * S)
     eventos = j.votar(1, False)
     assert (j.foto()["fase"], j.restam()) == ("vez", 18 - 5)  # the 4 s of the vote cost nothing
-    assert j.foto()["recusa"]["motivo"] == "var_negado"
+    assert (j.foto()["recusa"]["motivo"], j.foto()["recusa"]["custo"]) == ("var_negado", 5)
     assert [e.dados["resultado"] for e in eventos if e.tipo == "var"] == ["negado"]
     assert j.erro(j.votar, 1, True) == 409
     j.responder(0, "conca")
@@ -424,11 +430,19 @@ def test_var_sem_voto_vale_o_que_esta_nos_dados() -> None:
     assert (j.foto()["fase"], j.restam()) == ("vez", 18 - 5)
 
 
-def test_var_negado_sem_tempo_trava() -> None:
+@pytest.mark.parametrize("como", ["voto", "sem_voto"])
+def test_var_negado_com_pouco_tempo_nao_desconta(como) -> None:
     j = Jogo()
-    j.responder(0, "fred", passou=17 * S)
+    j.responder(0, "fred", passou=17 * S)  # 8 s left, 3 after the refusal
     j.var(0, "fred", FLU)
-    j.votar(1, False)
+    if como == "voto":
+        j.votar(1, False)
+    else:
+        j.andar(VAR)
+    assert (j.foto()["fase"], j.foto()["vidas"], j.restam()) == ("vez", [3, 3], 2)
+    recusa = j.foto()["recusa"]
+    assert (recusa["motivo"], recusa["custo"]) == ("var_negado", 0)
+    j.andar(2 * S)
     assert (j.foto()["fase"], j.foto()["vidas"]) == ("travou", [2, 3])
 
 

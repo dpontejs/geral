@@ -17,7 +17,7 @@ partida (`estilos-dos-idolos.md`). Demo aprovada pelo dev em 26/12.
 
 ## Regras (da demo)
 
-- 25 s por resposta e 3 vidas. Nome errado custa 5 s; repetido não vale. Um clube vale 3 vezes por linha.
+- 25 s por resposta e 3 vidas. Nome errado custa 5 s, ou nada nos últimos 5 s; repetido não vale. Um clube vale 3 vezes por linha.
 - Começa por um jogador famoso em atividade depois de 1985. Se ninguém mais serve, linha nova, sem perda.
 - Ao travar, a tela mostra três nomes que serviam.
 - **Estilos**, um de cada: maestro pula a vez; cobrador ganha 15 s; matador deixa 10 s ao rival;
@@ -40,7 +40,8 @@ para em 2008. Recusar resposta certa mata o jogo.
   300 mais conhecidos das Copas e dos prêmios de melhor do mundo (`craques.toml`, critério em
   `scripts/craques_linha.py`). Os menos conhecidos daqui valem como resposta, mas não começam uma linha.
 - **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
-  relógio parado. Um pedido por vez de responder; negado custa 5 s. Contra o robô, só registra.
+  relógio parado. Um pedido por vez de responder; negado custa 5 s, com a mesma exceção: a multa nunca
+  acaba com a vez, para dar tempo de chamar o VAR. Contra o robô, só registra.
 - O clube do VAR é digitado, com busca em todos os clubes: mostrar os do jogador da vez entregaria a
   resposta a quem erra de propósito. O passe aceito conta para o limite daquele clube na linha.
 - Todo pedido fica guardado para corrigir os dados depois.
@@ -75,6 +76,9 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - [x] `test_homonimos_se_distinguem`: "Romário" traz o de 1985 a 2009 primeiro.
 - [x] `test_var_aceito_vale_e_negado_custa`, `test_var_para_o_relogio` e `test_nao_vota_no_proprio_var`.
 - [x] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
+- [x] `test_multa_nao_trava_antes_do_var` e `test_var_negado_com_pouco_tempo_nao_desconta`.
+- [x] `test_nenhum_clube_tem_o_id_de_um_jogador`: o "Eusébio" do Ceará (Q10278354) estava com o id do
+  jogador Eusébio (Q162043); corrigido em `clubes.toml`.
 - [x] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
 
 ## Fatias
