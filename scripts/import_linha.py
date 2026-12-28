@@ -1,9 +1,10 @@
 """Build `linha.json`, the whole club careers of the Linha de Passe, from Wikipedia.
 
-The players are the ones the other games already have (careers, 7a0 and jogo da velha). The career
-comes from the Portuguese Wikipedia infobox, completed by the English one; Wikidata only links the
-pages and gives each club a single id. Every step is saved in `~/.cache/geral/linha/` after each
-batch: a run that stops goes on from there; delete the folder to download everything again.
+The players are the ones the other games already have (careers, 7a0 and jogo da velha) and the
+famous foreigners of `craques.toml` (`scripts/craques_linha.py`). The career comes from the
+Portuguese Wikipedia infobox, completed by the English one; Wikidata only links the pages and gives
+each club a single id. Every step is saved in `~/.cache/geral/linha/` after each batch: a run that
+stops goes on from there; delete the folder to download everything again.
 
 Usage:
   uv run python scripts/import_linha.py            # download what is missing, write linha.json
@@ -15,6 +16,7 @@ import json
 import re
 import sys
 import time
+import tomllib
 from collections.abc import Callable, Iterable
 from datetime import date
 from itertools import batched
@@ -23,7 +25,7 @@ from pathlib import Path
 import httpx
 
 from geral.games import mediawiki, ptwiki
-from geral.games.linha.dados import DADOS, Dados
+from geral.games.linha.dados import DADOS, Dados, Jogador
 from geral.games.linha.importacao import fama, ids_de_clubes, montar, quadro
 from geral.games.onde_jogou import CAREERS, CAREERS_PT, load_fixes
 from geral.games.setea0.dados import DADOS as SETEA0
@@ -34,16 +36,35 @@ from geral.games.wikipedia import parse_career
 CACHE = Path.home() / ".cache" / "geral" / "linha"
 HEADERS = {"User-Agent": "football-careers-import/1.0 (httpx)", "Accept-Encoding": "gzip"}
 CLUBES = DADOS.with_name("clubes.toml")
+CRAQUES = DADOS.with_name("craques.toml")  # written by scripts/craques_linha.py
 REFERENCIA = Path(__file__).parents[1] / "tests" / "fixtures" / "linha_referencia.json"
 CONHECIDOS = 300
+WIKIS_DE_INICIO = 60  # a foreigner of `craques.toml` in fewer Wikipedias does not start a line
 FALCAO_DO_FUTSAL = "Q919942"  # his article links the futsal teams to the football clubs
+DIDIRA = "Q63345345"  # idol of the CSA, only in the English Wikipedia
+# Idol of the ABC, without an article or a Wikidata item. The years are the ones he played in the
+# top division, from "List of foreign Campeonato Brasileiro Série A players" (en.wikipedia.org).
+DANILO_MENEZES = Jogador(
+    nome="Danilo Menezes",
+    passagens=[
+        ("Q5014111", 1965, 1965),
+        ("Q5014111", 1967, 1969),
+        ("Q287129", 1972, 1972),
+        ("Q287129", 1976, 1979),
+    ],
+)
+ABUDA_DESAMBIGUACAO = "Q15301500"  # a disambiguation page; the player is Q352716
 # A plain "Barcelona" is the city; only full names are looked up in the other Wikipedia.
 NOME_DE_CLUBE = re.compile(r"\b(Clube|Club|Futebol|Esporte|Sport|Associação|Sociedade|Grêmio .+)\b")
 TENTATIVAS = 6
 
 
-def nomes() -> dict[str, str]:
-    """Wikidata id -> name as the fans say it, of every player the games have."""
+def _craques() -> dict[str, str]:
+    return tomllib.loads(CRAQUES.read_text(encoding="utf-8"))
+
+
+def nomes(craques: bool = True) -> dict[str, str]:
+    """Wikidata id -> name as the fans say it: every player the games have and the `craques`."""
     achados: dict[str, str] = {}
     for arquivo in (CAREERS, CAREERS_PT):
         for j in json.loads(arquivo.read_text(encoding="utf-8"))["jogadores"]:
@@ -53,6 +74,10 @@ def nomes() -> dict[str, str]:
             achados.setdefault(j["id"], j["nome"])
     for j in json.loads(VELHA.read_text(encoding="utf-8"))["jogadores"]:
         achados.setdefault(j["id"], j["nome"])
+    if craques:
+        achados = _craques() | achados
+    achados.setdefault(DIDIRA, "Didira")
+    achados.pop(ABUDA_DESAMBIGUACAO, None)
     return achados
 
 
@@ -241,7 +266,8 @@ def _json(dados: Dados) -> str:
 
     jogadores = [f"{linha(q)}:{linha(j.model_dump())}" for q, j in dados.jogadores.items()]
     corpo = ",\n".join(jogadores)
-    return f'{{"clubes":{linha(dados.clubes)},\n"jogadores":{{\n{corpo}\n}}}}\n'
+    inicio = f'{{"clubes":{linha(dados.clubes)},\n"so_resposta":{linha(dados.so_resposta)},\n'
+    return f'{inicio}"jogadores":{{\n{corpo}\n}}}}\n'
 
 
 def main() -> None:
@@ -254,6 +280,10 @@ def main() -> None:
         fora = {FALCAO_DO_FUTSAL, *(bruto["mulheres"].get("brasileiras") or [])}
         todos = {qid: nome for qid, nome in nomes().items() if qid not in fora}
         dados = montar(todos, bruto, fixes, ano)
+        dados.jogadores["danilo-menezes"] = DANILO_MENEZES
+        dados.so_resposta = [
+            q for q in _craques() if bruto["paginas"][q]["wikis"] < WIKIS_DE_INICIO
+        ]
         DADOS.write_text(_json(dados), encoding="utf-8")
         print(f"{len(dados.jogadores)} de {len(todos)} jogadores, {len(dados.clubes)} clubes")
         # Ranked among everyone, so a famous player without a career counts as a miss.

@@ -88,8 +88,9 @@ def responder(linha: Linha, jogador: str) -> Linha:
 
 def nova_linha(rng: random.Random) -> Linha:
     """A line starting from a famous player with a stay after 1985 and many answers."""
-    jogadores = dados.carregar().jogadores
-    famosos = [j for j in list(jogadores)[:FAMOSOS] if jogadores[j].anos[1] > DEPOIS_DE]
+    d = dados.carregar()
+    famosos = [j for j in list(d.jogadores)[:FAMOSOS] if d.jogadores[j].anos[1] > DEPOIS_DE]
+    famosos = [j for j in famosos if j not in d.so_resposta]
     rng.shuffle(famosos)
     for jogador in famosos:
         linha = Linha(jogadores=[jogador])
@@ -99,16 +100,18 @@ def nova_linha(rng: random.Random) -> Linha:
 
 
 def buscar(texto: str, limite: int = 7) -> list[str]:
-    """Players by name: the ones called exactly so ("Alex" before "Alexandre"), the ones that
-    start with the text, the rest; in each group, the best known first."""
+    """Players by name: with the text as whole words ("Lionel Messi" before "Messias"), starting
+    with it, the rest; in each, the best known first (Pernambucano before the other Juninhos)."""
     procurado = normalize(texto)
     if not procurado:
         return []
     nomes = {j: normalize(d.nome) for j, d in dados.carregar().jogadores.items()}
     achados = [j for j, nome in nomes.items() if procurado in nome]
 
-    def ordem(jogador: str) -> tuple[bool, bool]:
+    def ordem(jogador: str) -> int:
         nome = nomes[jogador]
-        return not f"{nome} ".startswith(f"{procurado} "), not nome.startswith(procurado)
+        if f" {procurado} " in f" {nome} ":
+            return 0
+        return 1 if nome.startswith(procurado) else 2
 
     return sorted(achados, key=ordem)[:limite]

@@ -60,6 +60,12 @@ mesmo_que = "Q2819504"  # AS Excelsior, da Reunião
 mesmo_que = "Q5136478"  # Lençoense, que foi Bariri
 [Q48876664]
 mesmo_que = "Q135264084"  # Atlético Carioca
+[Q8643]
+mesmo_que = "Q56542463"  # Vicenza
+[Q28224916]
+mesmo_que = "Q223264"  # Trenčín (poliesportivo)
+[Q136814080]
+mesmo_que = "Q1103135"  # Marítimo da Venezuela
 
 # Link para a cidade, a pessoa ou o esporte no lugar do clube
 [Q5483649]
@@ -206,6 +212,20 @@ mesmo_que = "Q1633430"  # Londrina
 mesmo_que = "Q508440"  # Santa Cruz
 [Q6063697]
 mesmo_que = "Q987939"  # Ionikos
+[Q10329756]
+mesmo_que = "Q10275186"  # Miguel Couto, o político
+[Q27794896]
+mesmo_que = "Q19706172"  # Doze, a desambiguação
+[Q3034354]
+mesmo_que = "Q3058502"  # Dom Pedro (DF), hoje Real Brasília; a desambiguação
+[Q351391]
+mesmo_que = "Q18470948"  # Diadema, a desambiguação
+[Q385327]
+mesmo_que = "Q10372697"  # São Borja
+[Q60130]
+mesmo_que = "Q1023235"  # Veracruz
+[Q986279]
+mesmo_que = "Q10336377"  # Itauçu
 [Q309998]
 ignorar = true  # o grupo Al-Shabaab
 [Q11169]
@@ -260,6 +280,10 @@ ignorar = true  # Trieste: não dá para saber qual clube
 ignorar = true  # São Caetano: não dá para saber qual clube
 
 # Nomes
+[Q162472]
+nome = "Příbram"  # alguns artigos ainda o mostram como Dukla Praga, de quem herdou a vaga
+[Q4852784]
+nome = "Baltimore Blast (1980–1992)"
 [Q482406]
 nome = "FC Seoul"
 [Q541744]
