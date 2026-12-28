@@ -84,7 +84,7 @@ def passo(
             print(f"{nome}: {len(falta)} fora do cache", file=sys.stderr)
         return feito
     CACHE.mkdir(parents=True, exist_ok=True)
-    for n, lote in enumerate(batched(falta, tamanho, strict=False), 1):
+    for n, lote in enumerate(batched(falta, tamanho), 1):
         achado = _com_recuo(baixa, list(lote))
         feito |= {chave: achado.get(chave) for chave in lote}
         parcial = arquivo.with_suffix(".tmp")
