@@ -73,15 +73,6 @@ def test_usa_o_clube_menos_gasto() -> None:
     assert responder(linha, "edmundo").elos[-1].clube == FLA
 
 
-def test_clube_proibido_pelo_paredao_vale_uma_resposta() -> None:
-    linha = Linha(jogadores=["romario"], proibido=FLA)
-    assert respostas(linha) == ["edmundo", "geovani"]
-    assert motivo(linha, "savio") == "proibido"
-    depois = responder(linha, "edmundo")
-    assert depois.elos[-1].clube == VAS
-    assert depois.proibido is None
-
-
 def test_jogador_desconhecido() -> None:
     assert motivo(Linha(jogadores=["romario"]), "Q0") == "desconhecido"
 

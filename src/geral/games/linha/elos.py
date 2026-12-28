@@ -18,7 +18,7 @@ FAMOSOS = 300  # a line starts from one of the best known
 MIN_RESPOSTAS = 20  # and from one with this many answers
 DEPOIS_DE = 1985
 
-type Motivo = Literal["desconhecido", "repetido", "sem_elo", "esgotado", "proibido"]
+type Motivo = Literal["desconhecido", "repetido", "sem_elo", "esgotado"]
 
 
 class RespostaInvalida(ValueError):
@@ -35,7 +35,6 @@ class Elo(BaseModel):
 class Linha(BaseModel):
     jogadores: list[str]  # everyone who appeared; the last one is the one to answer
     elos: list[Elo] = []  # one per answer
-    proibido: str | None = None  # club the paredão closed for the next answer
 
     @property
     def atual(self) -> str:
@@ -57,7 +56,7 @@ def elos(a: str, b: str) -> list[Elo]:
 def _livres(linha: Linha, achados: list[Elo]) -> list[Elo]:
     """The links the line still accepts, the least used club first."""
     usos = Counter(e.clube for e in linha.elos)
-    livres = [e for e in achados if usos[e.clube] < LIMITE and e.clube != linha.proibido]
+    livres = [e for e in achados if usos[e.clube] < LIMITE]
     return sorted(livres, key=lambda e: usos[e.clube])
 
 
@@ -67,7 +66,7 @@ def respostas(linha: Linha) -> list[str]:
     usos = Counter(e.clube for e in linha.elos)
     achados: set[int] = set()
     for clube, inicio, fim in d.jogadores[linha.atual].passagens:
-        if usos[clube] < LIMITE and clube != linha.proibido:
+        if usos[clube] < LIMITE:
             anos = d.por_ano[clube]
             achados.update(*(anos[ano] for ano in range(inicio, fim + 1)))
     fora = set(linha.jogadores)
@@ -84,8 +83,7 @@ def responder(linha: Linha, jogador: str) -> Linha:
         raise RespostaInvalida("sem_elo")
     livres = _livres(linha, achados)
     if not livres:
-        so_proibido = any(e.clube == linha.proibido for e in achados)
-        raise RespostaInvalida("proibido" if so_proibido else "esgotado")
+        raise RespostaInvalida("esgotado")
     return Linha(jogadores=[*linha.jogadores, jogador], elos=[*linha.elos, livres[0]])
 
 
@@ -93,7 +91,7 @@ def pelo_var(linha: Linha, jogador: str, clube: str) -> Linha:
     """The line with an answer the data does not have, at the club its author says."""
     elo = Elo(clube=clube, ano=None)
     if not _livres(linha, [elo]):
-        raise RespostaInvalida("proibido" if clube == linha.proibido else "esgotado")
+        raise RespostaInvalida("esgotado")
     return Linha(jogadores=[*linha.jogadores, jogador], elos=[*linha.elos, elo])
 
 

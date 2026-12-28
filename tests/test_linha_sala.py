@@ -218,16 +218,17 @@ def test_pronto_dos_dois_adianta_a_linha_nova() -> None:
     assert j.foto()["fase"] == "vez"
 
 
-@pytest.mark.parametrize(("restam", "custo"), [(5.1, 5), (5, 0), (4, 0), (0.5, 0)])
-def test_multa_nao_trava_antes_do_var(restam, custo) -> None:
+@pytest.mark.parametrize(
+    ("restam", "custo"), [(10.5, 5), (10, 5), (8, 3), (5.1, 0.1), (5, 0), (4, 0), (0.5, 0)]
+)
+def test_multa_nunca_deixa_menos_de_5s_nem_aumenta_o_relogio(restam, custo) -> None:
     j = Jogo()
     j.responder(0, "fred", passou=TEMPO - restam * S)
     assert (j.foto()["fase"], j.foto()["vidas"]) == ("vez", [3, 3])
     assert j.foto()["recusa"]["custo"] == custo
     assert j.restam() == pytest.approx(restam - custo)
-    if not custo:
-        j.agir(0, "var", passou=0.4 * S, vez=j.foto()["vez"], jogador="fred", clube=FLU)
-        assert j.foto()["fase"] == "var"
+    j.agir(0, "var", passou=0.4 * S, vez=j.foto()["vez"], jogador="fred", clube=FLU)
+    assert j.foto()["fase"] == "var"
 
 
 def test_resposta_e_tempo_acabando_juntos() -> None:
@@ -290,17 +291,6 @@ def test_maestro_pula_a_vez() -> None:
     j.responder(1, "edmundo")
 
 
-def test_maestro_nao_deixa_para_o_rival_o_clube_que_ele_mesmo_proibiu() -> None:
-    j = Jogo()
-    j.ajuda(0, "maestro")
-    j.ajuda(1, "paredao")
-    j.responder(1, "edmundo")
-    assert j.foto()["proibido"] == "Flamengo"
-    j.sala._gastas[0].clear()
-    j.ajuda(0, "maestro")
-    assert (j.foto()["da_vez"], j.foto()["proibido"]) == (1, None)
-
-
 def test_cobrador_ganha_15s() -> None:
     j = Jogo()
     j.ajuda(0, "cobrador")
@@ -342,16 +332,37 @@ def test_driblador_sem_por_quem_trocar_nao_gasta() -> None:
     assert not j.foto()["ajudas"][0]["gasta"]
 
 
-def test_paredao_proibe_ao_rival_o_clube_usado() -> None:
+def test_paredao_segura_uma_queda_so_naquela_vez() -> None:
     j = Jogo(ana=["paredao", "maestro", "matador"])
     j.ajuda(0, "paredao")
-    assert j.foto(1)["proibido"] is None
+    j.andar(TEMPO)
+    foto = j.foto(1)
+    assert (foto["fase"], foto["vidas"], foto["queda"]["segurou"]) == ("travou", [3, 3], True)
+    assert foto["queda"]["jogador"] == 0 and foto["queda"]["serviam"]
+    j.andar(QUEDA)
+    assert (j.foto()["fase"], j.foto()["da_vez"], len(j.foto()["linha"])) == ("vez", 0, 1)
+    j.andar(TEMPO)  # spent: this one costs
+    assert (j.foto()["vidas"], j.foto()["queda"]["segurou"]) == ([2, 3], False)
+
+
+def test_paredao_se_gasta_ao_responder_e_nao_cobre_o_rival() -> None:
+    j = Jogo(ana=["paredao", "maestro", "matador"])
+    j.ajuda(0, "paredao")
     j.responder(0, "edmundo")
-    assert j.foto(1)["proibido"] == "Flamengo"
-    j.responder(1, "savio")
-    assert (j.foto(1)["recusa"]["motivo"], j.foto(1)["recusa"]["custo"]) == ("proibido", 0)
-    j.responder(1, "jorginho")
-    assert j.foto()["proibido"] is None  # one answer only
+    j.andar(TEMPO)  # Bia's
+    assert (j.foto()["vidas"], j.foto()["queda"]["segurou"]) == ([3, 2], False)
+    j.andar(QUEDA)
+    j.responder(1, "edmundo")
+    j.andar(TEMPO)
+    assert j.foto()["vidas"] == [2, 2]
+
+
+def test_paredao_segura_a_ultima_vida() -> None:
+    j = Jogo(ana=["paredao", "maestro", "matador"])
+    j.sala._vidas = [1, 1]
+    j.ajuda(0, "paredao")
+    j.andar(TEMPO)
+    assert (j.foto()["fase"], j.foto()["vidas"], j.sala.sumula()) == ("travou", [1, 1], None)
 
 
 def test_folclorico_mostra_tres_nomes_so_para_quem_usou() -> None:
@@ -431,18 +442,18 @@ def test_var_sem_voto_vale_o_que_esta_nos_dados() -> None:
 
 
 @pytest.mark.parametrize("como", ["voto", "sem_voto"])
-def test_var_negado_com_pouco_tempo_nao_desconta(como) -> None:
+def test_var_negado_segue_a_mesma_regra(como) -> None:
     j = Jogo()
-    j.responder(0, "fred", passou=17 * S)  # 8 s left, 3 after the refusal
-    j.var(0, "fred", FLU)
+    j.responder(0, "fred", passou=13 * S)  # 12 s left, 7 after the refusal
+    j.var(0, "fred", FLU)  # 6
     if como == "voto":
         j.votar(1, False)
     else:
         j.andar(VAR)
-    assert (j.foto()["fase"], j.foto()["vidas"], j.restam()) == ("vez", [3, 3], 2)
+    assert (j.foto()["fase"], j.foto()["vidas"], j.restam()) == ("vez", [3, 3], 5)
     recusa = j.foto()["recusa"]
-    assert (recusa["motivo"], recusa["custo"]) == ("var_negado", 0)
-    j.andar(2 * S)
+    assert (recusa["motivo"], recusa["custo"]) == ("var_negado", 1)
+    j.andar(5 * S)
     assert (j.foto()["fase"], j.foto()["vidas"]) == ("travou", [2, 3])
 
 
@@ -454,13 +465,9 @@ def test_nao_vota_no_proprio_var() -> None:
     assert j.foto()["fase"] == "var"
 
 
-@pytest.mark.parametrize("caso", ["esgotado", "proibido"])
-def test_var_de_clube_que_nao_vale(caso) -> None:
+def test_var_de_clube_esgotado_nao_vale() -> None:
     j = Jogo()
-    if caso == "esgotado":
-        j.sala._linha.elos = [Elo(clube=FLU, ano=2009)] * 3
-    else:
-        j.sala._linha.proibido = FLU
+    j.sala._linha.elos = [Elo(clube=FLU, ano=2009)] * 3
     j.responder(0, "fred")
     assert j.erro(j.var, 0, "fred", FLU) == 409
     j.var(0, "fred", VAS)  # the refusal did not spend the request

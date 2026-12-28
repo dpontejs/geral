@@ -18,7 +18,8 @@ from geral.games.salas import ErroSala
 
 T0 = datetime(2026, 12, 28, 21, 0, tzinfo=UTC)
 SEGUNDO, DESISTE = timedelta(seconds=1), timedelta(seconds=8)  # with no name by then: an idol
-ATAQUE, SOCORRO = ("matador", "paredao"), ("maestro", "driblador", "cobrador", "folclorico")
+ATAQUE = ("matador",)
+SOCORRO = ("maestro", "driblador", "cobrador", "folclorico", "paredao")
 IDOLO = dict(zip(get_args(Estilo), da_semana(T0), strict=True))
 
 
@@ -70,6 +71,10 @@ def jogar(niveis: tuple, semente: int, trios: tuple = ([], [])) -> Resultado:
             if usou := _chamar(sala, quem, SOCORRO, quando):
                 agora = quando
                 if usou == "maestro":
+                    continue
+                if usou == "paredao":  # no more time to think: it holds the fall
+                    agora = prazo
+                    sala.avancar(agora)
                     continue
                 servem = elos.respostas(sala._linha)
                 segundos, resposta = bot.decidir(niveis[quem], servem, rng)

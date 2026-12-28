@@ -71,13 +71,13 @@ class SalaLinha(SalaDeDois):
         self._usadas: list[dict] = []  # the helps already called, for everyone to see
         self._gastas: list[set[str]] = [set(), set()]
         self._apertado: set[int] = set()  # who has only TEMPO_MATADOR in their next turn
-        self._armado: set[int] = set()  # whose next answer closes its club for the rival
         self._queda: dict | None = None
         self._var: dict | None = None  # the request being judged
         self._restante = timedelta(0)  # the clock stopped by it
         self._limpar_vez()
 
     def _limpar_vez(self) -> None:
+        self._segura = False  # the paredão: running out of time in this turn costs no life
         self._sem_elo: set[str] = set()  # the names refused for a missing link
         self._recusa: dict | None = None
         self._dica: list[dict] | None = None
@@ -174,24 +174,21 @@ class SalaLinha(SalaDeDois):
         """The answer stands: the line goes on with the rival."""
         self._linha = linha
         self._anotar(como, self._vez)
-        if self._vez in self._armado:
-            self._armado.discard(self._vez)
-            linha.proibido = linha.elos[-1].clube
         return self._comecar_vez(1 - self._vez, agora)
 
-    def _multar(self, agora: datetime) -> int:
-        """The seconds a wrong name took off the clock: none when they would end the turn, for a
-        right answer the data lacks must still have time for the VAR."""
+    def _multar(self, agora: datetime) -> float:
+        """The seconds a wrong name took off the clock. It never leaves less than MULTA: a right
+        answer the data lacks must still have time for the VAR."""
         assert self._prazo is not None
-        if self._prazo - agora <= MULTA:
-            return 0
-        self._prazo -= MULTA
-        return int(MULTA.total_seconds())
+        custo = max(timedelta(0), min(MULTA, self._prazo - agora - MULTA))
+        self._prazo -= custo
+        return round(custo.total_seconds(), 1)
 
     def _travou(self, agora: datetime) -> list[Evento]:
-        """Out of time: a life less, and three names that served."""
+        """Out of time: a life less, unless the paredão held it, and three names that served."""
         assert self._linha is not None
-        self._vidas[self._vez] -= 1
+        if not self._segura:
+            self._vidas[self._vez] -= 1
         serviam = elos.respostas(self._linha)[:3]
         self._queda = {
             "jogador": self._vez,
@@ -201,6 +198,7 @@ class SalaLinha(SalaDeDois):
                 for j in serviam
             ],
             "passes": len(self._linha.elos),
+            "segurou": self._segura,
         }
         self._limpar_vez()
         if not self._vidas[self._vez]:
@@ -260,8 +258,8 @@ class SalaLinha(SalaDeDois):
                 raise ErroSala(422, "unknown player") from erro
             sem_elo = erro.motivo == "sem_elo"
             clube = None
-            if erro.motivo in ("esgotado", "proibido"):
-                clube = self._clube_recusado(linha, nome, erro.motivo)
+            if erro.motivo == "esgotado":
+                clube = elos.elos(linha.atual, nome)[0].clube
             if sem_elo:
                 self._sem_elo.add(nome)
             custo = self._multar(agora) if sem_elo else 0
@@ -269,11 +267,7 @@ class SalaLinha(SalaDeDois):
             return self._estados(agora)
         return self._passar(nova, "passe", agora)
 
-    def _clube_recusado(self, linha: Linha, nome: str, motivo: str) -> str:
-        clubes = [e.clube for e in elos.elos(linha.atual, nome)]
-        return linha.proibido if motivo == "proibido" else clubes[0]  # type: ignore[return-value]
-
-    def _recusar_nome(self, motivo: str, nome: str, clube: str | None, custo: int) -> None:
+    def _recusar_nome(self, motivo: str, nome: str, clube: str | None, custo: float) -> None:
         self._recusa = {
             "motivo": motivo,
             "jogador": _ficha(nome),
@@ -293,7 +287,6 @@ class SalaLinha(SalaDeDois):
         self._gastas[jogador].add(idolo["id"])
         self._usadas.append({"jogador": jogador, **idolo})
         if estilo == "maestro":
-            self._linha = linha.model_copy(update={"proibido": None})  # it was for who skipped
             self._anotar("maestro", jogador)
             return self._comecar_vez(1 - jogador, agora)
         if estilo == "cobrador":
@@ -303,7 +296,7 @@ class SalaLinha(SalaDeDois):
         elif estilo == "matador":
             self._apertado.add(1 - jogador)
         elif estilo == "paredao":
-            self._armado.add(jogador)
+            self._segura = True
         elif estilo == "folclorico":
             self._dica = self._soprar(linha)
         elif troca is not None:
@@ -440,7 +433,6 @@ class SalaLinha(SalaDeDois):
             "linha": self._linhas[-1] if self._linhas else [],
             "comecou_por": self._comecou_por,
             "clubes": [{"nome": _clube(c), "vezes": n} for c, n in usos.items()],
-            "proibido": _clube(linha.proibido) if linha else None,
             "var": self._var,
             "queda": self._queda,
             "prontos": [j.pronto for j in self._jogadores] if self._fase == "travou" else None,
