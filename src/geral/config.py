@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     FIGURINHA: bool = False  # the Figurinha (docs/features/figurinha.md), off until playable
     LEILAO: bool = False  # the Leilão (docs/features/leilao.md), off until playable
     LEILAO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
+    LINHA: bool = False  # the Linha de Passe (docs/features/linha-de-passe.md), until playable
+    LINHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     FIGURINHA_LACO: bool = True  # its rooms loop in the web app (off in the tests)
     MANO_TORNEIO: bool = False  # the Mano's tournament (docs/features/mano-torneio.md)
     MANO_TORNEIO_LACO: bool = True  # its rooms loop in the web app (off in the tests)
