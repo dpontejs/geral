@@ -51,7 +51,7 @@ para em 2008. Recusar resposta certa mata o jogo.
 # geral/games/linha/ (elos, bot, sala) — puro; linha.json gerado por scripts/import_linha.py
 class Elo(BaseModel):
     clube: str
-    ano: int
+    ano: int | None  # None: aceito pelo VAR, os dados não têm o ano
 
 
 def elos(a: str, b: str) -> list[Elo]: ...
@@ -59,19 +59,22 @@ def respostas(linha: Linha) -> list[str]: ...
 def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com o motivo
 ```
 
-- **Sala:** `SalaLinha(SalaDeDois)`, com vidas no lugar da `Disputa`.
+- **Sala:** `SalaLinha(SalaDeDois)`, com vidas no lugar da `Disputa`. A fase `selecao` vira a escolha dos três
+  ídolos; clube e camisa não existem. Quem trava vê os nomes por 8 s, ou até os dois mandarem `pronto`.
 - **API** `/api/jogos/linha`, rotas do `Hub`; ações `resposta {vez, jogador}`, `ajuda {vez, idolo}`, `var {vez,
   jogador, clube}`, `var_voto {vez, aceita}` e `estilos`. Vez antiga ou ajuda gasta = 409; id inexistente = 422.
+  Nome recusado não é erro HTTP: vem no campo `recusa` da foto, só para quem respondeu.
+- **Busca:** `GET /jogadores` (id, nome, primeiro e último ano) e `GET /clubes` (id, nome), guardados por um dia.
 - **Segredo:** o navegador recebe só nomes e anos, para a busca; os clubes ficam no servidor.
 - **Páginas** `/jogos/linha-de-passe` e `/s/{id}`. **Banco:** `linha_sumulas` e `linha_var`. **Flag** `LINHA`.
 
 ## Critérios de aceite (como testes)
 
 - [x] `test_mesmo_clube_no_mesmo_ano`, `test_repetido_nao_vale` e `test_clube_esgota_na_terceira`.
-- [ ] `test_busca_nao_entrega_o_clube`: nada enviado ao navegador liga um nome a um clube antes da resposta.
+- [x] `test_busca_nao_entrega_o_clube`: nada enviado ao navegador liga um nome a um clube antes da resposta.
 - [x] `test_homonimos_se_distinguem`: "Romário" traz o de 1985 a 2009 primeiro.
-- [ ] `test_var_aceito_vale_e_negado_custa`, `test_var_para_o_relogio` e `test_nao_vota_no_proprio_var`.
-- [ ] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
+- [x] `test_var_aceito_vale_e_negado_custa`, `test_var_para_o_relogio` e `test_nao_vota_no_proprio_var`.
+- [x] `test_ajuda_so_uma_vez` e `test_resposta_repetida_409`.
 - [x] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
 
 ## Fatias
