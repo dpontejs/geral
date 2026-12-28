@@ -19,6 +19,7 @@ class Jogador(BaseModel):
 
 class Dados(BaseModel):
     clubes: dict[str, str]  # Wikidata id -> name
+    so_resposta: list[str] = []  # answers that never start a line: few fans here know them
     jogadores: dict[str, Jogador]  # Wikidata id -> career, the best known first
 
 

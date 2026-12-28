@@ -58,6 +58,15 @@ def test_passagem_aberta_so_chega_a_hoje_quando_confirmada() -> None:
     assert juntar([Stint(2025, None, "Q1")], [], 2026, ativo=False) == [("Q1", 2025, 2026)]
 
 
+def test_emprestimo_nao_fecha_a_passagem_pelo_clube_atual() -> None:
+    params = {"ano": "2017–<br />2017–2018", "clubes": "{{Futebol Real}}<br />{{Futebol Depor}}"}
+    clubes = "[[Real Madrid|Real]]<br />[[Deportivo|Depor]]"
+    emprestimo = Stint(2017, 2018, "Deportivo")
+    de_volta = params | {"clube atual": "{{Futebol Real}}"}
+    assert carreira_pt(de_volta, clubes) == [Stint(2017, None, "Real Madrid"), emprestimo]
+    assert carreira_pt(params, clubes) == [Stint(2017, 2017, "Real Madrid"), emprestimo]
+
+
 def test_ano_desconhecido_ou_impossivel_nao_alonga_a_passagem() -> None:
     assert juntar([Stint(0, 1991, "Q1")], [], 2026) == [("Q1", 1991, 1991)]
     assert juntar([Stint(1937, 2019, "Q1")], [], 2026) == [("Q1", 1937, 1937)]

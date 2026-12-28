@@ -50,13 +50,25 @@ def carreira_pt(params: dict[str, str], clubes: str) -> list[Stint]:
         return []
     # An article links a club once: the second "Grêmio" is plain text.
     links = {nome: pagina for pagina, nome in ptwiki.shown_names(clubes).items()}
-    return _fechadas([Stint(s.start, s.end, links.get(s.target, s.target)) for s in stints])
+    stints = [Stint(s.start, s.end, links.get(s.target, s.target)) for s in stints]
+    # The loans come after the stay they interrupt: the one at the current club is still open.
+    linhas = zip(ptwiki.LINE.split(colunas(params)[1]), ptwiki.LINE.split(clubes), strict=False)
+    no_atual = [expandida for linha, expandida in linhas if (a := _atual(params)) and a in linha]
+    atuais = {pagina for texto in no_atual for pagina in ptwiki.shown_names(texto)}
+    return [
+        antes if antes.end is None and antes.target in atuais else depois
+        for antes, depois in zip(stints, _fechadas(stints), strict=True)
+    ]
+
+
+def _atual(params: dict[str, str]) -> str:
+    chaves = ("actualclube", "atualclube", "clubeatual", "clube atual")
+    return next((params[c] for c in chaves if params.get(c)), "")
 
 
 def em_atividade(params: dict[str, str]) -> bool:
     """The infobox names a current club, and it is one of the career."""
-    chaves = ("actualclube", "atualclube", "clubeatual", "clube atual")
-    atual = next((params[c] for c in chaves if params.get(c)), "")
+    atual = _atual(params)
     return bool(atual) and atual in (colunas(params) or ("", ""))[1]
 
 

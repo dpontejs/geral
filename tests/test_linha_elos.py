@@ -103,5 +103,8 @@ def test_comeca_por_famoso_com_passagem_depois_de_1985(monkeypatch) -> None:
     inicios = {elos.nova_linha(random.Random(i)).atual for i in range(50)}
     assert inicios == {"romario", "edmundo", "savio"}  # Geovani has a single answer
     d = dados.carregar()
+    d.so_resposta.append("savio")
+    assert {elos.nova_linha(random.Random(i)).atual for i in range(50)} == {"romario", "edmundo"}
+    d.so_resposta.clear()
     d.jogadores["romario"].passagens[:] = [(VAS, 1980, 1985)]
     assert "romario" not in {elos.nova_linha(random.Random(i)).atual for i in range(50)}

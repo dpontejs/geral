@@ -88,8 +88,9 @@ def responder(linha: Linha, jogador: str) -> Linha:
 
 def nova_linha(rng: random.Random) -> Linha:
     """A line starting from a famous player with a stay after 1985 and many answers."""
-    jogadores = dados.carregar().jogadores
-    famosos = [j for j in list(jogadores)[:FAMOSOS] if jogadores[j].anos[1] > DEPOIS_DE]
+    d = dados.carregar()
+    famosos = [j for j in list(d.jogadores)[:FAMOSOS] if d.jogadores[j].anos[1] > DEPOIS_DE]
+    famosos = [j for j in famosos if j not in d.so_resposta]
     rng.shuffle(famosos)
     for jogador in famosos:
         linha = Linha(jogadores=[jogador])

@@ -36,6 +36,9 @@ para em 2008. Recusar resposta certa mata o jogo.
 | Só o VAR (*human in the loop*) | Entre amigos | Contra o robô não resolve, e seria usado toda hora |
 
 - **Completar:** ler a carreira inteira na Wikipédia em português, com o leitor que já existe (`ptwiki.py`).
+- **Estrangeiros (dev, 28/12):** as bases dos outros jogos não têm quem nunca passou pelo Brasil. Entram os
+  300 mais conhecidos das Copas e dos prêmios de melhor do mundo (`craques.toml`, critério em
+  `scripts/craques_linha.py`). Os menos conhecidos daqui valem como resposta, mas não começam uma linha.
 - **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
   relógio parado. Um pedido por vez de responder; negado custa 5 s. Contra o robô, só registra.
 - Todo pedido fica guardado para corrigir os dados depois.
