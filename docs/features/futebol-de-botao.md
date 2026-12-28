@@ -18,6 +18,9 @@ Duelo 1x1 por turnos: puxar e soltar um botão para levar a bola ao gol. Os trê
 
 - Três ídolos, um zagueiro comum e o goleiro, que se ajeita sozinho. Um toque por vez, 20 s; o tempo
   acabou, passa a vez. Três gols vencem; quem sofre recomeça. Gol é o centro da bola passar a linha.
+- **Time e botões** *(dev, 28/12)*: a pessoa escolhe o time e depois o trio, de qualquer clube. Os botões têm
+  as cores e o escudo do time; o nome do ídolo vem embaixo, em letra branca, sem caixa. Borda de fora branca
+  no meu time e preta no rival. Goleiro e zagueiro sem nome.
 - **Um de cada estilo** *(dev, 28/12)*: os três ídolos do trio têm estilos diferentes; repetido, 422. O
   rival pode ter os mesmos.
 - **Estilos:** maestro vê o caminho da bola; cobrador põe curva para o gol, até 18° logo depois do toque;
