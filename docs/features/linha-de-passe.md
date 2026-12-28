@@ -41,6 +41,8 @@ para em 2008. Recusar resposta certa mata o jogo.
   `scripts/craques_linha.py`). Os menos conhecidos daqui valem como resposta, mas não começam uma linha.
 - **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
   relógio parado. Um pedido por vez de responder; negado custa 5 s. Contra o robô, só registra.
+- O clube do VAR é digitado, com busca em todos os clubes: mostrar os do jogador da vez entregaria a
+  resposta a quem erra de propósito. O passe aceito conta para o limite daquele clube na linha.
 - Todo pedido fica guardado para corrigir os dados depois.
 
 ## Contratos
