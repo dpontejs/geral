@@ -680,7 +680,7 @@ function telaJogo() {
   const digitando = document.activeElement === campo && (campo.value !== "" || !COM_MOUSE.matches);
   const form = $(".lp-campo");
   form.hidden = assistindo() || fase === "fim" || (fase !== "vez" && !digitando);
-  texto($("label", form), fase !== "vez" || minhaVez() ? "Quem jogou com ele?" : `Vez de ${nome(est.da_vez)}. Você é o próximo`);
+  texto($("label", form), fase !== "vez" || minhaVez() ? "Quem jogou com ele?" : `Vez de ${nome(est.da_vez)}. Depois é você`);
   desenharRecusa();
   desenharAjudas();
   const nova = anunciar();

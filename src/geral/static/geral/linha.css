@@ -161,3 +161,4 @@
 /* without room beside the page, the chat goes under the game: in the corner it covered the third
    idol and the VAR's "Não foi" */
 @media (max-width: 1359px) { .linha .chat { position: static; } }
+@media (min-width: 1360px) and (max-width: 1399px) { .linha .chat { right: 4px; } } /* with the unread count */
