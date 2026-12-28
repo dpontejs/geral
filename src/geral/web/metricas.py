@@ -57,6 +57,7 @@ GUARDADAS = (
     ("garrincha", "garrincha_sumulas", "encerrada_em"),
     ("figurinha", "figurinha_sumulas", "encerrada_em"),
     ("leilao", "leilao_sumulas", "encerrada_em"),
+    ("linha", "linha_sumulas", "encerrada_em"),
     ("prancheta", "prancheta_sumulas", "encerrada_em"),
     ("carreira", "carreira_placar", "criada_em"),
     ("7a0", "setea0_guardado", "criada_em"),

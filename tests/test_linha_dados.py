@@ -62,6 +62,15 @@ def test_dados_sao_coerentes() -> None:
         assert all(1880 <= inicio <= fim <= 2100 for _, inicio, fim in jogador.passagens)
 
 
+def test_nenhum_clube_tem_o_id_de_um_jogador() -> None:
+    """An article may link a club to its namesake: Eusébio, of Ceará, was the striker's page."""
+    d = dados.carregar()
+    assert d.clubes.keys() & d.jogadores.keys() == set()
+    isac = d.jogadores["Q4276515"]
+    assert ("Q10278354", 2008, 2009) in isac.passagens
+    assert d.clubes["Q10278354"] == "Eusébio"
+
+
 def test_busca_por_romario_traz_o_famoso_primeiro() -> None:
     achados = elos.buscar("Romário")
     assert achados[0] == ROMARIO

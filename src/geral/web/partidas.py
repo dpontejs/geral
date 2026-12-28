@@ -109,12 +109,14 @@ def participacoes(sumula: dict, contas: dict[int, int] | None = None) -> list[Pa
 
 def _paga(sumula: dict, p: Participacao) -> bool:
     """An abandoned match stays in the numbers, but pays only who stayed (docs/features/
-    ingressos.md): a W.O. pays the one left there, once a kick or a possession was played (the
-    winner's bonus is left out by the caller); a room the server closed mid-match pays no one."""
+    ingressos.md): a W.O. pays the one left there, once a kick, a possession or a pass was
+    played (the winner's bonus is left out by the caller); a room the server closed mid-match pays
+    no one."""
     if sumula.get("interrompida") or lugares(sumula)[p.lugar].get("saiu"):
         return False
     if sumula.get("wo"):
-        return p.venceu and bool(sumula.get("cobrancas") or sumula.get("posses"))
+        jogada = sumula.get("cobrancas") or sumula.get("posses") or sumula.get("passes")
+        return p.venceu and bool(jogada)
     return True
 
 

@@ -95,6 +95,7 @@ from geral.web.instagram import InstagramStore, Post, revisao_instagram, rotas_i
 from geral.web.instagram_publicar import Publicador
 from geral.web.leilao import criar_leilao
 from geral.web.leilao_paginas import paginas_leilao
+from geral.web.linha import criar_linha
 from geral.web.loja import LojaStore
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
@@ -474,6 +475,12 @@ def create_app(
     leilao = (
         criar_leilao(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
         if settings.LEILAO
+        else None
+    )
+    # Linha de Passe: the same hub, behind its flag until its screens are in.
+    linha = (
+        criar_linha(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.LINHA
         else None
     )
     # The Mano's tournament: the same hub, behind its flag until its screens are in.
@@ -878,6 +885,7 @@ def create_app(
         laco_leilao = (
             asyncio.create_task(leilao.rodar()) if leilao and settings.LEILAO_LACO else None
         )
+        laco_linha = asyncio.create_task(linha.rodar()) if linha and settings.LINHA_LACO else None
         laco_instagram = None
         if settings.INSTAGRAM_PUBLICAR:
             if settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_TOKEN:
@@ -886,7 +894,7 @@ def create_app(
                 logger.error("INSTAGRAM_PUBLICAR without INSTAGRAM_USER_ID and INSTAGRAM_TOKEN")
         yield
         lacos = (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha)
-        for tarefa in (*lacos, laco_figurinha, laco_leilao, laco_instagram):
+        for tarefa in (*lacos, laco_figurinha, laco_leilao, laco_linha, laco_instagram):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -905,7 +913,16 @@ def create_app(
 
     hubs = [
         hub
-        for hub in (prancheta, mano, garrincha, torneio, torneio_garrincha, figurinha, leilao)
+        for hub in (
+            prancheta,
+            mano,
+            garrincha,
+            torneio,
+            torneio_garrincha,
+            figurinha,
+            leilao,
+            linha,
+        )
         if hub  # behind its flag
     ]
     app.state.hubs = hubs
