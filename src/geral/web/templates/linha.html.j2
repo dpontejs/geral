@@ -1,0 +1,32 @@
+{% extends "base.html.j2" %}
+{% block title %}Linha de Passe · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/selecao.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/linha.css?v={{ asset_version }}">
+{# linha.js imports its modules by their plain path: this pins every one to the deploy's version. #}
+{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "ganho", "linha-ui"] %}<script type="importmap">{"imports": { {%- for m in modulos %}"/static/geral/{{ m }}.js": "/static/geral/{{ m }}.js?v={{ asset_version }}"{% if not loop.last %}, {% endif %}{% endfor -%} }}</script>
+{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "linha-ui"] %}{% include "_primeira_tela.html.j2" %}{% endblock %}
+{% block content %}
+{# The screens (create, join, waiting, the trio, the match, the end) are drawn by linha.js from the
+   server's `estado` (docs/features/linha-de-passe.md). #}
+<section class="jogo wall mano linha">
+  <div class="wrap" id="linha" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-cheia="{{ "1" if cheia else "" }}" data-url="{{ public_url }}">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Linha de Passe</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "linha-de-passe" %}{% include "_salas_abertas.html.j2" %}{% endif %}
+    <script type="application/json" id="lp-idolos">{{ idolos | tojson }}</script>
+    <p class="so-leitor" id="lp-fala" role="status"></p>
+    <div class="palco pr" id="palco">
+      <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>A Linha de Passe é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
+    </div>
+    <p class="credit pr"><span id="lp-tipo-sala"></span><span id="lp-sair-box" hidden> · <button type="button" class="pr-sair" id="lp-sair">Sair da sala</button></span></p>
+    <p class="credit">Carreiras: <a href="https://pt.wikipedia.org/">Wikipédia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA</a>) e <a href="https://www.wikidata.org/">Wikidata</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br">CC0</a>).</p>
+    {% set rules_key = "linha" %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script src="/static/geral/chat.js?v={{ asset_version }}" defer></script>
+<script type="module" src="/static/geral/linha.js?v={{ asset_version }}"></script>
+{% endblock %}

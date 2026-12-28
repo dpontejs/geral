@@ -437,6 +437,7 @@ class SalaLinha(SalaDeDois):
             "queda": self._queda,
             "prontos": [j.pronto for j in self._jogadores] if self._fase == "travou" else None,
             "usadas": self._usadas,
+            "segura": self._segura,  # the paredão called in this turn
             # only this player's
             "ajudas": [
                 {**i, "gasta": i["id"] in self._gastas[jogador]} for i in self._escolhas[jogador]

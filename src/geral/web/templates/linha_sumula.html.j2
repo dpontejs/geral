@@ -1,0 +1,36 @@
+{% extends "base.html.j2" %}
+{% block title %}Súmula da sala {{ sumula.sala or sala_id }} · Linha de Passe · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/linha.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+{# What is left of a match at its link: who won, the lives, the idols called and every line. #}
+{% set jogadores = sumula.jogadores %}
+{% set estilos = {"maestro": "maestro", "cobrador": "cobrador", "matador": "matador", "driblador": "driblador", "paredao": "paredão", "folclorico": "folclórico"} %}
+<section class="jogo wall linha">
+  <div class="wrap">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Linha de Passe</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    <div class="palco pr" id="lp-sumula"><div class="ticket lp-sumula">
+      <p class="fine">Sala {{ sumula.sala | upper }} · partida {{ sumula.partida }}</p>
+      <h2>{% if sumula.vencedor is not none %}{{ jogadores[sumula.vencedor].apelido }} venceu{% if sumula.wo %} por W.O.{% endif %}{% else %}Partida interrompida{% endif %}</h2>
+      <ul class="lp-lados">{% for j in jogadores %}<li><b>{{ j.apelido }}</b><span class="pj-vidas" role="img" aria-label="{{ sumula.placar[loop.index0] }} de 3 vidas">{{ "♥" * sumula.placar[loop.index0] }}<s>{{ "♥" * (3 - sumula.placar[loop.index0]) }}</s></span></li>{% endfor %}</ul>
+      <p>{{ sumula.passes }} {{ "passe" if sumula.passes == 1 else "passes" }} em {{ sumula.linhas | length }} {{ "linha" if sumula.linhas | length == 1 else "linhas" }}.</p>
+      {% if sumula.ajudas %}<h3>Ídolos que entraram</h3><ul>
+        {% for a in sumula.ajudas %}<li><b>{{ jogadores[a.jogador].apelido }}</b>: {{ idolos[a.id].nome if a.id in idolos else "ídolo" }} ({{ estilos[a.estilo] }})</li>{% endfor %}
+      </ul>{% endif %}
+      {% for linha in sumula.linhas %}<h3>Linha {{ loop.index }}</h3><ol class="lp-passos">
+        {% for p in linha %}<li>{% if p.como == "maestro" %}{{ jogadores[p.por].apelido }} pulou a vez{% else %}<b>{{ p.jogador.nome }}</b>{% if p.como == "passe" %} {{ p.clube }}, {{ p.ano }}{% elif p.como == "var" %} {{ p.clube }}, pelo VAR{% elif p.como == "driblador" %} drible de {{ jogadores[p.por].apelido }}{% endif %}{% if p.como in ("passe", "var") %} · {{ jogadores[p.por].apelido }}{% endif %}{% endif %}</li>{% endfor %}
+      </ol>{% endfor %}
+      <div class="acoes"><a class="btn lamp-btn" href="/jogos/linha-de-passe">Nova sala</a><button class="btn secondary" type="button" data-copiar="{{ public_url }}/jogos/linha-de-passe/s/{{ sumula.id }}">Copiar link</button></div>
+    </div></div>
+    <p class="credit">Carreiras: <a href="https://pt.wikipedia.org/">Wikipédia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA</a>) e <a href="https://www.wikidata.org/">Wikidata</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br">CC0</a>).</p>
+    {% set rules_key = "linha" %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script>
+  document.querySelectorAll("[data-copiar]").forEach((botao) => botao.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(botao.dataset.copiar); botao.textContent = "Copiado"; } catch { /* the link is on screen */ }
+  }));
+</script>
+{% endblock %}
