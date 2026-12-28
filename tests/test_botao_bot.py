@@ -45,6 +45,17 @@ def test_maestro_erra_menos_a_mira():
     assert espalhou("maestro") < espalhou("zagueiro")
 
 
+def test_robo_conta_com_o_tremor_do_matador():
+    # the same long kick for him and for a plain button: the bot leaves it to the steady one
+    m = formar((("matador", "zagueiro", "zagueiro"), COMUNS))
+    pos = list(m.posicoes)
+    pos[0], pos[1:5] = (500, 280), [(200, 220), (200, 340), (60, 60), (60, 500)]
+    pos[6:10] = [(700, 60), (740, 500), (780, 60), (820, 500)]
+    m = m.model_copy(update={"posicoes": tuple(pos)})
+    botoes = [escolher(m, 0, "dificil", Random(s)).botao for s in range(12)]
+    assert botoes.count(1) >= 9
+
+
 def test_nao_mexe_na_mesa_de_verdade():
     m = na_cara()
     antes = m.model_copy(deep=True)

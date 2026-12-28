@@ -8,6 +8,7 @@ from random import Random
 
 from geral.games.botao.mesa import (
     BOLA,
+    ERRO_MATADOR,
     HZ,
     LARGURA,
     MEIO,
@@ -26,6 +27,7 @@ PASSOS = 240  # a shorter play than the real one, and coarser once its fast star
 FINOS = 60  # a coarse step from the start puts the kick on another side of the ball
 FORCAS = (0.55, 0.8, 1.0)
 ERRO: dict[Nivel, float] = {"facil": 0.12, "medio": 0.05, "dificil": 0.025}
+TREMOR = 0.6  # where in a style's own aiming error a kick is tried, to each side
 ERRO_MAESTRO = 0.75  # he sees the ball's path, so his hand misses less
 
 
@@ -59,9 +61,17 @@ def _nota(mesa: Mesa, lado: int, botao: int, angulo: float, forca: float) -> flo
     return nota if gol is None else nota + (2000 if gol == lado else -2000)
 
 
+def _nota_com_tremor(mesa: Mesa, lado: int, botao: int, angulo: float, forca: float) -> float:
+    """The matador is judged by both sides of his shake: a kick only good dead on is bad."""
+    if (*mesa.estilos[lado], "zagueiro")[botao] != "matador":
+        return _nota(mesa, lado, botao, angulo, forca)
+    z = TREMOR * ERRO_MATADOR
+    return sum(_nota(mesa, lado, botao, angulo + d, forca) for d in (-z, z)) / 2
+
+
 def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute:
     _, botao, angulo, forca = max(
-        (_nota(mesa, lado, b, angulo, forca) + rng.uniform(0, 30), b, angulo, forca)
+        (_nota_com_tremor(mesa, lado, b, angulo, forca) + rng.uniform(0, 30), b, angulo, forca)
         for b in range(4)
         for angulo, forca in _mirar(mesa, lado, b)
     )
