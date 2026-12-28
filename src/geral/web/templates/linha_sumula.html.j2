@@ -20,7 +20,7 @@
         {% for a in sumula.ajudas %}<li><b>{{ jogadores[a.jogador].apelido }}</b>: {{ idolos[a.id].nome if a.id in idolos else "ídolo" }} ({{ estilos[a.estilo] }})</li>{% endfor %}
       </ul>{% endif %}
       {% for linha in sumula.linhas %}<h3>Linha {{ loop.index }}</h3><ol class="lp-passos">
-        {% for p in linha %}<li>{% if p.como == "maestro" %}{{ jogadores[p.por].apelido }} pulou a vez{% else %}<b>{{ p.jogador.nome }}</b>{% if p.como == "passe" %} {{ p.clube }}, {{ p.ano }}{% elif p.como == "var" %} {{ p.clube }}, pelo VAR{% elif p.como == "driblador" %} drible de {{ jogadores[p.por].apelido }}{% endif %}{% if p.como in ("passe", "var") %} · {{ jogadores[p.por].apelido }}{% endif %}{% endif %}</li>{% endfor %}
+        {% for p in linha %}<li>{% if p.como == "maestro" %}{{ jogadores[p.por].apelido }} pulou a vez{% else %}<b>{{ p.jogador.nome }}</b>{% if p.como == "passe" %} {{ p.clube }}, {{ p.ano }}{% elif p.como == "var" %} {{ p.clube }}, pelo VAR{% elif p.como == "driblador" %}, no drible de {{ jogadores[p.por].apelido }}{% endif %}{% if p.como in ("passe", "var") %} · {{ jogadores[p.por].apelido }}{% endif %}{% endif %}</li>{% endfor %}
       </ol>{% endfor %}
       <div class="acoes"><a class="btn lamp-btn" href="/jogos/linha-de-passe">Nova sala</a><button class="btn secondary" type="button" data-copiar="{{ public_url }}/jogos/linha-de-passe/s/{{ sumula.id }}">Copiar link</button></div>
     </div></div>

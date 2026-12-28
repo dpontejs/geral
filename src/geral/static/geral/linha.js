@@ -24,6 +24,7 @@ const sairBox = document.getElementById("lp-sair-box");
 const IDOLOS = JSON.parse(document.getElementById("lp-idolos").textContent);
 const IDOLO = Object.fromEntries(IDOLOS.map((i) => [i.id, i]));
 const $ = (s, el = document) => el.querySelector(s);
+const COM_MOUSE = matchMedia("(hover: hover) and (pointer: fine)");
 const VAR_S = 8; // sala.py VAR
 const APRESENTACAO_S = 5; // sala_de_dois.py APRESENTACAO
 const PRIVADA_TXT = "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
@@ -461,7 +462,7 @@ const combobox = (id, rotulo) => `<input id="${id}" type="text" role="combobox" 
 // ---- the match --------------------------------------------------------------------------------------------
 let campo = null; // the answer's input, the same node for the whole match
 let busca = null;
-let enviado = null; // {id, nome, vez}: the answer on its way
+let enviado = null; // {id, nome, vez, visto}: the last answer sent in this turn
 let vezVista = 0; // the turn already announced
 let varDe = ""; // the refusal the VAR's form on screen is for
 let clubeVar = null; // the club picked in it
@@ -499,30 +500,31 @@ function responder(id, nome_) {
   enviado = { id, nome: nome_, vez: est.vez };
   jogar("resposta", { vez: est.vez, jogador: id });
 }
-/** The answer I sent was judged: taken, it leaves the field; refused, it stays, selected, so the
- * next name is typed over it. What was typed since is never touched. */
+/** The answer I sent was judged: refused, it stays, selected, so the next name is typed over it;
+ * with the turn over, it leaves the field. What was typed since is never touched. */
 function conferirEnviado() {
   if (!enviado) return;
   const aqui = campo.value === enviado.nome;
-  if (est.recusa?.jogador.id === enviado.id && est.vez === enviado.vez) {
-    if (aqui && document.activeElement === campo) campo.select();
-  } else if (est.vez !== enviado.vez || est.fase !== "vez") {
+  if (est.vez !== enviado.vez || ["travou", "fim"].includes(est.fase)) {
     if (aqui) campo.value = "";
-  } else return; // not judged yet
-  enviado = null;
+    enviado = null;
+  } else if (!enviado.visto && est.recusa?.jogador.id === enviado.id) {
+    enviado.visto = true;
+    if (aqui && document.activeElement === campo) campo.select();
+  }
 }
 
 const vidas = (n) => `<span class="pj-vidas" role="img" aria-label="${n} de 3 vidas">${"♥".repeat(n)}<s>${"♥".repeat(3 - n)}</s></span>`;
 const lado = (i) => `<div><span class="lamp">${esc(nome(i))}</span>${vidas(est.vidas[i])}</div>`;
 const com = (j) => `<b>${esc(curto(j.nome))}</b>`;
 const quemServia = (q) => (q.serviam.length ? `<p>Serviam: ${serviam(q.serviam).map((s) => `<b>${esc(s.nome)}</b> (${esc(s.clube)})${s.depois}`).join("")}</p>` : "");
-const passes = (n) => `A linha teve ${n} ${n === 1 ? "passe" : "passes"}.`;
+const passes = (n) => (n ? `A linha teve ${n} ${n === 1 ? "passe" : "passes"}.` : "A linha não chegou a andar.");
 
 /** The board's big line: [above it, in the lamps, below it]. */
 function letreiro() {
   const { fase, queda } = est;
   if (fase === "apresentacao") return ["Vai começar", `${nome(euNaTela())} x ${nome(1 - euNaTela())}`, "3 vidas para cada um, 25 segundos por resposta"];
-  if (fase === "fim") return ["Fim de jogo", est.vencedor == null ? "Sem vencedor" : `${nome(est.vencedor)} venceu`, ""];
+  if (fase === "fim") return ["Resultado", est.vencedor == null ? "Sem vencedor" : `${nome(est.vencedor)} venceu`, ""];
   const alvo = fase === "travou" ? queda.contra : est.atual;
   const { curto: grande, resto } = partes(alvo.nome);
   const gastos = clubesGastos(est.clubes);
@@ -673,8 +675,8 @@ function telaJogo() {
   texto($(".lp-nota"), fase === "vez" ? avisoDaVez(est) : "");
   desenharFila();
   por($(".lp-caso"), htmlCaso());
-  // the field stays while it has the focus (the phone's keyboard would go with it)
-  const digitando = document.activeElement === campo;
+  // the field stays while someone types in it, or has the phone's keyboard open on it
+  const digitando = document.activeElement === campo && (campo.value !== "" || !COM_MOUSE.matches);
   const form = $(".lp-campo");
   form.hidden = assistindo() || fase === "fim" || (fase !== "vez" && !digitando);
   texto($("label", form), fase !== "vez" || minhaVez() ? "Quem jogou com ele?" : `Vez de ${nome(est.da_vez)}. Você é o próximo`);
@@ -683,7 +685,7 @@ function telaJogo() {
   const nova = anunciar();
   if (nova) recado("");
   // a mouse and nothing focused: ready to type (on a phone, only a tap opens the keyboard)
-  if (nova && minhaVez() && document.activeElement === document.body && !$("dialog[open]") && matchMedia("(hover: hover) and (pointer: fine)").matches) campo.focus({ preventScroll: true });
+  if (nova && minhaVez() && document.activeElement === document.body && !$("dialog[open]") && COM_MOUSE.matches) campo.focus({ preventScroll: true });
   if (fase === "fim" && !assistindo()) {
     const folha = $(".lp-r");
     folha.dataset.ganho = `linha/${est.sumula}`;

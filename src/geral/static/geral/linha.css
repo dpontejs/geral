@@ -4,7 +4,7 @@
 .linha .so-leitor { margin: 0; }
 .linha .rot { font: 800 15px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--on-board); }
 .linha .lp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.linha .lp-alerta:empty { display: none; }
+.linha :is(.lp-alerta, .mn-arquibancada):empty { display: none; }
 .linha .pj-vidas { color: var(--lamp); font-size: 24px; letter-spacing: 3px; line-height: 1; white-space: nowrap; }
 .linha .pj-vidas s { color: #6b6656; text-decoration: none; }
 
@@ -91,13 +91,23 @@
 .linha .lp-idolos ul.lp-minhas { flex: 0 1 auto; min-height: 100px; overflow-y: auto; margin: -10px -6px 0; padding: 10px 6px 4px; }
 .linha .lp-idolos li { position: relative; }
 .linha .lp-idolos .idolo { height: 100%; min-height: 86px; align-content: center; }
-.linha .lp-dois-tag { position: absolute; right: -3px; top: -9px; z-index: 1; background: var(--ink); color: var(--lamp); font: 900 13px/1 var(--display); letter-spacing: .05em; text-transform: uppercase; padding: 4px 6px 3px; pointer-events: none; }
+.linha .lp-dois-tag { position: absolute; right: 0; top: -9px; z-index: 1; background: var(--ink); color: var(--lamp); font: 900 13px/1 var(--display); letter-spacing: .05em; text-transform: uppercase; padding: 4px 6px 3px; pointer-events: none; }
 .linha .lp-rival { font-weight: 600; }
 .linha .lp-exemplo .sl-codigo { gap: 10px; }
 .linha .lp-exemplo .sl-nome + .sl-lado { margin-top: 22px; }
 
+@media (max-width: 1100px) { /* the paper beside the board is narrow: smaller cards */
+  .linha .lp-idolos .idolo { min-height: 62px; padding: 5px; gap: 2px 7px; }
+  .linha .lp-idolos .busto { width: 46px; height: 46px; }
+  .linha .lp-idolos .idolo b { font-size: 18px; }
+  .linha .lp-idolos .idolo small { font-size: 14px; }
+  .linha .lp-dois button { padding: 2px; font-size: 14px; }
+}
+@media (max-width: 380px) { .linha .lp-idolos .busto { width: 40px; height: 40px; } .linha .lp-idolos .idolo b { font-size: 16px; } }
+@media (max-width: 900px) { .linha .lp-idolos ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; } }
+
 /* --- the súmula --- */
-.linha .lp-sumula { width: 100%; max-width: 780px; align-self: center; overflow-wrap: anywhere; }
+.linha .lp-sumula { width: 100%; max-width: 780px; margin-inline: auto; overflow-wrap: anywhere; }
 .linha .lp-sumula :is(ul, ol) { margin: 0; padding-left: 24px; }
 .linha .lp-sumula li { padding: 3px 0; }
 .linha .lp-sumula .lp-lados { list-style: none; padding: 0; display: grid; gap: 6px; }
@@ -127,11 +137,6 @@
   .linha .lp-vaga p { margin-top: 2px; font-size: 14px; }
   .linha .lp-idolos { gap: 10px; }
   .linha .lp-idolos h4 { font-size: 22px; }
-  .linha .lp-idolos ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
-  .linha .lp-idolos .idolo { min-height: 62px; padding: 5px; gap: 2px 7px; }
-  .linha .lp-idolos .busto { width: 46px; height: 46px; }
-  .linha .lp-idolos .idolo b { font-size: 18px; }
-  .linha .lp-idolos .idolo small { font-size: 14px; }
 }
 
 /* --- the phone's keyboard open: the clock, the player and the names in what is left --- */
