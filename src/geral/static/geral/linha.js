@@ -72,6 +72,7 @@ function esquecer() {
   guardar(`linha:${SALA}`, null);
 }
 const chat = geralChat({ enviar: async (texto) => (await acao("chat", { texto })).status, souEu: (id) => id === eu?.jogador });
+sairBox.closest(".credit").before($(".chat")); // under the game where the screen is narrow (linha.css)
 
 // ---- server --------------------------------------------------------------------------------------
 async function postar(caminho, corpo) {

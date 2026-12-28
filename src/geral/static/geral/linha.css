@@ -43,7 +43,7 @@
 .linha .lp-r p { margin: 0; }
 .linha .lp-r .lp-fino { font-size: 16px; color: var(--ink-soft); }
 .linha .lp-r input { width: 100%; min-height: 58px; font: 600 22px/1.2 var(--body); padding: 8px 14px; border: 3px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
-.linha .lp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 318px; overflow-y: auto; }
+.linha .lp-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: max-content; gap: 6px; max-height: 340px; overflow-y: auto; }
 .linha .lp-lista li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border: 3px solid var(--ink); background: #fff; font: 700 19px/1.15 var(--body); cursor: pointer; touch-action: manipulation; }
 .linha .lp-lista li span { white-space: nowrap; font-weight: 500; font-size: 16px; }
 .linha .lp-lista li[aria-selected="true"] { background: var(--ticket); }
@@ -153,7 +153,11 @@
 .linha .teclando .lp-r input { min-height: 48px; font-size: 19px; }
 .linha .teclando .lp-r h2 { font-size: 22px; }
 .linha .teclando .lp-r :is(.lp-e, .lp-recado) { padding: 6px 10px; font-size: 15px; }
-.linha .teclando .lp-lista { gap: 4px; max-height: 188px; }
+.linha .teclando .lp-lista { gap: 4px; max-height: 206px; }
 .linha .teclando .lp-lista li { min-height: 44px; padding: 4px 10px; font-size: 17px; }
 .linha .teclando .lp-r:has(.lp-var input:focus) :is(.lp-campo, .lp-e, .lp-var > .lp-fino) { display: none; }
 .lp-teclando .chat { display: none; }
+
+/* without room beside the page, the chat goes under the game: in the corner it covered the third
+   idol and the VAR's "Não foi" */
+@media (max-width: 1359px) { .linha .chat { position: static; } }
