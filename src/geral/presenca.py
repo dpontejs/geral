@@ -19,7 +19,7 @@ NAO_POR_TIME = {
     "velha": "clubes genéricos da Série A e grandes históricos, não os da Geral",
     "altinha": "só o motor por enquanto; os itens por time entram com a cena",
     "linha": "carreiras de jogadores de qualquer clube, não os times da Geral",
-    "botao": "só o motor por enquanto; os itens por time entram com a sala e as telas",
+    "botao": "a sala usa os times de teams.toml; escudo e cores entram com as telas",
 }
 
 

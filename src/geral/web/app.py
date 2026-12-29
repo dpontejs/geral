@@ -80,6 +80,7 @@ from geral.send.resend_sender import UNSUBSCRIBE_PLACEHOLDER, personalize
 from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
+from geral.web.botao import criar_botao
 from geral.web.calendars import CalendarStore, TeamCalendar
 from geral.web.carreira_placar import LENDA, PlacarStore
 from geral.web.contas import Contas
@@ -482,6 +483,12 @@ def create_app(
     linha = (
         criar_linha(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
         if settings.LINHA
+        else None
+    )
+    # Futebol de Botão: the same hub, behind its flag until its screens are in.
+    botao = (
+        criar_botao(store.path, now, RateLimiter(MANO_SALAS_POR_REDE, timedelta(hours=1)))
+        if settings.BOTAO
         else None
     )
     # The Mano's tournament: the same hub, behind its flag until its screens are in.
@@ -909,6 +916,7 @@ def create_app(
             asyncio.create_task(leilao.rodar()) if leilao and settings.LEILAO_LACO else None
         )
         laco_linha = asyncio.create_task(linha.rodar()) if linha and settings.LINHA_LACO else None
+        laco_botao = asyncio.create_task(botao.rodar()) if botao and settings.BOTAO_LACO else None
         laco_instagram = None
         if settings.INSTAGRAM_PUBLICAR:
             if settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_TOKEN:
@@ -917,7 +925,8 @@ def create_app(
                 logger.error("INSTAGRAM_PUBLICAR without INSTAGRAM_USER_ID and INSTAGRAM_TOKEN")
         yield
         lacos = (laco, laco_mano, laco_garrincha, laco_torneio, laco_torneio_garrincha)
-        for tarefa in (*lacos, laco_figurinha, laco_leilao, laco_linha, laco_instagram):
+        lacos = (*lacos, laco_figurinha, laco_leilao, laco_linha, laco_botao)
+        for tarefa in (*lacos, laco_instagram):
             if tarefa:
                 tarefa.cancel()
         if refresher:
@@ -945,6 +954,7 @@ def create_app(
             figurinha,
             leilao,
             linha,
+            botao,
         )
         if hub  # behind its flag
     ]

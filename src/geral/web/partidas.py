@@ -116,8 +116,9 @@ def _paga(sumula: dict, p: Participacao) -> bool:
     if sumula.get("interrompida") or lugares(sumula)[p.lugar].get("saiu"):
         return False
     if sumula.get("wo"):
-        jogada = sumula.get("cobrancas") or sumula.get("posses") or sumula.get("passes")
-        return p.venceu and bool(jogada)
+        return p.venceu and any(
+            sumula.get(jogada) for jogada in ("cobrancas", "posses", "passes", "chutes")
+        )
     return True
 
 
