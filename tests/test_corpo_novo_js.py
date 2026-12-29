@@ -308,3 +308,99 @@ console.log(JSON.stringify({ linha: ver(linha), goleiro: ver(goleiro) }));
     assert saida["linha"]["pecas"] == {"mao": "pele"}
     assert saida["goleiro"]["pecas"] == {"mao": "luvas", "luva": "luvas"}
     assert abs(saida["goleiro"]["escala"] / saida["linha"]["escala"] - 1.2) < 0.01
+
+
+def test_palma_nao_vira_para_fora_com_os_bracos_erguidos_pela_lateral():
+    # raised sideways with no turn of its own, the arm ends with the palm facing out (Codman's
+    # paradox): a person turns the forearm on the way up. Raised forward, the palms already face in.
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const osso = {};
+j.grupo.traverse((o) => o.isBone && (osso[o.name] = o));
+// the palm: what faces the thigh with the arm hanging, as the hand bone carries it
+const palma = {};
+const eixo = (n) => new THREE.Vector3().setFromMatrixPosition(osso[n].matrixWorld);
+const medir = (x, z) => {
+  j.partes.bracoE.rotation.set(x, 0, -z);
+  j.partes.bracoD.rotation.set(x, 0, z);
+  j.grupo.updateMatrixWorld(true);
+  const r = {};
+  for (const [l, lado] of [["E", -1], ["D", 1]]) {
+    const m = osso[`mao${l}`].matrixWorld;
+    palma[l] ??= new THREE.Vector3(-lado, 0, 0).transformDirection(m.clone().invert());
+    const p = palma[l].clone().transformDirection(m);
+    r[l] = { fora: p.x * lado, frente: p.z, pulso: eixo(`mao${l}`).toArray() };
+  }
+  return r;
+};
+medir(0, 0);
+const passos = [];
+for (let z = 0.1; z < 2.9; z += 0.05) passos.push(medir(0, z).D);
+console.log(JSON.stringify({ asas: medir(0, 1.45), v: medir(-0.3, 2.35), alto: medir(-0.3, 2.62),
+  frente: medir(-2.8, 0.15), passos }));
+""")
+    for lado in ("E", "D"):
+        assert saida["v"][lado]["fora"] < 0.15, saida["v"][lado]
+        assert saida["alto"][lado]["fora"] < 0.15, saida["alto"][lado]
+        assert saida["v"][lado]["frente"] > 0.7, saida["v"][lado]
+        assert saida["frente"][lado]["fora"] < -0.9, saida["frente"][lado]
+        assert abs(saida["asas"][lado]["frente"]) < 0.2, saida["asas"][
+            lado
+        ]  # wings: palms down, as before
+    # no jump on the way up
+    for a, b in zip(saida["passos"], saida["passos"][1:], strict=False):
+        assert abs(a["fora"] - b["fora"]) < 0.2 and abs(a["frente"] - b["frente"]) < 0.2
+
+
+def test_tronco_nao_abre_em_asas_com_os_bracos_erguidos():
+    # half the shirt's width under the armpits (the sleeve left out): it was 0.20 m with the arms
+    # down and 0.32 m with them up in a V
+    saida = rodar("""
+const j = novo();
+vestirCorpo(j, modelo);
+const v = new THREE.Vector3();
+const lados = [];
+j.grupo.traverse((o) => {
+  if (!o.isSkinnedMesh || o.userData.peca !== "camisa") return;
+  const { position, skinWeight, skinIndex } = o.geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    let braco = 0;
+    for (let k = 0; k < 4; k++)
+      if (/^(braco|umero|cotovelo)/.test(o.skeleton.bones[skinIndex.getComponent(i, k)].name))
+        braco += skinWeight.getComponent(i, k);
+    const y = position.getY(i);
+    if (braco < 0.5 && y > 1.2 && y < 1.44) lados.push([o, i]);
+  }
+});
+const largura = (e, d = e) => {
+  j.partes.bracoE.rotation.set(0, 0, -e);
+  j.partes.bracoD.rotation.set(0, 0, d);
+  j.grupo.updateMatrixWorld(true);
+  const m = { E: 0, D: 0 };
+  for (const [o, i] of lados) {
+    o.skeleton.update();
+    o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld);
+    if (v.x < 0) m.E = Math.max(m.E, -v.x);
+    else m.D = Math.max(m.D, v.x);
+  }
+  return m;
+};
+const forma = (x) => {
+  for (const b of ["bracoE", "bracoD"]) j.partes[b].rotation.set(x, 0, 0);
+  j.grupo.updateMatrixWorld(true);
+  const [o] = lados[0];
+  return o.morphTargetInfluences[o.morphTargetDictionary.axilaD];
+};
+console.log(JSON.stringify({ frente: forma(-1.57), n: lados.length, baixo: largura(0.12),
+  asas: largura(1.45),
+  v: largura(2.35), alto: largura(2.8), um: largura(0.12, 2.35) }));
+""")
+    assert saida["n"] > 200
+    for lado in ("E", "D"):
+        assert 0.19 < saida["baixo"][lado] < 0.22, saida
+        for pose in ("asas", "v", "alto"):
+            assert saida[pose][lado] < 0.26, (pose, saida[pose])
+    assert saida["frente"] < 0.01  # reaching forward, the shape folded the chest's stripes
+    # one arm up: the other side stays as it was
+    assert abs(saida["um"]["E"] - saida["baixo"]["E"]) < 0.005, saida
