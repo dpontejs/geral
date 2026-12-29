@@ -65,7 +65,8 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
   `estilos {idolos: [{id, estilo}]}` (só com o time travado; fecha a escolha) e `chute {vez, botao, angulo,
   forca}`. `vez` repetida ou antiga = 409; fora dos limites = 422. Quem não escolhe em 60 s fica com o time do
   cursor e os três primeiros ídolos da semana; o robô leva três quaisquer da semana.
-- **Evento** `lance`: posições a 30 quadros por segundo; a tela interpola. A próxima vez só abre quando ele acaba.
+- **Evento** `lance`: posições a 30 quadros por segundo; a tela interpola. A próxima vez só abre quando ele acaba;
+  com gol, 2 s depois (`FESTA`, provisório), para comemorar sem correr o relógio.
   `{vez, jogador, botao, inicio, prazo, quadros, trilhas, gol, de_novo}`: `trilhas` traz só as peças que se
   mexem (`"0"` é a bola; depois quatro botões e o goleiro de cada lado), `[x, y, x, y...]` desde a mesa do
   estado; trilha mais curta que `quadros` é peça parada no último ponto. Mediana de 3,5 KB, maior de 8 KB.
@@ -74,10 +75,13 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
   são os de antes do lance até ele passar.
 - **Ninguém jogando:** seis vezes seguidas esgotadas, ou os dois sem conexão por 30 s, encerram a partida sem
   vencedor e sem ingressos (`interrompida`). Sair no meio de um lance não desfaz o gol que ele já tem.
+- **Telas:** `botao.js` só anima o `lance`; o `estado` que chega antes do fim da animação espera, e gol, "joga de
+  novo" e placar só aparecem nela. Cada um vê a mesa do seu lado (meia volta para o lado 1) e ataca para a direita,
+  ou para cima no celular. Os números da mesa vão do servidor (`botao_paginas.MESA`). "Mirar sem arrastar" é o mesmo
+  chute por lista, dois controles e um botão. Sala, trio e conexão são os da Linha (`sala-de-dois.js`, `trio-tela.js`).
 - **Páginas** `/jogos/botao` e `/jogos/botao/s/{id}`. **Banco:** `botao_sumulas`. **Flag** `BOTAO` (`False`).
-- **Encaixes:** métricas já entram com a sala. Com as telas, juntos, porque os testes amarram um ao outro:
-  partidas da conta (`JOGOS`), ingressos (`PAGA`, pela duração real; proposta 8, +3 se vencer) e o aviso do
-  ganho; e os itens por time do `presenca.py`. Troféu não há: só torneio dá título.
+- **Encaixes:** métricas, partidas da conta (`JOGOS`), ingressos (`PAGA`: 8, +3 se vencer; conferir com a duração
+  real), aviso do ganho e os itens por time do `presenca.py` (escudo e cores). Troféu não há: só torneio dá título.
 
 ## Critérios de aceite (como testes)
 
@@ -95,6 +99,8 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
 - [ ] `test_lance_de_referencia` (um por estilo) e `test_duracao` (partidas de resultado fixo; mediana de 15 a
   35 jogadas): se a física ou o robô mudar, falham e pedem outra medição.
 - [x] `test_robo_dificil_responde_logo`: menos de 300 ms; `test_robo_pensa_fora_do_laco`.
+- [x] `test_mira_do_maestro_como_o_servidor`, `test_todos_atacam_para_o_mesmo_lado` e
+  `test_pausa_depois_do_gol_nao_come_o_relogio`.
 - [x] `test_gol_so_no_placar_quando_o_lance_passa`, `test_vez_so_abre_depois_do_lance` e
   `test_dois_parados_no_gol_de_ouro_acaba_sem_vencedor`.
 
