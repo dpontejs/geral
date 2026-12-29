@@ -18,7 +18,7 @@
       <ul class="lp-lados">{% for j in jogadores %}<li><b>{{ j.apelido }} · {{ j.time_nome }}</b><span class="bt-gols">{{ sumula.placar[loop.index0] }}</span></li>{% endfor %}</ul>
       <p>{{ sumula.jogadas }} {{ "jogada" if sumula.jogadas == 1 else "jogadas" }}.</p>
       {% if sumula.gols %}<h3>Gols</h3><ol>
-        {% for g in sumula.gols %}{% set trio = sumula.trios[g.por] %}<li><b>{{ (idolos[trio[g.botao].id].nome if trio[g.botao].id in idolos else "Ídolo") if g.botao < 3 else "Zagueiro" }}</b>{% if g.por != g.lado %}, contra{% endif %} · {{ jogadores[g.por].apelido }}, na jogada {{ g.jogada }}</li>{% endfor %}
+        {% for g in sumula.gols %}{% set trio = sumula.trios[g.por] %}<li><b>{{ (idolos[trio[g.botao].id].nome if trio[g.botao].id in idolos else "Ídolo") if g.botao < 3 else ("Zagueiro" if g.botao == 3 else "Goleiro") }}</b>{% if g.por != g.lado %}, contra{% endif %} · {{ jogadores[g.por].apelido }}, na jogada {{ g.jogada }}</li>{% endfor %}
       </ol>{% endif %}
       {% for trio in sumula.trios if trio %}<h3>Trio de {{ jogadores[loop.index0].apelido }}</h3><ul>
         {% for i in trio %}<li><b>{{ idolos[i.id].nome if i.id in idolos else "Ídolo" }}</b> ({{ estilos[i.estilo] }})</li>{% endfor %}

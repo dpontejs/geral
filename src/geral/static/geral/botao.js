@@ -20,7 +20,8 @@ const ESCUDO = Object.fromEntries(TIMES.map((t) => [t.slug, t.escudo]));
 const NOMES = Object.fromEntries(Object.values(IDOLO).map((i) => [i.id, i.nome]));
 const EM_PE = matchMedia("(max-width: 640px)"); // the table standing, as tall as the phone
 const PARADO = matchMedia("(prefers-reduced-motion: reduce)");
-const ZAGUEIRO = 3;
+const COMUNS = 3; // from here on, the buttons with no style: the defender and the keeper
+const BOTOES = [0, 1, 2, 3, 4];
 
 const minhaVez = () => est?.fase === "vez" && est.papel === "chuta";
 /** Whose table end I see; the stands sit with side 0. */
@@ -122,11 +123,9 @@ function montarMesa() {
   const [m1, m2] = [naTela([L / 2, 8]), naTela([L / 2, A - 8])];
   const disco = (i) => {
     const quem = i > 5 ? 1 : 0;
-    const goleiro = (i - 1) % 5 === 4;
     const [aro, filete] = CORES_TIME[est.jogadores[quem].time] ?? ["#0E3320", "#EFE4CC"];
-    const r = goleiro ? M.RAIO_GOLEIRO : M.RAIO_BOTAO;
     // drawn on a disc of 40, as the approved mock; the edge tells mine (white) from the rival's
-    return `<g data-p="${i}" class="peca ${quem === lado() ? "meu" : "dele"}"><g transform="scale(${r / 40})"><circle cx="5" cy="7" r="40" class="sombra"/><circle r="49" class="anel"/><circle r="40" class="borda"/>
+    return `<g data-p="${i}" class="peca ${quem === lado() ? "meu" : "dele"}"><g transform="scale(${M.RAIO_BOTAO / 40})"><circle cx="5" cy="7" r="40" class="sombra"/><circle r="49" class="anel"/><circle r="40" class="borda"/>
       <circle r="37" fill="${aro}" class="aro"/><circle r="29.5" fill="${filete}"/><circle r="24" class="miolo"/><image href="${esc(ESCUDO[est.jogadores[quem].time])}" x="-20" y="-20" width="40" height="40"/><circle r="37" fill="url(#bt-luz)"/></g></g>`;
   };
   const rotulo = (i) => {
@@ -218,15 +217,15 @@ function desenharTrios() {
   const controles = $(".bt-mira");
   controles.hidden = assistindo();
   $("fieldset", controles).disabled = !minhaVez();
-  if (!assistindo()) por($("select", controles), [0, 1, 2, ZAGUEIRO].map((b) => `<option value="${b}">${esc(nomeDo(b))}</option>`).join(""));
+  if (!assistindo()) por($("select", controles), BOTOES.map((b) => `<option value="${b}">${esc(nomeDo(b))}</option>`).join(""));
   marcar();
 }
 
-const quemChutou = () => `${est.lance.jogador === est.voce ? "Você" : nome(est.lance.jogador)} chutou com ${est.lance.botao === ZAGUEIRO ? "o zagueiro" : nomeDo(est.lance.botao, est.lance.jogador)}.`;
+const quemChutou = () => `${est.lance.jogador === est.voce ? "Você" : nome(est.lance.jogador)} chutou com ${est.lance.botao >= COMUNS ? `o ${nomeDo(est.lance.botao).toLowerCase()}` : nomeDo(est.lance.botao, est.lance.jogador)}.`;
 /** The line about the button in hand, or whose turn it is. */
 function dica() {
-  const estilo = (b) => (b === ZAGUEIRO ? "Botão comum, sem estilo." : EFEITOS[est.trios[lado()][b].estilo]);
-  const titulo = (b) => `${nomeDo(b)}${b === ZAGUEIRO ? "" : `, ${NOMES_ESTILO[est.trios[lado()][b].estilo].toLowerCase()}`}`;
+  const estilo = (b) => (b === 4 ? "Botão mais pesado. Ele fica onde parar: cuidado com o gol aberto." : b === 3 ? "Botão comum, sem estilo." : EFEITOS[est.trios[lado()][b].estilo]);
+  const titulo = (b) => `${nomeDo(b)}${b >= COMUNS ? "" : `, ${NOMES_ESTILO[est.trios[lado()][b].estilo].toLowerCase()}`}`;
   let t = "Puxe um botão para trás, mire e solte.";
   if (est.fase === "apresentacao") t = "Vai começar. Quem dá a saída é sorteado.";
   else if (est.fase === "lance") t = quemChutou();
@@ -400,7 +399,7 @@ function mirarEm(nova) {
   const ponto = (d) => naTela([x + Math.cos(angulo) * d, y + Math.sin(angulo) * d]).map(n1);
   const fora = M.RAIO_BOTAO + 4;
   let frente = `<path class="frente" d="M${ponto(fora)}L${ponto(fora + 30 + forca * 120)}"/>`;
-  if (b !== ZAGUEIRO && est.trios[lado()][b].estilo === "maestro") {
+  if (b < COMUNS && est.trios[lado()][b].estilo === "maestro") {
     const estilos = est.trios.map((t) => t.map((i) => i.estilo));
     let ultimo = onde[0]; // where the ball slows down the dots would pile up
     frente = caminho({ mesa: onde, estilos, lado: lado(), botao: b, angulo, forca }, M)
@@ -442,7 +441,7 @@ function ligarMesa(svg) {
     const p = ponto(e);
     const alcance = Math.max(M.RAIO_BOTAO + 14, 28 / svg.getScreenCTM().a); // a finger is 28 px wide
     const d = (b) => Math.hypot(doBotao(b)[0] - p[0], doBotao(b)[1] - p[1]);
-    const b = [0, 1, 2, ZAGUEIRO].sort((x, y) => d(x) - d(y))[0];
+    const b = BOTOES.toSorted((x, y) => d(x) - d(y))[0];
     return d(b) <= alcance ? b : null;
   };
   svg.addEventListener("pointerdown", (e) => {

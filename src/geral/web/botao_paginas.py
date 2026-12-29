@@ -20,13 +20,15 @@ PAGINA = "botao"
 REGRAS = [
     "Puxe um dos seus botões para trás, mire e solte: quanto mais longe puxar, mais forte o "
     "chute. É um toque por vez, e você tem 20 segundos.",
-    "Quem fizer 3 gols primeiro vence, e quem sofre o gol recomeça. O goleiro se ajeita sozinho.",
+    "Quem fizer 3 gols primeiro vence, e quem sofre o gol recomeça. O goleiro é um "
+    "botão como os outros: dá para chutar com ele, mas ele fica onde parar.",
     "Em 40 jogadas ninguém chegou a 3? Vence quem tem mais gols. Se estiver empatado, o próximo "
     "gol decide.",
-    "Você joga com três ídolos, um de cada estilo, e um zagueiro comum. Maestro: vê o caminho da "
-    "bola. Cobrador: a bola faz curva para o gol. Matador: chuta mais forte e afasta o rival, mas "
-    "erra um pouco a mira. Driblador: atravessa os botões do rival, menos o goleiro. Paredão: pesa "
-    "o triplo. Folclórico: se tocar na bola, tem 1 chance em 4 de jogar de novo.",
+    "Você joga com três ídolos, um de cada estilo, um zagueiro e um goleiro. Maestro: vê o caminho "
+    "da bola. Cobrador: a bola faz curva para o gol. Matador: chuta mais forte e afasta o rival, "
+    "mas erra um pouco a mira. Driblador: atravessa os botões do rival, menos o goleiro. Paredão: "
+    "pesa duas vezes e meia um botão comum. Folclórico: se tocar na bola, tem 1 chance em 4 de "
+    "jogar de novo.",
     "Mudou de ideia? Volte o dedo para cima do botão e solte: o chute não sai. Para jogar sem "
     "arrastar, abra “Mirar sem arrastar”, junto da mesa.",
 ]
@@ -34,8 +36,8 @@ REGRAS = [
 MESA = {
     nome: getattr(mesa, nome)
     for nome in (
-        *("LARGURA", "ALTURA", "BOCA", "RAIO_BOLA", "RAIO_BOTAO", "RAIO_GOLEIRO"),
-        *("MASSA_BOLA", "MASSA_PAREDAO", "ATRITO_BOLA", "ATRITO_BOTAO", "PARADO"),
+        *("LARGURA", "ALTURA", "BOCA", "RAIO_BOLA", "RAIO_BOTAO"),
+        *("MASSA_BOLA", "MASSA_PAREDAO", "MASSA_GOLEIRO", "ATRITO_BOLA", "ATRITO_BOTAO", "PARADO"),
         *("PAREDE", "CHOQUE", "HZ", "QUADROS_POR_SEGUNDO", "FORCA", "META", "LIMITE"),
     )
 } | {"TEMPO": TEMPO.total_seconds(), "APRESENTACAO": APRESENTACAO.total_seconds()}

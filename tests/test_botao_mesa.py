@@ -13,16 +13,14 @@ from geral.games.botao.mesa import (
     BOLA,
     FORCA,
     FORCA_MATADOR,
-    GOLEIROS,
+    GOLEIRO,
     LARGURA,
     LIMITE,
     RAIO_BOLA,
     RAIO_BOTAO,
-    RAIO_GOLEIRO,
     Chute,
     Mesa,
     TrioInvalido,
-    _ajeitar_goleiros,
     chutar,
     formar,
     indice,
@@ -70,7 +68,7 @@ def test_trio_com_estilo_repetido_e_recusado():
     assert nova_partida((bom, bom), vez=0).mesa.estilos == (bom, bom)  # the rival may repeat ours
 
 
-@pytest.mark.parametrize("ruim", [{"botao": 4}, {"forca": 0}, {"forca": 1.1}, {"angulo": 4}])
+@pytest.mark.parametrize("ruim", [{"botao": 5}, {"forca": 0}, {"forca": 1.1}, {"angulo": 4}])
 def test_chute_fora_dos_limites(ruim):
     with pytest.raises(ValidationError):
         Chute(**{"botao": 0, "angulo": 0, "forca": 1} | ruim)
@@ -99,21 +97,26 @@ def test_bola_parada_na_boca_do_gol_sempre_tem_botao_que_alcanca():
         for dy in range(BOCA - RAIO_BOLA + 1):
             quadro = list(formar((COMUNS, COMUNS)).posicoes)
             quadro[BOLA] = (x, MEIO + dy)
-            gx, gy = _ajeitar_goleiros(tuple(quadro))[GOLEIROS[0]]
-            if math.dist((x, MEIO + dy), (gx, gy)) < RAIO_BOLA + RAIO_GOLEIRO:
+            gx, gy = quadro[indice(0, GOLEIRO)]
+            if math.dist((x, MEIO + dy), (gx, gy)) < RAIO_BOLA + RAIO_BOTAO:
                 continue
             perto = RAIO_BOLA + RAIO_BOTAO - folga
             voltas = (math.radians(g) for g in range(-90, 91))
             lugares = ((x + perto * math.cos(a), MEIO + dy + perto * math.sin(a)) for a in voltas)
-            assert any(
-                bx >= RAIO_BOTAO and math.dist((bx, by), (gx, gy)) >= RAIO_BOTAO + RAIO_GOLEIRO
+            if any(
+                bx >= RAIO_BOTAO and math.dist((bx, by), (gx, gy)) >= 2 * RAIO_BOTAO
                 for bx, by in lugares
-            ), (x, dy)
+            ):
+                continue
+            # beside the keeper, too tight for the others: he takes it out himself
+            m = formar((COMUNS, COMUNS)).model_copy(update={"posicoes": tuple(quadro)})
+            reto_nela = Chute(botao=GOLEIRO, angulo=math.atan2(MEIO + dy - gy, x - gx), forca=0.5)
+            assert chutar(m, 0, reto_nela, Random(0)).mesa.posicoes[BOLA] != quadro[BOLA], (x, dy)
 
 
 def test_formacao_sem_botao_sobreposto():
     pos = formar((COMUNS, COMUNS)).posicoes
-    raios = [RAIO_BOLA] + 2 * [*4 * [RAIO_BOTAO], RAIO_GOLEIRO]
+    raios = [RAIO_BOLA] + 2 * 5 * [RAIO_BOTAO]
     for i, j in combinations(range(11), 2):
         assert math.dist(pos[i], pos[j]) > raios[i] + raios[j]
 
@@ -141,7 +144,7 @@ def test_nada_sai_da_mesa():
         if n % 25 == 0:
             m = formar(tuple(tuple(rng.sample(estilos, 3)) for _ in range(2)))
         chute = Chute(
-            botao=rng.randrange(4),
+            botao=rng.randrange(5),
             angulo=rng.uniform(-math.pi, math.pi),
             forca=rng.uniform(0.3, 1),
         )
@@ -153,7 +156,7 @@ def test_nada_sai_da_mesa():
                     na_boca = abs(y - MEIO) < BOCA
                     assert na_boca or RAIO_BOLA <= x <= LARGURA - RAIO_BOLA
                     assert RAIO_BOLA <= y <= ALTURA - RAIO_BOLA
-                elif i not in GOLEIROS:
+                else:
                     assert RAIO_BOTAO <= x <= LARGURA - RAIO_BOTAO
                     assert RAIO_BOTAO <= y <= ALTURA - RAIO_BOTAO
         m = lance.mesa
@@ -163,23 +166,31 @@ def test_quadros_a_trinta_por_segundo_do_inicio_ao_fim():
     m = mesa()
     lance = reto(m, 0.5)
     assert lance.quadros[0] == m.posicoes
-    # nothing but the keepers, who settle for the next play, differs from the last frame
-    fim = lance.quadros[-1]
-    assert all(fim[i] == p for i, p in enumerate(lance.mesa.posicoes) if i not in GOLEIROS)
+    assert lance.quadros[-1] == lance.mesa.posicoes
     # friction alone says when the button would stop: about 2.5 s
     livre = reto(mesa(p1=(330, 40), p2=(250, 200)), 0.5)
     assert 65 <= len(livre.quadros) <= 85
 
 
-def test_goleiro_se_ajeita_pela_bola():
-    m = mesa(p0=(450, 60), p1=(100, 480))
-    lance = reto(m, 0.05)
-    assert all(MEIO - 55 <= lance.mesa.posicoes[g][1] < MEIO for g in GOLEIROS)
+def test_goleiro_e_um_botao_que_fica_onde_parar():
+    m = mesa(p0=(450, 60), p2=(120, 480), p3=(250, 520))
+    lance = chutar(m, 0, Chute(botao=GOLEIRO, angulo=math.pi / 2, forca=0.3), Random(0))
+    x, y = lance.mesa.posicoes[indice(0, GOLEIRO)]
+    assert y > MEIO + 60 and lance.mesa.posicoes == lance.quadros[-1]
+    # and the next play, somewhere else, leaves him there
+    depois = chutar(lance.mesa, 1, Chute(botao=3, angulo=0, forca=0.1), Random(0))
+    assert depois.mesa.posicoes[indice(0, GOLEIRO)] == (x, y)
 
 
-def test_goleiro_nao_se_ajeita_em_cima_da_bola():
-    m = mesa(p0=(LARGURA - 5, MEIO + 40), p1=(100, 480))
-    assert reto(m, 0.05).mesa.posicoes[GOLEIROS[1]] == m.posicoes[GOLEIROS[1]]
+def test_goleiro_sai_do_lugar_menos_que_um_botao_comum():
+    def empurrao(peca):
+        m = mesa(p0=(450, 500), p1=(300, 60))
+        pos = list(m.posicoes)
+        pos[indice(1, peca)] = (420, 60)
+        m = m.model_copy(update={"posicoes": tuple(pos)})
+        return reto(m, 0.5).mesa.posicoes[indice(1, peca)][0] - 420
+
+    assert 0 < empurrao(GOLEIRO) < 0.9 * empurrao(3)
 
 
 # each style against the plain defender
@@ -226,10 +237,8 @@ def test_matador_afasta_o_rival_pelo_menos_o_dobro():
 
 
 def test_empurrao_e_so_do_matador_no_chute_dele():
-    # another button's kick with him on the team, and the keeper, who never leaves his place
+    # another button's kick with him on the team
     assert empurrado(botao=2) == empurrado("zagueiro", botao=2)
-    m = mesa("matador", p0=(450, 60), p1=(780, MEIO), p9=(600, 60))
-    assert all(q[GOLEIROS[1]] == m.posicoes[GOLEIROS[1]] for q in reto(m).quadros)
     # his team-mate goes as far as a kick that strong sends him, and no more
     m = {"p0": (450, 500), "p1": (200, 60), "p2": (300, 60)}
     forte, comum = (reto(mesa(e, **m), f).mesa.posicoes[2] for e, f in PAR_DE_FORCAS)
@@ -243,8 +252,10 @@ def test_driblador_atravessa_os_rivais_menos_o_goleiro():
     passou = reto(mesa("driblador", **m), 0.6)
     assert passou.mesa.posicoes[rival] == (520, MEIO)
     assert passou.mesa.posicoes[indice(0, 0)][0] > 520 + 2 * RAIO_BOTAO
-    goleiro = reto(mesa("driblador", p0=(450, 60), p1=(780, MEIO), p9=(600, 60)), 1)
-    assert max(q[indice(0, 0)][0] for q in goleiro.quadros) < LARGURA - 30 - 45
+    goleiro = reto(
+        mesa("driblador", p0=(450, 60), p1=(700, MEIO), p9=(600, 60), p10=(800, MEIO)), 1
+    )
+    assert all(q[indice(0, 0)][0] < q[indice(1, GOLEIRO)][0] for q in goleiro.quadros)
 
 
 def test_paredao_quase_nao_sai_do_lugar():
@@ -272,7 +283,7 @@ REFERENCIA = {
     "cobrador": ((824.9, 124.6), (546.5, 247.0), (704.6, 201.2)),
     "matador": ((857.4, 13.7), (542.8, 251.8), (740.4, 200.9)),
     "driblador": ((754.7, 198.2), (689.0, 242.3), (600.0, 190.0)),
-    "paredao": ((754.1, 293.5), (663.2, 178.9), (846.4, 167.7)),
+    "paredao": ((754.7, 282.2), (641.4, 183.1), (852.8, 180.7)),
     "folclorico": ((721.5, 142.1), (546.5, 247.0), (740.0, 212.7)),
 }
 

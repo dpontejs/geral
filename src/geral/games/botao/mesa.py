@@ -15,7 +15,7 @@ from geral.games.estilos import Estilo
 LARGURA, ALTURA = 900, 560
 MEIO = ALTURA / 2
 BOCA = 118  # half the goal's mouth
-RAIO_BOLA, RAIO_BOTAO, RAIO_GOLEIRO = 13, 34, 31
+RAIO_BOLA, RAIO_BOTAO = 13, 34
 MASSA_BOLA = 0.35
 ATRITO_BOLA, ATRITO_BOTAO = 1.05, 1.8
 PARADO = 7  # below this speed a piece stops
@@ -27,7 +27,8 @@ FORCA = 1120  # speed of a full kick
 FORCA_MATADOR = 1800
 EMPURRAO = 1.6  # the matador's kick throws a rival's button this many times faster
 ERRO_MATADOR = 0.06  # radians to each side: 3.4 degrees
-MASSA_PAREDAO = 3
+MASSA_PAREDAO = 2.5
+MASSA_GOLEIRO = 1.5  # a button like the others, only harder to push out of the goal
 CURVA_TEMPO, CURVA_GIRO, CURVA_CANTO = 0.28, 1.1, 52  # seconds, radians/s, off the goal's centre
 CHANCE_FOLCLORICO = 1 / 4
 FURA_ATE = 60  # below this speed the driblador is solid again
@@ -44,9 +45,9 @@ type Trio = tuple[Papel, Papel, Papel]
 type Quadro = tuple[tuple[float, float], ...]
 
 # order of the pieces in a Quadro: the ball, side 0's four buttons and keeper, then side 1's
-BOLA, GOLEIROS = 0, (5, 10)
-# the keeper stands so near the line that no ball rests behind him out of the buttons' reach
-FORMACAO = ((330, MEIO), (250, 125), (250, ALTURA - 125), (140, MEIO), (28, MEIO))
+BOLA = 0
+ZAGUEIRO, GOLEIRO = 3, 4  # after the three idols
+FORMACAO = ((330, MEIO), (250, 125), (250, ALTURA - 125), (140, MEIO), (RAIO_BOTAO, MEIO))
 
 
 def indice(lado: int, botao: int) -> int:
@@ -56,7 +57,7 @@ def indice(lado: int, botao: int) -> int:
 class Chute(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    botao: int = Field(ge=0, le=3)  # the three idols, then the plain defender
+    botao: int = Field(ge=0, le=GOLEIRO)
     angulo: float = Field(ge=-math.pi, le=math.pi)
     forca: float = Field(gt=0, le=1)
 
@@ -72,7 +73,7 @@ class Lance(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     quadros: list[Quadro]
-    mesa: Mesa  # ready for the next play: keepers settled, or the kick-off after a goal
+    mesa: Mesa  # ready for the next play: as it stopped, or the kick-off after a goal
     gol: int | None  # the side that scored, own goals included
     de_novo: bool  # the folclórico earned another play
 
@@ -117,12 +118,8 @@ def corpos(mesa: Mesa) -> list[Corpo]:
     todos = [Corpo(*mesa.posicoes[BOLA], RAIO_BOLA, MASSA_BOLA, ATRITO_BOLA)]
     for lado in (0, 1):
         for b, estilo in enumerate((*mesa.estilos[lado], "zagueiro", "goleiro")):
-            raio, massa = RAIO_BOTAO, 1.0
-            if estilo == "paredao":
-                massa = MASSA_PAREDAO
-            elif estilo == "goleiro":
-                raio, massa = RAIO_GOLEIRO, math.inf
-            c = Corpo(*mesa.posicoes[indice(lado, b)], raio, massa, ATRITO_BOTAO)
+            massa = {"paredao": MASSA_PAREDAO, "goleiro": MASSA_GOLEIRO}.get(estilo, 1.0)
+            c = Corpo(*mesa.posicoes[indice(lado, b)], RAIO_BOTAO, massa, ATRITO_BOTAO)
             c.lado, c.estilo = lado, estilo
             todos.append(c)
     return todos
@@ -157,8 +154,8 @@ def _colidir(a: Corpo, b: Corpo) -> None:
     d = math.hypot(dx, dy)
     if d >= soma:
         return
-    if (a.fura or b.fura) and a.lado + b.lado == 1 and a.inv and b.inv:
-        return  # the driblador through a rival's button; the ball's side is -1, a keeper's inv 0
+    if (a.fura or b.fura) and a.lado + b.lado == 1 and "goleiro" not in (a.estilo, b.estilo):
+        return  # the driblador through a rival's button, never the keeper; the ball's side is -1
     if d:
         dx, dy = dx / d, dy / d
     else:
@@ -236,7 +233,7 @@ def passo(todos: list[Corpo], dt: float) -> int | None:
                 trave = BOCA - RAIO_BOLA
                 if abs(c.y - MEIO) > trave:
                     c.y, c.vy = MEIO + math.copysign(trave, c.y - MEIO), -0.6 * c.vy
-        elif c.inv:
+        else:
             _borda(c)
     return None
 
@@ -247,21 +244,6 @@ def parado(todos: list[Corpo]) -> bool:
 
 def _quadro(todos: list[Corpo]) -> Quadro:
     return tuple((round(c.x, 1), round(c.y, 1)) for c in todos)
-
-
-def _ajeitar_goleiros(quadro: Quadro) -> Quadro:
-    """The keepers follow the ball; one whose new place is taken stays, or he would push it in."""
-    y = MEIO + max(-55, min(55, (quadro[BOLA][1] - MEIO) * 0.35))
-    novo = list(quadro)
-    for g in GOLEIROS:
-        lugar = (quadro[g][0], y)
-        if all(
-            math.dist(lugar, p) >= RAIO_GOLEIRO + (RAIO_BOTAO if i else RAIO_BOLA)
-            for i, p in enumerate(quadro)
-            if i not in GOLEIROS
-        ):
-            novo[g] = lugar
-    return tuple(novo)
 
 
 def chutar(mesa: Mesa, lado: int, chute: Chute, rng: Random) -> Lance:
@@ -278,7 +260,7 @@ def chutar(mesa: Mesa, lado: int, chute: Chute, rng: Random) -> Lance:
         if fim:
             break
     if gol is None:
-        nova = mesa.model_copy(update={"posicoes": _ajeitar_goleiros(quadros[-1])})
+        nova = mesa.model_copy(update={"posicoes": quadros[-1]})
     else:
         nova = formar(mesa.estilos)
     de_novo = (

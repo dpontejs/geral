@@ -185,7 +185,7 @@ async def test_corpo_invalido_422(tmp_path):
         d = await Duelo(m).comecar()
         vez, quem = d.foto()["vez"], d.foto()["da_vez"]
         for ruim in (
-            {"botao": 4},
+            {"botao": 5},
             {"botao": 1.5},
             {"botao": math.nan},
             {"angulo": 4},

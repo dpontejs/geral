@@ -109,7 +109,8 @@ MIRAS = [  # (side, button, angle, force, where the ball is)
     (1, 1, 2.62, 1.0, None),  # from the wing
     (0, 0, 0.0, 0.9, (780, 170)),  # beside the goal
     (0, 0, 0.55, 1.0, (420, 340)),  # off the rail
-    (1, 1, math.pi, 0.7, (300, 120)),  # into the triple weight of the paredão
+    (1, 1, math.pi, 0.7, (300, 120)),  # into the heavy paredão
+    (0, 0, -0.1, 1.0, (790, 250)),  # into the keeper
 ]
 
 
@@ -193,6 +194,7 @@ def test_nome_curto_cabe_embaixo_do_botao():
         (0, 0, 0, "Zico, do seu time"),
         (1, 1, 2, "Mauro Galvão, de Bia"),
         (0, 1, 3, "Contra: Zagueiro, de Bia"),
+        (0, 0, 4, "Goleiro, do seu time"),
     ],
 )
 def test_de_quem_foi_o_gol(gol, jogador, botao, fala):

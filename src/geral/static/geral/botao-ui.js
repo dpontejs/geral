@@ -101,7 +101,7 @@ function passo(todos, dt, M) {
         c.y = meio + Math.sign(c.y - meio) * trave;
         c.vy *= -0.6;
       }
-    } else if (c.inv) borda(c, M);
+    } else borda(c, M);
   }
   return false;
 }
@@ -109,7 +109,7 @@ function passo(todos, dt, M) {
 export function caminho({ mesa, estilos, lado, botao, angulo, forca }, M, passos = 2.2 * M.HZ, cada = M.HZ / M.QUADROS_POR_SEGUNDO) {
   const todos = mesa.map(([x, y], i) => {
     const b = (i - 1) % 5;
-    const [r, massa, atrito] = !i ? [M.RAIO_BOLA, M.MASSA_BOLA, M.ATRITO_BOLA] : b === 4 ? [M.RAIO_GOLEIRO, Infinity, M.ATRITO_BOTAO] : [M.RAIO_BOTAO, estilos[i > 5 ? 1 : 0][b] === "paredao" ? M.MASSA_PAREDAO : 1, M.ATRITO_BOTAO];
+    const [r, massa, atrito] = !i ? [M.RAIO_BOLA, M.MASSA_BOLA, M.ATRITO_BOLA] : [M.RAIO_BOTAO, b === 4 ? M.MASSA_GOLEIRO : estilos[i > 5 ? 1 : 0][b] === "paredao" ? M.MASSA_PAREDAO : 1, M.ATRITO_BOTAO];
     return { x, y, vx: 0, vy: 0, r, inv: 1 / massa, atrito, ativo: true };
   });
   const quem = todos[indice(lado, botao)];
@@ -145,7 +145,7 @@ export const EFEITOS = {
   cobrador: "A bola faz curva para o gol.",
   matador: "Chuta mais forte e afasta o rival, mas a mira treme.",
   driblador: "Atravessa os botões do rival, menos o goleiro.",
-  paredao: "Pesa o triplo: é difícil tirá-lo do lugar.",
+  paredao: "Pesa duas vezes e meia: é difícil tirá-lo do lugar.",
   folclorico: "Se tocar na bola, 1 chance em 4 de jogar de novo.",
 };
 /** "Mauro Galvão" -> "Galvão", "Ademir da Guia" -> "Ademir": what fits under a button. */
@@ -153,8 +153,8 @@ export function nomeCurto(nome) {
   const partes = nome.split(" ");
   return partes.some((p) => ["da", "de", "do", "dos"].includes(p)) ? partes[0] : partes.at(-1);
 }
-/** Who kicked, by the photo and the names of the idols: "Zico", or the plain defender. */
-export const deQuem = (est, jogador, botao, nomes) => (botao < 3 ? (nomes[est.trios[jogador][botao].id] ?? "Ídolo") : "Zagueiro");
+/** Who kicked, by the photo and the names of the idols: "Zico", or the plain defender or keeper. */
+export const deQuem = (est, jogador, botao, nomes) => (botao < 3 ? (nomes[est.trios[jogador][botao].id] ?? "Ídolo") : ["Zagueiro", "Goleiro"][botao - 3]);
 /** The goal, under "GOL!". */
 export function textoGol(est, { gol, jogador, botao }, nomes) {
   const autor = `${deQuem(est, jogador, botao, nomes)}, ${jogador === est.voce ? "do seu time" : `de ${est.jogadores[jogador].apelido}`}`;

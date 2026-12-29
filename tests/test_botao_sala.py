@@ -204,7 +204,7 @@ def test_chute_antigo_repetido_ou_do_outro_409() -> None:
 @pytest.mark.parametrize(
     "ruim",
     [
-        *({"botao": b} for b in (-1, 4, 0.5, math.nan)),
+        *({"botao": b} for b in (-1, 5, 0.5, math.nan)),
         *({"angulo": a} for a in (3.2, -3.2, math.nan, math.inf)),
         *({"forca": f} for f in (0, -1, 1.01, math.nan, math.inf)),
     ],

@@ -16,21 +16,23 @@ Duelo 1x1 por turnos: puxar e soltar um botão para levar a bola ao gol. Os trê
 
 ## Regras (da demo)
 
-- Três ídolos, um zagueiro comum e o goleiro, que se ajeita sozinho. Um toque por vez, 20 s; o tempo
+- Três ídolos, um zagueiro comum e um goleiro. Um toque por vez, 20 s; o tempo
   acabou, passa a vez. Três gols vencem; quem sofre recomeça. Gol é o centro da bola passar a linha.
 - **Time e botões** *(dev, 28/12)*: a pessoa escolhe o time e depois o trio, de qualquer clube. Os botões têm
   as cores e o escudo do time; o nome do ídolo vem embaixo, em letra branca, sem caixa. Borda de fora branca
   no meu time e preta no rival. Goleiro e zagueiro sem nome.
+- **Goleiro** *(dev, 29/12)*: é um botão como os outros. Dá para chutar com ele, os rivais o empurram e ele fica
+  onde parar, até o próximo gol. Pesa uma vez e meia um botão comum: com o peso igual, o matador passava de 55%
+  no fácil. O robô evita deixar o gol aberto.
 - **Um de cada estilo** *(dev, 28/12)*: os três ídolos do trio têm estilos diferentes; repetido, 422. O
   rival pode ter os mesmos.
 - **Estilos:** maestro vê o caminho da bola; cobrador põe curva para o gol, até 18° logo depois do toque;
   matador chuta 60% mais forte, afasta o botão rival em que bate (mais que o dobro da distância de um botão
-  comum; o goleiro não sai do lugar) e erra a mira em até 3,4° (na demo, 4°); driblador atravessa os botões
-  rivais, menos o goleiro; paredão pesa o triplo; folclórico, se tocar na bola, tem 1 chance em 4 de jogar
+  comum) e erra a mira em até 3,4° (na demo, 4°); driblador atravessa os botões
+  rivais, menos o goleiro; paredão pesa duas vezes e meia (era o triplo antes do goleiro solto); folclórico, se tocar na bola, tem 1 chance em 4 de jogar
   de novo (na demo, 1 em 3).
 - **Tamanhos** *(dev, 28/12)*: botão com raio 34 numa mesa de 900×560 (era 27, e o escudo sumia no celular),
-  goleiro 31, meia boca do gol 118. O goleiro fica a 28 da linha: mais longe, a bola parava atrás dele onde
-  nenhum botão alcança.
+  inclusive o goleiro, e meia boca do gol 118.
 - **Apresentação** *(dev, 29/12)*: 2 s antes da primeira vez (os outros duelos têm 5). O botão em uso só fica
   destacado na vez de quem joga.
 - Sozinho, contra o robô: fácil, médio e difícil. O robô desconta o tremor da mira do matador. Empate não existe.
@@ -97,7 +99,7 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
 - [ ] `test_trio_com_estilo_repetido_e_recusado`.
 - [ ] `test_estilos_equilibrados`: 45% a 55% entre robôs, nos três níveis. Os 20 trios possíveis jogam uns
   contra os outros, em lados e saídas alternados; o número do estilo é quanto os trios com ele vencem os
-  trios sem ele. A medição leva horas (`tests/botao_simulado.py`); o teste fixa os números medidos.
+  trios sem ele. A medição leva horas em Python (`tests/botao_simulado.py`); o teste fixa os números medidos.
 - [ ] `test_lance_de_referencia` (um por estilo) e `test_duracao` (partidas de resultado fixo; mediana de 15 a
   35 jogadas): se a física ou o robô mudar, falham e pedem outra medição.
 - [x] `test_robo_dificil_responde_logo`: menos de 300 ms; `test_robo_pensa_fora_do_laco`.
