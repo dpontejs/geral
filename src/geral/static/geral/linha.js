@@ -8,7 +8,7 @@
 // phone's keyboard with it).
 import { esc } from "/static/geral/escolha.js";
 import { anosDe, avisoDaVez, buscar, clubesGastos, curto, ESTILOS, foiWo, indice, maiorPalavra, nos, partes, serviam, textoRecusa } from "/static/geral/linha-ui.js";
-import { $, abrirSala, acao, APRESENTACAO_S, assistindo, est, euNaTela, falar, htmlDepois, jogar, mostrar, mostrarGanho, nome, ocupado, palco, por, recado, restam, rival, rivalCaiu, suave, tela, texto } from "/static/geral/sala-de-dois.js";
+import { $, abrirSala, APRESENTACAO_S, assistindo, est, euNaTela, falar, htmlDepois, insistir, jogar, mostrar, mostrarGanho, nome, ocupado, palco, por, recado, restam, rival, rivalCaiu, suave, tela, texto } from "/static/geral/sala-de-dois.js";
 import { NOMES_ESTILO } from "/static/geral/trio.js";
 import { busto, criarTrio, IDOLO } from "/static/geral/trio-tela.js";
 
@@ -314,7 +314,7 @@ function telaJogo() {
   if (nova) recado("");
   // a mouse and nothing focused: ready to type (on a phone, only a tap opens the keyboard)
   if (nova && minhaVez() && document.activeElement === document.body && !$("dialog[open]") && COM_MOUSE.matches) campo.focus({ preventScroll: true });
-  if (fase === "fim") mostrarGanho($(".lp-r"));
+  if (fase === "fim") mostrarGanho($(".lp-r"), `linha/${est.sumula}`);
   alerta(rivalCaiu());
   relogio();
 }
@@ -401,12 +401,7 @@ palco.addEventListener("click", (e) => {
 async function avisar(botao) {
   if (botao.getAttribute("aria-disabled") === "true") return;
   botao.setAttribute("aria-disabled", "true"); // `disabled` would take the focus from the field
-  const dados_ = { vez: est.vez, jogador: est.recusa.jogador.id };
-  let r = await acao("avisar", dados_);
-  if (r.status === 429) {
-    await new Promise((ok) => setTimeout(ok, 320));
-    r = await acao("avisar", dados_);
-  }
+  const r = await insistir("avisar", { vez: est.vez, jogador: est.recusa.jogador.id });
   if (r.status !== 204) botao.removeAttribute("aria-disabled"); // to try again
 }
 

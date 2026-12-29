@@ -87,18 +87,22 @@ export async function acao(tipo, dados = {}) {
   if (r.status === 403 || r.status === 404) caiu();
   return r;
 }
+/** `acao`, again when the room asked for a breath (429: two actions too close). */
+export async function insistir(tipo, dados) {
+  let r = await acao(tipo, dados);
+  for (let i = 0; r.status === 429 && i < 3; i++) {
+    await new Promise((ok) => setTimeout(ok, 320));
+    r = await acao(tipo, dados);
+  }
+  return r;
+}
 export let ocupado = false;
-/** A move of mine: one at a time (a double tap sends one), again when the room asked for a breath
- * (429). True when it went; what was refused is told on the screen. */
+/** A move of mine: one at a time (a double tap sends one). True when it went; what was refused is told on the screen. */
 export async function jogar(tipo, dados = {}) {
   if (ocupado) return false;
   ocupado = true;
   try {
-    let r = await acao(tipo, dados);
-    for (let i = 0; r.status === 429 && i < 3; i++) {
-      await new Promise((ok) => setTimeout(ok, 320));
-      r = await acao(tipo, dados);
-    }
+    const r = await insistir(tipo, dados);
     const erro = r.dados?.erro ?? "";
     if (r.status !== 204 && !CALADOS.has(erro)) recado(ERROS[erro] ?? (r.status ? "Agora não dá." : "Sem conexão. Tente de novo."));
     return r.status === 204;
@@ -308,10 +312,9 @@ export function htmlDepois() {
   }
   return `${de_novo}<div class="lp-b"><a class="btn secondary" href="${PAGINA}/s/${esc(est.sumula)}" target="_blank" rel="noopener">Súmula</a><button class="btn secondary" type="button" data-acao="nova">Nova sala</button></div>`;
 }
-/** What the match paid, over the end's sheet. */
-export function mostrarGanho(folha) {
+/** What the match paid (`ref`: `<game>/<súmula>`), over the end's sheet. */
+export function mostrarGanho(folha, ref) {
   if (assistindo()) return;
-  const ref = `${jogo.chave}/${est.sumula}`;
   folha.dataset.ganho = ref;
   import("./ganho.js").then((g) => g.mostrarGanho(folha, ref));
 }
@@ -339,7 +342,7 @@ palco.addEventListener("click", async (e) => {
 });
 
 async function sair() {
-  if (!eu?.espectador) await acao("sair");
+  if (!eu?.espectador) await insistir("sair"); // unheard, the rival would wait 30 s for the W.O.
   esquecer();
   location.href = PAGINA;
 }
