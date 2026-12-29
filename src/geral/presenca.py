@@ -19,7 +19,6 @@ NAO_POR_TIME = {
     "velha": "clubes genéricos da Série A e grandes históricos, não os da Geral",
     "altinha": "só o motor por enquanto; os itens por time entram com a cena",
     "linha": "carreiras de jogadores de qualquer clube, não os times da Geral",
-    "botao": "a sala usa os times de teams.toml; escudo e cores entram com as telas",
 }
 
 
@@ -102,7 +101,9 @@ ITENS: tuple[Item, ...] = (
         _arquivos(*(f"static/{{slug}}/{f}.png" for f in ("icon-512", "logo-email", "og-image"))),
     ),
     Item(
-        "Escudo 16-bit", ("mano", "garrincha"), _arquivos("static/geral/escudos-16bit/{slug}.png")
+        "Escudo 16-bit",
+        ("mano", "garrincha", "botao"),
+        _arquivos("static/geral/escudos-16bit/{slug}.png"),
     ),
     Item(
         "Uniforme 3D",
@@ -110,7 +111,7 @@ ITENS: tuple[Item, ...] = (
         _no_js(BONECO, "KIT_COR", "UNIFORMES", "GOLEIROS"),
     ),
     Item("Estádio", ("mano", "garrincha"), _no_js(VISUAL, "ESTADIO_DO_TIME")),
-    Item("Cores da torcida", ("mano", "garrincha"), _no_js(VISUAL, "CORES_TIME")),
+    Item("Cores da torcida", ("mano", "garrincha", "botao"), _no_js(VISUAL, "CORES_TIME")),
     Item("Craque do dia", ("craques",), _arquivos("games/craques/{slug}.toml")),
     Item(
         "Figurinha: força",

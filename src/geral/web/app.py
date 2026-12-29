@@ -81,6 +81,7 @@ from geral.teams import Team, load_teams
 from geral.web.banners import BannerStore
 from geral.web.bolao import TZ, BolaoStore
 from geral.web.botao import criar_botao
+from geral.web.botao_paginas import paginas_botao
 from geral.web.calendars import CalendarStore, TeamCalendar
 from geral.web.carreira_placar import LENDA, PlacarStore
 from geral.web.contas import Contas
@@ -584,7 +585,11 @@ def create_app(
                 store.path,
                 desligados=[
                     jogo
-                    for jogo, ligado in (("leilao", settings.LEILAO), ("linha", settings.LINHA))
+                    for jogo, ligado in (
+                        ("leilao", settings.LEILAO),
+                        ("linha", settings.LINHA),
+                        ("botao", settings.BOTAO),
+                    )
                     if not ligado
                 ],
             ),
@@ -862,6 +867,20 @@ def create_app(
                 if linha
                 else []  # behind its flag until it is out
             ),
+            *(
+                [
+                    {
+                        "path": "botao",
+                        "name": "Futebol de Botão",
+                        "desc": "Puxe, mire e solte: cada botão é um ídolo com um jeito de jogar. "
+                        "Quem fizer três gols primeiro vence, contra o bot ou contra um amigo.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if botao
+                else []  # behind its flag until it is out
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -1010,6 +1029,13 @@ def create_app(
                 lambda r, n, s=200, **c: page(
                     r, n, s, tabs=game_tabs("linha-de-passe", "geral"), **c
                 ),
+            )
+        )
+    if botao:
+        app.include_router(
+            paginas_botao(
+                botao,
+                lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("botao", "geral"), **c),
             )
         )
     if legacy_team:

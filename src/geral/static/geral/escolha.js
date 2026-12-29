@@ -89,14 +89,16 @@ export const htmlCodigo = (jogo) => `<form class="sl sl-tem-codigo" method="get"
 
 /**
  * The create step in a container given to `mostrar(el, cursor)`: arrows, a tap or Enter move and
- * confirm; `aoConfirmar(slug)` gets the club (also kept for the next visit, `timeGuardado`).
+ * confirm; `aoConfirmar(slug)` gets the club (also kept for the next visit, `timeGuardado`), and
+ * `aoDesenhar(slug)`, where the cursor is each time the frame is drawn.
  */
-export function criarEscolha({ jogo, times, aoConfirmar }) {
+export function criarEscolha({ jogo, times, aoConfirmar, aoDesenhar = () => {} }) {
   let el = null;
   let cursor = null;
   const desenhar = () => {
     el.innerHTML = htmlEscolha({ jogo, times, cursor });
     el.querySelector(`[data-valor="${cursor}"]`)?.focus({ preventScroll: true });
+    aoDesenhar(cursor);
   };
   const confirmar = () => {
     const slug = cursor;
