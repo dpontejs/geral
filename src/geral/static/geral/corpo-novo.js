@@ -141,7 +141,75 @@ function prepararModelo(cena, clonar, ao) {
     Object.assign(ajudantes[l], { restB, restC, torcao, umero });
   }
   molde.grupo.remove(cena);
-  return { cena, clonar, pares, ajudantes, ao };
+  const pronto = { cena, clonar, pares, ajudantes, ao };
+  recolherAxilas(pronto);
+  return pronto;
+}
+
+// The shirt's sides with the arms up. The mesh was made with the arms almost level and its sides
+// follow them (76% at the armpit), so raised arms spread the trunk into wings: 0.20 m of half
+// width with the arms down, 0.32 m in a V. A corrective shape per side (pose space deformation)
+// brings them back: solved once, on the V, as the offset at rest that lands each point where it
+// should be, and applied by how high the arm is (cinturaEscapular).
+const AXILA_POSE = 2.35;
+// [height, how much of the half width goes], on the posed body: from the waist to over the armpit
+const AXILA = [[1.12, 0], [1.23, 0.12], [1.3, 0.2], [1.37, 0.27], [1.46, 0.32], [1.55, 0.21], [1.66, 0]];
+const noPerfil = (y) => {
+  const i = AXILA.findIndex(([h]) => y < h);
+  if (i <= 0) return 0;
+  const [[y0, a], [y1, b]] = [AXILA[i - 1], AXILA[i]];
+  return THREE.MathUtils.lerp(a, b, THREE.MathUtils.smoothstep(y, y0, y1));
+};
+
+function recolherAxilas(m) {
+  const malhas = [];
+  m.cena.traverse((o) => o.isSkinnedMesh && o.material.name === "camisa" && malhas.push(o));
+  const j = montarJogador({ camisa: 0, calcao: 0, meia: 0 });
+  vestirCorpo(j, m, 0); // (no canvas side, no outline: only its bones are read)
+  j.partes.bracoE.rotation.z = -AXILA_POSE;
+  j.partes.bracoD.rotation.z = AXILA_POSE;
+  j.grupo.updateMatrixWorld(true);
+  const posadas = [];
+  j.grupo.traverse((o) => o.isSkinnedMesh && o.userData.peca === "camisa" && posadas.push(o));
+  const p = new THREE.Vector3();
+  const M = new THREE.Matrix4();
+  const B = new THREE.Matrix4();
+  malhas.forEach((malha, n) => {
+    const { geometry: geo } = malha;
+    const posada = posadas[n];
+    const { position, skinIndex, skinWeight } = geo.attributes;
+    const formas = { axilaE: new Float32Array(position.count * 3), axilaD: new Float32Array(position.count * 3) };
+    for (let i = 0; i < position.count; i++) {
+      // the point's blended matrix, from rest to the posed world
+      M.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const w = skinWeight.getComponent(i, k);
+        if (!w) continue;
+        const q = skinIndex.getComponent(i, k);
+        B.multiplyMatrices(posada.skeleton.bones[q].matrixWorld, posada.skeleton.boneInverses[q]);
+        for (let e = 0; e < 16; e++) M.elements[e] += w * B.elements[e];
+      }
+      M.multiply(posada.bindMatrix);
+      p.fromBufferAttribute(position, i).applyMatrix4(M);
+      const x = Math.abs(p.x);
+      // the middle of the shirt (crest, number) stays; past the armpit, the sleeve is the arm's
+      const k = noPerfil(p.y) * THREE.MathUtils.smoothstep(x, 0.06, 0.2) * (1 - THREE.MathUtils.smoothstep(x, 0.33, 0.46));
+      if (!k) continue;
+      const forma = p.x < 0 ? formas.axilaE : formas.axilaD;
+      p.set(p.x * (1 - k), p.y, p.z).applyMatrix4(M.invert());
+      forma[3 * i] = p.x - position.getX(i);
+      forma[3 * i + 1] = p.y - position.getY(i);
+      forma[3 * i + 2] = p.z - position.getZ(i);
+    }
+    for (const [nome, forma] of Object.entries(formas)) {
+      const { morphAttributes: alvos } = geo;
+      malha.morphTargetDictionary[nome] = alvos.position.length;
+      malha.morphTargetInfluences.push(0);
+      alvos.position.push(new THREE.BufferAttribute(forma, 3));
+      // every shape needs its normals when one has them: these barely turn
+      alvos.normal?.push(new THREE.BufferAttribute(new Float32Array(forma.length), 3));
+    }
+  });
 }
 
 /**
@@ -196,7 +264,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
   const pares = [];
   const ajudantes = [];
   const torcoes = {};
-  const formas = { barra: [] };
+  const formas = { barra: [], axilaE: [], axilaD: [] };
   raiz.traverse((o) => {
     if (o.isBone && (m.pares[o.name] || /^(ombro|umero1|umero2|torcao1|torcao2|mao)[ED]$/.test(o.name))) {
       o.matrixAutoUpdate = false;
@@ -205,7 +273,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
       else if (!o.name.startsWith("ombro")) torcoes[o.name] = o;
       else ajudantes.push({ ...m.ajudantes[o.name.at(-1)], osso: o, B: partes[`braco${o.name.at(-1)}`] });
     }
-    if (o.morphTargetDictionary?.barra !== undefined) formas.barra.push([o, o.morphTargetDictionary.barra]);
+    for (const f in formas) if (o.morphTargetDictionary?.[f] !== undefined) formas[f].push([o, o.morphTargetDictionary[f]]);
     if (o.isMesh) {
       o.frustumCulled = false;
       o.castShadow = true;
@@ -253,6 +321,7 @@ function vestirCorpo(j, m, lado = MOLDE) {
     a.torcoes = TORCAO.map((n) => torcoes[`${n}${l}`]);
     a.umeros = UMERO.map((n) => torcoes[`${n}${l}`]);
     a.mao = mats.luvas ? LUVA : 1;
+    a.axila = formas[`axila${l}`];
     a.sobe = new THREE.Vector3(); // how far the girdle lifted the shoulder, in the world
   }
   // the hands rise with the shoulders: what holds them (the cup) goes up by their mean, in the world
@@ -320,12 +389,32 @@ function torcao(para, de, eixo, lado) {
   return tau;
 }
 
+// An arm raised sideways with no turn of its own ends with the palm facing out, backwards for a
+// person (Codman's paradox): on the way up we turn the forearm, and the palms face front and in.
+// The animations' joints give no such turn, so the forearm's twist bones do it here.
+const PALMA = 1.9; // rad at the hand
+/** How far the palm faces out (0 to 1) with the arm turned `q` on the chest: 0 hanging, level, or
+ * raised forward (the palms face in already). */
+const palmaParaFora = (q) => THREE.MathUtils.smoothstep(2 * (q.y * q.y + q.z * q.z) - 1, 0.1, 0.65);
+
+/** `m` turned `angulo` about the axis `eixo` through `ponto` (the point of it nearest `m`). */
+function girarEm(m, ponto, eixo, angulo) {
+  _v.setFromMatrixPosition(m).sub(ponto);
+  _v.copy(ponto).addScaledVector(eixo, _v.dot(eixo));
+  _f0.makeTranslation(_v.x, _v.y, _v.z).multiply(_t.makeRotationAxis(eixo, angulo)).multiply(_R.makeTranslation(-_v.x, -_v.y, -_v.z));
+  m.premultiply(_f0);
+}
+
 function cinturaEscapular(a, P) {
   _Pi.copy(P.matrixWorld).invert();
   _qa.setFromRotationMatrix(_A.multiplyMatrices(_Pi, a.B.matrixWorld)); // the arm on the chest
   _d.set(0, -1, 0).applyQuaternion(_qa);
   const sobe = Math.acos(THREE.MathUtils.clamp(-_d.y, -1, 1)); // 0 hanging, pi/2 level, pi overhead
   const g = RITMO * Math.max(0, sobe - INICIO);
+  // the shirt's side (recolherAxilas): for an arm out or up; reaching forward, it folded the chest
+  const recolhe = THREE.MathUtils.smoothstep(sobe, 0.6, 1.9) * (1 - THREE.MathUtils.smoothstep(Math.abs(_d.z), 0.4, 0.9));
+  for (const [malha, i] of a.axila) malha.morphTargetInfluences[i] = recolhe;
+  const fora = palmaParaFora(_qa); // (before _qa is reused)
   const e = a.esterno;
   _G.makeTranslation(e.x, e.y, e.z).multiply(_t.makeRotationZ(a.lado * g * ELEVA)).multiply(_A.makeTranslation(-e.x, -e.y, -e.z));
   // the helper: the girdle, then a little of the arm's swing on it since rest (direction to
@@ -367,14 +456,15 @@ function cinturaEscapular(a, P) {
   for (let i = 0; i < 2; i++) {
     // each turns about the bone's axis, as the forearm below (the animation's) does: about the
     // mesh's own centre the turns met the elbow 2-3 cm apart, and the arm kinked there
-    const m = a.umeros[i].matrixWorld.multiplyMatrices(a.braco.matrixWorld, a.umero[i]);
-    _v.setFromMatrixPosition(m).sub(_S2);
-    _v.copy(_S2).addScaledVector(_y, _v.dot(_y));
-    _f0.makeTranslation(_v.x, _v.y, _v.z).multiply(_t.makeRotationAxis(_y, (tau * (i + 1)) / 3)).multiply(_R.makeTranslation(-_v.x, -_v.y, -_v.z));
-    m.premultiply(_f0);
+    girarEm(a.umeros[i].matrixWorld.multiplyMatrices(a.braco.matrixWorld, a.umero[i]), _S2, _y, (tau * (i + 1)) / 3);
   }
   a.cotovelo.matrixWorld.copy(_T).premultiply(_f0.makeTranslation(a.sobe.x, a.sobe.y, a.sobe.z)); // forearm and hand as animated
   for (let i = 0; i < 3; i++) a.torcoes[i].matrixWorld.multiplyMatrices(a.cotovelo.matrixWorld, a.torcao[i]);
+  if (fora) {
+    // the palm turned in by the forearm, more and more down to the hand
+    _y.setFromMatrixPosition(a.torcoes[2].matrixWorld).sub(_E2).normalize();
+    for (let i = 0; i < 3; i++) girarEm(a.torcoes[i].matrixWorld, _E2, _y, (-a.lado * fora * PALMA * (i + 1)) / 3);
+  }
   if (a.mao !== 1) a.torcoes[2].matrixWorld.scale(_v.setScalar(a.mao)); // the glove, about the wrist
 }
 
