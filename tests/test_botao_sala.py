@@ -9,7 +9,7 @@ import pytest
 
 from geral.games.botao import sala as modulo
 from geral.games.botao.mesa import LIMITE, Chute, Lance, formar, passar_a_vez
-from geral.games.botao.sala import ESPERA_ROBO, PARADAS, TEMPO, SalaBotao, trilhas
+from geral.games.botao.sala import ESPERA_ROBO, FESTA, PARADAS, TEMPO, SalaBotao, trilhas
 from geral.games.estilos import POR_ID, da_semana
 from geral.games.sala_de_dois import AUSENCIA, PRAZO_SELECAO
 from geral.games.salas import ErroSala
@@ -254,6 +254,46 @@ def test_gol_so_no_placar_quando_o_lance_passa(gol) -> None:
     foto = j.foto(caio)
     assert (foto["placar"], foto["da_vez"], foto["lance"]) == ([1, 0], 1, None)
     assert foto["gols"] == [{"lado": 0, "por": 0, "botao": 1, "jogada": 1}]
+
+
+def test_pausa_depois_do_gol_nao_come_o_relogio(gol) -> None:
+    """The play lasts FESTA longer when there is a goal; the next turn still has its 20 s."""
+    j = Jogo()
+    lance = j.chutar(0)
+    passa = timedelta(seconds=(lance["quadros"] - 1) / 30)
+    assert datetime.fromisoformat(lance["prazo"]) - j.agora == passa + FESTA
+    assert j.andar(passa + FESTA / 2) == []
+    foto = j.foto(1)
+    assert (foto["fase"], foto["placar"]) == ("lance", [0, 0])
+    j.andar(FESTA / 2)
+    foto = j.foto(1)
+    assert (foto["fase"], foto["placar"], foto["papel"]) == ("vez", [1, 0], "chuta")
+    assert datetime.fromisoformat(foto["prazo"]) - j.agora == TEMPO
+
+
+def test_gol_decisivo_tambem_tem_festa_antes_do_fim(gol) -> None:
+    j = Jogo()
+    j.placar(2, 0)
+    lance = j.chutar(0)
+    j.andar(timedelta(seconds=(lance["quadros"] - 1) / 30))
+    assert j.foto()["fase"] == "lance"
+    assert sumula(j.andar(FESTA))["placar"] == [3, 0]
+
+
+def test_robo_so_pensa_depois_da_festa(gol) -> None:
+    j = Jogo("medio")
+    j.chutar(0)
+    j.passar_lance()
+    assert j.sala._robo_em - j.agora >= ESPERA_ROBO[0] * S and j.sala.pensar()
+
+
+def test_ausente_na_festa_perde_mas_o_gol_fica(gol) -> None:
+    j = Jogo()
+    j.sala.desconectou(1, j.agora - AUSENCIA + 4 * S)
+    lance = j.chutar(0)
+    j.andar(timedelta(seconds=(lance["quadros"] - 1) / 30) + FESTA / 2)  # past the ball, 30 s away
+    s = sumula(j.eventos)
+    assert (s["vencedor"], s["wo"], s["placar"]) == (0, True, [1, 0])
 
 
 def test_tres_gols_acabam_e_revanche_escolhe_de_novo(gol) -> None:
