@@ -1,7 +1,7 @@
 """Whole Linha de Passe matches between two bots, through the room's own actions and clock.
 
-`uv run python tests/linha_simulada.py [matches]` prints the duration by level and each style's
-wins, one help a side.
+`uv run python tests/linha_simulada.py [matches]` prints how famous each level's answers are, the
+duration by level and each style's wins, one help a side.
 """
 
 import random
@@ -12,7 +12,7 @@ from statistics import median
 from typing import NamedTuple, get_args
 
 from geral.games.estilos import Estilo, da_semana
-from geral.games.linha import bot, elos
+from geral.games.linha import bot, dados, elos
 from geral.games.linha.sala import SalaLinha
 from geral.games.salas import ErroSala
 
@@ -95,7 +95,35 @@ def jogar(niveis: tuple, semente: int, trios: tuple = ([], [])) -> Resultado:
     raise AssertionError("the match did not end")
 
 
+def respostas_do_bot(nivel: str, quantas: int, semente: int = 7) -> tuple[list, list, float]:
+    """In lines the level plays alone: each answer's place by fame, how many of the 1,000 best
+    known then serve whoever goes on, and how often it froze."""
+    rng, ordem = random.Random(semente), {j: n for n, j in enumerate(dados.carregar().ordem)}
+    lugares, sobram, travou = [], [], 0
+    linha = elos.nova_linha(rng)
+    while len(lugares) < quantas:
+        servem = elos.respostas(linha)
+        resposta = bot.decidir(nivel, servem, rng)[1] if servem else None
+        if resposta is None:
+            travou += bool(servem)
+            linha = elos.nova_linha(rng)
+            continue
+        linha = elos.responder(linha, resposta)
+        lugares.append(ordem[resposta])
+        sobram.append(sum(ordem[j] < 1000 for j in elos.respostas(linha)))
+    return lugares, sobram, travou / (travou + quantas)
+
+
 def main(partidas: int) -> None:
+    for nivel in ("facil", "medio", "dificil"):
+        lugares, sobram, travou = respostas_do_bot(nivel, 2000)
+        fora = sum(n >= 1000 for n in lugares) / len(lugares)
+        print(
+            nivel,
+            f"fama {median(lugares):.0f}, {100 * fora:.1f}% fora dos 1.000,",
+            f"sobram {median(sobram):.0f} (menos de 5 em"
+            f" {100 * sum(n < 5 for n in sobram) / len(sobram):.1f}%), travou {100 * travou:.1f}%",
+        )
     for niveis in product(("facil", "medio", "dificil"), repeat=2):
         r = [jogar(niveis, s) for s in range(partidas)]
         print(

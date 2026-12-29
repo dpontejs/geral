@@ -3,7 +3,8 @@
 A `SalaDeDois` without clubs or kits: its `selecao` is the choice of three idols, one of each
 style, and three lives take the place of the `Disputa` (which only keeps the W.O.). A turn is
 `vez`: who has it answers in 25 s. A name refused because the data has no link may go to the VAR
-(`var`): the clock stops and the rival has 8 s to accept it. Out of time, `travou` shows three
+(`var`): the clock stops and the rival has 8 s to accept it; against the bot there is nobody to
+judge, and the person only tells it is wrong (`avisar`). Out of time, `travou` shows three
 names that served, and who froze starts the next line. Nobody sees the other's idols before they
 come in, nor the other's refused names, nor the folclórico's hint (`foto`, `projecao`).
 """
@@ -59,6 +60,7 @@ class SalaLinha(SalaDeDois):
             "ajuda": self._ajuda,
             "var": self._pedir_var,
             "var_voto": self._votar,
+            "avisar": self._avisar,
         }
 
     def _nova_partida(self) -> None:
@@ -79,6 +81,7 @@ class SalaLinha(SalaDeDois):
     def _limpar_vez(self) -> None:
         self._segura = False  # the paredão: running out of time in this turn costs no life
         self._sem_elo: set[str] = set()  # the names refused for a missing link
+        self._avisados: set[str] = set()  # the ones told to be wrong, against the bot
         self._recusa: dict | None = None
         self._dica: list[dict] | None = None
         self._pediu_var = False
@@ -304,6 +307,7 @@ class SalaLinha(SalaDeDois):
             self._anotar("driblador", jogador)
             self._n += 1  # an answer on its way was for the one before
             self._sem_elo.clear()
+            self._avisados.clear()
             self._recusa = self._dica = None
         return self._estados(agora)
 
@@ -335,6 +339,8 @@ class SalaLinha(SalaDeDois):
     def _pedir_var(self, jogador: int, dados_: dict, agora: datetime) -> list[Evento]:
         """The name just refused was with him at this club: the rival judges, the clock waits."""
         linha = self._na_vez(jogador, dados_, agora, "vez", "responde")
+        if self.nivel is not None:
+            raise ErroSala(409, "nobody to judge")
         nome, clube = dados_["jogador"], dados_["clube"]
         if clube not in dados.carregar().clubes:
             raise ErroSala(422, "unknown club")
@@ -356,13 +362,34 @@ class SalaLinha(SalaDeDois):
             "clube_id": clube,
         }
         self._pelo_var = nova
-        if self.nivel is not None:  # nobody to judge: kept to correct the data
-            return [self._decidir_var("robo"), *self._estados(agora)]
         assert self._prazo is not None
         self._restante = self._prazo - agora
         self._fase = "var"
         self._prazo = agora + VAR
         return self._estados(agora)
+
+    def _avisar(self, jogador: int, dados_: dict, agora: datetime) -> list[Evento]:
+        """Against the bot: the refusal is wrong. Kept to correct the data, nothing else."""
+        linha = self._na_vez(jogador, dados_, agora, "vez", "responde")
+        nome = dados_["jogador"]
+        if self.nivel is None or nome not in self._sem_elo or nome in self._avisados:
+            raise ErroSala(409, "nothing to tell")
+        self._avisados.add(nome)
+        aviso = self._evento(
+            "var",
+            {
+                "vez": self._n,
+                "por": jogador,
+                "jogador": _ficha(nome),
+                "contra": _ficha(linha.atual),
+                "clube": None,
+                "clube_id": "",
+                "partida": self._partida,
+                "resultado": "aviso",
+            },
+        )
+        aviso.para = jogador  # the stands do not see the refused names
+        return [aviso, *self._estados(agora)]
 
     def _votar(self, jogador: int, dados_: dict, agora: datetime) -> list[Evento]:
         self._na_vez(jogador, dados_, agora, "var", "julga")
@@ -437,6 +464,7 @@ class SalaLinha(SalaDeDois):
             "queda": self._queda,
             "prontos": [j.pronto for j in self._jogadores] if self._fase == "travou" else None,
             "usadas": self._usadas,
+            "segura": self._segura,  # the paredão called in this turn
             # only this player's
             "ajudas": [
                 {**i, "gasta": i["id"] in self._gastas[jogador]} for i in self._escolhas[jogador]
@@ -444,7 +472,14 @@ class SalaLinha(SalaDeDois):
             if self._fase != "selecao"
             else [],
             "recusa": self._recusa if na_vez else None,
-            "pode_var": na_vez and bool(self._sem_elo) and not self._pediu_var,
+            "pode_var": na_vez
+            and self.nivel is None
+            and bool(self._sem_elo)
+            and not self._pediu_var,
+            "pode_avisar": na_vez
+            and self.nivel is not None
+            and self._recusa is not None
+            and self._recusa["jogador"]["id"] in self._sem_elo - self._avisados,
             "dica": self._dica if na_vez else None,
         }
 
@@ -469,6 +504,7 @@ class SalaLinha(SalaDeDois):
             "ajudas": None,
             "recusa": None,
             "pode_var": False,
+            "pode_avisar": False,
             "dica": None,
         }
 

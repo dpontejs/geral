@@ -358,6 +358,7 @@ SALAS = {
     "garrincha/torneios": {},
     "figurinha": {},
     "leilao": {},
+    "linha": {},
     "prancheta": {"rodadas": 1},
 }
 
@@ -366,7 +367,15 @@ SALAS = {
 def jogos(store, mailer, clock):
     """Every online game on; Ana has an account and is signed in."""
     ligados = dict.fromkeys(
-        ("CONTAS", "GARRINCHA", "FIGURINHA", "LEILAO", "MANO_TORNEIO", "GARRINCHA_TORNEIO"),
+        (
+            "CONTAS",
+            "GARRINCHA",
+            "FIGURINHA",
+            "LEILAO",
+            "LINHA",
+            "MANO_TORNEIO",
+            "GARRINCHA_TORNEIO",
+        ),
         True,
     )
     client = make_client(store, mailer, clock, **ligados)
@@ -412,7 +421,8 @@ def test_apelido_de_conta_na_arquibancada(jogos, jogo) -> None:
 @pytest.mark.parametrize("jogo", SALAS)
 def test_visitante_joga_tudo_sem_conta(jogos, jogo) -> None:
     visitante = outro_aparelho(jogos)
-    assert visitante.get(f"/jogos/{jogo.partition('/')[0]}").status_code == 200
+    pagina = "linha-de-passe" if jogo == "linha" else jogo.partition("/")[0]
+    assert visitante.get(f"/jogos/{pagina}").status_code == 200
     assert abrir(visitante, jogo, "🔥🔥").status_code == 201  # as before the accounts
     sala = abrir(visitante, jogo, "Bia").json()["id"]
     assert chegar(visitante, jogo, sala, "entrar", "Caio").status_code == 200
@@ -631,6 +641,14 @@ def test_ranking_leva_a_sala_de_quem_tem_conta(jogos) -> None:
     pagina = visitante.get("/jogos/figurinha").text
     assert 'href="/jogador/Ana"' in pagina and "/jogador/Bia" not in pagina
     assert '/jogador/Ana"' in jogos.get("/conta").text
+
+
+@pytest.mark.parametrize("ligado", [False, True])
+def test_linha_de_passe_desligada_nao_aparece_na_conta(store, mailer, clock, ligado) -> None:
+    client = make_client(store, mailer, clock, CONTAS=True, LEILAO=True, LINHA=ligado)
+    criar(client, mailer)
+    conta = client.get("/conta").text
+    assert ("Linha de Passe" in conta) == ligado and "Leilão" in conta
 
 
 @pytest.mark.parametrize("ligado", [False, True])

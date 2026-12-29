@@ -96,6 +96,7 @@ from geral.web.instagram_publicar import Publicador
 from geral.web.leilao import criar_leilao
 from geral.web.leilao_paginas import paginas_leilao
 from geral.web.linha import criar_linha
+from geral.web.linha_paginas import paginas_linha
 from geral.web.loja import LojaStore
 from geral.web.mailer import Mailer, MailError, mailer_from_settings
 from geral.web.mano import criar_mano
@@ -572,7 +573,14 @@ def create_app(
     contas = (
         Contas(
             ContaStore(store.path),
-            PartidaStore(store.path, desligados=() if settings.LEILAO else ("leilao",)),
+            PartidaStore(
+                store.path,
+                desligados=[
+                    jogo
+                    for jogo, ligado in (("leilao", settings.LEILAO), ("linha", settings.LINHA))
+                    if not ligado
+                ],
+            ),
             LojaStore(store.path),
             mailer,
             page,
@@ -832,6 +840,21 @@ def create_app(
                 if leilao
                 else []  # behind its flag until it is out
             ),
+            *(
+                [
+                    {
+                        "path": "linha-de-passe",
+                        "name": "Linha de Passe",
+                        "desc": "Quem jogou com quem? Responda com um jogador que esteve no mesmo "
+                        "clube no mesmo ano, contra o bot ou contra um amigo, antes do tempo "
+                        "acabar.",
+                        "editions": {"geral": True},  # no team edition
+                        "number": None,  # live rooms: no game of the day
+                    }
+                ]
+                if linha
+                else []  # behind its flag until it is out
+            ),
         ]
 
     def game_tabs(current: str, edition: str) -> list[dict]:
@@ -968,6 +991,15 @@ def create_app(
             paginas_leilao(
                 leilao,
                 lambda r, n, s=200, **c: page(r, n, s, tabs=game_tabs("leilao", "geral"), **c),
+            )
+        )
+    if linha:
+        app.include_router(
+            paginas_linha(
+                linha,
+                lambda r, n, s=200, **c: page(
+                    r, n, s, tabs=game_tabs("linha-de-passe", "geral"), **c
+                ),
             )
         )
     if legacy_team:

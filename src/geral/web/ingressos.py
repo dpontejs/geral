@@ -24,6 +24,7 @@ PAGA = {
     "garrincha": (4, 2),
     "prancheta": (8, 4),
     "figurinha": (12, 4),
+    "linha": (9, 3),  # 5 to 7 min by simulation, plus the choice of the idols
     "leilao": (12, 4),  # as long as the Figurinha by simulation: measure it in production
 }
 TITULO = 10

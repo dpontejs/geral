@@ -4,7 +4,7 @@ import random
 from statistics import median
 
 import pytest
-from linha_simulada import jogar
+from linha_simulada import jogar, respostas_do_bot
 
 from geral.games.linha import bot, dados, elos
 from geral.games.linha.elos import Linha
@@ -39,6 +39,15 @@ def test_quem_sabe_mais_trava_menos() -> None:
     fora = [j for j in elos.respostas(linha) if j in conhece]
     linha = Linha(jogadores=[*fora, desconhecido])
     assert bot.decidir("facil", elos.respostas(linha), random.Random(1))[1] is None
+
+
+@pytest.mark.parametrize(("nivel", "fora"), [("facil", 0), ("medio", 0.06), ("dificil", 0.3)])
+def test_robo_prefere_os_famosos(nivel, fora) -> None:
+    """Dono, 28/12: an obscure name leaves the person with nobody to say."""
+    lugares, sobram, _ = respostas_do_bot(nivel, 600)
+    assert sum(n >= 1000 for n in lugares) / 600 <= fora
+    assert len(set(lugares)) > 150  # and still not always the same ones
+    assert median(sobram) >= 20
 
 
 def test_toda_partida_termina_e_o_melhor_ganha_mais() -> None:

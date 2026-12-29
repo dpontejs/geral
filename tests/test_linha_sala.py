@@ -479,14 +479,37 @@ def test_var_de_clube_esgotado_nao_vale() -> None:
     j.var(0, "fred", VAS)  # the refusal did not spend the request
 
 
-def test_var_contra_o_robo_so_registra() -> None:
+def test_aviso_contra_o_robo_so_registra() -> None:
+    """Nobody there to judge: one tap tells the refusal is wrong, and the match goes on."""
     j = Jogo("facil")
+
+    def avisar(nome: str) -> list:
+        return j.agir(0, "avisar", vez=j.foto()["vez"], jogador=nome)
+
+    assert j.erro(avisar, "fred") == 409  # nothing refused yet
     j.responder(0, "fred")
-    antes = j.restam()
-    eventos = j.var(0, "fred", FLU)
-    assert [e.dados["resultado"] for e in eventos if e.tipo == "var"] == ["robo"]
-    assert (j.foto()["fase"], j.foto()["da_vez"], j.restam()) == ("vez", 0, antes - 1)
-    assert j.erro(j.var, 0, "fred", FLU) == 409
+    assert (j.foto()["pode_avisar"], j.foto()["pode_var"]) == (True, False)
+    assert j.erro(j.var, 0, "fred", FLU) == 409  # no VAR without a rival
+    caio, _, _ = j.sala.assistir("Caio", j.agora)
+    assert not j.foto(caio)["pode_avisar"]
+    antes, foto = j.restam(), j.foto()
+    [aviso] = [e for e in avisar("fred") if e.tipo == "var"]
+    assert (aviso.dados["resultado"], aviso.dados["clube_id"], aviso.para) == ("aviso", "", 0)
+    assert (aviso.dados["jogador"]["id"], aviso.dados["contra"]["id"]) == ("fred", "romario")
+    assert j.restam() == antes - 1  # only the second of the tap
+    muda = {"seq", "agora", "pode_avisar"}
+    assert {c for c, v in j.foto().items() if v != foto[c]} == muda
+    assert j.erro(avisar, "fred") == 409  # once a name
+    j.responder(0, "conca")
+    assert j.foto()["pode_avisar"]  # another name, another warning
+    avisar("conca")
+
+
+def test_aviso_nao_existe_contra_pessoa() -> None:
+    j = Jogo()
+    j.responder(0, "fred")
+    assert (j.foto()["pode_avisar"], j.foto()["pode_var"]) == (False, True)
+    assert j.erro(j.agir, 0, "avisar", vez=j.foto()["vez"], jogador="fred") == 409
 
 
 def test_var_e_wo_juntos() -> None:

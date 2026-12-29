@@ -43,7 +43,9 @@ para em 2008. Recusar resposta certa mata o jogo.
   `scripts/craques_linha.py`). Os menos conhecidos daqui valem como resposta, mas não começam uma linha.
 - **VAR:** se o nome é recusado, a pessoa diz o clube e pede a revisão; o rival tem 8 s para aceitar, com o
   relógio parado. Um pedido por vez de responder; negado custa o mesmo que um nome errado: a
-  multa preserva 5 s para dar tempo de chamar o VAR. Contra o robô, só registra.
+  multa preserva 5 s para dar tempo de chamar o VAR. Contra o robô não há quem julgue:
+  um toque em "Avisar que está errado" guarda o nome (`linha_var`, resultado `aviso`, clube vazio), uma vez por
+  nome recusado, sem mexer na partida.
 - O clube do VAR é digitado, com busca em todos os clubes: mostrar os do jogador da vez entregaria a
   resposta a quem erra de propósito. O passe aceito conta para o limite daquele clube na linha.
 - Todo pedido fica guardado para corrigir os dados depois.
@@ -65,10 +67,14 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - **Sala:** `SalaLinha(SalaDeDois)`, com vidas no lugar da `Disputa`. A fase `selecao` vira a escolha dos três
   ídolos; clube e camisa não existem. Quem trava vê os nomes por 8 s, ou até os dois mandarem `pronto`.
 - **API** `/api/jogos/linha`, rotas do `Hub`; ações `resposta {vez, jogador}`, `ajuda {vez, idolo}`, `var {vez,
-  jogador, clube}`, `var_voto {vez, aceita}` e `estilos`. Vez antiga ou ajuda gasta = 409; id inexistente = 422.
+  jogador, clube}`, `var_voto {vez, aceita}`, `avisar {vez, jogador}` (só contra o robô) e `estilos`.
+  Vez antiga ou ajuda gasta = 409; id inexistente = 422.
   Nome recusado não é erro HTTP: vem no campo `recusa` da foto, só para quem respondeu,
   com o `custo` que saiu do relógio de fato. `queda.segurou` diz que o paredão evitou a perda da vida.
 - **Busca:** `GET /jogadores` (id, nome, primeiro e último ano) e `GET /clubes` (id, nome), guardados por um dia.
+- **Telas:** `linha.js` desenha pela foto da sala; a partida é montada uma vez e só remendada, para o `estado`
+  nunca apagar o que a pessoa digita nem tirar o foco. A busca roda no navegador, na ordem de `elos.buscar`.
+- **Ingressos:** 9 por partida online e mais 3 para quem vence. `segura` na foto diz que o paredão vale nesta vez.
 - **Segredo:** o navegador recebe só nomes e anos, para a busca; os clubes ficam no servidor.
 - **Páginas** `/jogos/linha-de-passe` e `/s/{id}`. **Banco:** `linha_sumulas` e `linha_var`. **Flag** `LINHA`.
 
@@ -85,11 +91,16 @@ def responder(linha: Linha, jogador: str) -> Linha: ...  # RespostaInvalida com 
 - [ ] `test_estilos_equilibrados`: fora da suíte; o matador no difícil fica abaixo de 45% (abaixo).
 - [x] `test_nenhum_clube_tem_o_id_de_um_jogador`: o "Eusébio" do Ceará (Q10278354) estava com o id do
   jogador Eusébio (Q162043); corrigido em `clubes.toml`.
+- [x] `test_busca_na_mesma_ordem_do_servidor`, `test_a_partida_e_montada_uma_vez_e_so_remendada` e
+  `test_desligada_por_padrao_nao_aparece`.
 - [x] `test_dados_cobrem`: 95% dos 300 jogadores mais conhecidos com a carreira inteira.
 
 ## Medições (28/12, robô contra robô, `tests/linha_simulada.py`)
 
-- **Duração mediana**, sem a escolha dos ídolos: fácil 5,0 min, médio 5,9, difícil 7,0.
+- **Duração mediana**, sem a escolha dos ídolos: fácil 5,0 min, médio 5,5, difícil 7,0.
+- **Nomes do robô** (dono, 28/12: nome obscuro deixa a pessoa sem resposta): o sorteio pesa pela fama. Fora dos
+  1.000 mais famosos, o médio caiu de 42% para 4% das respostas e o difícil de 73% para 23% (o fácil nunca sai
+  deles). Travar, duração e vitórias entre níveis não mudaram: o médio vence 67% do fácil; o difícil, 70% do médio.
 - **Paredão:** proibir o clube vencia só 36% (o robô acha outra resposta); segurar uma queda vence 51% no
   médio e 52% no difícil. Dono, 28/12: vale só na vez em que é usado, para exigir a hora certa.
 - **Matador:** com 10 s vencia 43% no médio e 38% no difícil, ainda com o paredão antigo.

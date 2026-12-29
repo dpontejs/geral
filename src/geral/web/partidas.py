@@ -21,6 +21,7 @@ JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
     "garrincha": "Garrincha",
     "figurinha": "Figurinha",
     "leilao": "Leilão",
+    "linha": "Linha de Passe",
     "prancheta": "Prancheta",
     "velha": "Jogo da velha",
 }
