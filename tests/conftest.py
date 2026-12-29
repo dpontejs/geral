@@ -26,6 +26,7 @@ def isolated_settings(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("FIGURINHA_LACO", "false")  # and the Figurinha
     monkeypatch.setenv("LEILAO_LACO", "false")  # and the Leilão
     monkeypatch.setenv("LINHA_LACO", "false")  # and the Linha de Passe
+    monkeypatch.setenv("BOTAO_LACO", "false")  # and the Futebol de Botão
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
