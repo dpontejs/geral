@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="/static/geral/selecao.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/static/geral/linha.css?v={{ asset_version }}">
 {# linha.js imports its modules by their plain path: this pins every one to the deploy's version. #}
-{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "ganho", "linha-ui"] %}<script type="importmap">{"imports": { {%- for m in modulos %}"/static/geral/{{ m }}.js": "/static/geral/{{ m }}.js?v={{ asset_version }}"{% if not loop.last %}, {% endif %}{% endfor -%} }}</script>
-{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "linha-ui"] %}{% include "_primeira_tela.html.j2" %}{% endblock %}
+{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "ganho", "linha-ui", "sala-de-dois", "trio", "trio-tela"] %}<script type="importmap">{"imports": { {%- for m in modulos %}"/static/geral/{{ m }}.js": "/static/geral/{{ m }}.js?v={{ asset_version }}"{% if not loop.last %}, {% endif %}{% endfor -%} }}</script>
+{% set modulos = ["arquibancada", "escolha", "figurinha-ui", "linha-ui", "sala-de-dois", "trio", "trio-tela"] %}{% include "_primeira_tela.html.j2" %}{% endblock %}
 {% block content %}
 {# The screens (create, join, waiting, the trio, the match, the end) are drawn by linha.js from the
    server's `estado` (docs/features/linha-de-passe.md). #}

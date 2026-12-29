@@ -1,389 +1,25 @@
 // Linha de Passe: the live room (docs/features/linha-de-passe.md). The server owns the rules, the
 // clock and the answers; every `estado` is the whole room (games/linha/sala.py foto), so a reload
-// or a reconnect rebuilds the screen from it. My token stays in localStorage (`linha:<id>`).
+// or a reconnect rebuilds the screen from it. The room around the match (create, join, waiting, the
+// connection) is sala-de-dois.js, and the choice of the idols, trio-tela.js.
 //
 // The match is one screen that is never redrawn while it lasts: its nodes stay and only what
 // changed is patched, so an `estado` never wipes what I am typing, nor takes the focus (and the
 // phone's keyboard with it).
-import { criarCaixa, erroAssistir, HTML_PEDIDO, htmlAssistir, htmlEntrePartidas } from "/static/geral/arquibancada.js";
-import { esc, htmlCodigo, htmlQuadro, placaCodigo } from "/static/geral/escolha.js";
-import { depoisDaQueda } from "/static/geral/figurinha-ui.js";
-import { anosDe, avisoDaVez, buscar, clubesGastos, curto, escalar, ESTILOS, estilosDe, foiWo, indice, maiorPalavra, nos, opcoes, partes, serviam, textoRecusa, tocar, trioValido } from "/static/geral/linha-ui.js";
+import { esc } from "/static/geral/escolha.js";
+import { anosDe, avisoDaVez, buscar, clubesGastos, curto, ESTILOS, foiWo, indice, maiorPalavra, nos, partes, serviam, textoRecusa } from "/static/geral/linha-ui.js";
+import { $, abrirSala, acao, APRESENTACAO_S, assistindo, est, euNaTela, falar, htmlDepois, jogar, mostrar, mostrarGanho, nome, ocupado, palco, por, recado, restam, rival, rivalCaiu, suave, tela, texto } from "/static/geral/sala-de-dois.js";
+import { NOMES_ESTILO } from "/static/geral/trio.js";
+import { busto, criarTrio, IDOLO } from "/static/geral/trio-tela.js";
 
-const raiz = document.getElementById("linha");
 const API = "/api/jogos/linha";
-const PAGINA = "/jogos/linha-de-passe";
 const JOGO = "Linha de Passe";
-const V = new URL(import.meta.url).search; // the deploy's version, for the photos
-let SALA = raiz.dataset.sala;
-const PUBLICA = !!raiz.dataset.publica; // joining needs no approval
-const QUER_ASSISTIR = new URLSearchParams(location.search).has("assistir");
-const PUBLICO = (raiz.dataset.url || location.origin).replace(/\/$/, "");
-const palco = document.getElementById("palco");
-const sairBox = document.getElementById("lp-sair-box");
-const IDOLOS = JSON.parse(document.getElementById("lp-idolos").textContent);
-const IDOLO = Object.fromEntries(IDOLOS.map((i) => [i.id, i]));
-const $ = (s, el = document) => el.querySelector(s);
 const COM_MOUSE = matchMedia("(hover: hover) and (pointer: fine)");
 const VAR_S = 8; // sala.py VAR
-const APRESENTACAO_S = 5; // sala_de_dois.py APRESENTACAO
-const PRIVADA_TXT = "Sala privada: só entra quem tem o link ou o código, e o anfitrião aprova.";
-const PUBLICA_TXT = "Sala pública: aparece nas salas abertas e qualquer um entra.";
-const ERROS = {
-  "nickname must have 2 to 16 characters": "O apelido precisa ter de 2 a 16 letras.",
-  "nickname not allowed": "Esse apelido não pode. Escolha outro.",
-  "nickname belongs to an account": "Esse apelido é de quem tem conta. Escolha outro ou entre na sua.",
-  "nickname already in the room": "Esse apelido já está na sala. Escolha outro.",
-  "too many rooms, try later": "Muitas salas criadas daqui agora. Tente de novo daqui a pouco.",
-  "someone is already asking": "Alguém já pediu para entrar nesta sala. Espere um pouco e tente de novo.",
-  "already refused": "Esse nome já foi recusado nesta vez. Tente outro.",
-  "nobody to swap for": "Não há por quem trocar agora. A ajuda continua com você.",
-  "club not allowed now (esgotado)": "Esse clube já valeu 3 vezes nesta linha.",
-  "not your idol": "Um dos ídolos não está mais liberado. Escolha de novo.",
-  "the other player left": "O rival já saiu da sala.",
-};
-// late, or a second tap: the `estado` on screen already tells what happened
-const CALADOS = new Set(["another turn", "time is up", "already ready", "already used", "one request a turn", "nothing to tell"]);
-
-// ---- my seat in the room -----------------------------------------------------------------------
-const guardar = (chave, valor) => {
-  try {
-    if (valor === null) localStorage.removeItem(chave);
-    else localStorage.setItem(chave, JSON.stringify(valor));
-  } catch {
-    /* private mode: this tab still plays */
-  }
-};
-const ler = (chave) => {
-  try {
-    return JSON.parse(localStorage.getItem(chave));
-  } catch {
-    return null;
-  }
-};
-const TRIO = "geral:trio:linha"; // the last trio played with, in this browser
-let eu = SALA ? ler(`linha:${SALA}`) : null; // {jogador, token, espectador?}
-function sentar(lugar) {
-  eu = lugar;
-  guardar(`linha:${SALA}`, eu);
-}
-function esquecer() {
-  chat.mostrar(false);
-  guardar(`linha:${SALA}`, null);
-}
-const chat = geralChat({ enviar: async (texto) => (await acao("chat", { texto })).status, souEu: (id) => id === eu?.jogador });
-sairBox.closest(".credit").before($(".chat")); // under the game where the screen is narrow (linha.css)
-
-// ---- server --------------------------------------------------------------------------------------
-async function postar(caminho, corpo) {
-  try {
-    const r = await fetch(`${API}${caminho}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
-    return { status: r.status, dados: r.status === 204 ? null : await r.json().catch(() => null) };
-  } catch {
-    return { status: 0, dados: null };
-  }
-}
-async function acao(tipo, dados = {}) {
-  if (!eu) return { status: 0, dados: null };
-  const r = await postar(`/salas/${SALA}/acao`, { token: eu.token, tipo, ...dados });
-  if (r.status === 403 || r.status === 404) caiu();
-  return r;
-}
-let ocupado = false;
-/** A move of mine: one at a time (a double tap sends one), again when the room asked for a breath
- * (429). True when it went; what was refused is told on the screen. */
-async function jogar(tipo, dados = {}) {
-  if (ocupado) return false;
-  ocupado = true;
-  try {
-    let r = await acao(tipo, dados);
-    for (let i = 0; r.status === 429 && i < 3; i++) {
-      await new Promise((ok) => setTimeout(ok, 320));
-      r = await acao(tipo, dados);
-    }
-    const erro = r.dados?.erro ?? "";
-    if (r.status !== 204 && !CALADOS.has(erro)) recado(ERROS[erro] ?? (r.status ? "Agora não dá." : "Sem conexão. Tente de novo."));
-    return r.status === 204;
-  } finally {
-    ocupado = false;
-  }
-}
-
-// ---- the room as the server last told it ---------------------------------------------------------
-let est = null;
-let recebido = 0; // performance.now() when `est` arrived
-let fonte = null;
-let tela = ""; // criar | entrar | assistir | pedido | espera | trio | jogo | arquibancada | aviso
-const restam = () => (est?.prazo ? Math.max(0, (Date.parse(est.prazo) - Date.parse(est.agora) - (performance.now() - recebido)) / 1000) : 0);
-const assistindo = () => Boolean(est?.espectador);
-const nome = (i) => est?.jogadores?.[i]?.apelido ?? "";
-/** On my left, me; in the stands, the room's first player. */
-const euNaTela = () => est.voce ?? 0;
-const rival = () => est.jogadores?.[1 - euNaTela()];
-const minhaVez = () => est?.fase === "vez" && est.papel === "responde";
-
-/** Changes a node only when its HTML does: the focus and the taps under way stay. */
-function por(el, html) {
-  if (el.__html === html) return false;
-  el.innerHTML = el.__html = html;
-  return true;
-}
-const texto = (el, t) => el.textContent !== t && (el.textContent = t);
-const falar = (t) => texto(document.getElementById("lp-fala"), t);
-const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
-/** A whole new screen in the stage. */
-function mostrar(qual, html) {
-  tela = qual;
-  sairBox.hidden = !est || qual === "aviso" || est.fase === "pedido" || est.fase === "espectador_pedido";
-  return por(palco, html);
-}
-/** A line for the person, where the screen on has room for it. */
-function recado(t) {
-  const p = $(".lp-recado, .pr-erro", palco);
-  if (!p) return;
-  p.textContent = t;
-  p.hidden = !t;
-}
-
-// ---- before the match: create, join, waiting, notices ----------------------------------------------
-const chips = (grupo, itens, marcado) => Object.entries(itens).map(([v, r]) => `<button class="chip" type="button" data-${grupo}="${v}" aria-pressed="${v === marcado}">${r}</button>`).join("");
-const marcado = (grupo) => $(`[data-${grupo}][aria-pressed="true"]`, palco)?.dataset[grupo];
-const CAMPO_APELIDO = `<label class="campo-f"><span>Seu apelido</span><input class="pr-apelido" name="apelido" maxlength="16" minlength="2" required autocomplete="nickname" value="${esc(document.body.dataset.apelido ?? "")}" spellcheck="false" placeholder="Como a turma te chama"></label>`;
-const ERRO = '<p class="pr-erro" role="alert" hidden></p>';
+const REGRA = "Sai um jogador, e você responde com outro que esteve no mesmo clube no mesmo ano.";
 const EXEMPLO = `<div class="sl-confronto so lp-exemplo"><div class="sl-codigo"><div class="sl-lado">Quem jogou com</div><div class="sl-nome">Zico?</div><div class="sl-lado">Flamengo · 1980</div><div class="sl-nome">Nunes</div></div></div>`;
-
-/** A form that sends once at a time: `enviar(form)` answers with the error to show, or nothing. */
-function aoEnviar(form, enviar) {
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const botao = $("[type=submit]", form);
-    if (botao.disabled) return;
-    botao.disabled = true;
-    const erro = await enviar(form);
-    if (!erro) return;
-    botao.disabled = false;
-    recado(erro);
-  });
-}
-
-function telaCriar() {
-  mostrar(
-    "criar",
-    htmlQuadro({
-      form: "lp-criar",
-      titulo: "Nova sala",
-      modo: JOGO,
-      placa: EXEMPLO,
-      cabeca: "Como vai ser",
-      corpo: `<p>Sai um jogador, e você responde com outro que esteve no mesmo clube no mesmo ano. Quem deixa o tempo acabar perde uma vida.</p>
-      ${CAMPO_APELIDO}
-      <fieldset class="campo-f"><legend>Jogar</legend><div class="chips">${chips("contra", { amigo: "Online", bot: "Contra o bot" }, "amigo")}</div></fieldset>
-      <fieldset class="campo-f" id="lp-nivel" hidden><legend>Dificuldade</legend><div class="chips">${chips("nivel", { facil: "Fácil", medio: "Médio", dificil: "Difícil" }, "medio")}</div></fieldset>
-      <fieldset class="campo-f" id="lp-tipo"><legend>Quem entra</legend><div class="chips">${chips("tipo", { privada: "Só com o link", publica: "Sala pública" }, "privada")}</div>
-        <p class="fine">Privada: só com o link ou o código, e você aprova quem entra. Pública: aparece nas salas abertas e qualquer um entra.</p></fieldset>
-      <p class="fine">São 3 vidas para cada um e 25 segundos por resposta. Na sala, cada um escolhe três ídolos para ajudar.</p>${ERRO}`,
-      rodape: '<button class="sl-btn cheio" type="submit">Criar sala</button>',
-    }) + htmlCodigo("linha-de-passe"),
-  );
-  const form = $("#lp-criar");
-  form.addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
-    if (!b) return;
-    for (const c of b.parentElement.children) c.setAttribute("aria-pressed", String(c === b));
-    $("#lp-nivel").hidden = marcado("contra") !== "bot";
-    $("#lp-tipo").hidden = marcado("contra") === "bot";
-  });
-  aoEnviar(form, async () => {
-    const bot = marcado("contra") === "bot";
-    const publica = !bot && marcado("tipo") === "publica";
-    const { status, dados } = await postar("/salas", { apelido: form.apelido.value.trim(), bot: bot ? marcado("nivel") : null, publica });
-    if (status !== 201) return ERROS[dados?.erro] ?? "Não deu para criar a sala. Tente de novo.";
-    // the page is now the room's, with no reload: the token stays here even with the storage blocked
-    SALA = dados.id;
-    sentar({ jogador: dados.jogador, token: dados.token });
-    document.querySelectorAll("[data-salas-abertas]").forEach((el) => el.remove());
-    history.replaceState(null, "", `${PAGINA}/s/${SALA}`);
-    conectar();
-  });
-}
-
-const FECHOU = ["A sala acabou", "Essa sala já fechou. Crie outra e chame alguém de novo."];
-function telaEntrar(motivo = "") {
-  mostrar(
-    "entrar",
-    htmlQuadro({
-      form: "lp-entrar",
-      titulo: "Entrar na sala",
-      modo: JOGO,
-      placa: placaCodigo(SALA),
-      cabeca: "Quem é você",
-      corpo: `<p>${motivo ? `${esc(motivo)} ` : ""}${PUBLICA ? "Sala pública: escolha um apelido e entre." : "Te chamaram para uma Linha de Passe. Escolha um apelido e peça para entrar: quem criou a sala aceita."}</p>
-      <p>Sai um jogador, e você responde com outro que esteve no mesmo clube no mesmo ano.</p>${CAMPO_APELIDO}${ERRO}`,
-      rodape: `<button class="sl-btn cheio" type="submit">${PUBLICA ? "Entrar" : "Pedir para entrar"}</button>`,
-    }),
-  );
-  aoEnviar($("#lp-entrar"), async (form) => {
-    const { status, dados } = await postar(`/salas/${SALA}/entrar`, { apelido: form.apelido.value.trim() });
-    if (status === 200) return void (sentar({ jogador: dados.jogador, token: dados.token }), conectar());
-    if (status === 404) return void aviso(...FECHOU);
-    if (dados?.erro === "room is full") return void telaAssistir("A sala já tem dois jogadores. Dá para assistir da arquibancada.");
-    return ERROS[dados?.erro] ?? "Não deu para entrar. Tente de novo.";
-  });
-}
-
-function telaAssistir(nota = "") {
-  mostrar("assistir", htmlAssistir({ publica: PUBLICA, nota, modo: JOGO, sala: SALA }));
-  aoEnviar($("#mn-assistir"), async () => {
-    const { status, dados } = await postar(`/salas/${SALA}/assistir`, { apelido: $("#mn-apelido").value.trim() });
-    if (status === 200) return void (sentar({ jogador: dados.espectador, token: dados.token, espectador: true }), conectar());
-    if (status === 404) return void aviso(...FECHOU);
-    if (dados?.erro === "too many spectators") return void aviso("Arquibancada lotada", "Já tem 20 pessoas assistindo essa partida.");
-    return erroAssistir(dados);
-  });
-}
-const arquibancada = criarCaixa(palco, acao);
-
-function aviso(titulo, corpo) {
-  pararFonte();
-  arquibancada.mostrar(null);
-  mostrar("aviso", htmlQuadro({ papel: "alert", titulo: "Aviso", modo: JOGO, cabeca: titulo, corpo: `<p>${esc(corpo)}</p>`, rodape: `<a class="sl-btn cheio" href="${PAGINA}">Nova sala</a>` }));
-}
-
-function telaEspera() {
-  const link = `${PUBLICO}${PAGINA}/s/${SALA}?de=convite`;
-  const zap = `https://wa.me/?text=${encodeURIComponent(`Quem jogou com quem? Bora uma Linha de Passe na Geral: ${link}`)}`;
-  const p = est.pedido;
-  const pedido = p
-    ? `<div class="mn-pedido" role="group" aria-label="Pedido para entrar"><p><b>${esc(p.apelido)}</b> pede para entrar.</p>
-        <div class="acoes"><button class="btn lamp-btn" type="button" data-acao="aceitar">Aceitar</button><button class="btn secondary" type="button" data-acao="recusar">Recusar</button></div></div>`
-    : "";
-  if (p) falar(`${p.apelido} pede para entrar.`);
-  mostrar(
-    "espera",
-    htmlQuadro({
-      titulo: "Esperando",
-      modo: JOGO,
-      placa: placaCodigo(SALA),
-      cabeca: "Chame o rival",
-      corpo: `<p>Mande o link, ou passe o código: quando a outra pessoa entrar, cada um escolhe três ídolos e a linha começa.</p>
-      <div class="link"><code>${esc(link)}</code></div>${pedido}
-      <p class="fine">${est.publica ? PUBLICA_TXT : "Só entra quem tem o link ou o código, e você aprova."} Deixe esta página aberta.</p>${ERRO}`,
-      rodape: `<a class="sl-btn" href="${zap}" target="_blank" rel="noopener">Mandar no Zap</a><button class="sl-btn cheio" type="button" data-copiar="${esc(link)}">Copiar link</button>`,
-    }),
-  );
-}
-
-const telaPedido = () =>
-  mostrar(
-    "pedido",
-    htmlQuadro({
-      papel: "status",
-      titulo: "Pedido enviado",
-      modo: JOGO,
-      placa: placaCodigo(SALA),
-      cabeca: "Esperando a resposta",
-      corpo: `<p>Você pediu para entrar como <b>${esc(est.apelido)}</b>. Agora é com <b>${esc(est.anfitriao)}</b>: quando aceitar, cada um escolhe três ídolos e a linha começa.</p>
-    <p class="pr-aguarde"><span class="lampadinha"></span><span class="lampadinha"></span><span class="lampadinha"></span> esperando a resposta</p>
-    <p class="fine">Deixe esta página aberta.</p>`,
-    }),
-  );
-
-// ---- the trio: one of each style ---------------------------------------------------------------------
-let minha = null; // the ids of my collection; null while it is asked for
-let trio = [];
-let trioDe = 0; // the match the trio on screen is for
-const busto = (i) => `<img class="busto" src="/static/geral/idolos/${esc(i.id)}.webp${V}" alt="" width="300" height="280" style="--cor:${esc(i.cor)}">`;
-const estilo = (e) => ESTILOS[e][0];
-
-async function pedirColecao() {
-  let ids = [];
-  try {
-    const r = await fetch("/api/colecao", { cache: "no-store" }); // 404 without accounts
-    if (r.ok) ids = (await r.json()).idolos.map((i) => i.id);
-  } catch {
-    /* the week's are enough to play */
-  }
-  minha = new Set(ids);
-}
-
-function telaTrio() {
-  const s = est.selecao;
-  if (tela !== "trio" || trioDe !== est.partida) {
-    trioDe = est.partida;
-    trio = [];
-    mostrar(
-      "trio",
-      htmlQuadro({
-        titulo: "Seu trio",
-        modo: JOGO,
-        placa: '<div class="board lp-trio"></div>',
-        cabeca: "Um de cada estilo",
-        corpo: `<div class="lp-idolos"></div>${ERRO}`,
-        rodape: '<span class="lp-rival"></span><button class="sl-btn cheio" type="button" data-acao="pronto">Pronto</button>',
-      }),
-    );
-    $(".sl-faixa").insertAdjacentHTML("beforeend", '<div class="sl-relogio"><span>Tempo</span><b></b></div>');
-    falar("Escolha seu trio de ídolos: um de cada estilo.");
-    palco.scrollIntoView({ block: "start", behavior: suave() });
-    const abrir = () => {
-      trio = trioValido(ler(TRIO), IDOLOS, s.semana, minha);
-      if (tela === "trio" && est?.selecao) desenharTrio();
-    };
-    if (minha) abrir();
-    else pedirColecao().then(abrir);
-  }
-  desenharTrio();
-}
-
-function desenharTrio() {
-  const s = est.selecao;
-  if (s.escolha) trio = s.escolha; // sent (also after a reload)
-  const pronto = s.lados[est.voce].pronto;
-  const dono = minha ?? new Set();
-  const vaga = (t) => {
-    if (!t) return '<div class="lp-vaga"><span class="lp-vazio"></span><p>Falta um ídolo de outro estilo.</p></div>';
-    const i = IDOLO[t.id];
-    const dois = estilosDe(i, dono);
-    const escolha =
-      dois.length > 1
-        ? `<div class="lp-dois" role="group" aria-label="Estilo de ${esc(i.nome)}">${dois.map((e) => `<button type="button" data-estilo="${e}" data-idolo="${esc(i.id)}" aria-pressed="${e === t.estilo}"${pronto ? " disabled" : ""}>${estilo(e)}</button>`).join("")}</div>`
-        : `<i>${estilo(t.estilo)}</i>`;
-    return `<div class="lp-vaga">${busto(i)}<div><b>${esc(i.nome)}</b>${escolha}<p>${ESTILOS[t.estilo][1]}</p></div></div>`;
-  };
-  patch($(".lp-trio"), [0, 1, 2].map((n) => vaga(trio[n])).join(""));
-  if (minha) {
-    const { minhas, semana } = opcoes(IDOLOS, s.semana, minha);
-    const cartao = (i) => {
-      const uso = trio.find((t) => t.id === i.id);
-      const dois = estilosDe(i, minha).length > 1;
-      return `<li>${dois ? '<span class="lp-dois-tag">2 estilos</span>' : ""}<button type="button" class="idolo${uso ? " on" : ""}" data-idolo="${esc(i.id)}" aria-pressed="${Boolean(uso)}"${pronto ? " disabled" : ""}>${busto(i)}<span><b>${esc(i.nome)}</b><small>${estilo(uso?.estilo ?? i.estilos[0])}</small></span></button></li>`;
-    };
-    const lista = (titulo, itens, classe) => (itens.length ? `<h4>${titulo}</h4><ul class="${classe}">${itens.map(cartao).join("")}</ul>` : "");
-    patch(
-      $(".lp-idolos"),
-      `${lista("Da sua coleção", minhas, "lp-minhas")}${lista("Ídolos da semana", semana, "lp-semana")}<p>${minhas.length ? "Os da semana trocam na segunda-feira. Os seus ficam com você." : "Todo mundo pode usar os da semana. Eles trocam na segunda-feira."}</p>`,
-    );
-  } else por($(".lp-idolos"), "<p>Buscando os seus ídolos.</p>");
-  const outro = rival();
-  texto($(".lp-rival"), outro.bot ? "O bot joga sem ídolos" : s.lados[1 - est.voce].pronto ? `${outro.apelido} já escolheu` : `${outro.apelido} está escolhendo`);
-  const botao = $('[data-acao="pronto"]', palco);
-  botao.disabled = pronto || trio.length < 3;
-  texto(botao, pronto ? "Esperando" : "Pronto");
-}
-/** `por` for a list of controls: the scroll of its lists and the focused control come back. */
-function patch(el, html) {
-  const rolagem = $(".lp-minhas", el)?.scrollTop ?? 0;
-  const { idolo, estilo: e } = (el.contains(document.activeElement) && document.activeElement.dataset) || {};
-  if (!por(el, html)) return;
-  const minhas = $(".lp-minhas", el);
-  if (minhas) minhas.scrollTop = rolagem;
-  if (idolo) $(`[data-idolo="${CSS.escape(idolo)}"]${e ? `[data-estilo="${e}"]` : ""}`, el)?.focus({ preventScroll: true });
-}
-async function mandarTrio() {
-  if (trio.length < 3 || est.selecao?.lados[est.voce].pronto) return;
-  guardar(TRIO, trio);
-  if (!(await jogar("estilos", { idolos: trio })) && est?.selecao) desenharTrio();
-}
+const minhaVez = () => est?.fase === "vez" && est.papel === "responde";
+const trio = criarTrio({ nome: JOGO, chave: "linha", efeitos: Object.fromEntries(Object.entries(ESTILOS).map(([e, [, faz]]) => [e, faz])), doBot: "O bot joga sem ídolos" });
 
 // ---- the search (players, and the VAR's clubs) ---------------------------------------------------------
 const dados = {}; // "jogadores" | "clubes" -> the list ready to search, or its promise
@@ -562,18 +198,11 @@ function htmlCaso() {
   return "";
 }
 function htmlFim() {
-  const { vencedor, queda, voce, revanche } = est;
+  const { vencedor, queda, voce } = est;
   const perdeu = 1 - vencedor;
   const titulo = vencedor == null ? "Fim de jogo" : vencedor === voce ? "Você venceu!" : assistindo() ? `${esc(nome(vencedor))} venceu` : "Dessa vez não deu";
   const motivo = foiWo(est) ? `<p>${perdeu === voce ? "Você" : esc(nome(perdeu))} saiu da partida: vitória por W.O.</p>` : queda ? `<p>${queda.jogador === voce ? "Você" : esc(nome(queda.jogador))} travou em ${com(queda.contra)}. ${passes(queda.passes)}</p>${quemServia(queda)}` : "";
-  let de_novo = "";
-  if (!assistindo()) {
-    const o = rival();
-    if (o.saiu) de_novo = `<p>${esc(o.apelido)} saiu da sala.</p>`;
-    else if (revanche.voce) de_novo = `<p>Esperando ${esc(o.apelido)} topar a revanche.</p>`;
-    else de_novo = `${revanche.outro && !o.bot ? `<p><b>${esc(o.apelido)}</b> quer revanche!</p>` : ""}<div class="lp-b"><button class="btn sim" type="button" data-acao="revanche">Revanche</button></div>`;
-  }
-  return `<h2>${titulo}</h2>${motivo}${de_novo}<div class="lp-b"><a class="btn secondary" href="${PAGINA}/s/${esc(est.sumula)}" target="_blank" rel="noopener">Súmula</a><button class="btn secondary" type="button" data-acao="nova">Nova sala</button></div>`;
+  return `<h2>${titulo}</h2>${motivo}${htmlDepois()}`;
 }
 
 /** Under the field: why the name was refused and, for a missing link, the VAR. */
@@ -624,7 +253,7 @@ function desenharRecusa() {
 function desenharAjudas() {
   const caixa = $(".lp-a");
   const ajudas = est.fase === "fim" || est.papel === "julga" ? [] : (est.ajudas ?? []);
-  por(caixa, ajudas.map((a) => `<button type="button" class="idolo" data-acao="ajuda" data-idolo="${esc(a.id)}">${busto(IDOLO[a.id] ?? { id: a.id, cor: "var(--turf)" })}<span><b>${esc(IDOLO[a.id]?.nome ?? "")}</b><small>${estilo(a.estilo)}</small></span><span class="faz"></span></button>`).join(""));
+  por(caixa, ajudas.map((a) => `<button type="button" class="idolo" data-acao="ajuda" data-idolo="${esc(a.id)}">${busto(IDOLO[a.id] ?? { id: a.id, cor: "var(--turf)" })}<span><b>${esc(IDOLO[a.id]?.nome ?? "")}</b><small>${NOMES_ESTILO[a.estilo]}</small></span><span class="faz"></span></button>`).join(""));
   ajudas.forEach((a, i) => {
     const b = caixa.children[i];
     b.classList.toggle("gasto", a.gasta);
@@ -685,14 +314,8 @@ function telaJogo() {
   if (nova) recado("");
   // a mouse and nothing focused: ready to type (on a phone, only a tap opens the keyboard)
   if (nova && minhaVez() && document.activeElement === document.body && !$("dialog[open]") && COM_MOUSE.matches) campo.focus({ preventScroll: true });
-  if (fase === "fim" && !assistindo()) {
-    const folha = $(".lp-r");
-    folha.dataset.ganho = `linha/${est.sumula}`;
-    import("/static/geral/ganho.js").then((g) => g.mostrarGanho(folha, `linha/${est.sumula}`));
-  }
-  const o = rival();
-  const caiuAlguem = fase !== "fim" && o && !o.presente ? `${o.apelido} caiu. Se não voltar em 30 segundos, perde por W.O.` : "";
-  alerta(caiuAlguem);
+  if (fase === "fim") mostrarGanho($(".lp-r"));
+  alerta(rivalCaiu());
   relogio();
 }
 function alerta(t) {
@@ -702,13 +325,6 @@ function alerta(t) {
 
 /** The clock, between two `estado`s: by the server's hours, and silent for who listens. */
 function relogio() {
-  if (tela === "trio" && est?.selecao) {
-    const s = restam();
-    texto($(".sl-relogio b"), String(Math.ceil(s)));
-    // time is nearly up with the trio chosen: it goes, or the server would pick another
-    if (s < 1.2 && minha && trio.length === 3 && !est.selecao.lados[est.voce].pronto) mandarTrio();
-    return;
-  }
   if (tela !== "jogo" || !est) return;
   const { fase } = est;
   const s = restam();
@@ -754,28 +370,11 @@ palco.addEventListener(
   },
   true,
 );
-palco.addEventListener("click", async (e) => {
+palco.addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b || b.disabled) return;
-  if (b.dataset.copiar) {
-    try {
-      await navigator.clipboard.writeText(b.dataset.copiar);
-      b.textContent = "Copiado";
-    } catch {
-      /* the link is on screen */
-    }
-    return;
-  }
-  if (tela === "trio" && b.dataset.idolo) {
-    trio = b.dataset.estilo ? escalar(trio, b.dataset.idolo, b.dataset.estilo) : tocar(trio, IDOLO[b.dataset.idolo], minha);
-    recado("");
-    return desenharTrio();
-  }
-  const tipo = b.dataset.acao;
-  if (!tipo) return;
-  if (tipo === "pronto" && tela === "trio") return mandarTrio();
+  const tipo = b?.dataset.acao;
+  if (!tipo || b.disabled || tela !== "jogo") return;
   if (tipo === "dica") return responder(b.dataset.id, b.dataset.nome);
-  if (tipo === "nova") return sair();
   if (tipo === "outro") {
     por($(".lp-recusa"), "");
     // the same refusal would bring the VAR back: this `estado` has been read
@@ -795,7 +394,7 @@ palco.addEventListener("click", async (e) => {
   }
   if (tipo === "avisar") return avisar(b);
   if (tipo === "var_voto") return jogar("var_voto", { vez: est.vez, aceita: Boolean(b.dataset.aceita) });
-  jogar(tipo); // aceitar, recusar, pronto, revanche
+  if (tipo === "pronto") jogar("pronto");
 });
 
 /** Against the bot: the refusal is wrong. Outside `jogar`, so the next answer never waits for it. */
@@ -811,104 +410,26 @@ async function avisar(botao) {
   if (r.status !== 204) botao.removeAttribute("aria-disabled"); // to try again
 }
 
-async function sair() {
-  if (!eu?.espectador) await acao("sair");
-  esquecer();
-  location.href = PAGINA;
-}
-document.getElementById("lp-sair").addEventListener("click", (e) => {
-  const emJogo = est && !assistindo() && !["espera", "fim"].includes(est.fase);
-  if (emJogo && !geral.confirmado(e.currentTarget, "Sair é W.O. Toque de novo")) return;
-  sair();
+abrirSala({
+  nome: JOGO,
+  chave: "linha",
+  pagina: "linha-de-passe",
+  placa: EXEMPLO,
+  textos: {
+    resumo: `${REGRA} Quem deixa o tempo acabar perde uma vida.`,
+    nota: "São 3 vidas para cada um e 25 segundos por resposta. Na sala, cada um escolhe três ídolos para ajudar.",
+    convite: "Te chamaram para uma Linha de Passe.",
+    regra: REGRA,
+    zap: "Quem jogou com quem? Bora uma Linha de Passe na Geral:",
+    comeca: "cada um escolhe três ídolos e a linha começa",
+    escolhendo: "Cada um está escolhendo três ídolos. A partida começa já.",
+  },
+  erros: {
+    "already refused": "Esse nome já foi recusado nesta vez. Tente outro.",
+    "nobody to swap for": "Não há por quem trocar agora. A ajuda continua com você.",
+    "club not allowed now (esgotado)": "Esse clube já valeu 3 vezes nesta linha.",
+  },
+  calados: ["already used", "one request a turn", "nothing to tell"],
+  desenhar: () => (est.fase === "selecao" ? trio.desenhar() : telaJogo()),
+  alerta,
 });
-
-// ---- events ------------------------------------------------------------------------------------------------
-function render() {
-  const { fase } = est;
-  if (fase === "pedido") return telaPedido();
-  if (fase === "espectador_pedido") return mostrar("pedido", HTML_PEDIDO);
-  if (fase === "espera") return assistindo() ? mostrar("arquibancada", htmlEntrePartidas("Esperando o rival", "A partida começa quando a segunda pessoa entrar.")) : telaEspera();
-  if (fase === "selecao") return assistindo() ? mostrar("arquibancada", htmlEntrePartidas("Escolha dos ídolos", "Cada um está escolhendo três ídolos. A partida começa já.")) : telaTrio();
-  telaJogo();
-}
-
-let tentativas = 0;
-const EVENTOS = {
-  chat: (d) => chat.receber(d),
-  recusado() {
-    const plateia = eu?.espectador;
-    esquecer();
-    if (plateia) aviso("Pedido recusado", "Os jogadores preferiram jogar sem plateia desta vez.");
-    else aviso("Pedido recusado", "Quem criou a sala não aceitou desta vez. Crie a sua sala e chame alguém.");
-  },
-  estado(d) {
-    est = d;
-    recebido = performance.now();
-    tentativas = 0;
-    const contraBot = d.jogadores?.some((j) => j.bot);
-    tipoDaSala(contraBot ? "Partida contra o bot." : d.publica ? PUBLICA_TXT : PRIVADA_TXT);
-    arquibancada.mostrar(d);
-    chat.mostrar(!["pedido", "espectador_pedido"].includes(d.fase) && (!contraBot || Boolean(d.espectadores?.length)));
-    render();
-  },
-};
-const tipoDaSala = (t) => texto(document.getElementById("lp-tipo-sala"), t);
-
-function conectar() {
-  pararFonte();
-  if (!est) mostrar("conectando", htmlQuadro({ papel: "status", titulo: "Conectando", modo: JOGO, placa: placaCodigo(SALA), cabeca: "Só um instante", corpo: "<p>Entrando na sala.</p>" }));
-  fonte = new EventSource(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu.token)}`);
-  for (const [tipo, tratar] of Object.entries(EVENTOS)) fonte.addEventListener(tipo, (e) => tratar(JSON.parse(e.data)));
-  fonte.onerror = () => {
-    alerta("A conexão caiu. Reconectando…");
-    if (fonte?.readyState === EventSource.CLOSED) caiu();
-  };
-}
-function pararFonte() {
-  fonte?.close();
-  fonte = null;
-}
-
-/** The events URL's status with my token (200 or 403), its stream cut at once. */
-async function meuToken() {
-  const corte = new AbortController();
-  try {
-    return (await fetch(`${API}/salas/${SALA}/eventos?token=${encodeURIComponent(eu?.token ?? "")}`, { signal: corte.signal })).status;
-  } catch {
-    return 0;
-  } finally {
-    corte.abort();
-  }
-}
-let checando = false;
-/** The stream dropped: the room closed or ended (súmula), my seat is gone, or the network blinked. */
-async function caiu() {
-  if (checando || tela === "aviso") return;
-  checando = true;
-  pararFonte();
-  let resposta = { pagina: 0, sumula: false, token: 0 };
-  try {
-    const r = await fetch(`${PAGINA}/s/${SALA}`, { cache: "no-store" });
-    resposta = { pagina: r.status, sumula: /id="lp-sumula"/.test(await r.text()), token: await meuToken() };
-  } catch {
-    // offline: try again later
-  }
-  checando = false;
-  const passo = depoisDaQueda(resposta);
-  if (passo === "fechou") return esquecer(), aviso(...FECHOU);
-  if (passo === "sumula") return esquecer(), location.reload();
-  if (passo === "entrar") {
-    const plateia = eu?.espectador;
-    esquecer();
-    eu = est = null;
-    arquibancada.mostrar(null);
-    return plateia ? telaAssistir("Seu lugar na arquibancada caiu.") : telaEntrar("Seu lugar na sala caiu. Entre de novo.");
-  }
-  setTimeout(() => tela !== "aviso" && eu && conectar(), Math.min(30000, 1000 * 2 ** tentativas++));
-}
-
-tipoDaSala(!SALA ? "Sala privada por padrão: só entra quem tem o link ou o código." : PUBLICA ? PUBLICA_TXT : PRIVADA_TXT);
-if (!SALA) telaCriar();
-else if (eu) conectar();
-else if (QUER_ASSISTIR || raiz.dataset.cheia) telaAssistir();
-else telaEntrar();
