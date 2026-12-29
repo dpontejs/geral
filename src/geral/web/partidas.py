@@ -22,6 +22,7 @@ JOGOS = {  # against people; each room game's súmulas are in `<jogo>_sumulas`
     "figurinha": "Figurinha",
     "leilao": "Leilão",
     "linha": "Linha de Passe",
+    "botao": "Futebol de Botão",
     "prancheta": "Prancheta",
     "velha": "Jogo da velha",
 }
@@ -116,8 +117,9 @@ def _paga(sumula: dict, p: Participacao) -> bool:
     if sumula.get("interrompida") or lugares(sumula)[p.lugar].get("saiu"):
         return False
     if sumula.get("wo"):
-        jogada = sumula.get("cobrancas") or sumula.get("posses") or sumula.get("passes")
-        return p.venceu and bool(jogada)
+        return p.venceu and any(
+            sumula.get(jogada) for jogada in ("cobrancas", "posses", "passes", "chutes")
+        )
     return True
 
 
