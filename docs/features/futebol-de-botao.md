@@ -61,17 +61,29 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
 ```
 
 - **Sala:** `SalaBotao(SalaDeDois)`, com o placar próprio no lugar da `Disputa` de cinco cobranças.
-- **API** `/api/jogos/botao`, rotas do `Hub`; ações `chute {vez, botao, angulo, forca}` e `estilos
-  {idolos: [{id, estilo}]}`. `vez` repetida ou antiga = 409; fora dos limites = 422.
+- **API** `/api/jogos/botao`, rotas do `Hub`; ações `cursor {time}`, `time {time}` (`null` solta),
+  `estilos {idolos: [{id, estilo}]}` (só com o time travado; fecha a escolha) e `chute {vez, botao, angulo,
+  forca}`. `vez` repetida ou antiga = 409; fora dos limites = 422. Quem não escolhe em 60 s fica com o time do
+  cursor e os três primeiros ídolos da semana; o robô leva três quaisquer da semana.
 - **Evento** `lance`: posições a 30 quadros por segundo; a tela interpola. A próxima vez só abre quando ele acaba.
+  `{vez, jogador, botao, inicio, prazo, quadros, trilhas, gol, de_novo}`: `trilhas` traz só as peças que se
+  mexem (`"0"` é a bola; depois quatro botões e o goleiro de cada lado), `[x, y, x, y...]` desde a mesa do
+  estado; trilha mais curta que `quadros` é peça parada no último ponto. Mediana de 3,5 KB, maior de 8 KB.
+- **Estado** nas fases `vez` e `lance`: `vez`, `da_vez`, `papel`, `placar`, `jogadas`, `gol_de_ouro`, `mesa` (11
+  posições), `trios`, `gols` e, só na fase `lance`, o próprio `lance`, para quem chega no meio. Placar e mesa
+  são os de antes do lance até ele passar.
+- **Ninguém jogando:** seis vezes seguidas esgotadas, ou os dois sem conexão por 30 s, encerram a partida sem
+  vencedor e sem ingressos (`interrompida`). Sair no meio de um lance não desfaz o gol que ele já tem.
 - **Páginas** `/jogos/botao` e `/jogos/botao/s/{id}`. **Banco:** `botao_sumulas`. **Flag** `BOTAO` (`False`).
-- **Encaixes:** ingressos (pela duração real), métricas, partidas da conta, troféus e `presenca.py`.
+- **Encaixes:** métricas já entram com a sala. Com as telas, juntos, porque os testes amarram um ao outro:
+  partidas da conta (`JOGOS`), ingressos (`PAGA`, pela duração real; proposta 8, +3 se vencer) e o aviso do
+  ganho; e os itens por time do `presenca.py`. Troféu não há: só torneio dá título.
 
 ## Critérios de aceite (como testes)
 
 - [ ] `test_gol_quando_o_centro_passa_a_linha`: também atrás do goleiro (a demo emperrava ali).
 - [ ] `test_mesmo_chute_mesmo_lance`: mesma mesa, chute e semente dão o mesmo resultado.
-- [ ] `test_chute_repetido_409` e `test_nao_chuta_na_vez_do_outro`.
+- [x] `test_chute_repetido_409` e `test_nao_chuta_na_vez_do_outro`.
 - [ ] `test_nada_sai_da_mesa`: 500 chutes ao acaso, nenhum botão fora nem posição inválida.
 - [ ] `test_cada_estilo_faz_o_seu`: um caso por estilo, comparado com o zagueiro comum.
 - [ ] `test_matador_afasta_o_rival_pelo_menos_o_dobro` e `test_empurrao_e_so_do_matador_no_chute_dele`.
@@ -82,7 +94,9 @@ def escolher(mesa: Mesa, lado: int, nivel: Nivel, rng: Random) -> Chute: ...
   trios sem ele. A medição leva horas (`tests/botao_simulado.py`); o teste fixa os números medidos.
 - [ ] `test_lance_de_referencia` (um por estilo) e `test_duracao` (partidas de resultado fixo; mediana de 15 a
   35 jogadas): se a física ou o robô mudar, falham e pedem outra medição.
-- [ ] `test_robo_dificil_responde_logo`: menos de 300 ms, fora do laço do servidor.
+- [x] `test_robo_dificil_responde_logo`: menos de 300 ms; `test_robo_pensa_fora_do_laco`.
+- [x] `test_gol_so_no_placar_quando_o_lance_passa`, `test_vez_so_abre_depois_do_lance` e
+  `test_dois_parados_no_gol_de_ouro_acaba_sem_vencedor`.
 
 ## Fatias
 
