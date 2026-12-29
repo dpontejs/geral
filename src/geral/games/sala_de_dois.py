@@ -148,6 +148,7 @@ def chat(
 
 class SalaDeDois:
     EM_JOGO: tuple[str, ...] = ()  # the game's phases where a match is on (W.O. counts)
+    APRESENTACAO_CURTA: timedelta | None = None  # a game with no stadium to show, instead of it
 
     def __init__(
         self,
@@ -661,7 +662,7 @@ class SalaDeDois:
         if not APRESENTACAO:  # (none: straight to it)
             return self._comecar_jogada(agora)
         self._fase = "apresentacao"
-        self._prazo = agora + APRESENTACAO
+        self._prazo = agora + (self.APRESENTACAO_CURTA or APRESENTACAO)
         return self._estados(agora)
 
     def _foto_selecao(self, jogador: int) -> dict:

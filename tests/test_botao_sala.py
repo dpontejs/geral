@@ -9,7 +9,15 @@ import pytest
 
 from geral.games.botao import sala as modulo
 from geral.games.botao.mesa import LIMITE, Chute, Lance, formar, passar_a_vez
-from geral.games.botao.sala import ESPERA_ROBO, FESTA, PARADAS, TEMPO, SalaBotao, trilhas
+from geral.games.botao.sala import (
+    APRESENTACAO,
+    ESPERA_ROBO,
+    FESTA,
+    PARADAS,
+    TEMPO,
+    SalaBotao,
+    trilhas,
+)
 from geral.games.estilos import POR_ID, da_semana
 from geral.games.sala_de_dois import AUSENCIA, PRAZO_SELECAO
 from geral.games.salas import ErroSala
@@ -29,6 +37,17 @@ def ana_comeca(monkeypatch):
 
 def trio(estilos: list[str]) -> list[dict]:
     return [{"id": DA_SEMANA[e], "estilo": e} for e in estilos]
+
+
+@pytest.mark.apresentacao
+def test_apresentacao_curta_antes_da_primeira_vez():
+    jogo = Jogo()
+    assert jogo.foto()["fase"] == "apresentacao"
+    jogo.andar(APRESENTACAO - S / 10)
+    assert jogo.foto()["fase"] == "apresentacao"
+    jogo.andar(S / 5)
+    assert jogo.foto()["fase"] == "vez"
+    assert APRESENTACAO <= 2 * S  # five was too long (dev, 2026-12-29)
 
 
 class Jogo:

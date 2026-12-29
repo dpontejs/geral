@@ -7,7 +7,7 @@
 // `estado` that comes before that waits (`segurar`).
 import { anguloDaBola, caminho, deQuem, EFEITOS, esgotou, foiWo, indice, nomeCurto, paraMesa, paraTela, pecasEm, puxar, PUXAO, textoDesvio, textoEsgotou, textoGol } from "/static/geral/botao-ui.js";
 import { criarEscolha, esc } from "/static/geral/escolha.js";
-import { $, abrirSala, acao, APRESENTACAO_S, assistindo, est, euNaTela, falar, htmlDepois, jogar, mostrar, mostrarGanho, nome, palco, por, receber, recado, restam, rivalCaiu, suave, tela, texto } from "/static/geral/sala-de-dois.js";
+import { $, abrirSala, acao, assistindo, est, euNaTela, falar, htmlDepois, jogar, mostrar, mostrarGanho, nome, palco, por, receber, recado, restam, rivalCaiu, suave, tela, texto } from "/static/geral/sala-de-dois.js";
 import { NOMES_ESTILO } from "/static/geral/trio.js";
 import { busto, criarTrio, IDOLO } from "/static/geral/trio-tela.js";
 import { CORES_TIME } from "/static/geral/visual-jogador.js";
@@ -174,7 +174,10 @@ function telaJogo() {
   antes = { partida: est.partida, fase, vez: est.vez, jogadas: est.jogadas, da_vez: est.da_vez };
   desenharPlacar();
   if (mesa) {
-    if (!minhaVez()) soltar();
+    if (!minhaVez()) {
+      soltar();
+      escolhido = null; // the button I kicked with is not in hand any more
+    }
     desenharTrios();
     if (minhaVez() && !puxando) mirarPelosControles();
     dica();
@@ -291,7 +294,7 @@ function relogio() {
   quadro(); // a hidden tab gets no animation frames: the play ends all the same
   const { fase } = est;
   const s = restam();
-  const total = { vez: M.TEMPO, apresentacao: APRESENTACAO_S }[fase];
+  const total = { vez: M.TEMPO, apresentacao: M.APRESENTACAO }[fase];
   $(".pj-relogio i").style.width = `${total ? Math.min(100, (100 * s) / total) : 0}%`;
   const acaba = fase === "vez" && s <= 5;
   const jogada = !est.mesa ? "" : est.gol_de_ouro ? "Gol de ouro" : `Jogada ${Math.min(est.jogadas + (fase === "fim" ? 0 : 1), M.LIMITE)} de ${M.LIMITE}`;
@@ -378,7 +381,7 @@ function marcar() {
     c.classList.toggle("on", on);
     c.setAttribute("aria-pressed", String(on));
   }
-  for (const g of palco.querySelectorAll(".peca")) g.classList.toggle("on", escolhido != null && Number(g.dataset.p) === indice(lado(), escolhido) && !assistindo());
+  for (const g of palco.querySelectorAll(".peca")) g.classList.toggle("on", escolhido != null && minhaVez() && Number(g.dataset.p) === indice(lado(), escolhido));
 }
 function escolher(b) {
   escolhido = b;

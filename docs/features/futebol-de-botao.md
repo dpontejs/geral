@@ -31,6 +31,8 @@ Duelo 1x1 por turnos: puxar e soltar um botão para levar a bola ao gol. Os trê
 - **Tamanhos** *(dev, 28/12)*: botão com raio 34 numa mesa de 900×560 (era 27, e o escudo sumia no celular),
   goleiro 31, meia boca do gol 118. O goleiro fica a 28 da linha: mais longe, a bola parava atrás dele onde
   nenhum botão alcança.
+- **Apresentação** *(dev, 29/12)*: 2 s antes da primeira vez (os outros duelos têm 5). O botão em uso só fica
+  destacado na vez de quem joga.
 - Sozinho, contra o robô: fácil, médio e difícil. O robô desconta o tremor da mira do matador. Empate não existe.
 - **Limite de duração** *(novo)*: 40 jogadas; quem tem mais gols vence e, empatado, o próximo gol decide.
 

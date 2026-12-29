@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from geral.games.botao import mesa
-from geral.games.botao.sala import TEMPO
+from geral.games.botao.sala import APRESENTACAO, TEMPO
 from geral.games.estilos import POR_ID
 from geral.games.mano.times import GRADE
 from geral.web import codigo_sala
@@ -38,7 +38,7 @@ MESA = {
         *("MASSA_BOLA", "MASSA_PAREDAO", "ATRITO_BOLA", "ATRITO_BOTAO", "PARADO"),
         *("PAREDE", "CHOQUE", "HZ", "QUADROS_POR_SEGUNDO", "FORCA", "META", "LIMITE"),
     )
-} | {"TEMPO": TEMPO.total_seconds()}
+} | {"TEMPO": TEMPO.total_seconds(), "APRESENTACAO": APRESENTACAO.total_seconds()}
 
 
 def paginas_botao(botao: Salas, render: Callable[..., Response]) -> APIRouter:
