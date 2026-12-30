@@ -51,7 +51,8 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   renderer.info.autoReset = false; // counted by the frame, the shadows' pass too
   const cena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(ui.FOV, 1, 0.1, 260);
-  const praia = montarPraia(cena, { calmo });
+  let praia = montarPraia(cena, { calmo });
+  let qualPraia = "rio";
   const sombras = criarSombras(cena);
   const poeira = criarTorroes(cena);
   const { bola, malha: bolaMalha } = criarBola();
@@ -202,9 +203,16 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   /** The players from your seat on. */
   const daRoda = () => jogs.map((_, k) => jogs[(eu + k) % jogs.length]);
 
-  /** Who is in the circle: `jogadores` [{nome, idolo, time, uniforme, vidas}] in the game's order; you, `eu`. */
-  function entrar({ jogadores, eu: meu = 0 }) {
+  /** Who is in the circle: `jogadores` [{nome, idolo, time, uniforme, vidas}] in the game's order; you, `eu`; on which
+   * beach (praia-3d.js NOMES_PRAIAS): the server says, so everybody plays on the same. */
+  function entrar({ jogadores, eu: meu = 0, praia: onde = "rio" }) {
+    if (onde !== qualPraia) {
+      praia.descartar();
+      praia = montarPraia(cena, { calmo, qual: onde });
+      qualPraia = onde;
+    }
     for (const J of jogs) {
+      J.j.grupo.traverse((o) => o.skeleton?.dispose()); // the bones' textures, one a piece
       largarJogador(J.j);
       J.bolha?.removeFromParent();
       J.el.remove();
@@ -237,7 +245,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
       J.passo = { de: casa, para: casa, t0: 0, dur: 1 };
     });
     const raio = Math.max(...lugs.map((l) => Math.hypot(l.x, l.z)));
-    praia.enquadrar((w / 2) / ui.projetar(cam, [0, 1, 0], w, h)[2], raio);
+    praia.enquadrar((w / 2) / ui.projetar(cam, [0, 1, 0], w, h)[2], raio, (w / h) * Math.tan((ui.FOV * Math.PI) / 360));
     porNomes();
   }
 
@@ -770,6 +778,10 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
             pes: ["E", "D"].map((l) => p[`tornozelo${l}`].getWorldPosition(_v).toArray()),
             plantado: ["E", "D"].map((l) => J.corpo.pes[l][3] === 0),
           };
+        }),
+        marcos: praia.marcos().map(({ nome, a, b }) => {
+          const [p, q] = [ui.projetar(cam, a, w, h), ui.projetar(cam, b, w, h)];
+          return { nome, caixa: [p[0], q[1], q[0], p[1]] };
         }),
         gpu: { chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, texturas: renderer.info.memory.textures, geometrias: renderer.info.memory.geometries },
       };

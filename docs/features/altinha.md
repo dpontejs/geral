@@ -44,6 +44,9 @@ cair perde vida; vence quem sobra. Cada um entra com um ídolo, e o estilo dele 
   segura um erro na próxima bola; folclórico esconde o círculo.
 - **Nível da sala**, escolhido pelo anfitrião (dev, 26/12): fácil (margem de 0,30 a 0,145 s, sem vento), normal
   (0,26 a 0,09 s, vento a partir de 8 toques) e difícil (0,235 a 0,065 s, vento a partir de 3, bola mais rápida).
+- **Duas praias** (dev, 30/12): Rio e Natal (Morro do Careca e Forte dos Reis Magos, juntos por licença do
+  desenho). O servidor sorteia por partida e a revanche troca. A cena já recebe o nome em `entrar({praia})`
+  (`rio` ou `natal`); **falta a sala** sortear, guardar e mandar para todos.
 - Faltou gente, robôs completam a roda. Quem cai da conexão vira robô até voltar.
 
 ## Desenho: quem mede o tempo do toque
