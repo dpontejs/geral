@@ -19,7 +19,7 @@ const RASTROS = { matador: 0xff6a1f, cobrador: 0x5fd3ff, driblador: 0xc58bff, fo
 const [AMARELO, BRANCO, CIANO] = [0xffc21a, 0xffffff, 0x8fe9ff];
 const ARMADOS = { paredao: "Protegido", folclorico: "Círculo escondido" };
 const RASTRO = 12;
-const PERTO = { pe: ui.FRENTE, coxa: 0.42, peito: 0.32, cabeca: 0.3 }; // m from the ball he waits for, by the part it asks for
+const PERTO = { pe: ui.FRENTE, coxa: 0.42, peito: 0.36, cabeca: 0.3 }; // m from the ball he waits for, by the part it asks for
 const JUNTAS = ["corpo", "peito", "cabeca", "pernaE", "pernaD", "joelhoE", "joelhoD", "tornozeloE", "tornozeloD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
 const ICONES = {
   escudo: '<svg viewBox="0 0 16 18" aria-label="protegido"><path d="M8 1l6 2v5c0 4-2.600 7-6 9-3.400-2-6-5-6-9V3z"/></svg>',
@@ -35,11 +35,11 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0
 export function criarCena(el, { agora = () => performance.now(), aoEscolher = () => {}, calmo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false } = {}) {
   el.classList.add("al-cena");
   el.innerHTML = `<canvas aria-label="Roda de altinha na praia"></canvas>
-    <svg class="al-aro" aria-hidden="true"><g><circle class="al-janela"/><circle class="al-borda"/><circle class="al-fecha"/><circle class="al-borda-alvo"/><circle class="al-alvo"/></g></svg>
+    <svg class="al-aro" aria-hidden="true"><g><circle class="al-janela"/><circle class="al-marca-peito"/><circle class="al-marca-efeito"/><circle class="al-borda"/><circle class="al-fecha"/><circle class="al-borda-alvo"/><circle class="al-alvo"/></g></svg>
     <div class="al-nomes"></div><div class="al-nota" aria-hidden="true"></div><div class="al-ritmo" aria-hidden="true"></div>
     <div class="al-letreiro" aria-hidden="true"><b></b><p></p><div class="al-regua"><i></i><s></s><u></u></div></div>`;
   const [canvas, svg, nomesEl, notaEl, ritmoEl, letreiroEl] = el.children;
-  const [janelaEl, borda, fecha, bordaAlvo, alvoEl] = svg.querySelectorAll("circle");
+  const [janelaEl, marcaPeito, marcaEfeito, borda, fecha, bordaAlvo, alvoEl] = svg.querySelectorAll("circle");
   const aroG = svg.firstElementChild;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -98,12 +98,17 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   function bolaEm(t, o = _bola, l = lance) {
     if (!l) return ((o[0] = 0), (o[1] = -5), (o[2] = 0), o);
     if (t < l.desde && l.antes) return bolaEm(t, o, l.antes);
-    if (l.modo === "voo") return ui.bolaNoVoo(l.voo, t - l.t0, o);
+    if (l.modo === "voo") {
+      ui.bolaNoVoo(l.voo, t - l.t0, o);
+      // brought to the part that will meet it, once the tap said which
+      if (l.traz) o[1] += l.traz.sobe * suave(entre(t, l.traz.de, l.traz.ate));
+      return o;
+    }
     return ui.bolaNoAr(Math.max(0, t - l.desde), l.de, l.col, l.ruim, o);
   }
   /** The next thing the ball does, from `desde` on; the one before runs until then. */
   function novoLance(l) {
-    if (lance) lance.antes = null;
+    if (lance?.antes) lance.antes.antes = null;
     lance = { ...l, antes: lance };
   }
 
@@ -160,7 +165,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
       golpe: null, noAr: { parte: "pe", lado: "E", tc: 0, bola: [0, 0, 0] },
       foto: { t0: 0, ms: 0, pos: new THREE.Vector3(), juntas: JUNTAS.map(() => new THREE.Quaternion()) },
       humor: { torto: 0, cabisbaixo: 0, acena: 0, senta: 0, palma: 0, pronto: 0 },
-      torto: -1e9, triste: null, fora: null, olha: null, armado: null, bolha: null,
+      torto: -1e9, triste: null, fora: null, olha: null, volta: null, armado: null, bolha: null,
     };
   }
 
@@ -255,17 +260,17 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
 
   /**
    * A ball sent: {numero, de, para, duracao_ms, folga_ms, vento: -1 | 0 | 1, qualidade, especial,
-   * mansa}. `para` is who it seems to go to; `desviar` tells the truth of a feint later. `desde`: when
+   * mansa, janelas: {peito, efeito}, ms, the margins of the harder controls}. `para` is who it seems to go to; `desviar` tells the truth of a feint later. `desde`: when
    * (the page's clock), for one that arrives late.
    */
-  function lancar({ numero = 0, de, para, duracao_ms: T, folga_ms: folga, vento: v = 0, qualidade = "bom", especial = null, mansa = false, desde = agora() }) {
+  function lancar({ numero = 0, de, para, duracao_ms: T, folga_ms: folga, vento: v = 0, qualidade = "bom", especial = null, mansa = false, janelas = {}, desde = agora() }) {
     const [A, B] = [jogs[de], jogs[para]];
     const sai = Math.min(140, 0.2 * T);
     abrir(B, A.lugar.x);
     if (!lance || lance.i !== de) novoLance({ modo: "ar", i: de, desde: desde - 900, de: [A.col[0], 0.9, A.col[1]], col: A.col, ruim: false });
     const onde = [...bolaEm(desde + sai, [0, 0, 0])];
     const voo = ui.planejar({ de: onde, para: B.col, T, folga, altura: ui.alturaDaBola(numero), especial, vento: v, rola: frente(B), volta: A.voce && (B.lugar.x - A.lugar.x) * A.lado < 0 ? [0, -0.5] : [0, 0] });
-    novoLance({ modo: "voo", i: para, de, t0: desde, desde: desde + sai, voo, folga, especial, qualidade, mansa, caiu: false });
+    novoLance({ modo: "voo", i: para, de, t0: desde, desde: desde + sai, voo, folga, janelas, numero, especial, qualidade, mansa, caiu: false });
     escolha = null;
     marcarEscolha();
     letreiroAte = 0;
@@ -278,6 +283,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     fundir(A, sai * 0.8, desde);
     const parte = ui.parteDoCorpo(onde[1]);
     A.golpe = { parte, lado: ladoDoToque(A, onde), tc: desde + sai, subida: sai, descida: 400, bola: onde, rumo: A.corpo.yaw + 0.6 * giro(A.corpo.yaw, rumo), segue: [(0.32 * dx) / n, 0.26, (0.32 * dz) / n] };
+    A.volta = null;
     A.olha = { i: para, ate: desde + Math.min(520, 0.6 * T) };
     andar(A, parado(A.lugar.x, A.lugar.z, vira), desde + sai + 90, 460);
     if (parte === "pe") levantarAreia(A, desde + sai);
@@ -313,22 +319,48 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     dizer(jogs[lance.de], ui.GRITOS.driblador, "golpe", 900);
   }
 
-  /** `jogador` touched the ball: `qualidade` "perfeito" | "bom" | "facil". */
-  function toque({ jogador, qualidade }) {
+  /** The place to try trick `parte` from, the ball at his column: beside it, his back to it, under it. */
+  function postoDoTruque(J, parte) {
+    const [bx, bz] = J.col;
+    // the side the ball is on, seen from his seat
+    const [dx, dz] = J.voce ? [J.lado, 0] : [Math.sin(J.lugar.yaw), Math.cos(J.lugar.yaw)];
+    if (parte === "calcanhar") return parado(bx - 0.44 * dx, bz - 0.44 * dz, Math.atan2(-dx, -dz));
+    // sideways to it: on his left when he works with the right boot
+    const yaw = J.voce ? J.lugar.yaw : J.lugar.yaw - Math.PI / 2;
+    const longe = parte === "letra" ? 0.34 : 0.3;
+    const [fx, fz] = parte === "letra" ? [Math.sin(yaw), Math.cos(yaw)] : [0, 0];
+    return parado(bx - longe * dx + 0.16 * fx, bz - longe * dz + 0.16 * fz, yaw);
+  }
+  /** The boot of a trick: it comes from behind the other leg; the shoulder, the one by the ball. */
+  function ladoDoTruque(J, parte) {
+    if (parte === "calcanhar") return J.voce ? (J.lado > 0 ? "D" : "E") : "E";
+    const naEsquerda = J.voce ? J.lado < 0 : true;
+    return (parte === "letra") === naEsquerda ? "E" : "D";
+  }
+
+  /** `jogador` touched the ball: `dominio` "simples" | "peito" | "efeito", `qualidade` as it came out. */
+  function toque({ jogador, qualidade, erro_ms = 0, dominio = "simples" }) {
     if (lance?.modo !== "voo") return;
     const t = agora();
     const J = jogs[jogador];
-    const tc = t + ui.GOLPE_MS;
+    const { parte, tc: quando, sobe } = ui.encontro(lance.voo, t - lance.t0, dominio, ui.truque(lance.numero, jogador, erro_ms));
+    const tc = lance.t0 + quando;
+    lance.traz = { sobe, de: t, ate: tc };
     const de = [...bolaEm(tc, [0, 0, 0])];
     const ruim = qualidade === "facil";
-    const parte = ui.parteDoCorpo(de[1]);
-    fundir(J, ui.GOLPE_MS * 0.9);
-    J.golpe = { parte, lado: J.perna, tc, subida: ui.GOLPE_MS, bola: de };
+    const efeito = dominio === "efeito";
+    fundir(J, (tc - t) * 0.9);
+    J.golpe = { parte, lado: efeito ? ladoDoTruque(J, parte) : J.perna, tc, subida: tc - t, descida: efeito ? 380 : 260, bola: de };
+    if (efeito) {
+      const alvo = postoDoTruque(J, parte);
+      if (parte === "letra") J.golpe.rumo = alvo.yaw + (J.golpe.lado === "E" ? 0.9 : -0.9);
+      andar(J, alvo, t, tc - t);
+      J.volta = { em: tc + 240 };
+    } else andar(J, posto(J), tc + 60, 380);
     novoLance({ modo: "ar", i: jogador, desde: tc, de, col: J.col, ruim, qualidade });
-    andar(J, posto(J), tc + 60, 380);
     if (ruim) J.torto = tc;
     if (parte === "pe") levantarAreia(J, tc);
-    dizer(J, ui.NOTAS[qualidade], qualidade, 850, de);
+    dizer(J, efeito ? ui.TRUQUES[parte][2] : dominio === "peito" ? "De peito!" : ui.NOTAS[qualidade], efeito ? "efeito" : dominio === "peito" ? "peito" : qualidade, efeito ? 1200 : 850, de);
     if (qualidade === "perfeito") soco = t;
     ventar(0);
   }
@@ -337,7 +369,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
    * The ball fell: the engine's `Queda` ({jogador, de, motivo, erro_ms, qualidade, especial, segurou}),
    * with `vidas` he has left and `folga_ms`.
    */
-  function queda({ jogador, de, motivo, erro_ms = null, qualidade, especial, segurou, vidas, folga_ms: folga }) {
+  function queda({ jogador, de, motivo, erro_ms = null, qualidade, especial, segurou, vidas, folga_ms: folga, dominio = "simples" }) {
     const t = agora();
     const J = jogs[jogador];
     J.vidas = vidas;
@@ -346,16 +378,18 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     if (lance?.modo === "voo") lance.caiu = true;
     fundir(J, 110);
     // he swung at it and it was not there
-    J.golpe = { parte: "pe", lado: J.perna, tc: t + 110, subida: 110, bola: [J.col[0], 0.62, J.col[1]], segue: [0, 0.2, 0] };
+    const tentou = dominio === "efeito" ? ui.truque(lance?.numero ?? 0, jogador, erro_ms ?? 0) : dominio === "peito" ? "peito" : "pe";
+    J.golpe = { parte: tentou, lado: dominio === "efeito" ? ladoDoTruque(J, tentou) : J.perna, tc: t + 130, subida: 130, bola: [J.col[0], { pe: 0.62, peito: 1.35, letra: 0.42, calcanhar: 0.7, ombro: 1.5 }[tentou], J.col[1]], segue: [0, 0.2, 0] };
+    if (dominio === "efeito") andar(J, postoDoTruque(J, tentou), t, 130);
     J.triste = segurou ? null : { de: chao + 120, ate: chao + 1500 };
     if (vidas <= 0) J.fora = chao;
     escreverNome(J);
     porNomes();
     nuvens.push({ tipo: "queda", t0: chao, origem: new THREE.Vector3(J.col[0], 0.02, J.col[1]), semente: 1 + (jogador % 5) });
     const meu = J.voce;
-    const { titulo, quanto, golpe } = ui.porque({ motivo, erro_ms, qualidade, especial, segurou }, { nome: J.nome, de: jogs[de].voce ? "você" : jogs[de].nome, meu });
+    const { titulo, quanto, golpe } = ui.porque({ motivo, erro_ms, qualidade, especial, segurou, dominio }, { nome: J.nome, de: jogs[de].voce ? "você" : jogs[de].nome, meu });
     letreiroEl.querySelector("b").textContent = titulo;
-    letreiroEl.querySelector("p").textContent = [quanto, golpe].filter(Boolean).join(": ") + ".";
+    letreiroEl.querySelector("p").textContent = [quanto, dominio === "simples" && golpe].filter(Boolean).join(": ") + ".";
     // the ruler: the green stretch that counted, and where the tap came
     const regua = letreiroEl.querySelector(".al-regua");
     regua.hidden = erro_ms === null;
@@ -455,6 +489,12 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     const dir = J.voce ? J.lado > 0 === Boolean(onde) : x < w / 2;
     notaEl.style.left = `${Math.max(4, Math.min(w - lw - 4, dir ? x + 0.42 * e : x - 0.42 * e - lw))}px`;
     notaEl.style.top = `${Math.max(4, Math.min(h - lh - 4, y - lh / 2))}px`;
+    if (Math.abs(notaEl.offsetLeft + lw / 2 - x) < lw / 2 + 0.25 * e) {
+      // no room beside the ball (a phone): on his other side, low, where there is only sand
+      const [px, py, pe] = ui.projetar(cam, [J.lugar.x, 0.6, J.lugar.z], w, h);
+      notaEl.style.left = `${Math.max(4, Math.min(w - lw - 4, dir ? px - 0.3 * pe - lw : px + 0.3 * pe))}px`;
+      notaEl.style.top = `${py - lh / 2}px`;
+    }
     notaAte = agora() + ms;
   }
 
@@ -496,6 +536,11 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   }
 
   function porJogador(J, t) {
+    if (J.volta && t >= J.volta.em) {
+      // the trick done, back to the ball in front of him
+      J.volta = null;
+      if (lance?.i === J.i && lance.modo === "ar") andar(J, posto(J), t, 330);
+    }
     const corpo = passo(J.passo, t, J.corpo);
     let olho = _bola;
     if (J.olha && t < J.olha.ate) {
@@ -557,7 +602,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   let aroModo = "";
   function porAro(t) {
     let modo = "";
-    if (lance?.modo === "voo" && lance.i === eu && !lance.caiu && t < lance.t0 + lance.voo.T + lance.folga + ui.GOLPE_MS) {
+    if (lance?.modo === "voo" && lance.i === eu && !lance.caiu && t < lance.t0 + lance.voo.T + lance.folga) {
       const a = ui.aro(t - lance.t0, lance.voo.T, lance.folga, lance.especial, calmo);
       modo = a.some ? "some" : a.pode ? "pode" : "espera";
       const [x, y, e] = ui.projetar(cam, [jogs[eu].col[0], lance.voo.h, jogs[eu].col[1]], w, h);
@@ -566,13 +611,20 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
       const j = base * ui.janela(lance.folga);
       janelaEl.setAttribute("r", (base + j) / 2);
       janelaEl.setAttribute("stroke-width", j - base);
+      const marcaP = base * ui.janela(lance.janelas.peito ?? 0);
+      const marcaE = base * ui.janela(lance.janelas.efeito ?? 0);
+      marcaPeito.setAttribute("r", marcaP);
+      marcaEfeito.setAttribute("r", marcaE);
+      const falta = Math.abs(t - lance.t0 - lance.voo.T);
+      if (a.pode && falta <= lance.janelas.efeito) modo += " efeito";
+      else if (a.pode && falta <= lance.janelas.peito) modo += " peito";
       aroG.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
       const r = (base * a.r).toFixed(1);
       borda.setAttribute("r", r);
       fecha.setAttribute("r", r);
       bordaAlvo.setAttribute("r", base);
       alvoEl.setAttribute("r", base);
-      porAro.agora = { x, y, r: +r, base, janela: j, pode: a.pode, some: a.some };
+      porAro.agora = { x, y, r: +r, base, janela: j, peito: marcaP, efeito: marcaE, pode: a.pode, some: a.some };
     } else if (escolha) {
       // the time to choose, running out round the ball
       const k = 1 - entre(t, escolha.t0, escolha.t0 + escolha.ms);

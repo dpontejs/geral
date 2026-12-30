@@ -37,6 +37,14 @@
 .acaba .al-fecha { stroke: var(--lamp); stroke-width: 7; }
 
 .al-janela { stroke: #35D155; opacity: .42; }
+/* the harder controls' own rings inside it: a line for the chest, dots for the trick */
+.al-marca-peito { stroke: #2F9BFF; stroke-width: 3; }
+.al-marca-efeito { stroke: #FF3D94; stroke-width: 4; stroke-dasharray: 1 7; stroke-linecap: round; }
+.pode.peito .al-fecha { stroke: #2F9BFF; stroke-width: 13; }
+.pode.peito .al-borda { stroke-width: 19; }
+.pode.efeito .al-fecha { stroke: #FF3D94; stroke-width: 16; stroke-dasharray: none; }
+.pode.efeito .al-borda { stroke-width: 23; stroke: #fff; }
+.al-aro.some .al-marca-peito, .al-aro.some .al-marca-efeito,
 .al-aro.some .al-janela, .al-aro.tempo .al-janela, .al-aro.acaba .al-janela { visibility: hidden; }
 
 /* the pace went up */
@@ -49,6 +57,9 @@
 .al-nota.on { visibility: visible; animation: al-nota .28s cubic-bezier(.2, 1.4, .4, 1); }
 .al-nota.meu { font-size: 44px; }
 .al-nota.perfeito { color: var(--lamp); }
+.al-nota.peito { color: #8CCBFF; }
+.al-nota.efeito { color: #FF8FC2; }
+.al-nota.meu.efeito { font-size: 56px; }
 .al-nota.facil { color: #E9DCC0; font-size: 22px; }
 .al-nota.meu.facil { font-size: 32px; }
 @keyframes al-nota { from { transform: scale(.4); } }
@@ -70,6 +81,9 @@
   .al-nome b { font-size: 17px; max-width: 7.4em; }
   .al-vidas { font-size: 14px; letter-spacing: 1px; }
   .al-saiu { font-size: 13px; }
-  .al-nota { font-size: 20px; } .al-nota.meu { font-size: 32px; } .al-nota.facil { font-size: 18px; } .al-nota.meu.facil { font-size: 25px; }
+  .al-nota { font-size: 20px; } .al-nota.meu { font-size: 32px; } .al-nota.peito { color: #8CCBFF; }
+.al-nota.efeito { color: #FF8FC2; }
+.al-nota.meu.efeito { font-size: 56px; }
+.al-nota.meu.efeito { font-size: 30px; } .al-nota.facil { font-size: 18px; } .al-nota.meu.facil { font-size: 25px; }
 }
 @media (prefers-reduced-motion: reduce) { .al-nota.on, .al-letreiro.on, .al-ritmo.on { animation: none; } }

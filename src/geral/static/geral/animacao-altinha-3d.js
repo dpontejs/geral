@@ -15,11 +15,14 @@ const BASE = 0.17; // m each foot stands off the middle
 const PEITO_DO_PE = new THREE.Vector3(0, 0.062 + RAIO_BOLA, 0.085); // the ball on the laces, from the ankle
 const BICO = new THREE.Vector3(0, 0.055, 0.19 + RAIO_BOLA); // against the toe, on the sand
 /** The ball's middle when it touches each part: [joint, point in its frame]. */
+const CALCANHAR = new THREE.Vector3(0, 0, -0.07 - RAIO_BOLA); // on the heel, the toe pointing down
 const ENCOSTOS = {
   coxa: [null, new THREE.Vector3(0, -0.3, 0.085 + RAIO_BOLA)],
   peito: ["peito", new THREE.Vector3(0, 0.2, 0.155 + RAIO_BOLA)],
+  ombro: ["peito", new THREE.Vector3(0.24, 0.45 + RAIO_BOLA, 0)], // (the left; mirrored for the right)
   cabeca: ["cabeca", new THREE.Vector3(0, 0.6, 0.8).multiplyScalar(0.137 + RAIO_BOLA)],
 };
+const NO_PE = new Set(["pe", "letra", "calcanhar"]);
 export const SUBIDA = 230; // ms the limb takes to the ball
 export const DESCIDA = 260; // and back
 
@@ -71,15 +74,17 @@ function olhar(j, alvo, peito) {
 
 /** The ball's middle, in the world, if it lay on `parte` (leg `lado`) as `j` is now: into `o`. */
 export function encosto(j, parte, lado, o, baixo = false) {
-  if (parte === "pe") {
+  if (NO_PE.has(parte)) {
     const t = j.partes[`tornozelo${lado}`];
     t.updateWorldMatrix(true, false);
-    return o.copy(baixo ? BICO : PEITO_DO_PE).applyMatrix4(t.matrixWorld);
+    return o.copy(parte === "calcanhar" ? CALCANHAR : baixo ? BICO : PEITO_DO_PE).applyMatrix4(t.matrixWorld);
   }
   const [junta, ponto] = ENCOSTOS[parte];
   const n = j.partes[junta ?? `perna${lado}`];
   n.updateWorldMatrix(true, false);
-  return o.copy(ponto).applyMatrix4(n.matrixWorld);
+  o.copy(ponto);
+  if (parte === "ombro" && lado === "E") o.x = -o.x;
+  return o.applyMatrix4(n.matrixWorld);
 }
 
 // ---- steps -----------------------------------------------------------------------------------
@@ -174,12 +179,23 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
   const O = L === "E" ? "D" : "E";
   const fora = O === "D" ? 1 : -1;
   if (w > 0) {
-    if (parte === "pe" || parte === "coxa") {
+    if (parte === "letra" || parte === "calcanhar") {
+      // off balance on purpose: the arms wide, the trunk against the leg
+      para(w, { Ex: -0.2, Dx: -0.2, Ez: -1.45, Dz: 1.45, Ek: -0.3, Dk: -0.3 });
+      p.corpo.rotation.x = lerp(p.corpo.rotation.x, parte === "letra" ? -0.12 : 0.42, w);
+      p.corpo.rotation.z = lerp(p.corpo.rotation.z, parte === "letra" ? -fora * 0.2 : 0, w);
+    } else if (parte === "ombro") {
+      // under it: the shoulder up, the far arm out
+      const s = L === "D" ? 1 : -1;
+      para(w, { [`${L}x`]: 0.15, [`${L}z`]: s * 0.25, [`${L}k`]: -0.5, [`${O}x`]: -0.4, [`${O}z`]: -s * 1.35, [`${O}k`]: -0.5 });
+      p.corpo.rotation.x = lerp(p.corpo.rotation.x, 0.02, w);
+      p.corpo.rotation.z = lerp(p.corpo.rotation.z, s * 0.16, w);
+    } else if (parte === "pe" || parte === "coxa") {
       para(w, { [`${O}x`]: -0.75, [`${O}z`]: fora * 0.75, [`${O}k`]: -0.5, [`${L}x`]: 0.45, [`${L}z`]: -fora * 0.85, [`${L}k`]: -0.45 });
       p.corpo.rotation.x = lerp(p.corpo.rotation.x, parte === "coxa" ? -0.02 : -0.06, w);
     } else {
       const c = parte === "peito";
-      p.corpo.rotation.x = lerp(p.corpo.rotation.x, c ? -0.34 : 0.04, w);
+      p.corpo.rotation.x = lerp(p.corpo.rotation.x, c ? -0.22 : 0.04, w);
       para(w, { Ex: c ? 0.5 : -0.35, Dx: c ? 0.5 : -0.35, Ez: -1.0, Dz: 1.0, Ek: -0.7, Dk: -0.7 });
     }
   }
@@ -195,7 +211,7 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
   // the body carried under a ball on the thigh, the chest or the head
   let sobe = 0;
   let [segueX, segueZ] = [0, 0];
-  const comPe = w > 0 && parte === "pe";
+  const comPe = w > 0 && NO_PE.has(parte);
   if (w > 0) _bola.fromArray(golpe.bola);
   if (w > 0 && !comPe) {
     if (parte === "coxa") {
@@ -221,10 +237,11 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
     let rumo = py;
     if (l === L && comPe) {
       // the boot under the ball (or its toe behind a ball on the sand)
-      const baixo = golpe.bola[1] < 0.3;
-      bico = lerp(bico, baixo ? 0 : 0.12, w);
+      const baixo = parte === "pe" && golpe.bola[1] < 0.3;
+      const ponta = parte === "calcanhar" ? -Math.PI / 2 : baixo ? 0 : 0.12; // the toe up, or straight down
+      bico = lerp(bico, ponta, w);
       rumo = py + giro(py, golpe.rumo ?? corpo.yaw) * w;
-      _b.copy(baixo ? BICO : PEITO_DO_PE).applyQuaternion(_q2.setFromEuler(_e.set(-(baixo ? 0 : 0.12), golpe.rumo ?? corpo.yaw, 0))).multiplyScalar(s);
+      _b.copy(parte === "calcanhar" ? CALCANHAR : baixo ? BICO : PEITO_DO_PE).applyQuaternion(_q2.setFromEuler(_e.set(-ponta, golpe.rumo ?? corpo.yaw, 0))).multiplyScalar(s);
       _mao.subVectors(_bola, _b);
       _mao.y = Math.max(TORNOZELO * s, _mao.y);
       _alvo.lerp(_mao, w);

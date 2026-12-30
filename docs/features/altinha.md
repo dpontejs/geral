@@ -12,18 +12,29 @@ cair perde vida; vence quem sobra. Cada um entra com um ídolo, e o estilo dele 
 
 ## Fora de escopo
 
-- Times, torneio, placar de recorde de toques, escolher o tipo de toque.
+- Times, torneio, placar de recorde de toques.
 - Visual da demo: a cena final usa os bonecos 3D e as camisas da Geral, com maquete antes da fatia 3.
 
 ## Regras (da demo)
 
-- O círculo fecha na bola; **verde, pode tocar**. Perfeito (até 22% da margem) manda bola venenosa, bom (até
-  48%) manda normal, o resto manda fácil. Depois, 1,6 s para escolher quem recebe.
+- O círculo fecha na bola; **verde, pode tocar**. Perfeito (até 13% da margem) manda bola venenosa, bom (até
+  44%) manda normal, o resto manda fácil. Depois, 1,6 s para escolher quem recebe.
 - **A dificuldade cresce** (dev, 30/12): a cada toque a bola acelera e a margem encolhe, pouco no começo e de
   uma vez perto do 18º toque. No começo dá para reagir ao verde; depois, no normal e no difícil, só acerta quem
   antecipa pelo círculo. A tela mostra o **ritmo** (1 a 6, um a cada 4 toques) e a faixa verde do tamanho certo.
 - A bola venenosa também aperta a margem de quem recebe (×0,9), e a fácil alivia (×1,1).
 - Depois de uma queda, o placar de toques zera, mas a dificuldade volta **só até a metade** (dev, 30/12).
+- **Três domínios, escolhidos no próprio toque** (dev, 30/12). Errar a janela do que escolheu derruba a bola,
+  mesmo que valesse no simples; o que passar de 3 na carga se perde. Os anéis das três janelas aparecem antes.
+
+  | Domínio | Tecla | Celular | Janela | Carga | Bola que sai |
+  |---|---|---|---|---|---|
+  | Simples (pé ou coxa) | Espaço | Tocar na tela | 100% | +1 | Pela qualidade |
+  | Peito | Q | Botão | 70% | +2 | Um degrau melhor |
+  | De efeito (letra, calcanhar, ombro) | W | Botão | 45% | +3 | Sempre venenosa |
+
+  O lance de efeito sai do número da bola, igual em todas as telas. Os robôs arriscam mais no difícil e com vida
+  sobrando.
 - Três vidas; duas com 6 ou mais na roda *(novo: quem sai cedo não espera demais)*.
 - **Quem deixa cair sabe por quê** (dev, 26/12): cedo ou tarde, quanto, e qual especial recebeu.
 - **Especial** a cada três domínios. **Arma a qualquer momento**, também com a bola nos outros, pelo botão ou
@@ -64,8 +75,9 @@ class Bola(BaseModel):
 
 def lancar(roda: Roda, para: int, rng: Random) -> Bola: ...
 def tocar(
-    roda: Roda, erro_ms: int | None
-) -> Roda: ...  # None = não tocou; guarda o motivo da queda
+    roda: Roda, erro_ms: int | None, dominio: Dominio = "simples"
+) -> Roda: ...  # None = não tocou; guarda o motivo da queda e o domínio tentado
+def limite(bola: Bola, dominio: Dominio) -> int: ...  # a margem daquele domínio, em ms
 def usar(roda: Roda, jogador: int) -> Roda: ...  # arma ou desarma (dev, 30/12)
 def ritmo(calor: int) -> int: ...  # 1 a 6, para o placar
 
@@ -75,7 +87,7 @@ def ritmo(calor: int) -> int: ...  # 1 a 6, para o placar
 ```
 
 - **Sala:** própria, sobre o `Hub`, no molde da do Leilão (várias pessoas, robôs, quem cai segue na roda).
-- **API** `/api/jogos/altinha`, rotas do `Hub`; ações `toque {numero, erro_ms}`, `passe {numero, para}`, `especial
+- **API** `/api/jogos/altinha`, rotas do `Hub`; ações `toque {numero, erro_ms, dominio}` (padrão `simples`), `passe {numero, para}`, `especial
   {numero}`, `nivel` e `estilos`. Bola antiga = 409; destino fora da roda ou hora implausível = 422.
 - **Páginas** `/jogos/altinha` e `/s/{id}`. **Banco:** `altinha_sumulas`. **Flag** `ALTINHA` (`False`).
 
@@ -88,10 +100,12 @@ def ritmo(calor: int) -> int: ...  # 1 a 6, para o placar
 - [ ] `test_finta_so_revela_no_meio`: o destino verdadeiro não vai ao navegador antes da hora.
 - [x] `test_pessoa_contra_tres_robos` (dev, 30/12), com uma pessoa-modelo em roda de 4: a casual vence de 40 a
   50% no fácil, 25 a 35% no normal e 10 a 20% no difícil; a boa, 35 a 50% no difícil.
+- [x] `test_arriscar_vale_a_pena_sem_ser_obrigatorio` (dev, 30/12): para a boa, misturar os domínios dá de 3 a 10
+  pontos a mais que só o simples, no normal e no difícil; só peito ou só efeito nunca é a melhor estratégia.
 - [x] `test_ninguem_segura_a_bola_para_sempre`: no normal, a casual cai entre 6 e 14 toques dela; 95% das jogadas
   acabam até o 25º toque.
 - [ ] `test_estilos_equilibrados`, em roda de dois robôs. `test_duracao`: mediana até 5 min com 4 e 7 com 8
-  (simulado só com robôs, 30/12: 3,2 e 4,4), e com 4 nunca abaixo de 2.
+  (simulado só com robôs, 30/12: 3,1 e 4,4), e com 4 nunca abaixo de 2.
 
 ## Fatias
 

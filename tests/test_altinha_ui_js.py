@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from geral.games.altinha.roda import NIVEIS
+from geral.games.altinha.roda import JANELA, NIVEIS
 
 MODULO = Path(__file__).resolve().parents[1] / "src/geral/static/geral/altinha-ui.js"
 # the scene's box: 1366x768 and a shorter window, a phone with and without its bar, one lying down
@@ -92,6 +92,40 @@ def test_a_bola_chega_quando_o_circulo_fecha(tempo, folga):
         assert max(abs(a - b) for a, b in zip(r["ys"], r["ys"][1:], strict=False)) < 0.12
 
 
+@pytest.mark.parametrize("folga", FOLGAS)
+@pytest.mark.parametrize("dominio", ["simples", "peito", "efeito"])
+def test_o_dominio_escolhido_encontra_a_bola(folga, dominio):
+    altos = {
+        "pe": (0.13, 0.8),
+        "coxa": (0.8, 1.14),
+        "peito": (0.88, 1.42),
+        "letra": (0.34, 0.5),
+        "calcanhar": (0.62, 0.8),
+        "ombro": (1.36, 1.56),
+    }
+    margem = round(folga * JANELA[dominio])
+    conta = "v.erros.flatMap((e) => [0, 1, 2, 3, 4, 5].map((n) => ui.truque(n, 0, e))"
+    conta += f".map((q) => {{ const x = {VOO}; const t = v.T + e; "
+    conta += "const c = ui.encontro(x, t, v.dominio, q); "
+    conta += (
+        "return { ...c, t, y0: ui.bolaNoVoo(x, t)[1], y: ui.bolaNoVoo(x, c.tc)[1] + c.sobe }; }))"
+    )
+    for h in rodar("[0, 1, 2, 3, 4].map(ui.alturaDaBola)"):
+        r = rodar(conta, T=640, folga=folga, h=h, dominio=dominio, erros=[-margem, 0, margem])
+        for c in r:
+            baixo, alto = altos[c["parte"]]
+            assert baixo - 1e-9 <= c["y"] <= alto + 1e-9
+            assert 80 <= c["tc"] - c["t"] <= 300  # soon after the tap
+            # never yanked: up a little at most, down no faster than a ball falls
+            assert -7 < (c["y"] - c["y0"]) / (c["tc"] - c["t"]) * 1000 < 2
+
+
+def test_truque_sorteado_pela_bola():
+    truques = rodar("Array.from({ length: 60 }, (_, i) => ui.truque(i, i % 4))")
+    assert {truques.count(t) >= 12 for t in ("letra", "calcanhar", "ombro")} == {True}
+    assert truques == rodar("Array.from({ length: 60 }, (_, i) => ui.truque(i, i % 4))")
+
+
 def test_finta_troca_o_destino_sem_salto():
     conta = f"(() => {{ const a = {VOO}; const b = ui.virar(a, [-2, 0], 600); "
     conta += "return { antes: ui.bolaNoVoo(a, 600), depois: ui.bolaNoVoo(b, 600), "
@@ -172,6 +206,11 @@ def _queda(motivo, erro_ms, especial=None, **resto):
                 "Tocou 0,29 s depois da hora",
                 "era uma bola venenosa de Caio",
             ],
+        ),
+        (
+            _queda("cedo", -120, dominio="peito"),
+            True,
+            ["Cedo!", "Tentou de peito e tocou 0,12 s antes: de peito o tempo é menor", ""],
         ),
         (
             _queda("cedo", -300, "driblador", segurou=True),

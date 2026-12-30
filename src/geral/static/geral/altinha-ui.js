@@ -100,7 +100,7 @@ export const cruza = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0],
  * each name's [width, height] in px.
  */
 export function rotulos(c, lugs, tam, w, h) {
-  const corpos = lugs.map((l) => caixa(c, l, w, h));
+  const corpos = lugs.map((l) => caixa(c, l, w, h, 0.48)); // with the room to lean and turn
   const postos = [];
   const caixas = [];
   // yours first (it has one place), then from the back: the near ones have room to give way
@@ -132,11 +132,42 @@ const QUEDA_MS = 260; // which takes it this long at least, however small the ma
 const saida = (T) => Math.min(140, 0.2 * T); // the kick that sends it, inside the flight's time
 export const VIRA_MS = 260; // a feint's turn
 
-/** How high the ball is when the ring closes: each ball its own, so it asks for another part. */
-export const alturaDaBola = (numero) => [1.02, 0.72, 1.36, 1.0, 1.82, 0.78, 1.1][(((numero * 5) % 7) + 7) % 7];
+/** How high the ball is when the ring closes, each its own: within reach of the thigh and the chest. */
+export const alturaDaBola = (numero) => [1.22, 1.34, 1.18, 1.3, 1.26][(((numero * 3) % 5) + 5) % 5];
 
 /** The part that meets a ball at height `y`. */
 export const parteDoCorpo = (y) => (y > 1.62 ? "cabeca" : y > 1.2 ? "peito" : y > 0.86 ? "coxa" : "pe");
+
+// The tricks: the ball's height each may meet it at, and its shout.
+export const TRUQUES = {
+  letra: [0.34, 0.5, "De letra!"],
+  calcanhar: [0.62, 0.8, "De calcanhar!"],
+  ombro: [1.36, 1.56, "De ombro!"],
+};
+/**
+ * The trick of ball `numero` for `jogador` tapped `erro` ms off: drawn from the ball, among the ones
+ * within its reach (a ball still high asks for the shoulder, a low one for a foot). The same on every screen.
+ */
+export function truque(numero, jogador = 0, erro = 0) {
+  const cabem = erro < -45 ? ["ombro"] : erro > 25 ? ["letra", "calcanhar"] : Object.keys(TRUQUES);
+  return cabem[(numero + Math.floor(numero / 3) + 2 * jogador) % cabem.length];
+}
+
+/**
+ * When and where a control tapped `t` ms into the flight meets the ball: {parte, tc (ms of the
+ * flight), sobe: m the ball is lifted by then}. He lets it come down to the part he chose; one that
+ * is already under it is brought to it, little by little.
+ */
+export function encontro(voo, t, dominio, qual) {
+  const y0 = bolaNoVoo(voo, t + GOLPE_MS)[1];
+  const parte = dominio === "efeito" ? qual : dominio === "peito" ? "peito" : y0 > 0.8 ? "coxa" : "pe";
+  const [baixo, alto] = TRUQUES[parte] ?? { peito: [0.88, 1.42], coxa: [0.88, 1.14], pe: [RAIO_BOLA, 0.8] }[parte];
+  const [cedo, tarde] = { efeito: [150, 300], peito: [130, 230], simples: [GOLPE_MS, 230] }[dominio];
+  let tc = t + cedo;
+  while (tc < t + tarde && bolaNoVoo(voo, tc)[1] > alto) tc += 5;
+  const y = bolaNoVoo(voo, tc)[1];
+  return { parte, tc, sobe: Math.min(alto, Math.max(baixo, y)) - y };
+}
 
 /**
  * A flight: from `de` [x, y, z] to the column `para` [x, z], `T` ms long and `folga` ms of margin;
@@ -238,7 +269,7 @@ export function bolaNoAr(ms, de, col, ruim = false, o = [0, 0, 0]) {
 
 // ---- the ring ------------------------------------------------------------------------------
 
-const ABRE = 2.9; // of its radius, a second before the ball
+const ABRE = 3.4; // of its radius, a second before the ball
 /** The ring's radius when a tap starts to count: from there to the target, the window as it is. */
 export const janela = (folga) => 1 + (ABRE * folga) / 1000;
 
@@ -255,6 +286,7 @@ export function aro(t, T, folga, especial = null, calmo = false) {
 
 // ---- words ---------------------------------------------------------------------------------
 
+export const DOMINIOS = { peito: ["Tentou de peito", "de peito o tempo é menor"], efeito: ["Tentou de efeito", "de efeito é quase na hora certa"] };
 export const NOTAS = { perfeito: "Perfeito", bom: "Boa", facil: "Na canela" };
 export const GRITOS = { matador: "Bomba", driblador: "Finta", folclorico: "Cadê o círculo?", cobrador: "Com efeito", maestro: "Mansinha", paredao: "Segurou" };
 const GOLPES = { matador: (de) => `era uma bomba de ${de}`, cobrador: (de) => `era uma bola com efeito de ${de}`, folclorico: (de) => `${de} sumiu com o círculo`, driblador: (de) => `foi uma finta de ${de}` };
@@ -264,9 +296,10 @@ export const segundos = (ms) => `${(Math.abs(ms) / 1000).toFixed(2).replace(".",
  * Why a ball fell: {titulo, quanto, golpe}. `de` is who sent it; `meu`: the one who dropped it
  * is reading.
  */
-export function porque({ motivo, erro_ms, qualidade, especial, segurou = false }, { nome, de, meu }) {
+export function porque({ motivo, erro_ms, qualidade, especial, segurou = false, dominio = "simples" }, { nome, de, meu }) {
   const titulo = segurou ? "Segurou!" : meu ? { cedo: "Cedo!", tarde: "Tarde!", sem_toque: "Não tocou!" }[motivo] : `${nome} deixou cair`;
   const quem = meu ? "Você tocou" : "Tocou";
-  const quanto = motivo === "sem_toque" ? (meu ? "A bola passou e você não tocou" : "Nem tocou na bola") : `${quem} ${segundos(erro_ms)} ${motivo === "cedo" ? "antes" : "depois"} da hora`;
+  const [tentou, menor] = DOMINIOS[dominio] ?? [];
+  const quanto = tentou ? `${tentou} e tocou ${segundos(erro_ms)} ${motivo === "cedo" ? "antes" : "depois"}: ${menor}` : motivo === "sem_toque" ? (meu ? "A bola passou e você não tocou" : "Nem tocou na bola") : `${quem} ${segundos(erro_ms)} ${motivo === "cedo" ? "antes" : "depois"} da hora`;
   return { titulo, quanto, golpe: GOLPES[especial]?.(de) ?? (qualidade === "perfeito" ? `era uma bola venenosa de ${de}` : "") };
 }
