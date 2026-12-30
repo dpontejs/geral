@@ -8,10 +8,10 @@ from geral.games.altinha.roda import CARGA, CEDO_DEMAIS_MS, Nivel, Roda, vivos
 from geral.games.estilos import Estilo
 
 ESPERA_MS = (350, 700)  # before its pass
-PONTARIA_MS: dict[Nivel, int] = {"facil": 136, "normal": 108, "dificil": 55}
+PONTARIA_MS: dict[Nivel, int] = {"facil": 83, "normal": 72, "dificil": 47}
 MIRA: dict[Nivel, float] = {"facil": 0.3, "normal": 0.36, "dificil": 0.5}  # sends it to a person
 P_ESPECIAL = 0.45  # at each control with the charge full
-VOO_COMUM_MS, PRESSA = 1250, 1.6  # a shorter flight than this is harder to time
+VOO_COMUM_MS, PRESSA = 1250, 1.0  # a shorter flight than this is harder to time
 # The specials that fool the eye do nothing to the ball's numbers: this is how much they fool it.
 ENGANO: dict[Estilo, float] = {"cobrador": 1.35, "folclorico": 1.35, "driblador": 1.35}
 
@@ -32,5 +32,5 @@ def escolher(roda: Roda, pessoas: Collection[int], rng: Random) -> int:
 
 def quer_especial(roda: Roda, rng: Random) -> bool:
     eu = roda.jogadores[roda.posse]
-    pronto = eu.carga == CARGA and not (eu.manso or eu.escudo)
+    pronto = eu.carga == CARGA and not eu.armado
     return roda.fase == "passe" and pronto and rng.random() < P_ESPECIAL

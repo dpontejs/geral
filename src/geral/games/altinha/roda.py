@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict
 from geral.games.estilos import Estilo
 from geral.games.setea0.modelos import JogadaInvalida
 
-PERFEITO_MS, BOM_MS = 60, 135
+# Of the ball's margin: a perfect stays as hard to get as the margin shrinks.
+PERFEITO, BOM = 0.22, 0.48
 CEDO_DEMAIS_MS = 550  # earlier than this the screen ignores the tap
 MIRA_MS = 1600  # to choose who gets the ball
 QUEDA_MS = 3200  # the fall and its reason on screen
@@ -28,22 +29,30 @@ type Nivel = Literal["facil", "normal", "dificil"]
 type Qualidade = Literal["perfeito", "bom", "facil"]
 
 RITMO: dict[Qualidade, float] = {"perfeito": 0.8, "bom": 1, "facil": 1.15}
+# What the ball does to the margin of who gets it: playing well is what knocks the others down.
+APERTO: dict[Qualidade, float] = {"perfeito": 0.9, "bom": 1, "facil": 1.1}
+# The margin shrinks a little at each touch and a lot around `aperta_em`: one may react to the
+# green while it warms up, and has to go by the closing ring after that.
+AOS_POUCOS, SUBITO = 0.99, 6
+CALOR_POR_RITMO, RITMO_MAX = 4, 6  # the pace on the board: 1, then one more each 4 touches
 # Set by simulation, with the bot's ENGANO: tests/test_altinha_calibragem.py.
-BOMBA, MANSO = 0.82, 1.3
+BOMBA, MANSO = 0.75, 1.5
 
 
 class Regras(NamedTuple):
     voo_ms: int
-    acelera_ms: int  # shorter by this at each tap
+    acelera_ms: int  # shorter by this at each touch
     minimo_ms: int
-    folga_ms: int
-    vento_desde: int | None  # taps
+    folga_ms: int  # half the window at the start of the game
+    folga_minima_ms: int  # and where it stops shrinking
+    aperta_em: int  # the `Roda.calor` where it is halfway there
+    vento_desde: int | None  # in `Roda.calor`
 
 
 NIVEIS: dict[Nivel, Regras] = {
-    "facil": Regras(1400, 14, 640, 300, None),
-    "normal": Regras(1250, 22, 640, 280, 8),
-    "dificil": Regras(1100, 28, 500, 200, 3),
+    "facil": Regras(1400, 18, 640, 300, 145, 19, None),
+    "normal": Regras(1250, 26, 640, 260, 90, 17, 8),
+    "dificil": Regras(1100, 40, 500, 235, 65, 19, 3),
 }
 
 
@@ -58,10 +67,12 @@ class Bola(BaseModel):
     de: int
     para: int
     duracao_ms: int
+    folga_ms: int  # how far from the hour a tap still counts
     vento: Literal[-1, 0, 1]  # -1 arrives sooner, 1 later
     qualidade: Qualidade
     especial: Estilo | None = None
     falso: int | None = None  # the feint: where it seems to go until FINTA_REVELA
+    mansa: bool = False  # slowed by the maestro it goes (or seems to go) to
 
 
 class Jogador(BaseModel):
@@ -69,9 +80,10 @@ class Jogador(BaseModel):
 
     estilo: Estilo
     vidas: int
-    carga: int = 0
-    manso: bool = False  # the maestro's next ball comes slowly
-    escudo: bool = False  # on his next ball, a mistake costs the paredão nothing
+    carga: int = 0  # spent when the special takes effect, not when it is armed
+    # The maestro's works on the next ball sent to him, the paredão's on the next one he plays and
+    # the others' on his next pass.
+    armado: bool = False
 
 
 class Queda(BaseModel):
@@ -83,6 +95,7 @@ class Queda(BaseModel):
     de: int
     motivo: Literal["cedo", "tarde", "sem_toque"]
     erro_ms: int | None
+    folga_ms: int
     qualidade: Qualidade
     especial: Estilo | None
     segurou: bool
@@ -95,9 +108,9 @@ class Roda(BaseModel):
     jogadores: tuple[Jogador, ...]
     posse: int  # who passes next
     fase: Literal["voo", "passe", "queda", "fim"] = "passe"
-    toques: int = 0
+    toques: int = 0  # since the last fall, for the board
+    calor: int = 0  # the touches that make it hard: a fall only halves them
     qualidade: Qualidade = "facil"  # of the ball about to be passed
-    armado: bool = False  # and whether it carries his special
     bola: Bola | None = None
     queda: Queda | None = None
 
@@ -121,33 +134,50 @@ def comecar(estilos: list[Estilo], nivel: Nivel, rng: Random) -> Roda:
     return passar(roda, None, rng)
 
 
+def ritmo(calor: int) -> int:
+    return min(RITMO_MAX, 1 + calor // CALOR_POR_RITMO)
+
+
+def folga(nivel: Nivel, calor: int, qualidade: Qualidade) -> int:
+    """Half the window of a ball, in ms."""
+    r = NIVEIS[nivel]
+    sobra = (r.folga_ms - r.folga_minima_ms) * AOS_POUCOS**calor
+    sobra /= 1 + (calor / r.aperta_em) ** SUBITO
+    return int((r.folga_minima_ms + sobra) * APERTO[qualidade] + 0.5)
+
+
 def lancar(roda: Roda, para: int, rng: Random) -> Bola:
     """The ball `posse` sends to `para`."""
     de, regras = roda.posse, NIVEIS[roda.nivel]
-    especial = roda.jogadores[de].estilo if roda.armado else None
+    eu = roda.jogadores[de]
+    especial = eu.estilo if eu.armado and eu.estilo not in ("maestro", "paredao") else None
     falso = None
     if especial == "driblador":
         # with only two in the circle, he pretends to keep it
         falso = rng.choice([j for j in vivos(roda) if j not in (de, para)] or [de])
     vento = 0
-    if regras.vento_desde is not None and roda.toques >= regras.vento_desde:
+    if regras.vento_desde is not None and roda.calor >= regras.vento_desde:
         vento = rng.choice((-1, 1)) if rng.random() < P_VENTO else 0
-    voo = max(regras.minimo_ms, regras.voo_ms - roda.toques * regras.acelera_ms)
+    voo = max(regras.minimo_ms, regras.voo_ms - roda.calor * regras.acelera_ms)
     voo *= (1 + vento * VENTO) * RITMO[roda.qualidade]
     if especial == "matador":
         voo *= BOMBA
     # the flight follows the man on the screen, or its length would give the feint away
-    if roda.jogadores[para if falso is None else falso].manso:
+    visto = roda.jogadores[para if falso is None else falso]
+    mansa = visto.armado and visto.estilo == "maestro"
+    if mansa:
         voo *= MANSO
     return Bola(
         numero=roda.bola.numero + 1 if roda.bola else 1,
         de=de,
         para=para,
         duracao_ms=round(voo),
+        folga_ms=folga(roda.nivel, roda.calor, roda.qualidade),
         vento=vento,
         qualidade=roda.qualidade,
         especial=especial,
         falso=falso,
+        mansa=mansa,
     )
 
 
@@ -162,19 +192,22 @@ def passar(roda: Roda, para: int | None, rng: Random) -> Roda:
     elif para not in outros:
         raise Implausivel("esse destino não está na roda")
     bola = lancar(roda, para, rng)
-    jogadores = roda.jogadores
-    if roda.armado:
-        jogadores = _mudar(roda, roda.posse, carga=0)
-    if jogadores[para].manso and bola.falso is None:
-        jogadores = _mudar(roda.model_copy(update={"jogadores": jogadores}), para, manso=False)
-    return roda.model_copy(
-        update={"fase": "voo", "bola": bola, "jogadores": jogadores, "armado": False}
-    )
+    if bola.especial:
+        roda = _gastar(roda, roda.posse)
+    if bola.mansa and bola.falso is None:
+        roda = _gastar(roda, para)
+    return roda.model_copy(update={"fase": "voo", "bola": bola})
+
+
+def _gastar(roda: Roda, jogador: int) -> Roda:
+    """His special took effect."""
+    jogadores = _mudar(roda, jogador, carga=0, armado=False)
+    return roda.model_copy(update={"jogadores": jogadores})
 
 
 def prazo_ms(roda: Roda) -> int:
     """After the launch, when a ball nobody answered for falls."""
-    return roda.bola.duracao_ms + NIVEIS[roda.nivel].folga_ms + RESPOSTA_MS
+    return roda.bola.duracao_ms + roda.bola.folga_ms + RESPOSTA_MS
 
 
 def hora_plausivel(roda: Roda, erro_ms: int, chegada_ms: int) -> bool:
@@ -203,82 +236,96 @@ def tocar(roda: Roda, erro_ms: int | None) -> Roda:
     """The tap of the ball's owner; None when he did not tap."""
     if roda.fase != "voo":
         raise JogadaInvalida("essa bola já passou")
-    if erro_ms is None or abs(erro_ms) > NIVEIS[roda.nivel].folga_ms:
+    eu, limite = roda.bola.para, roda.bola.folga_ms
+    if erro_ms is None or abs(erro_ms) > limite:
         return _cair(roda, erro_ms)
-    eu, erro = roda.bola.para, abs(erro_ms)
-    carga = min(CARGA, roda.jogadores[eu].carga + 1)
+    if _protegido(roda, eu):  # it was for this ball, needed or not
+        roda = _gastar(roda, eu)
+    erro, jogador = abs(erro_ms) / limite, roda.jogadores[eu]
     return roda.model_copy(
         update={
             "fase": "passe",
             "posse": eu,
             "toques": roda.toques + 1,
-            "qualidade": "perfeito"
-            if erro <= PERFEITO_MS
-            else "bom"
-            if erro <= BOM_MS
-            else "facil",
-            "jogadores": _mudar(roda, eu, carga=carga, escudo=False),
+            "calor": roda.calor + 1,
+            "qualidade": "perfeito" if erro <= PERFEITO else "bom" if erro <= BOM else "facil",
+            "jogadores": _mudar(roda, eu, carga=min(CARGA, jogador.carga + 1)),
         }
     )
 
 
+def _protegido(roda: Roda, jogador: int) -> bool:
+    j = roda.jogadores[jogador]
+    return j.armado and j.estilo == "paredao"
+
+
 def _cair(roda: Roda, erro_ms: int | None) -> Roda:
     bola = roda.bola
-    eu = roda.jogadores[bola.para]
+    segurou = _protegido(roda, bola.para)
     queda = Queda(
         jogador=bola.para,
         de=bola.de,
         motivo="sem_toque" if erro_ms is None else "cedo" if erro_ms < 0 else "tarde",
         erro_ms=erro_ms,
+        folga_ms=bola.folga_ms,
         qualidade=bola.qualidade,
         especial=bola.especial,
-        segurou=eu.escudo,
+        segurou=segurou,
     )
-    perdeu = {"escudo": False} if eu.escudo else {"vidas": eu.vidas - 1}
-    roda = roda.model_copy(
-        update={"queda": queda, "posse": bola.para, "jogadores": _mudar(roda, bola.para, **perdeu)}
-    )
+    if segurou:
+        roda = _gastar(roda, bola.para)
+    else:
+        vidas = roda.jogadores[bola.para].vidas - 1
+        roda = roda.model_copy(update={"jogadores": _mudar(roda, bola.para, vidas=vidas)})
+    roda = roda.model_copy(update={"queda": queda, "posse": bola.para})
     return roda.model_copy(update={"fase": "queda" if len(vivos(roda)) > 1 else "fim"})
 
 
 def retomar(roda: Roda, rng: Random) -> Roda:
-    """After a fall: who dropped it starts again, or anyone when he is out."""
+    """After a fall: who dropped it starts again, or anyone when he is out, at half the pace."""
     if roda.fase != "queda":
         raise JogadaInvalida("a bola não caiu")
     na_roda = vivos(roda)
     posse = roda.posse if roda.posse in na_roda else rng.choice(na_roda)
     nova = roda.model_copy(
-        update={"fase": "passe", "posse": posse, "toques": 0, "qualidade": "bom", "queda": None}
+        update={
+            "fase": "passe",
+            "posse": posse,
+            "toques": 0,
+            "calor": roda.calor // 2,
+            "qualidade": "bom",
+            "queda": None,
+        }
     )
     return passar(nova, rng.choice([j for j in na_roda if j != posse]), rng)
 
 
 def usar(roda: Roda, jogador: int) -> Roda:
-    """The special: the maestro's and the paredão's stay with him, the others go in the ball."""
+    """Arms his special, whoever has the ball, or takes it back while it has not taken effect."""
     eu = roda.jogadores[jogador]
-    if roda.fase not in ("voo", "passe") or eu.vidas == 0:
+    if roda.fase == "fim" or eu.vidas == 0:
         raise JogadaInvalida("agora não dá")
-    if eu.carga < CARGA or eu.manso or eu.escudo:
+    if eu.carga < CARGA:
         raise JogadaInvalida("o especial não está pronto")
-    if eu.estilo == "maestro":
-        return roda.model_copy(update={"jogadores": _mudar(roda, jogador, carga=0, manso=True)})
-    if eu.estilo == "paredao":
-        return roda.model_copy(update={"jogadores": _mudar(roda, jogador, carga=0, escudo=True)})
-    if roda.fase != "passe" or jogador != roda.posse or roda.armado:
-        raise JogadaInvalida("esse especial vai no passe")
-    # the charge is spent at the launch, see `foto`
-    return roda.model_copy(update={"armado": True})
+    return roda.model_copy(update={"jogadores": _mudar(roda, jogador, armado=not eu.armado)})
 
 
 def foto(roda: Roda, jogador: int, decorrido_ms: float) -> Roda:
-    """What `jogador` may see: no armed special of another, no feint before it turns."""
-    if roda.armado and jogador != roda.posse:
-        roda = roda.model_copy(update={"armado": False})
+    """What `jogador` may see: no armed special of another, no feint before it turns.
+
+    A full charge tells nothing: arming does not spend it.
+    """
+    vistos = tuple(
+        j if i == jogador else j.model_copy(update={"armado": False})
+        for i, j in enumerate(roda.jogadores)
+    )
+    roda = roda.model_copy(update={"jogadores": vistos})
     bola = roda.bola
     if roda.fase != "voo" or bola.falso is None or decorrido_ms >= bola.duracao_ms * FINTA_REVELA:
         return roda
     fingida = bola.model_copy(update={"para": bola.falso, "falso": None, "especial": None})
+    roda = roda.model_copy(update={"bola": fingida})
+    if jogador == bola.de:
+        return roda
     # his charge back to zero would tell as much as the special
-    return roda.model_copy(
-        update={"bola": fingida, "jogadores": _mudar(roda, bola.de, carga=CARGA)}
-    )
+    return roda.model_copy(update={"jogadores": _mudar(roda, bola.de, carga=CARGA)})

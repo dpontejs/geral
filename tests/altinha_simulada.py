@@ -1,4 +1,6 @@
-"""A whole Altinha of bots without waiting, for the calibration tests.
+"""A whole Altinha without waiting, of bots or with a person against them, for the calibration.
+
+The person is a model (`Pessoa`), fixed before the engine was tuned: nobody measured real people.
 
 The big measure, out of the suite: `uv run python tests/altinha_simulada.py 4000` (games a pair).
 """
@@ -11,39 +13,101 @@ from random import Random
 from statistics import median
 from typing import NamedTuple, get_args
 
-from geral.games.altinha.bot import ESPERA_MS, errar, escolher, quer_especial
-from geral.games.altinha.roda import NIVEIS, QUEDA_MS, comecar, passar, retomar, tocar, usar, vivos
+from geral.games.altinha.bot import ENGANO, ESPERA_MS, errar, escolher, quer_especial
+from geral.games.altinha.roda import (
+    CARGA,
+    CEDO_DEMAIS_MS,
+    NIVEIS,
+    QUEDA_MS,
+    Roda,
+    comecar,
+    passar,
+    retomar,
+    tocar,
+    usar,
+    vivos,
+)
 from geral.games.estilos import Estilo
 
 ESTILOS: tuple[Estilo, ...] = get_args(Estilo)
+
+
+class Pessoa(NamedTuple):
+    """Somebody at the screen: reacts to the green while it lasts long enough, else goes by the
+    closing ring; a short ball, the wind and the specials that fool the eye spread her taps."""
+
+    reage: bool  # to the green, when there is time
+    desvio_ms: float  # going by the ring
+    reacao_ms: tuple[float, float] = (250, 45)
+    distrai: float = 0.02
+    pressa: float = 0.7  # how much a ball shorter than 1250 ms spreads the taps
+    vento: float = 1.15
+
+    def errar(self, roda: Roda, rng: Random) -> int | None:
+        bola = roda.bola
+        if rng.random() < self.distrai:
+            return None
+        media, espalha = self.reacao_ms
+        # (the folclórico hides the ring, green and all)
+        if (
+            self.reage
+            and bola.especial != "folclorico"
+            and 2 * bola.folga_ms >= media + 2 * espalha
+        ):
+            return round(rng.gauss(media, espalha)) - bola.folga_ms
+        desvio = self.desvio_ms * max(1, 1250 / bola.duracao_ms) ** self.pressa
+        desvio *= ENGANO.get(bola.especial, 1) * (self.vento if bola.vento else 1)
+        return max(-CEDO_DEMAIS_MS, round(rng.gauss(0, desvio)))
+
+
+CASUAL, BOA = Pessoa(True, 75), Pessoa(False, 40)
 
 
 class Resultado(NamedTuple):
     vencedor: int
     ms: int
     toques: int
+    sequencias: list[int]  # the touches before each fall
+    primeira: int | None  # the person's touches before she first dropped it
+    meus: int  # and in the whole game
 
 
-def jogar(estilos: list[Estilo], nivel: str, semente: int) -> Resultado:
+def jogar(
+    estilos: list[Estilo], nivel: str, semente: int, pessoa: Pessoa | None = None
+) -> Resultado:
+    """`pessoa` plays seat 0."""
     rng = Random(semente)
     roda = comecar(estilos, nivel, rng)
-    ms = toques = 0
+    ms = toques = meus = 0
+    sequencias: list[int] = []
+    primeira = None
     while True:
-        erro = errar(roda, rng)
+        minha = pessoa is not None and roda.bola.para == 0
+        erro = pessoa.errar(roda, rng) if minha else errar(roda, rng)
         # one who misses is only out when the margin is over
-        ms += roda.bola.duracao_ms + min(max(erro, 0), NIVEIS[nivel].folga_ms)
+        limite = roda.bola.folga_ms
+        ms += roda.bola.duracao_ms + (limite if erro is None else min(max(erro, 0), limite))
+        antes = roda.toques
         roda = tocar(roda, erro)
+        if roda.queda:
+            sequencias.append(antes)
+            if minha and primeira is None:
+                primeira = meus
         if roda.fase == "fim":
-            return Resultado(vivos(roda)[0], ms + QUEDA_MS, toques)
+            return Resultado(vivos(roda)[0], ms + QUEDA_MS, toques, sequencias, primeira, meus)
         if roda.fase == "queda":
             ms += QUEDA_MS
             roda = retomar(roda, rng)
             continue
         toques += 1
+        meus += minha
         ms += rng.randint(*ESPERA_MS)
-        if quer_especial(roda, rng):
+        eu = roda.jogadores[roda.posse]
+        # she arms it as soon as it is ready
+        if (eu.carga == CARGA and not eu.armado) if minha else quer_especial(roda, rng):
             roda = usar(roda, roda.posse)
-        roda = passar(roda, escolher(roda, set(), rng), rng)
+        gente = {0} if pessoa and not minha else set()
+        roda = passar(roda, escolher(roda, gente, rng), rng)
 
 
 def confronto(a: Estilo, b: Estilo, nivel: str, n: int) -> int:
@@ -69,6 +133,28 @@ def equilibrio(nivel: str, n: int, mapa=map) -> tuple[dict[Estilo, float], dict]
     return {e: total[e] / (5 * n) for e in ESTILOS}, taxas
 
 
+class Placar(NamedTuple):
+    vence: float
+    primeira: float  # median
+    sequencia_p95: int
+    sequencia_max: int
+    passam_de_25: float  # of the runs
+    minutos: float  # median
+
+
+def contra_robos(pessoa: Pessoa, nivel: str, n: int, robos: int = 3) -> Placar:
+    jogos = [jogar(Random(s).choices(ESTILOS, k=robos + 1), nivel, s, pessoa) for s in range(n)]
+    corridas = sorted(t for j in jogos for t in j.sequencias)
+    return Placar(
+        sum(j.vencedor == 0 for j in jogos) / n,
+        median(j.meus if j.primeira is None else j.primeira for j in jogos),
+        corridas[int(0.95 * len(corridas))],
+        corridas[-1],
+        sum(t > 25 for t in corridas) / len(corridas),
+        median(j.ms for j in jogos) / 60_000,
+    )
+
+
 def minutos(jogadores: int, nivel: str, n: int) -> float:
     return (
         median(jogar(Random(s).choices(ESTILOS, k=jogadores), nivel, s).ms for s in range(n))
@@ -86,6 +172,8 @@ if __name__ == "__main__":
             print("  " + "  ".join(f"{e} {100 * t:.1f}" for e, t in taxas.items()))
             print("  " + "  ".join(f"{a[:4]}x{b[:4]} {100 * t:.1f}" for (a, b), t in pares.items()))
         for nivel in NIVEIS:
+            for nome, pessoa in (("casual", CASUAL), ("boa", BOA)):
+                print(nivel, nome, contra_robos(pessoa, nivel, n))
             tamanhos = range(2, 9)
             tempos = ex.map(minutos, tamanhos, [nivel] * 7, [max(n // 4, 200)] * 7)
             print(nivel, " ".join(f"{k}: {t:.2f}" for k, t in zip(tamanhos, tempos, strict=True)))
