@@ -13,14 +13,16 @@ from random import Random
 from statistics import median
 from typing import NamedTuple, get_args
 
-from geral.games.altinha.bot import ENGANO, ESPERA_MS, errar, escolher, quer_especial
+from geral.games.altinha.bot import ENGANO, ESPERA_MS, dominar, errar, escolher, quer_especial
 from geral.games.altinha.roda import (
     CARGA,
     CEDO_DEMAIS_MS,
     NIVEIS,
     QUEDA_MS,
+    Dominio,
     Roda,
     comecar,
+    limite,
     passar,
     retomar,
     tocar,
@@ -34,7 +36,11 @@ ESTILOS: tuple[Estilo, ...] = get_args(Estilo)
 
 class Pessoa(NamedTuple):
     """Somebody at the screen: reacts to the green while it lasts long enough, else goes by the
-    closing ring; a short ball, the wind and the specials that fool the eye spread her taps."""
+    closing ring; a short ball, the wind and the specials that fool the eye spread her taps.
+
+    With the chest or the trick she waits for that ring to light up, so what counts is its window.
+    `estrategia`: always the same control, or "mistura": the boldest one whose margin is `certeza`
+    deviations of her aim, else the simple one."""
 
     reage: bool  # to the green, when there is time
     desvio_ms: float  # going by the ring
@@ -42,22 +48,32 @@ class Pessoa(NamedTuple):
     distrai: float = 0.02
     pressa: float = 0.7  # how much a ball shorter than 1250 ms spreads the taps
     vento: float = 1.15
+    estrategia: str = "simples"
+    certeza: tuple[float, float] = (3, 2.2)  # for the trick, for the chest
 
-    def errar(self, roda: Roda, rng: Random) -> int | None:
+    def desvio(self, roda: Roda) -> float:
         bola = roda.bola
+        desvio = self.desvio_ms * max(1, 1250 / bola.duracao_ms) ** self.pressa
+        return desvio * ENGANO.get(bola.especial, 1) * (self.vento if bola.vento else 1)
+
+    def dominar(self, roda: Roda) -> Dominio:
+        if self.estrategia != "mistura":
+            return self.estrategia
+        for dominio, certeza in zip(("efeito", "peito"), self.certeza, strict=True):
+            if limite(roda.bola, dominio) >= certeza * self.desvio(roda):
+                return dominio
+        return "simples"
+
+    def errar(self, roda: Roda, dominio: Dominio, rng: Random) -> int | None:
         if rng.random() < self.distrai:
             return None
         media, espalha = self.reacao_ms
+        margem = limite(roda.bola, dominio)
         # (the folclórico hides the ring, green and all)
-        if (
-            self.reage
-            and bola.especial != "folclorico"
-            and 2 * bola.folga_ms >= media + 2 * espalha
-        ):
-            return round(rng.gauss(media, espalha)) - bola.folga_ms
-        desvio = self.desvio_ms * max(1, 1250 / bola.duracao_ms) ** self.pressa
-        desvio *= ENGANO.get(bola.especial, 1) * (self.vento if bola.vento else 1)
-        return max(-CEDO_DEMAIS_MS, round(rng.gauss(0, desvio)))
+        da_tempo = 2 * margem >= media + 2 * espalha
+        if self.reage and da_tempo and roda.bola.especial != "folclorico":
+            return round(rng.gauss(media, espalha)) - margem
+        return max(-CEDO_DEMAIS_MS, round(rng.gauss(0, self.desvio(roda))))
 
 
 CASUAL, BOA = Pessoa(True, 75), Pessoa(False, 40)
@@ -83,12 +99,13 @@ def jogar(
     primeira = None
     while True:
         minha = pessoa is not None and roda.bola.para == 0
-        erro = pessoa.errar(roda, rng) if minha else errar(roda, rng)
+        dominio = pessoa.dominar(roda) if minha else dominar(roda, rng)
+        erro = pessoa.errar(roda, dominio, rng) if minha else errar(roda, rng)
         # one who misses is only out when the margin is over
-        limite = roda.bola.folga_ms
-        ms += roda.bola.duracao_ms + (limite if erro is None else min(max(erro, 0), limite))
+        margem = roda.bola.folga_ms
+        ms += roda.bola.duracao_ms + (margem if erro is None else min(max(erro, 0), margem))
         antes = roda.toques
-        roda = tocar(roda, erro)
+        roda = tocar(roda, erro, dominio)
         if roda.queda:
             sequencias.append(antes)
             if minha and primeira is None:

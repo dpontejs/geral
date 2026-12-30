@@ -15,7 +15,7 @@ from geral.games.estilos import Estilo
 from geral.games.setea0.modelos import JogadaInvalida
 
 # Of the ball's margin: a perfect stays as hard to get as the margin shrinks.
-PERFEITO, BOM = 0.22, 0.48
+PERFEITO, BOM = 0.13, 0.44
 CEDO_DEMAIS_MS = 550  # earlier than this the screen ignores the tap
 MIRA_MS = 1600  # to choose who gets the ball
 QUEDA_MS = 3200  # the fall and its reason on screen
@@ -27,13 +27,19 @@ FINTA_REVELA = 0.5  # of the flight
 
 type Nivel = Literal["facil", "normal", "dificil"]
 type Qualidade = Literal["perfeito", "bom", "facil"]
+type Dominio = Literal["simples", "peito", "efeito"]
 
-RITMO: dict[Qualidade, float] = {"perfeito": 0.8, "bom": 1, "facil": 1.15}
+RITMO: dict[Qualidade, float] = {"perfeito": 0.65, "bom": 1, "facil": 1.15}
+PISO_MS = 320  # no ball flies shorter than this, whatever adds up
 # What the ball does to the margin of who gets it: playing well is what knocks the others down.
 APERTO: dict[Qualidade, float] = {"perfeito": 0.9, "bom": 1, "facil": 1.1}
 # The margin shrinks a little at each touch and a lot around `aperta_em`: one may react to the
 # green while it warms up, and has to go by the closing ring after that.
 AOS_POUCOS, SUBITO = 0.99, 6
+# The way he controls it, chosen in the tap itself: how much of the ball's margin it has and what
+# it puts in the charge. The chest sends the ball one step better, the trick always a perfect one.
+JANELA: dict[Dominio, float] = {"simples": 1, "peito": 0.7, "efeito": 0.45}
+CARREGA: dict[Dominio, int] = {"simples": 1, "peito": 2, "efeito": 3}
 CALOR_POR_RITMO, RITMO_MAX = 4, 6  # the pace on the board: 1, then one more each 4 touches
 # Set by simulation, with the bot's ENGANO: tests/test_altinha_calibragem.py.
 BOMBA, MANSO = 0.75, 1.5
@@ -94,8 +100,9 @@ class Queda(BaseModel):
     jogador: int
     de: int
     motivo: Literal["cedo", "tarde", "sem_toque"]
+    dominio: Dominio  # the one he tried
     erro_ms: int | None
-    folga_ms: int
+    folga_ms: int  # that control's
     qualidade: Qualidade
     especial: Estilo | None
     segurou: bool
@@ -171,7 +178,7 @@ def lancar(roda: Roda, para: int, rng: Random) -> Bola:
         numero=roda.bola.numero + 1 if roda.bola else 1,
         de=de,
         para=para,
-        duracao_ms=round(voo),
+        duracao_ms=max(PISO_MS, round(voo)),
         folga_ms=folga(roda.nivel, roda.calor, roda.qualidade),
         vento=vento,
         qualidade=roda.qualidade,
@@ -232,24 +239,39 @@ def conferir_toque(roda: Roda, jogador: int, numero: int, erro_ms: int, chegada_
         raise Implausivel("a hora do toque não combina com a bola")
 
 
-def tocar(roda: Roda, erro_ms: int | None) -> Roda:
+def limite(bola: Bola, dominio: Dominio) -> int:
+    """How far from the hour that control still counts, in ms."""
+    return int(bola.folga_ms * JANELA[dominio] + 0.5)
+
+
+def _qualidade(parte: float, dominio: Dominio) -> Qualidade:
+    """Of a tap `parte` (0-1) of its margin away from the hour."""
+    if dominio == "efeito" or parte <= PERFEITO:
+        return "perfeito"
+    boa = parte <= BOM
+    if dominio == "peito":
+        return "perfeito" if boa else "bom"
+    return "bom" if boa else "facil"
+
+
+def tocar(roda: Roda, erro_ms: int | None, dominio: Dominio = "simples") -> Roda:
     """The tap of the ball's owner; None when he did not tap."""
     if roda.fase != "voo":
         raise JogadaInvalida("essa bola já passou")
-    eu, limite = roda.bola.para, roda.bola.folga_ms
-    if erro_ms is None or abs(erro_ms) > limite:
-        return _cair(roda, erro_ms)
+    eu, margem = roda.bola.para, limite(roda.bola, dominio)
+    if erro_ms is None or abs(erro_ms) > margem:
+        return _cair(roda, erro_ms, dominio)
     if _protegido(roda, eu):  # it was for this ball, needed or not
         roda = _gastar(roda, eu)
-    erro, jogador = abs(erro_ms) / limite, roda.jogadores[eu]
+    carga = min(CARGA, roda.jogadores[eu].carga + CARREGA[dominio])
     return roda.model_copy(
         update={
             "fase": "passe",
             "posse": eu,
             "toques": roda.toques + 1,
             "calor": roda.calor + 1,
-            "qualidade": "perfeito" if erro <= PERFEITO else "bom" if erro <= BOM else "facil",
-            "jogadores": _mudar(roda, eu, carga=min(CARGA, jogador.carga + 1)),
+            "qualidade": _qualidade(abs(erro_ms) / margem, dominio),
+            "jogadores": _mudar(roda, eu, carga=carga),
         }
     )
 
@@ -259,15 +281,16 @@ def _protegido(roda: Roda, jogador: int) -> bool:
     return j.armado and j.estilo == "paredao"
 
 
-def _cair(roda: Roda, erro_ms: int | None) -> Roda:
+def _cair(roda: Roda, erro_ms: int | None, dominio: Dominio) -> Roda:
     bola = roda.bola
     segurou = _protegido(roda, bola.para)
     queda = Queda(
         jogador=bola.para,
         de=bola.de,
         motivo="sem_toque" if erro_ms is None else "cedo" if erro_ms < 0 else "tarde",
+        dominio=dominio,
         erro_ms=erro_ms,
-        folga_ms=bola.folga_ms,
+        folga_ms=limite(bola, dominio),
         qualidade=bola.qualidade,
         especial=bola.especial,
         segurou=segurou,

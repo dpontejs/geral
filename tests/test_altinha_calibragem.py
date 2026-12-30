@@ -40,3 +40,23 @@ def test_ninguem_segura_a_bola_para_sempre():
     casual = contra_robos(CASUAL, "normal", 1500)
     assert 6 <= casual.primeira <= 14  # her touches before she first drops it
     assert casual.sequencia_p95 <= 25 and casual.passam_de_25 < 0.01
+
+
+def test_arriscar_vale_a_pena_sem_ser_obrigatorio():
+    def vence(pessoa, nivel, estrategia):
+        return contra_robos(pessoa._replace(estrategia=estrategia), nivel, 3000).vence
+
+    for nivel in ("normal", "dificil"):
+        simples, mistura = (vence(BOA, nivel, e) for e in ("simples", "mistura"))
+        assert 0.03 <= mistura - simples <= 0.10
+
+
+@pytest.mark.parametrize("nivel", ["facil", "normal", "dificil"])
+def test_um_dominio_so_dificil_nunca_e_a_melhor_estrategia(nivel):
+    for pessoa in (CASUAL, BOA):
+        taxas = {
+            e: contra_robos(pessoa._replace(estrategia=e), nivel, 600).vence
+            for e in ("simples", "peito", "efeito")
+        }
+        assert taxas["efeito"] <= taxas["peito"] < taxas["simples"]
+        assert pessoa is BOA or taxas["efeito"] < 0.1 < taxas["simples"]

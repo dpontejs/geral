@@ -8,8 +8,10 @@ import pytest
 from geral.games.altinha.roda import (
     APERTO,
     CARGA,
+    CARREGA,
     FINTA_REVELA,
     NIVEIS,
+    PISO_MS,
     RESPOSTA_MS,
     RITMO_MAX,
     Implausivel,
@@ -19,6 +21,7 @@ from geral.games.altinha.roda import (
     folga,
     foto,
     lancar,
+    limite,
     passar,
     prazo_ms,
     retomar,
@@ -77,10 +80,10 @@ def test_tamanho_da_roda(n):
     ("parte", "qualidade"),
     [
         (0, "perfeito"),
-        (-0.22, "perfeito"),
-        (0.23, "bom"),
-        (-0.48, "bom"),
-        (0.49, "facil"),
+        (-0.13, "perfeito"),
+        (0.14, "bom"),
+        (-0.44, "bom"),
+        (0.45, "facil"),
         (1, "facil"),
     ],
 )
@@ -125,6 +128,46 @@ def test_bola_venenosa_aperta_quem_recebe():
     limites = [passar(com_a_bola(QUATRO, 0, e), 1, Random(1)).bola.folga_ms for e in (0, 100, 200)]
     assert limites == sorted(limites) and len(set(limites)) == 3
     assert APERTO["perfeito"] < APERTO["bom"] < APERTO["facil"]
+
+
+# --- the ways to control it
+
+
+@pytest.mark.parametrize(
+    ("dominio", "qualidades"),
+    [
+        ("simples", ["perfeito", "bom", "facil"]),
+        ("peito", ["perfeito", "perfeito", "bom"]),
+        ("efeito", ["perfeito", "perfeito", "perfeito"]),
+    ],
+)
+def test_dominio_mais_dificil_manda_bola_melhor_e_carrega_mais(dominio, qualidades):
+    roda = roda_de(QUATRO)
+    dono, margem = roda.bola.para, limite(roda.bola, dominio)
+    for parte, qualidade in zip((0, 0.4, 1), qualidades, strict=True):
+        dominou = tocar(roda, int(parte * margem), dominio)
+        assert dominou.qualidade == qualidade
+        assert dominou.jogadores[dono].carga == CARREGA[dominio]
+    quase = com(roda, dono, carga=CARGA - 1)
+    assert tocar(quase, 0, dominio).jogadores[dono].carga == CARGA  # the rest is lost
+
+
+def test_errar_a_janela_do_dominio_derruba_mesmo_no_verde():
+    roda = roda_de(QUATRO)
+    margens = [limite(roda.bola, d) for d in ("simples", "peito", "efeito")]
+    assert margens == sorted(margens, reverse=True) and margens[0] == roda.bola.folga_ms
+    for dominio, margem in zip(("peito", "efeito"), margens[1:], strict=True):
+        assert tocar(roda, margem, dominio).fase == "passe"
+        for erro in (margem + 1, -margem - 1):
+            assert tocar(roda, erro).fase == "passe"
+            q = tocar(roda, erro, dominio).queda
+            assert (q.dominio, q.folga_ms, q.erro_ms) == (dominio, margem, erro)
+
+
+def test_nenhuma_bola_voa_menos_que_o_piso():
+    roda = com_a_bola(["matador"] * 3, 0, 0, armado=True)
+    roda = roda.model_copy(update={"calor": 90, "nivel": "dificil"})
+    assert min(lancar(roda, 1, Random(s)).duracao_ms for s in range(30)) == PISO_MS
 
 
 def test_ritmo_do_placar():
