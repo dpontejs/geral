@@ -1,0 +1,89 @@
+/* The Altinha's scene (altinha-cena.js): what is written over the beach. The page around it is the page's. */
+.al-cena { position: relative; overflow: hidden; background: #EBCB8F; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.al-cena > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.al-aro, .al-nomes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.al-cena { --contorno: -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink), 0 -2.5px 0 var(--ink), 0 2.5px 0 var(--ink), -2.5px 0 0 var(--ink), 2.5px 0 0 var(--ink), 0 4px 0 var(--ink); }
+
+/* names: loose white letters with an outline, no box (dev, 2026-12-29) */
+.al-nome { position: absolute; left: 0; top: 0; margin: 0; padding: 0 4px 2px; border: 0; background: none; color: #fff; text-align: center; white-space: nowrap; text-shadow: var(--contorno); font: inherit; pointer-events: none; }
+.al-nome b { display: block; max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px 3px; margin: 0 -4px; font: 900 23px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; }
+.al-nome svg { width: .75em; height: .82em; margin-left: .25em; vertical-align: -.06em; fill: #8FE9FF; stroke: var(--ink); stroke-width: 1.6; overflow: visible; }
+.al-nome svg [fill=none] { stroke: #8FE9FF; stroke-width: 3; filter: drop-shadow(0 1.5px 0 var(--ink)); }
+.al-nome kbd { display: none; position: absolute; right: calc(100% - 2px); top: 0; min-width: 1.35em; padding: 2px 5px 3px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-bottom-width: 5px; text-shadow: none; font: 900 19px/1 var(--display); }
+.al-vidas { display: block; font: 400 19px/1 var(--body); letter-spacing: 2px; }
+.al-vidas i { color: #FF4B3A; font-style: normal; }
+.al-vidas s { color: #6E6A5C; text-decoration: none; }
+.al-saiu { font: 800 15px/1.15 var(--display); text-transform: uppercase; letter-spacing: .05em; }
+.al-nome.fora { opacity: .72; }
+.al-nome.alvo { color: var(--lamp); pointer-events: auto; cursor: pointer; }
+.al-nome.alvo:focus-visible { outline: 3px solid var(--lamp); outline-offset: 1px; }
+.al-nome.cede, .al-festa .al-nomes { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) { .al-nome.alvo:hover b { text-decoration: underline 3px; text-underline-offset: 3px; } .al-nome.alvo kbd { display: block; } }
+
+/* the ring: thin and in pieces while it is early; solid, thick and full when a tap counts */
+.al-aro circle { fill: none; visibility: hidden; }
+.al-aro.espera circle, .al-aro.pode circle, .al-aro.tempo .al-borda, .al-aro.tempo .al-fecha, .al-aro.acaba .al-borda, .al-aro.acaba .al-fecha { visibility: visible; }
+.al-borda { stroke: var(--ink); stroke-width: 9; }
+.al-fecha { stroke: #fff; stroke-width: 4.5; }
+.al-borda-alvo { stroke: var(--ink); stroke-width: 6; }
+.al-alvo { stroke: #fff; stroke-width: 2.5; }
+.espera .al-borda { stroke-dasharray: 15 9; stroke-dashoffset: 1.5; }
+.espera .al-fecha { stroke-dasharray: 12 12; }
+.pode .al-borda { stroke-width: 16; }
+.pode .al-fecha { stroke: #35D155; stroke-width: 10; }
+.pode .al-alvo { fill: rgba(53, 209, 85, .16); }
+.tempo .al-borda, .acaba .al-borda { stroke-width: 9; opacity: .55; }
+.tempo .al-fecha { stroke-width: 6; }
+.acaba .al-fecha { stroke: var(--lamp); stroke-width: 7; }
+
+.al-janela { stroke: #35D155; opacity: .42; }
+/* the harder controls' own rings inside it: a line for the chest, dots for the trick */
+.al-marca-peito { stroke: #2F9BFF; stroke-width: 3; }
+.al-marca-efeito { stroke: #FF3D94; stroke-width: 4; stroke-dasharray: 1 7; stroke-linecap: round; }
+.pode.peito .al-fecha { stroke: #2F9BFF; stroke-width: 13; }
+.pode.peito .al-borda { stroke-width: 19; }
+.pode.efeito .al-fecha { stroke: #FF3D94; stroke-width: 16; stroke-dasharray: none; }
+.pode.efeito .al-borda { stroke-width: 23; stroke: #fff; }
+.al-aro.some .al-marca-peito, .al-aro.some .al-marca-efeito,
+.al-aro.some .al-janela, .al-aro.tempo .al-janela, .al-aro.acaba .al-janela { visibility: hidden; }
+
+/* the pace went up */
+.al-ritmo { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font: 900 clamp(30px, 4vw, 46px)/1 var(--display); text-transform: uppercase; color: var(--lamp); text-shadow: var(--contorno); visibility: hidden; pointer-events: none; }
+.al-ritmo small { display: block; margin-top: 3px; color: #fff; font: 700 clamp(15px, 1.5vw, 19px)/1.2 var(--body); text-transform: none; }
+.al-ritmo.on { visibility: visible; animation: al-cai .25s ease-out; }
+
+/* a word by the player: how good the touch was, or the special */
+.al-nota { position: absolute; font: 900 27px/1 var(--display); text-transform: uppercase; color: #fff; text-shadow: var(--contorno); white-space: nowrap; pointer-events: none; visibility: hidden; }
+.al-nota.on { visibility: visible; animation: al-nota .28s cubic-bezier(.2, 1.4, .4, 1); }
+.al-nota.meu { font-size: 44px; }
+.al-nota.perfeito { color: var(--lamp); }
+.al-nota.peito { color: #8CCBFF; }
+.al-nota.efeito { color: #FF8FC2; }
+.al-nota.meu.efeito { font-size: 56px; }
+.al-nota.facil { color: #E9DCC0; font-size: 22px; }
+.al-nota.meu.facil { font-size: 32px; }
+@keyframes al-nota { from { transform: scale(.4); } }
+
+/* why it fell */
+.al-letreiro { position: absolute; left: 0; right: 0; top: 0; padding: 10px 10px 0; text-align: center; color: #fff; text-shadow: var(--contorno); visibility: hidden; pointer-events: none; }
+.al-letreiro.on { visibility: visible; animation: al-cai .25s ease-out; }
+.al-letreiro b { display: block; font: 900 clamp(26px, 3.4vw, 40px)/1 var(--display); text-transform: uppercase; }
+.al-letreiro.meu b { font-size: clamp(38px, 5vw, 60px); color: var(--lamp); }
+.al-letreiro.festa b { font-size: clamp(40px, 6vw, 72px); color: var(--lamp); }
+.al-letreiro p { width: fit-content; max-width: 100%; margin: 5px auto 0; font: 700 clamp(16px, 1.6vw, 20px)/1.2 var(--body); }
+@keyframes al-cai { from { transform: translateY(-14px); opacity: 0; } }
+.al-regua { display: none; }
+.al-letreiro.meu .al-regua:not([hidden]) { display: block; position: relative; width: min(300px, 74%); height: 14px; margin: 8px auto 0; background: #fff; border: 3px solid var(--ink); }
+.al-regua i { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--folga) / 2); width: var(--folga); background: #35D155; }
+.al-regua s { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--ink); }
+.al-regua u { position: absolute; top: -7px; bottom: -7px; left: calc(var(--erro) - 4px); width: 8px; background: #E5392F; outline: 3px solid var(--ink); }
+@media (max-width: 640px), (max-height: 480px) {
+  .al-nome b { font-size: 17px; max-width: 7.4em; }
+  .al-vidas { font-size: 14px; letter-spacing: 1px; }
+  .al-saiu { font-size: 13px; }
+  .al-nota { font-size: 20px; } .al-nota.meu { font-size: 32px; } .al-nota.peito { color: #8CCBFF; }
+.al-nota.efeito { color: #FF8FC2; }
+.al-nota.meu.efeito { font-size: 56px; }
+.al-nota.meu.efeito { font-size: 30px; } .al-nota.facil { font-size: 18px; } .al-nota.meu.facil { font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) { .al-nota.on, .al-letreiro.on, .al-ritmo.on { animation: none; } }

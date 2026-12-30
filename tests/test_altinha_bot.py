@@ -5,7 +5,7 @@ from statistics import pstdev
 
 import pytest
 
-from geral.games.altinha.bot import errar, escolher, quer_especial
+from geral.games.altinha.bot import dominar, errar, escolher, quer_especial
 from geral.games.altinha.roda import CARGA, comecar, passar, tocar
 
 
@@ -28,6 +28,24 @@ def test_erra_menos_no_dificil():
 @pytest.mark.parametrize("especial", ["cobrador", "folclorico", "driblador"])
 def test_o_especial_engana_o_robo(especial):
     assert espalha(especial=especial) > 1.1 * espalha()
+
+
+def test_robo_ousa_mais_no_dificil_e_com_vida_sobrando():
+    def ousa(nivel, vidas):
+        roda = comecar(["maestro"] * 4, nivel, Random(1))
+        js = tuple(j.model_copy(update={"vidas": vidas}) for j in roda.jogadores)
+        roda = roda.model_copy(update={"jogadores": js})
+        rng = Random(4)
+        return sum(dominar(roda, rng) != "simples" for _ in range(2000))
+
+    assert ousa("facil", 3) < ousa("normal", 3) < ousa("dificil", 3)
+    assert 0 < ousa("dificil", 1) < 0.7 * ousa("dificil", 3)
+
+
+def test_robo_nao_arrisca_sem_chance():
+    roda = comecar(["maestro"] * 4, "dificil", Random(1))
+    roda = roda.model_copy(update={"bola": roda.bola.model_copy(update={"folga_ms": 65})})
+    assert {dominar(roda, Random(s)) for s in range(100)} == {"simples"}
 
 
 def test_passe_mira_em_gente():

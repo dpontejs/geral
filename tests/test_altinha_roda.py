@@ -6,19 +6,26 @@ from typing import get_args
 import pytest
 
 from geral.games.altinha.roda import (
+    APERTO,
     CARGA,
+    CARREGA,
     FINTA_REVELA,
     NIVEIS,
+    PISO_MS,
     RESPOSTA_MS,
+    RITMO_MAX,
     Implausivel,
     Roda,
     comecar,
     conferir_toque,
+    folga,
     foto,
     lancar,
+    limite,
     passar,
     prazo_ms,
     retomar,
+    ritmo,
     tocar,
     usar,
     vivos,
@@ -68,28 +75,104 @@ def test_tamanho_da_roda(n):
         roda_de(["maestro"] * n)
 
 
+@pytest.mark.parametrize("limite", [280, 100])
 @pytest.mark.parametrize(
-    ("erro", "qualidade"),
+    ("parte", "qualidade"),
     [
         (0, "perfeito"),
-        (-60, "perfeito"),
-        (61, "bom"),
-        (-135, "bom"),
-        (136, "facil"),
-        (280, "facil"),
+        (-0.13, "perfeito"),
+        (0.14, "bom"),
+        (-0.44, "bom"),
+        (0.45, "facil"),
+        (1, "facil"),
     ],
 )
-def test_qualidade_do_toque(erro, qualidade):
-    roda = tocar(roda_de(QUATRO), erro)
+def test_qualidade_e_uma_parte_da_folga(limite, parte, qualidade):
+    roda = roda_de(QUATRO)
+    roda = roda.model_copy(update={"bola": roda.bola.model_copy(update={"folga_ms": limite})})
+    roda = tocar(roda, int(parte * limite))
     assert (roda.fase, roda.qualidade, roda.toques) == ("passe", qualidade, 1)
 
 
-@pytest.mark.parametrize(("nivel", "folga"), [("facil", 300), ("normal", 280), ("dificil", 200)])
-def test_folga_por_nivel(nivel, folga):
-    roda = roda_de(QUATRO, nivel)
-    for erro in (-folga, folga):
+@pytest.mark.parametrize("nivel", NIVEIS)
+@pytest.mark.parametrize("calor", [0, 18, 40])
+def test_a_folga_e_a_da_bola(nivel, calor):
+    roda = com_a_bola(QUATRO, 0, 100).model_copy(update={"nivel": nivel, "calor": calor})
+    roda = passar(roda, 1, Random(1))
+    limite = roda.bola.folga_ms
+    assert limite == folga(nivel, calor, "bom")
+    for erro in (-limite, limite):
         assert tocar(roda, erro).fase == "passe"
-        assert tocar(roda, erro + (1 if erro > 0 else -1)).fase == "queda"
+        caiu = tocar(roda, erro + (1 if erro > 0 else -1))
+        assert (caiu.fase, caiu.queda.folga_ms) == ("queda", limite)
+
+
+@pytest.mark.parametrize("nivel", NIVEIS)
+def test_a_folga_encolhe_a_cada_toque_ate_o_minimo(nivel):
+    r = NIVEIS[nivel]
+    folgas = [folga(nivel, c, "bom") for c in range(200)]
+    assert (folgas[0], folgas[-1]) == (r.folga_ms, r.folga_minima_ms)
+    assert folgas == sorted(folgas, reverse=True)
+    assert len(set(folgas[:25])) == 25  # each touch counts while the game is on
+    # at first there is time to see the green and tap; later only by the closing ring
+    assert 2 * folgas[0] > 400 and (nivel == "facil" or 2 * folgas[25] < 250)
+
+
+def test_nivel_mais_dificil_nunca_da_mais_folga():
+    for c in range(200):
+        f = [folga(n, c, "bom") for n in ("facil", "normal", "dificil")]
+        assert f == sorted(f, reverse=True), c
+
+
+def test_bola_venenosa_aperta_quem_recebe():
+    limites = [passar(com_a_bola(QUATRO, 0, e), 1, Random(1)).bola.folga_ms for e in (0, 100, 200)]
+    assert limites == sorted(limites) and len(set(limites)) == 3
+    assert APERTO["perfeito"] < APERTO["bom"] < APERTO["facil"]
+
+
+# --- the ways to control it
+
+
+@pytest.mark.parametrize(
+    ("dominio", "qualidades"),
+    [
+        ("simples", ["perfeito", "bom", "facil"]),
+        ("peito", ["perfeito", "perfeito", "bom"]),
+        ("efeito", ["perfeito", "perfeito", "perfeito"]),
+    ],
+)
+def test_dominio_mais_dificil_manda_bola_melhor_e_carrega_mais(dominio, qualidades):
+    roda = roda_de(QUATRO)
+    dono, margem = roda.bola.para, limite(roda.bola, dominio)
+    for parte, qualidade in zip((0, 0.4, 1), qualidades, strict=True):
+        dominou = tocar(roda, int(parte * margem), dominio)
+        assert dominou.qualidade == qualidade
+        assert dominou.jogadores[dono].carga == CARREGA[dominio]
+    quase = com(roda, dono, carga=CARGA - 1)
+    assert tocar(quase, 0, dominio).jogadores[dono].carga == CARGA  # the rest is lost
+
+
+def test_errar_a_janela_do_dominio_derruba_mesmo_no_verde():
+    roda = roda_de(QUATRO)
+    margens = [limite(roda.bola, d) for d in ("simples", "peito", "efeito")]
+    assert margens == sorted(margens, reverse=True) and margens[0] == roda.bola.folga_ms
+    for dominio, margem in zip(("peito", "efeito"), margens[1:], strict=True):
+        assert tocar(roda, margem, dominio).fase == "passe"
+        for erro in (margem + 1, -margem - 1):
+            assert tocar(roda, erro).fase == "passe"
+            q = tocar(roda, erro, dominio).queda
+            assert (q.dominio, q.folga_ms, q.erro_ms) == (dominio, margem, erro)
+
+
+def test_nenhuma_bola_voa_menos_que_o_piso():
+    roda = com_a_bola(["matador"] * 3, 0, 0, armado=True)
+    roda = roda.model_copy(update={"calor": 90, "nivel": "dificil"})
+    assert min(lancar(roda, 1, Random(s)).duracao_ms for s in range(30)) == PISO_MS
+
+
+def test_ritmo_do_placar():
+    ritmos = [ritmo(c) for c in range(100)]
+    assert ritmos == sorted(ritmos) and set(ritmos) == set(range(1, RITMO_MAX + 1))
 
 
 def test_toque_melhor_manda_bola_mais_rapida():
@@ -102,7 +185,7 @@ def test_toque_melhor_manda_bola_mais_rapida():
 def test_a_bola_acelera_ate_o_minimo():
     roda = com_a_bola(QUATRO, 0, 100)
     voos = [
-        lancar(roda.model_copy(update={"toques": t, "nivel": "facil"}), 1, Random(1)).duracao_ms
+        lancar(roda.model_copy(update={"calor": t, "nivel": "facil"}), 1, Random(1)).duracao_ms
         for t in (0, 10, 500, 900)
     ]
     assert voos[0] > voos[1] > voos[2] == voos[3] == NIVEIS["facil"].minimo_ms
@@ -112,8 +195,8 @@ def test_a_bola_acelera_ate_o_minimo():
 def test_vento_por_nivel(nivel, desde):
     roda = com_a_bola(QUATRO, 0, 100).model_copy(update={"nivel": nivel})
 
-    def ventos(toques):
-        r = roda.model_copy(update={"toques": toques})
+    def ventos(calor):
+        r = roda.model_copy(update={"calor": calor})
         return {lancar(r, 1, Random(s)).vento for s in range(50)}
 
     if desde is None:
@@ -175,9 +258,10 @@ def test_nao_toca_a_bola_do_outro():
             toque(roda, jogador=j)
 
 
-@pytest.mark.parametrize("erro", [-280, 0, 280])
-def test_rede_lenta_nao_derruba(erro):
+@pytest.mark.parametrize("parte", [-1, 0, 1])
+def test_rede_lenta_nao_derruba(parte):
     roda = roda_de(QUATRO)
+    erro = parte * roda.bola.folga_ms
     toque(roda, erro, atraso=800)
     assert tocar(roda, erro).fase == "passe"
 
@@ -187,7 +271,7 @@ def test_hora_implausivel_422():
     for erro, atraso in [
         (0, -400),  # a "perfect" before the ball could have arrived
         (-551, 50),  # so early that no screen sends it
-        (0, NIVEIS["normal"].folga_ms + RESPOSTA_MS + 1),  # the ball is already on the sand
+        (0, roda.bola.folga_ms + RESPOSTA_MS + 1),  # the ball is already on the sand
     ]:
         with pytest.raises(Implausivel):
             toque(roda, erro, atraso)
@@ -195,14 +279,14 @@ def test_hora_implausivel_422():
 
 def test_prazo():
     roda = roda_de(QUATRO)
-    assert prazo_ms(roda) == roda.bola.duracao_ms + 280 + 1500
+    assert prazo_ms(roda) == roda.bola.duracao_ms + roda.bola.folga_ms + 1500
 
 
 # --- the fall
 
 
 @pytest.mark.parametrize(
-    ("erro", "motivo"), [(-281, "cedo"), (-550, "cedo"), (281, "tarde"), (None, "sem_toque")]
+    ("erro", "motivo"), [(-400, "cedo"), (-550, "cedo"), (400, "tarde"), (None, "sem_toque")]
 )
 def test_queda_diz_o_motivo(erro, motivo):
     roda = roda_de(QUATRO)
@@ -225,9 +309,11 @@ def test_queda_diz_a_bola_venenosa():
 
 
 def test_retoma_com_quem_deixou_cair():
-    caiu = tocar(roda_de(QUATRO), None)
+    caiu = tocar(roda_de(QUATRO).model_copy(update={"toques": 9, "calor": 17}), None)
     roda = retomar(caiu, Random(1))
-    assert (roda.fase, roda.toques, roda.queda) == ("voo", 0, None)
+    # the board starts over, the difficulty from half of what they had reached
+    assert (roda.fase, roda.toques, roda.calor, roda.queda) == ("voo", 0, 8, None)
+    assert roda.bola.folga_ms == folga("normal", 8, "bom")
     assert roda.bola.de == caiu.queda.jogador
     assert roda.bola.numero == caiu.bola.numero + 1
     with pytest.raises(JogadaInvalida):
@@ -264,20 +350,43 @@ def test_especial_a_cada_tres_dominios():
     roda = passar(tocar(roda, 0), None, Random(1))
     assert max(j.carga for j in roda.jogadores) == CARGA
     pronto = next(i for i, j in enumerate(roda.jogadores) if j.carga == CARGA)
-    assert usar(roda, pronto).jogadores[pronto].carga == 0
+    assert usar(roda, pronto).jogadores[pronto].armado
 
 
-def test_especial_da_bola_so_com_a_bola_no_pe():
-    roda = com(roda_de(["matador"] * 3), 0, carga=CARGA)
+@pytest.mark.parametrize("estilo", get_args(Estilo))
+@pytest.mark.parametrize("fase", ["voo", "passe", "queda"])
+def test_arma_e_desarma_a_qualquer_hora_sem_gastar(estilo, fase):
+    voo = roda_de([estilo] * 3)
+    roda = {"voo": voo, "passe": tocar(voo, 0), "queda": tocar(voo, None)}[fase]
+    for j in range(3):  # with the ball or without it
+        r = com(roda, j, carga=CARGA)
+        armada = usar(r, j)
+        assert (armada.jogadores[j].armado, armada.jogadores[j].carga) == (True, CARGA)
+        assert usar(armada, j) == r
+
+
+def test_quem_saiu_ou_a_partida_que_acabou_nao_arma():
+    roda = com(roda_de(["maestro"] * 3), 0, carga=CARGA, vidas=0)
     with pytest.raises(JogadaInvalida):
         usar(roda, 0)
-    minha = com_a_bola(["matador"] * 3, 0, carga=CARGA)
-    armada = usar(minha, 0)
+    dupla = roda_de(["maestro"] * 2)
+    fim = tocar(com(dupla, dupla.bola.para, vidas=1), None)
     with pytest.raises(JogadaInvalida):
-        usar(armada, 0)
+        usar(com(fim, dupla.bola.de, carga=CARGA), dupla.bola.de)
+
+
+@pytest.mark.parametrize("estilo", ["cobrador", "matador", "driblador", "folclorico"])
+def test_armado_com_a_bola_nos_outros_vale_no_proximo_passe(estilo):
+    roda = com_a_bola([estilo] * 3, 1)
+    roda = usar(com(roda, 0, carga=CARGA), 0)
+    # the others' balls go by and it waits
+    roda = passar(roda, 0, Random(1))
+    assert (roda.bola.especial, roda.jogadores[0].armado) == (None, True)
+    roda = tocar(roda, 0)
     # who runs out of time to choose still sends the armed ball
-    solta = passar(armada, None, Random(1))
-    assert (solta.bola.especial, solta.jogadores[0].carga, solta.armado) == ("matador", 0, False)
+    solta = passar(roda, None, Random(1))
+    eu = solta.jogadores[0]
+    assert (solta.bola.especial, eu.carga, eu.armado) == (estilo, 0, False)
 
 
 def test_maestro_amacia_so_a_proxima():
@@ -286,8 +395,9 @@ def test_maestro_amacia_so_a_proxima():
     roda = passar(base, 1, Random(1))
     normal = passar(base, 2, Random(1))
     assert roda.bola.duracao_ms > normal.bola.duracao_ms
-    assert not roda.jogadores[1].manso
-    assert normal.jogadores[1].manso
+    assert roda.bola.mansa and not normal.bola.mansa
+    assert (roda.jogadores[1].armado, roda.jogadores[1].carga) == (False, 0)
+    assert (normal.jogadores[1].armado, normal.jogadores[1].carga) == (True, CARGA)
 
 
 def test_matador_manda_bomba():
@@ -303,14 +413,15 @@ def test_paredao_segura_um_erro():
     caiu = tocar(usar(com(roda, dono, carga=CARGA), dono), 400)
     assert caiu.jogadores[dono].vidas == 3
     assert (caiu.queda.segurou, caiu.queda.motivo, caiu.queda.erro_ms) == (True, "tarde", 400)
-    assert not caiu.jogadores[dono].escudo
+    assert (caiu.jogadores[dono].armado, caiu.jogadores[dono].carga) == (False, 0)
 
 
 def test_o_escudo_vale_so_na_proxima_bola():
     roda = roda_de(["paredao"] * 3)
     dono = roda.bola.para
     dominou = tocar(usar(com(roda, dono, carga=CARGA), dono), 0)
-    assert not dominou.jogadores[dono].escudo
+    # needed or not, it is spent, and the touch starts the next charge
+    assert (dominou.jogadores[dono].armado, dominou.jogadores[dono].carga) == (False, 1)
 
 
 # --- the feint
@@ -329,24 +440,25 @@ def test_finta_so_revela_no_meio(n):
         assert antes.bola == bola.model_copy(
             update={"para": bola.falso, "falso": None, "especial": None}
         )
-        assert antes.jogadores[0].carga == CARGA  # spending it would tell too
+        # spending it would tell the others too; he knows, and his button must not say it is ready
+        assert antes.jogadores[0].carga == (CARGA if j else 0)
         assert foto(roda, j, meio).bola == bola
 
 
 def test_finta_voa_no_tempo_da_bola_comum():
     base = com_a_bola(["driblador", "maestro", "maestro"], 0, 0, carga=CARGA)
-    for manso in (False, True):
-        r = com(com(base, 1, manso=manso), 2, manso=manso)
+    for armado in (False, True):
+        r = com(com(base, 1, armado=armado), 2, armado=armado)
         comum, finta = (passar(x, 1, Random(1)).bola for x in (r, usar(r, 0)))
         assert comum.duracao_ms == finta.duracao_ms
 
 
 def test_a_finta_dribla_a_bola_mansa():
     # a soft flight for a man who is not on the screen would give the feint away
-    base = com(com_a_bola(["driblador", "maestro", "maestro"], 0, carga=CARGA), 1, manso=True)
+    base = com(com_a_bola(["driblador", "maestro", "maestro"], 0, carga=CARGA), 1, armado=True)
     roda = passar(usar(base, 0), 1, Random(1))
     assert roda.bola.duracao_ms == passar(base, 2, Random(1)).bola.duracao_ms
-    assert roda.jogadores[1].manso
+    assert roda.jogadores[1].armado
 
 
 def test_nao_toca_a_finta_antes_de_ver():
@@ -357,13 +469,10 @@ def test_nao_toca_a_finta_antes_de_ver():
     toque(lenta, -399)
 
 
-def test_so_o_dono_ve_o_especial_armado():
-    armada = usar(com_a_bola(["driblador"] * 3, 0, carga=CARGA), 0)
-    assert foto(armada, 0, 0).armado
-    assert not foto(armada, 1, 0).armado
-
-
-def test_todo_estilo_tem_especial():
-    for estilo in get_args(Estilo):
-        roda = usar(com_a_bola([estilo] * 2, 0, carga=CARGA), 0)
-        assert roda.armado or roda.jogadores[0].manso or roda.jogadores[0].escudo
+@pytest.mark.parametrize("estilo", get_args(Estilo))
+def test_so_o_dono_ve_o_especial_armado(estilo):
+    pronta = com(com_a_bola([estilo] * 3, 1), 0, carga=CARGA)
+    armada = usar(pronta, 0)
+    assert foto(armada, 0, 0).jogadores[0].armado
+    for j in (1, 2):
+        assert foto(armada, j, 0) == foto(pronta, j, 0)  # not even by the charge
