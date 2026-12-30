@@ -32,7 +32,7 @@ export function lugares(n, aspecto) {
     const a = (2 * Math.PI * andado.findIndex((d) => d >= (andado[passos] * i) / n - 1e-9)) / passos;
     let x = -rx * Math.sin(a);
     const z = rz * Math.cos(a);
-    if (n % 2 === 0) x += i === 0 ? (largo ? -0.75 : -0.35) : 2 * i === n ? (largo ? (n > 6 ? 0.55 : 0.8) : 0.5) : 0;
+    if (n % 2 === 0) x += i === 0 ? (largo ? -0.75 : n === 2 ? -0.55 : -0.35) : 2 * i === n ? (largo ? (n > 6 ? 0.55 : 0.8) : n === 2 ? 0.7 : 0.5) : 0;
     // the crowded circles stack two on each side: the near one steps in, towards you
     if (n > 6 && (i === 1 || i === n - 1)) x *= n === 7 ? (largo ? 0.66 : 0.56) : largo ? 1 : 0.8;
     return { x, z, yaw: Math.atan2(-x, -z) };
@@ -110,7 +110,7 @@ export function rotulos(c, lugs, tam, w, h) {
     const [e, t, d, b] = corpos[i];
     const meio = (e + d) / 2;
     const lugar = (x, y) => [Math.min(w - lw - 3, Math.max(3, x)), Math.min(h - lh - 2, Math.max(2, y))];
-    const acima = [0, 0.5, 1, 1.5].flatMap((k) => [0, -0.35, 0.35].map((s) => lugar(meio - lw / 2 + s * lw, t - lh - 0.03 * (b - t) - 3 - k * lh)));
+    const acima = [0, 0.5, 1, 1.5].flatMap((k) => [0, -0.35, 0.35].map((s) => lugar(meio - lw / 2 + s * lw, t - lh - 0.12 * (b - t) - 3 - k * lh)));
     const lados = [lugar(e - lw - 2, b - lh), lugar(d + 2, b - lh)];
     const opcoes = i === 0 ? [lugar(meio - lw / 2, b)] : [...acima, lugar(meio - lw / 2, b + 1), ...lados];
     const custo = ([x, y]) => {
@@ -128,6 +128,7 @@ export function rotulos(c, lugs, tam, w, h) {
 
 export const GOLPE_MS = 80; // from the tap to the body on the ball
 export const SOBRA_MS = 100; // after the margin, until a ball nobody touched is on the sand
+const QUEDA_MS = 260; // which takes it this long at least, however small the margin
 const saida = (T) => Math.min(140, 0.2 * T); // the kick that sends it, inside the flight's time
 export const VIRA_MS = 260; // a feint's turn
 
@@ -148,7 +149,7 @@ export function planejar({ de, para, T, folga, altura, especial = null, vento = 
   const A = Math.min(1.25, Math.max(0.42, 0.95 * tv)) * (especial === "matador" ? 0.6 : 1);
   const h = altura;
   const v = Math.max(0.6, (4 * A - (h - de[1])) / tv); // m/s down when the ring closes
-  const fim = (folga + SOBRA_MS) / 1000;
+  const fim = Math.max(QUEDA_MS, folga + SOBRA_MS) / 1000;
   return { de: [...de], para: [...para], antes: null, vira: 0, saida: s, T, A, h, v, fim, c: (v * fim - (h - RAIO_BOLA)) / (fim * fim), especial, vento, rola: [...rola], volta: [...volta], expo: 1.8 };
 }
 
@@ -237,13 +238,17 @@ export function bolaNoAr(ms, de, col, ruim = false, o = [0, 0, 0]) {
 
 // ---- the ring ------------------------------------------------------------------------------
 
+const ABRE = 2.9; // of its radius, a second before the ball
+/** The ring's radius when a tap starts to count: from there to the target, the window as it is. */
+export const janela = (folga) => 1 + (ABRE * folga) / 1000;
+
 /**
  * The closing ring `t` ms into a flight of `T`: {r: its radius over the target's, pode: whether a
  * tap counts, some: hidden by the folclórico}. The cobrador's breathes, to fool the eye.
  */
 export function aro(t, T, folga, especial = null, calmo = false) {
   const resta = (T - t) / 1000;
-  let r = resta > 0 ? 1 + 2.9 * resta : 1 + 1.5 * resta;
+  let r = resta > 0 ? 1 + ABRE * resta : 1 + 1.5 * resta;
   if (especial === "cobrador") r += (calmo ? 0.2 : 0.42) * Math.sin(t / 59) * Math.min(1, Math.max(0, resta * 3));
   return { r: Math.max(0.45, r), pode: Math.abs(T - t) <= folga, some: especial === "folclorico" && t > 0.35 * T };
 }

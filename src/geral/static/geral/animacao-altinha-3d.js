@@ -111,11 +111,13 @@ export function passo({ de, para, t0, dur }, t, o = _corpo) {
     p[1] = lerp(a[1], b[1], f);
     p[2] = a[2] + giro(a[2], b[2]) * f;
     p[3] = Math.min(0.11, 0.04 + 0.2 * longe) * Math.sqrt(Math.sin(Math.PI * f)) * (longe > 0.02 ? 1 : 0);
+    // (a step cut short by another: that boot was in the air)
+    p[3] = Math.max(p[3], (a[3] ?? 0) * (1 - entre(k, 0, 0.3)));
   }
   return o;
 }
 /** `passo`'s answer as a place to leave from. */
-export const daqui = (o) => ({ x: o.x, z: o.z, yaw: o.yaw, pes: { E: o.pes.E.slice(0, 3), D: o.pes.D.slice(0, 3) } });
+export const daqui = (o) => ({ x: o.x, z: o.z, yaw: o.yaw, pes: { E: o.pes.E.slice(), D: o.pes.D.slice() } });
 
 // ---- the pose ----------------------------------------------------------------------------------
 
@@ -192,6 +194,7 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
 
   // the body carried under a ball on the thigh, the chest or the head
   let sobe = 0;
+  let [segueX, segueZ] = [0, 0];
   const comPe = w > 0 && parte === "pe";
   if (w > 0) _bola.fromArray(golpe.bola);
   if (w > 0 && !comPe) {
@@ -202,6 +205,9 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
     _b.subVectors(_bola, _b).multiplyScalar(w);
     g.position.add(_b);
     sobe = Math.max(0, _b.y - baixa * s); // higher than he stands: he leaves the sand
+    // too far to reach by leaning: a hop takes the feet along
+    [segueX, segueZ] = [0.75 * _b.x, 0.75 * _b.z];
+    sobe = Math.max(sobe, Math.min(0.06, 0.5 * Math.hypot(segueX, segueZ)));
   }
   g.updateWorldMatrix(true, false);
   p.corpo.updateWorldMatrix(false, false);
@@ -209,7 +215,7 @@ export function posar(j, t, { corpo, olho, golpe = null, humor = {}, fase = 0, c
   for (const l of ["E", "D"]) {
     const [px, pz, py, ar] = corpo.pes[l];
     const sinal = l === "E" ? -1 : 1;
-    _alvo.set(px, TORNOZELO * s + ar + sobe, pz);
+    _alvo.set(px + segueX, TORNOZELO * s + ar + sobe, pz + segueZ);
     if (senta) _alvo.lerp(_mao.set(corpo.x + 0.36 * fx + sinal * 0.16 * fz, TORNOZELO * s, corpo.z + 0.36 * fz - sinal * 0.16 * fx), senta);
     let bico = ar > 0 ? -0.35 * entre(ar, 0, 0.1) : 0;
     let rumo = py;

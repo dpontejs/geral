@@ -17,11 +17,13 @@ import { montarPraia } from "./praia-3d.js";
 
 const RASTROS = { matador: 0xff6a1f, cobrador: 0x5fd3ff, driblador: 0xc58bff, folclorico: 0xff7ab8, maestro: 0xbff3ff, perfeito: 0xd9ff5c };
 const [AMARELO, BRANCO, CIANO] = [0xffc21a, 0xffffff, 0x8fe9ff];
+const ARMADOS = { paredao: "Protegido", folclorico: "Círculo escondido" };
 const RASTRO = 12;
 const PERTO = { pe: ui.FRENTE, coxa: 0.42, peito: 0.32, cabeca: 0.3 }; // m from the ball he waits for, by the part it asks for
 const JUNTAS = ["corpo", "peito", "cabeca", "pernaE", "pernaD", "joelhoE", "joelhoD", "tornozeloE", "tornozeloD", "bracoE", "bracoD", "cotoveloE", "cotoveloD"];
 const ICONES = {
   escudo: '<svg viewBox="0 0 16 18" aria-label="protegido"><path d="M8 1l6 2v5c0 4-2.600 7-6 9-3.400-2-6-5-6-9V3z"/></svg>',
+  raio: '<svg viewBox="0 0 14 18" aria-label="especial armado"><path d="M8 1L2 10h4l-1 7 7-10H8z"/></svg>',
   manso: '<svg viewBox="0 0 22 18" aria-label="a próxima vem mansa"><path d="M2 7c3-4 6-4 9 0s6 4 9 0M2 14c3-4 6-4 9 0s6 4 9 0" fill="none"/></svg>',
 };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -33,11 +35,11 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0
 export function criarCena(el, { agora = () => performance.now(), aoEscolher = () => {}, calmo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false } = {}) {
   el.classList.add("al-cena");
   el.innerHTML = `<canvas aria-label="Roda de altinha na praia"></canvas>
-    <svg class="al-aro" aria-hidden="true"><g><circle class="al-borda"/><circle class="al-fecha"/><circle class="al-borda-alvo"/><circle class="al-alvo"/></g></svg>
-    <div class="al-nomes"></div><div class="al-nota" aria-hidden="true"></div>
+    <svg class="al-aro" aria-hidden="true"><g><circle class="al-janela"/><circle class="al-borda"/><circle class="al-fecha"/><circle class="al-borda-alvo"/><circle class="al-alvo"/></g></svg>
+    <div class="al-nomes"></div><div class="al-nota" aria-hidden="true"></div><div class="al-ritmo" aria-hidden="true"></div>
     <div class="al-letreiro" aria-hidden="true"><b></b><p></p><div class="al-regua"><i></i><s></s><u></u></div></div>`;
-  const [canvas, svg, nomesEl, notaEl, letreiroEl] = el.children;
-  const [borda, fecha, bordaAlvo, alvoEl] = svg.querySelectorAll("circle");
+  const [canvas, svg, nomesEl, notaEl, ritmoEl, letreiroEl] = el.children;
+  const [janelaEl, borda, fecha, bordaAlvo, alvoEl] = svg.querySelectorAll("circle");
   const aroG = svg.firstElementChild;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -86,6 +88,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   let soco = -1e9; // the picture's little punch on a perfect touch
   let notaAte = 0;
   let letreiroAte = 0;
+  let ritmoAte = 0;
   const _bola = [0, 0, 0];
   const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _cor = new THREE.Color();
@@ -157,7 +160,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
       golpe: null, noAr: { parte: "pe", lado: "E", tc: 0, bola: [0, 0, 0] },
       foto: { t0: 0, ms: 0, pos: new THREE.Vector3(), juntas: JUNTAS.map(() => new THREE.Quaternion()) },
       humor: { torto: 0, cabisbaixo: 0, acena: 0, senta: 0, palma: 0, pronto: 0 },
-      torto: -1e9, triste: null, fora: null, olha: null, estado: {}, bolha: null,
+      torto: -1e9, triste: null, fora: null, olha: null, armado: null, bolha: null,
     };
   }
 
@@ -176,9 +179,9 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   function escreverNome(J) {
     const { voce, nome, vidas, total, el: b } = J;
     const vivas = `<span class="al-vidas" aria-label="${vidas} de ${total} vidas">${"<i>♥</i>".repeat(vidas)}${"<s>♥</s>".repeat(Math.max(0, total - vidas))}</span>`;
-    const icone = J.estado.escudo ? ICONES.escudo : J.estado.manso ? ICONES.manso : "";
+    const icone = J.armado ? { paredao: ICONES.escudo, maestro: ICONES.manso }[J.armado] ?? ICONES.raio : "";
     const tecla = J.tecla ? `<kbd>${J.tecla}</kbd>` : "";
-    b.innerHTML = `<b>${tecla}${esc(voce ? "Você" : nome)}${icone}</b>${vidas > 0 ? vivas : '<span class="al-vidas al-saiu">fora</span>'}`;
+    b.innerHTML = `${tecla}<b>${esc(voce ? "Você" : nome)}${icone}</b>${vidas > 0 ? vivas : '<span class="al-vidas al-saiu">fora</span>'}`;
     b.classList.toggle("fora", vidas <= 0);
     b.classList.toggle("eu", voce);
   }
@@ -206,6 +209,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     nuvens = [];
     letreiroAte = 0;
     notaEl.classList.remove("on");
+    ritmoEl.classList.remove("on");
     ventar(0);
     jogs = jogadores.map(montar);
     daRoda().forEach((J, k) => (J.tecla = k || null));
@@ -251,17 +255,17 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
 
   /**
    * A ball sent: {numero, de, para, duracao_ms, folga_ms, vento: -1 | 0 | 1, qualidade, especial,
-   * manso}. `para` is who it seems to go to; `desviar` tells the truth of a feint later. `desde`: when
+   * mansa}. `para` is who it seems to go to; `desviar` tells the truth of a feint later. `desde`: when
    * (the page's clock), for one that arrives late.
    */
-  function lancar({ numero = 0, de, para, duracao_ms: T, folga_ms: folga, vento: v = 0, qualidade = "bom", especial = null, manso = false, desde = agora() }) {
+  function lancar({ numero = 0, de, para, duracao_ms: T, folga_ms: folga, vento: v = 0, qualidade = "bom", especial = null, mansa = false, desde = agora() }) {
     const [A, B] = [jogs[de], jogs[para]];
     const sai = Math.min(140, 0.2 * T);
     abrir(B, A.lugar.x);
     if (!lance || lance.i !== de) novoLance({ modo: "ar", i: de, desde: desde - 900, de: [A.col[0], 0.9, A.col[1]], col: A.col, ruim: false });
     const onde = [...bolaEm(desde + sai, [0, 0, 0])];
     const voo = ui.planejar({ de: onde, para: B.col, T, folga, altura: ui.alturaDaBola(numero), especial, vento: v, rola: frente(B), volta: A.voce && (B.lugar.x - A.lugar.x) * A.lado < 0 ? [0, -0.5] : [0, 0] });
-    novoLance({ modo: "voo", i: para, de, t0: desde, desde: desde + sai, voo, folga, especial, qualidade, manso, caiu: false });
+    novoLance({ modo: "voo", i: para, de, t0: desde, desde: desde + sai, voo, folga, especial, qualidade, mansa, caiu: false });
     escolha = null;
     marcarEscolha();
     letreiroAte = 0;
@@ -333,11 +337,11 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
    * The ball fell: the engine's `Queda` ({jogador, de, motivo, erro_ms, qualidade, especial, segurou}),
    * with `vidas` he has left and `folga_ms`.
    */
-  function queda({ jogador, de, motivo, erro_ms = null, qualidade, especial, segurou, vidas, folga_ms: folga = 280 }) {
+  function queda({ jogador, de, motivo, erro_ms = null, qualidade, especial, segurou, vidas, folga_ms: folga }) {
     const t = agora();
     const J = jogs[jogador];
     J.vidas = vidas;
-    J.estado = { ...J.estado, escudo: false };
+    J.armado = segurou ? null : J.armado;
     const chao = lance?.modo === "voo" ? Math.max(t, lance.t0 + ui.cai(lance.voo)) : t;
     if (lance?.modo === "voo") lance.caiu = true;
     fundir(J, 110);
@@ -399,15 +403,24 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     return melhor;
   }
 
-  /** What `i` carries: {manso: the next ball comes slowly to him, escudo: a mistake is forgiven}. */
-  function estado(i, novo) {
+  /** `i` armed the special of `estilo`, or (null) took it back or used it. */
+  function armar(i, estilo) {
     const J = jogs[i];
-    const era = J.estado;
-    J.estado = { ...era, ...novo };
-    if (novo.escudo && !era.escudo) dizer(J, "Protegido", "golpe", 900);
-    if (novo.manso && !era.manso) dizer(J, "Bola mansa", "golpe", 900);
+    if (J.armado === estilo) return;
+    J.armado = estilo;
+    if (estilo) dizer(J, ARMADOS[estilo] ?? ui.GRITOS[estilo], "golpe", 900);
     escreverNome(J);
     porNomes();
+    sujo = true;
+  }
+
+  /** The game got harder: a short word over the beach. */
+  function acelerar(ritmo) {
+    ritmoEl.innerHTML = `Ritmo ${ritmo}<small>O verde encolheu</small>`;
+    ritmoEl.classList.remove("on");
+    void ritmoEl.offsetWidth;
+    ritmoEl.classList.add("on");
+    ritmoAte = agora() + 1300;
   }
 
   /** The last one standing. */
@@ -510,20 +523,20 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     const pulsa = calmo ? 1 : 1 + 0.08 * Math.sin(t / 130);
     if (escolha) for (const i of escolha.alvos) marcar(jogs[i], AMARELO, 1.12 * pulsa);
     else if (lance?.modo === "voo" && t < lance.t0 + ui.cai(lance.voo)) marcar(jogs[lance.i], BRANCO, 1);
-    for (const J of jogs) if (J.estado.manso) marcar(J, CIANO, 1.4 * pulsa);
+    for (const J of jogs) if (J.armado) marcar(J, RASTROS[J.armado] ?? CIANO, 1.45 * pulsa);
     marcas.count = n;
     marcas.instanceMatrix.needsUpdate = marcas.instanceColor.needsUpdate = true;
     for (const J of jogs) {
-      if (J.estado.escudo && !J.bolha) cena.add((J.bolha = new THREE.Mesh(bolhaGeo, bolhaMat)));
+      if (J.armado === "paredao" && !J.bolha) cena.add((J.bolha = new THREE.Mesh(bolhaGeo, bolhaMat)));
       if (!J.bolha) continue;
-      J.bolha.visible = Boolean(J.estado.escudo);
+      J.bolha.visible = J.armado === "paredao";
       J.bolha.position.set(J.corpo.x, 0.95, J.corpo.z);
       J.bolha.scale.set(0.72 * pulsa, 1.12, 0.72 * pulsa);
     }
   }
 
   function porCauda(t) {
-    const cor = lance?.modo === "voo" && t > lance.desde ? RASTROS[lance.especial ?? (lance.manso ? "maestro" : lance.qualidade)] : null;
+    const cor = lance?.modo === "voo" && t > lance.desde ? RASTROS[lance.especial ?? (lance.mansa ? "maestro" : lance.qualidade)] : null;
     let n = 0;
     if (cor && !calmo) {
       const p = porCauda.p;
@@ -549,13 +562,17 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
       modo = a.some ? "some" : a.pode ? "pode" : "espera";
       const [x, y, e] = ui.projetar(cam, [jogs[eu].col[0], lance.voo.h, jogs[eu].col[1]], w, h);
       const base = Math.max(21, 0.25 * e);
+      // the green band: its width is the window of this very ball
+      const j = base * ui.janela(lance.folga);
+      janelaEl.setAttribute("r", (base + j) / 2);
+      janelaEl.setAttribute("stroke-width", j - base);
       aroG.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
       const r = (base * a.r).toFixed(1);
       borda.setAttribute("r", r);
       fecha.setAttribute("r", r);
       bordaAlvo.setAttribute("r", base);
       alvoEl.setAttribute("r", base);
-      porAro.agora = { x, y, r: +r, base, pode: a.pode, some: a.some };
+      porAro.agora = { x, y, r: +r, base, janela: j, pode: a.pode, some: a.some };
     } else if (escolha) {
       // the time to choose, running out round the ball
       const k = 1 - entre(t, escolha.t0, escolha.t0 + escolha.ms);
@@ -630,6 +647,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
     sombras.atualizar();
     if (nuvens.length > 8) nuvens = nuvens.slice(-8);
     poeira.mostrar(t, calmo ? [] : nuvens, camera);
+    if (ritmoAte && t > ritmoAte) ritmoEl.classList.remove("on"), (ritmoAte = 0);
     if (notaAte && t > notaAte) notaEl.classList.remove("on"), (notaAte = 0);
     if (letreiroAte !== null && t > letreiroAte) letreiroEl.classList.remove("on"), (letreiroAte = null), ceder();
     el.classList.toggle("al-festa", Boolean(vitoria));
@@ -673,7 +691,7 @@ export function criarCena(el, { agora = () => performance.now(), aoEscolher = ()
   requestAnimationFrame(quadro);
 
   return {
-    entrar, entregar, lancar, desviar, toque, queda, mirar, quemEm, estado, vencer, desenhar,
+    entrar, entregar, lancar, desviar, toque, queda, mirar, quemEm, armar, acelerar, vencer, desenhar,
     ocupado: () => jogs.some((J) => !J.j.molde),
     /** For the checks: what is on the picture now, and how far the piece that struck last is from the ball. */
     medir() {

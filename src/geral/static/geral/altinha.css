@@ -9,7 +9,7 @@
 .al-nome b { display: block; max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px 3px; margin: 0 -4px; font: 900 23px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; }
 .al-nome svg { width: .75em; height: .82em; margin-left: .25em; vertical-align: -.06em; fill: #8FE9FF; stroke: var(--ink); stroke-width: 1.6; overflow: visible; }
 .al-nome svg [fill=none] { stroke: #8FE9FF; stroke-width: 3; filter: drop-shadow(0 1.5px 0 var(--ink)); }
-.al-nome kbd { display: none; font: inherit; }
+.al-nome kbd { display: none; position: absolute; right: calc(100% - 2px); top: 0; min-width: 1.35em; padding: 2px 5px 3px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-bottom-width: 5px; text-shadow: none; font: 900 19px/1 var(--display); }
 .al-vidas { display: block; font: 400 19px/1 var(--body); letter-spacing: 2px; }
 .al-vidas i { color: #FF4B3A; font-style: normal; }
 .al-vidas s { color: #6E6A5C; text-decoration: none; }
@@ -18,7 +18,7 @@
 .al-nome.alvo { color: var(--lamp); pointer-events: auto; cursor: pointer; }
 .al-nome.alvo:focus-visible { outline: 3px solid var(--lamp); outline-offset: 1px; }
 .al-nome.cede, .al-festa .al-nomes { visibility: hidden; }
-@media (hover: hover) { .al-nome.alvo:hover b { text-decoration: underline 3px; text-underline-offset: 3px; } .al-nome.alvo kbd { display: inline; margin-right: .3em; color: #fff; } }
+@media (hover: hover) and (pointer: fine) { .al-nome.alvo:hover b { text-decoration: underline 3px; text-underline-offset: 3px; } .al-nome.alvo kbd { display: block; } }
 
 /* the ring: thin and in pieces while it is early; solid, thick and full when a tap counts */
 .al-aro circle { fill: none; visibility: hidden; }
@@ -35,6 +35,14 @@
 .tempo .al-borda, .acaba .al-borda { stroke-width: 9; opacity: .55; }
 .tempo .al-fecha { stroke-width: 6; }
 .acaba .al-fecha { stroke: var(--lamp); stroke-width: 7; }
+
+.al-janela { stroke: #35D155; opacity: .42; }
+.al-aro.some .al-janela, .al-aro.tempo .al-janela, .al-aro.acaba .al-janela { visibility: hidden; }
+
+/* the pace went up */
+.al-ritmo { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font: 900 clamp(30px, 4vw, 46px)/1 var(--display); text-transform: uppercase; color: var(--lamp); text-shadow: var(--contorno); visibility: hidden; pointer-events: none; }
+.al-ritmo small { display: block; margin-top: 3px; color: #fff; font: 700 clamp(15px, 1.5vw, 19px)/1.2 var(--body); text-transform: none; }
+.al-ritmo.on { visibility: visible; animation: al-cai .25s ease-out; }
 
 /* a word by the player: how good the touch was, or the special */
 .al-nota { position: absolute; font: 900 27px/1 var(--display); text-transform: uppercase; color: #fff; text-shadow: var(--contorno); white-space: nowrap; pointer-events: none; visibility: hidden; }
@@ -64,4 +72,4 @@
   .al-saiu { font-size: 13px; }
   .al-nota { font-size: 20px; } .al-nota.meu { font-size: 32px; } .al-nota.facil { font-size: 18px; } .al-nota.meu.facil { font-size: 25px; }
 }
-@media (prefers-reduced-motion: reduce) { .al-nota.on, .al-letreiro.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .al-nota.on, .al-letreiro.on, .al-ritmo.on { animation: none; } }

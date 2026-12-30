@@ -13,7 +13,7 @@ MODULO = Path(__file__).resolve().parents[1] / "src/geral/static/geral/altinha-u
 # the scene's box: 1366x768 and a shorter window, a phone with and without its bar, one lying down
 TELAS = [(1330, 530, 100, 46), (1330, 420, 100, 46), (370, 640, 62, 34), (370, 460, 62, 34)]
 TELAS += [(612, 336, 62, 34)]
-FOLGAS = sorted({n.folga_ms for n in NIVEIS.values()})
+FOLGAS = sorted({f for n in NIVEIS.values() for f in (n.folga_ms, n.folga_minima_ms)})
 
 
 def rodar(expressao: str, **valores):
@@ -125,6 +125,8 @@ def test_circulo_verde_so_na_margem(folga):
     aros = rodar("v.erros.map((e) => ui.aro(1000 + e, 1000, v.folga))", folga=folga, erros=erros)
     assert [a["pode"] for a in aros] == [False, True, True, True, False]
     assert aros[2]["r"] == 1  # closed right on the ball
+    # and the band drawn is that very window
+    assert aros[1]["r"] == pytest.approx(rodar("ui.janela(v.folga)", folga=folga))
     raios = [
         a["r"] for a in rodar("Array.from({ length: 50 }, (_, i) => ui.aro(i * 20, 1000, 280))")
     ]
