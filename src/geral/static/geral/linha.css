@@ -101,9 +101,10 @@
   .linha .lp-idolos .busto { width: 46px; height: 46px; }
   .linha .lp-idolos .idolo b { font-size: 18px; }
   .linha .lp-idolos .idolo small { font-size: 14px; }
-  .linha .lp-dois button { padding: 2px; font-size: 14px; }
+  .linha .lp-dois { flex-wrap: wrap; } .linha .lp-dois button { flex: 1 1 auto; padding: 2px; font-size: 14px; }
 }
 @media (max-width: 380px) { .linha .lp-idolos .busto { width: 40px; height: 40px; } .linha .lp-idolos .idolo b { font-size: 16px; } }
+@media (max-width: 340px) { .linha .lp-idolos .idolo { padding: 4px 3px; gap: 2px 5px; } .linha .lp-idolos .idolo b { font-size: 14px; } .linha .lp-idolos .idolo small { font-size: 12px; letter-spacing: 0; } }
 @media (max-width: 900px) { .linha .lp-idolos ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; } }
 
 /* --- the súmula --- */

@@ -33,6 +33,8 @@ from geral.games.salas import ErroSala, Evento
 
 TRIO = 3
 TEMPO = timedelta(seconds=20)
+APRESENTACAO = timedelta(seconds=2)  # who plays whom: there is no stadium to show
+FESTA = timedelta(seconds=2)  # after a goal, before the next turn (or the end): time to celebrate
 PARADAS = 6  # turns in a row nobody played: both are gone with the page open, the match is void
 ESPERA_ROBO = (1.5, 3.5)  # seconds the bot looks at the table, as a person would
 FORA = ("uniforme", "idolos")  # what the other games' seats have
@@ -56,6 +58,7 @@ def _emprestados(ids: list[str]) -> list[dict]:
 
 class SalaBotao(SalaDeDois):
     EM_JOGO = ("vez", "lance")
+    APRESENTACAO_CURTA = APRESENTACAO
 
     def __init__(self, id: str, bot: Nivel | None, agora: datetime, rng: random.Random) -> None:
         self._semana: list[str] = []
@@ -176,6 +179,8 @@ class SalaBotao(SalaDeDois):
         self._paradas = 0
         self._fase = "lance"
         self._prazo = agora + timedelta(seconds=(len(lance.quadros) - 1) / QUADROS_POR_SEGUNDO)
+        if lance.gol is not None:
+            self._prazo += FESTA
         self._lance = {
             "vez": self._n,
             "jogador": self._jogo.vez,

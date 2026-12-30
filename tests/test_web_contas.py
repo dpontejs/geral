@@ -359,6 +359,7 @@ SALAS = {
     "figurinha": {},
     "leilao": {},
     "linha": {},
+    "botao": {},
     "prancheta": {"rodadas": 1},
 }
 
@@ -373,6 +374,7 @@ def jogos(store, mailer, clock):
             "FIGURINHA",
             "LEILAO",
             "LINHA",
+            "BOTAO",
             "MANO_TORNEIO",
             "GARRINCHA_TORNEIO",
         ),
@@ -649,6 +651,14 @@ def test_linha_de_passe_desligada_nao_aparece_na_conta(store, mailer, clock, lig
     criar(client, mailer)
     conta = client.get("/conta").text
     assert ("Linha de Passe" in conta) == ligado and "Leilão" in conta
+
+
+@pytest.mark.parametrize("ligado", [False, True])
+def test_futebol_de_botao_desligado_nao_aparece_na_conta(store, mailer, clock, ligado) -> None:
+    client = make_client(store, mailer, clock, CONTAS=True, LEILAO=True, BOTAO=ligado)
+    criar(client, mailer)
+    conta = client.get("/conta").text
+    assert ("Futebol de Botão 8 (+3 se vencer)" in conta) == ligado and "Leilão" in conta
 
 
 @pytest.mark.parametrize("ligado", [False, True])

@@ -1,0 +1,35 @@
+{% extends "base.html.j2" %}
+{% block title %}Futebol de Botão · Geral{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/geral/jogos.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/prancheta.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/mano.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/selecao.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/linha.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/geral/botao.css?v={{ asset_version }}">
+{# botao.js imports its modules by their plain path: this pins every one to the deploy's version. #}
+{% set modulos = ["arquibancada", "botao-ui", "escolha", "figurinha-ui", "ganho", "sala-de-dois", "trio", "trio-tela", "visual-jogador"] %}<script type="importmap">{"imports": { {%- for m in modulos %}"/static/geral/{{ m }}.js": "/static/geral/{{ m }}.js?v={{ asset_version }}"{% if not loop.last %}, {% endif %}{% endfor -%} }}</script>
+{% set modulos = ["arquibancada", "botao-ui", "escolha", "figurinha-ui", "sala-de-dois", "trio", "trio-tela", "visual-jogador"] %}{% include "_primeira_tela.html.j2" %}{% endblock %}
+{% block content %}
+{# The screens (the club, create, join, waiting, the trio, the match, the end) are drawn by botao.js
+   from the server's `estado` (docs/features/futebol-de-botao.md). `linha`: the pieces it shares
+   with the Linha de Passe (linha.css). #}
+<section class="jogo wall mano linha botao">
+  <div class="wrap" data-sala="{{ sala_id }}" data-publica="{{ "1" if publica else "" }}" data-cheia="{{ "1" if cheia else "" }}" data-url="{{ public_url }}">
+    {% include "_game_tabs.html.j2" %}
+    <div class="game-title"><h1>Futebol de Botão</h1><button type="button" class="rules-open" aria-label="Como jogar">?</button></div>
+    {% if not sala_id %}{% set jogo = "botao" %}{% include "_salas_abertas.html.j2" %}{% endif %}
+    <script type="application/json" id="lp-idolos">{{ idolos | tojson }}</script>
+    <script type="application/json" id="bt-times">{{ times | tojson }}</script>
+    <script type="application/json" id="bt-mesa">{{ mesa | tojson }}</script>
+    <p class="so-leitor" id="lp-fala" role="status"></p>
+    <div class="palco pr" id="palco">
+      <noscript><div class="ticket"><h2>Precisa de JavaScript</h2><p>O Futebol de Botão é ao vivo: ligue o JavaScript para criar ou entrar numa sala.</p></div></noscript>
+    </div>
+    <p class="credit pr"><span id="lp-tipo-sala"></span><span id="lp-sair-box" hidden> · <button type="button" class="pr-sair" id="lp-sair">Sair da sala</button></span></p>
+    {% set rules_key = "botao" %}{% include "_regras.html.j2" %}
+  </div>
+</section>
+<script src="/static/geral/jogo-comum.js?v={{ asset_version }}" defer></script>
+<script src="/static/geral/chat.js?v={{ asset_version }}" defer></script>
+<script type="module" src="/static/geral/botao.js?v={{ asset_version }}"></script>
+{% endblock %}

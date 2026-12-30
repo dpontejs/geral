@@ -168,7 +168,7 @@ def test_modulos_com_a_versao_dos_arquivos(store, mailer, clock):
 
 def test_contra_o_bot_avisa_com_um_toque_e_sem_clube():
     js = (ESTATICO / "linha.js").read_text(encoding="utf-8")
-    aviso = js[js.index("async function avisar(") : js.index("async function sair(")]
+    aviso = js[js.index("async function avisar(") : js.index("abrirSala({")]
     assert '"avisar"' in aviso and "clube" not in aviso
     assert "Avisar que está errado" in js and "Anotado, obrigado" in js
     regras = cliente(LinhaFalsa()).get(PAGINA).text
