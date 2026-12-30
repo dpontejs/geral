@@ -17,14 +17,22 @@ cair perde vida; vence quem sobra. Cada um entra com um ídolo, e o estilo dele 
 
 ## Regras (da demo)
 
-- O círculo fecha na bola; **verde, pode tocar**. Perfeito (até 0,06 s) manda bola venenosa, bom (até 0,135 s)
-  manda normal, o resto manda fácil. Depois, 1,6 s para escolher quem recebe. A cada toque, a bola acelera.
+- O círculo fecha na bola; **verde, pode tocar**. Perfeito (até 22% da margem) manda bola venenosa, bom (até
+  48%) manda normal, o resto manda fácil. Depois, 1,6 s para escolher quem recebe.
+- **A dificuldade cresce** (dev, 30/12): a cada toque a bola acelera e a margem encolhe, pouco no começo e de
+  uma vez perto do 18º toque. No começo dá para reagir ao verde; depois, no normal e no difícil, só acerta quem
+  antecipa pelo círculo. A tela mostra o **ritmo** (1 a 6, um a cada 4 toques) e a faixa verde do tamanho certo.
+- A bola venenosa também aperta a margem de quem recebe (×0,9), e a fácil alivia (×1,1).
+- Depois de uma queda, o placar de toques zera, mas a dificuldade volta **só até a metade** (dev, 30/12).
 - Três vidas; duas com 6 ou mais na roda *(novo: quem sai cedo não espera demais)*.
 - **Quem deixa cair sabe por quê** (dev, 26/12): cedo ou tarde, quanto, e qual especial recebeu.
-- **Especial** a cada três domínios: maestro amacia a próxima bola que vier; cobrador engana o tempo; matador
-  manda bomba; driblador muda o destino no meio; paredão segura um erro; folclórico esconde o círculo.
-- **Nível da sala**, escolhido pelo anfitrião (dev, 26/12): fácil (margem 0,30 s, sem vento), normal (0,28 s,
-  vento a partir de 8 toques) e difícil (0,20 s, vento a partir de 3, bola mais rápida).
+- **Especial** a cada três domínios. **Arma a qualquer momento**, também com a bola nos outros, pelo botão ou
+  pela tecla E, e apertar de novo desarma (dev, 30/12). Vale no próximo passe, ou, no maestro e no paredão, na
+  próxima bola que vier; só aí a carga é gasta. Os outros não veem que está armado. Efeitos: maestro amacia a
+  próxima bola que vier; cobrador engana o tempo; matador manda bomba; driblador muda o destino no meio; paredão
+  segura um erro na próxima bola; folclórico esconde o círculo.
+- **Nível da sala**, escolhido pelo anfitrião (dev, 26/12): fácil (margem de 0,30 a 0,145 s, sem vento), normal
+  (0,26 a 0,09 s, vento a partir de 8 toques) e difícil (0,235 a 0,065 s, vento a partir de 3, bola mais rápida).
 - Faltou gente, robôs completam a roda. Quem cai da conexão vira robô até voltar.
 
 ## Desenho: quem mede o tempo do toque
@@ -48,14 +56,22 @@ class Bola(BaseModel):
     de: int
     para: int
     duracao_ms: int
+    folga_ms: int  # a margem desta bola (dev, 30/12): o servidor manda, a tela desenha
     vento: Literal[-1, 0, 1]
     especial: Estilo | None
+    mansa: bool  # o maestro que recebe a amaciou
 
 
 def lancar(roda: Roda, para: int, rng: Random) -> Bola: ...
 def tocar(
     roda: Roda, erro_ms: int | None
 ) -> Roda: ...  # None = não tocou; guarda o motivo da queda
+def usar(roda: Roda, jogador: int) -> Roda: ...  # arma ou desarma (dev, 30/12)
+def ritmo(calor: int) -> int: ...  # 1 a 6, para o placar
+
+
+# Roda.toques: do placar, zera na queda. Roda.calor: da dificuldade, cai à metade.
+# Jogador.armado: só o dono vê (`foto`).
 ```
 
 - **Sala:** própria, sobre o `Hub`, no molde da do Leilão (várias pessoas, robôs, quem cai segue na roda).
@@ -70,8 +86,12 @@ def tocar(
 - [ ] `test_hora_implausivel_422`: um "perfeito" antes de a bola poder chegar é recusado.
 - [ ] `test_queda_diz_o_motivo`: cedo, tarde, sem toque e com cada especial.
 - [ ] `test_finta_so_revela_no_meio`: o destino verdadeiro não vai ao navegador antes da hora.
+- [x] `test_pessoa_contra_tres_robos` (dev, 30/12), com uma pessoa-modelo em roda de 4: a casual vence de 40 a
+  50% no fácil, 25 a 35% no normal e 10 a 20% no difícil; a boa, 35 a 50% no difícil.
+- [x] `test_ninguem_segura_a_bola_para_sempre`: no normal, a casual cai entre 6 e 14 toques dela; 95% das jogadas
+  acabam até o 25º toque.
 - [ ] `test_estilos_equilibrados`, em roda de dois robôs. `test_duracao`: mediana até 5 min com 4 e 7 com 8
-  (simulado só com robôs, 26/12: 4,0 e 5,7).
+  (simulado só com robôs, 30/12: 3,2 e 4,4), e com 4 nunca abaixo de 2.
 
 ## Fatias
 
